@@ -1,0 +1,91 @@
+
+/-- **Morrey 不等式**（`theorem:Morrey不等式`，Evans 5.6.2）。
+
+设 `n < p`（有限），`γ = 1 - n/p`。则存在只依赖 `p` 与 `n` 的常数 `C`，使对一切
+试验函数 `φ ∈ C_c^∞(Ω)`（`n ≥ 1`）：
+
+* `φ` 是 `γ` 阶 Hölder 连续的（`HolderOn Set.univ γ φ`）；
+* Hölder 半范数满足 `[φ]_{C^{0,γ}} ≤ C ‖Dφ‖_{L^p(ℝⁿ)}`；
+* 一致范数满足 `‖φ‖_{L^∞} ≤ C (‖φ‖_{L^p} + ‖Dφ‖_{L^p})`。
+
+证明路线（**不用极坐标**）：线段公式 + 球上相似变换 + 球上 Hölder + `∫₀¹ t^{-n/p}`。 -/
+theorem gns.morrey_testFunction' {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (Ω : Set (EuclideanSpace ℝ (Fin n)))
+      (φ : EuclideanSpace ℝ (Fin n) → ℝ), TestFunction Ω φ →
+      HolderOn Set.univ (sobolevIneq.morreyExponent n p) φ ∧
+      holderSeminorm Set.univ (sobolevIneq.morreyExponent n p) φ
+        ≤ ENNReal.ofReal C *
+            eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume ∧
+      supNormOn Set.univ φ
+        ≤ ENNReal.ofReal C * (eLpNorm φ (ENNReal.ofReal p) volume
+            + eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume) := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := lt_trans hn0 hnp
+  have hposC : 0 ≤ gns.holderConst n p + 2 * gns.morreyConst n p :=
+    add_nonneg (le_of_lt (gns.holderConst_pos hp0 hnp)) (by have h := gns.morreyConst_pos hp0 hnp; positivity)
+  refine ⟨gns.holderConst n p + 2 * gns.morreyConst n p, hposC, ?_⟩
+  intro Ω φ hφ
+  have hcont1 : ContDiff ℝ 1 φ := hφ.contDiff.of_le (by simp)
+  have hMp : MemLp (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume := by
+    have hfd : HasCompactSupport (fderiv ℝ φ) := hφ.hasCompactSupport.fderiv ℝ
+    exact (continuous_norm.comp (contDiff_one_iff_fderiv.mp hcont1).2).memLp_of_hasCompactSupport
+      hfd.norm
+  have hM : eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume ≠ ⊤ :=
+    hMp.eLpNorm_lt_top.ne
+  have hC1 : gns.holderConst n p ≤ gns.holderConst n p + 2 * gns.morreyConst n p :=
+    le_add_of_nonneg_right (by have h := gns.morreyConst_pos hp0 hnp; positivity)
+  have hC2 : 2 * gns.morreyConst n p ≤ gns.holderConst n p + 2 * gns.morreyConst n p :=
+    le_add_of_nonneg_left (le_of_lt (gns.holderConst_pos hp0 hnp))
+  refine ⟨?_, ?_, ?_⟩
+  · -- Hölder 连续
+    refine ⟨gns.holderConst n p * (eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume).toReal,
+      by have h := gns.holderConst_pos hp0 hnp; positivity, ?_⟩
+    intro x _ y _
+    calc |φ x - φ y| ≤ gns.holderConst n p *
+          ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+          (eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume).toReal :=
+        gns.abs_sub_le_holderConst hn hnp hcont1 hM x y
+      _ = gns.holderConst n p *
+          (eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume).toReal *
+          ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by ring
+  · -- Hölder 半范数
+    rw [holderSeminorm]
+    refine sSup_le (fun a ha => ?_)
+    obtain ⟨r, hr, rfl⟩ := ha
+    obtain ⟨x, -, y, -, hxy, rfl⟩ := hr
+    have hd : 0 < ‖x - y‖ ^ sobolevIneq.morreyExponent n p :=
+      Real.rpow_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hxy)) _
+    have hb := gns.abs_sub_le_holderConst hn hnp hcont1 hM x y
+    have hle : |φ x - φ y| / ‖x - y‖ ^ sobolevIneq.morreyExponent n p ≤
+        gns.holderConst n p *
+          (eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume).toReal := by
+      rw [div_le_iff₀ hd]
+      calc |φ x - φ y| ≤ gns.holderConst n p *
+            ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+            (eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume).toReal := hb
+        _ = gns.holderConst n p *
+            (eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume).toReal *
+            ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by ring
+    calc ENNReal.ofReal (|φ x - φ y| / ‖x - y‖ ^ sobolevIneq.morreyExponent n p)
+        ≤ ENNReal.ofReal (gns.holderConst n p *
+            (eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume).toReal) :=
+          ENNReal.ofReal_le_ofReal hle
+      _ = ENNReal.ofReal (gns.holderConst n p) *
+            eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume := by
+          rw [ENNReal.ofReal_mul (by have h := gns.holderConst_pos hp0 hnp; positivity),
+            ENNReal.ofReal_toReal hM]
+      _ ≤ ENNReal.ofReal (gns.holderConst n p + 2 * gns.morreyConst n p) *
+            eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume := by
+          gcongr
+  · -- 一致范数
+    rw [supNormOn]
+    refine iSup_le (fun x => ?_)
+    calc ENNReal.ofReal |φ x.1|
+        ≤ ENNReal.ofReal (2 * gns.morreyConst n p) *
+            (eLpNorm φ (ENNReal.ofReal p) volume +
+              eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume) :=
+          gns.supNorm_le hn hnp hcont1 x.1
+      _ ≤ ENNReal.ofReal (gns.holderConst n p + 2 * gns.morreyConst n p) *
+            (eLpNorm φ (ENNReal.ofReal p) volume +
+              eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume) := by
+          gcongr

@@ -1,0 +1,78 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Trace
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- `tracePowerBump k` 的一元版本：`t ↦ t^k (1-t)^k`。 -/
+def bumpPoly (k : ℕ) : ℝ → ℝ := fun t => t ^ k * (1 - t) ^ k
+
+theorem bumpPoly_apply (k : ℕ) (t : ℝ) : bumpPoly k t = t ^ k * (1 - t) ^ k := rfl
+
+theorem contDiff_bumpPoly (k : ℕ) : ContDiff ℝ (↑(⊤ : ℕ∞)) (bumpPoly k) := by
+  unfold bumpPoly
+  fun_prop
+
+theorem tracePowerBump_eq (k : ℕ) :
+    tracePowerBump k = fun x : traceRn 1 => bumpPoly k (x 0) := rfl
+
+/-- `t ↦ (1-t)^k` 的各阶导数在 `t = 1` 处（低于 `k` 阶时）为零。 -/
+theorem iteratedDeriv_one_sub_pow {i k : ℕ} (hik : i < k) :
+    iteratedDeriv i (fun t : ℝ => (1 - t) ^ k) 1 = 0 := by
+  have h := iteratedDeriv_comp_const_sub (n := i) (f := fun t : ℝ => t ^ k) (s := (1 : ℝ))
+  have h1 := congrFun h 1
+  simp only [smul_eq_mul] at h1
+  rw [h1]
+  rw [show (1 : ℝ) - 1 = 0 from by norm_num]
+  rw [iteratedDeriv_pow]
+  rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero, mul_zero]
+
+/-- 低阶导数在 `0` 处为零。 -/
+theorem iteratedDeriv_bumpPoly_zero_of_lt {j k : ℕ} (hjk : j < k) :
+    iteratedDeriv j (bumpPoly k) 0 = 0 := by
+  have hmul : bumpPoly k = (fun t : ℝ => t ^ k) * (fun t : ℝ => (1 - t) ^ k) := rfl
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => t ^ k) (g := fun t : ℝ => (1 - t) ^ k)
+    (by fun_prop) (by fun_prop)]
+  refine Finset.sum_eq_zero (fun i hi => ?_)
+  rw [Finset.mem_range] at hi
+  have hik : i < k := by omega
+  have h1 : iteratedDeriv i (fun t : ℝ => t ^ k) 0 = 0 := by
+    rw [iteratedDeriv_pow]
+    rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero]
+  rw [h1, mul_zero, zero_mul]
+
+/-- 低阶导数在 `1` 处为零。 -/
+theorem iteratedDeriv_bumpPoly_one_of_lt {j k : ℕ} (hjk : j < k) :
+    iteratedDeriv j (bumpPoly k) 1 = 0 := by
+  have hmul : bumpPoly k = (fun t : ℝ => (1 - t) ^ k) * (fun t : ℝ => t ^ k) := by
+    funext t; simp [bumpPoly, mul_comm]
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => (1 - t) ^ k) (g := fun t : ℝ => t ^ k)
+    (by fun_prop) (by fun_prop)]
+  refine Finset.sum_eq_zero (fun i hi => ?_)
+  rw [Finset.mem_range] at hi
+  have hik : i < k := by omega
+  rw [iteratedDeriv_one_sub_pow hik, mul_zero, zero_mul]
+
+/-- `k` 阶导数在 `0` 处等于 `k!`。 -/
+theorem iteratedDeriv_bumpPoly_zero (k : ℕ) :
+    iteratedDeriv k (bumpPoly k) 0 = (k.factorial : ℝ) := by
+  have hmul : bumpPoly k = (fun t : ℝ => t ^ k) * (fun t : ℝ => (1 - t) ^ k) := rfl
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => t ^ k) (g := fun t : ℝ => (1 - t) ^ k)
+    (by fun_prop) (by fun_prop)]
+  rw [Finset.sum_eq_single k]
+  · rw [iteratedDeriv_pow, Nat.descFactorial_self]
+    simp
+  · intro i hi hik
+    rw [Finset.mem_range] at hi
+    have h1 : iteratedDeriv i (fun t : ℝ => t ^ k) 0 = 0 := by
+      rw [iteratedDeriv_pow]
+      rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero]
+    rw [h1, mul_zero, zero_mul]
+  · intro hcon
+    exact absurd (Finset.mem_range.mpr (by omega)) hcon
+
+end LeanProject.PDE

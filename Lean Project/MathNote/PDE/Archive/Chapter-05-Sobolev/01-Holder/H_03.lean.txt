@@ -1,0 +1,556 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Holder
+
+open MeasureTheory Filter
+open scoped Topology ENNReal NNReal
+
+namespace LeanProject.PDE
+namespace HolderAux
+
+variable {n : ℕ}
+
+abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
+
+/-- 对偶基元素  ↦ ⟪single i 1, v⟫。 -/
+noncomputable def dualBasis (n : ℕ) : Fin n → (E (n) →L[ℝ] ℝ) :=
+  fun i => innerSL ℝ (EuclideanSpace.single i (1 : ℝ))
+
+/-- 候选导数 Σ_i L(i::α) x • dualBasis i。 -/
+noncomputable def fderivCand (L : MultiIndex n → E n → ℝ) (α : MultiIndex n) (x : E n) :
+    E n →L[ℝ] ℝ :=
+  ∑ i : Fin n, L (i :: α) x • dualBasis n i
+
+theorem dualBasis_apply (i : Fin n) (v : E n) :
+    dualBasis n i v = v i := by
+  simp [dualBasis, innerSL_apply_apply, EuclideanSpace.inner_single_left]
+
+theorem sum_dualBasis_apply (c : Fin n → ℝ) (v : E n) :
+    (∑ i : Fin n, c i • dualBasis n i) v = ∑ i : Fin n, c i * v i := by
+  rw [sum_apply]
+  exact Finset.sum_congr rfl fun i _ => by rw [smul_apply, smul_eq_mul, dualBasis_apply]
+
+theorem fderivCand_apply (L : MultiIndex n → E n → ℝ) (α : MultiIndex n) (x : E n)
+    (v : E n) : fderivCand L α x v = ∑ i : Fin n, L (i :: α) x * v i :=
+  sum_dualBasis_apply _ _
+
+/-- 连续线性泛函在 single 对偶基下的展开。 -/
+theorem clm_eq_sum_innerSL (T : E n →L[ℝ] ℝ) :
+    T = ∑ i : Fin n, T (EuclideanSpace.single i 1) • dualBasis n i := by
+  ext v
+  have hv : (∑ i : Fin n, (v i) • EuclideanSpace.single i 1) = v := by
+    have h := (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr' v
+    simpa only [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, map_one,
+      one_mul] using h
+  have hL : T v = ∑ i : Fin n, (v i) * T (EuclideanSpace.single i 1) := by
+    conv_lhs => rw [← hv, map_sum]
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    rw [map_smul, smul_eq_mul]
+  have hR : (∑ i : Fin n, T (EuclideanSpace.single i 1) • dualBasis n i) v
+      = ∑ i : Fin n, (v i) * T (EuclideanSpace.single i 1) := by
+    rw [sum_dualBasis_apply]
+    refine Finset.sum_congr rfl fun i _ => by ring
+  rw [hL, hR]
+
+/-- deriv (iterDeriv g α) 的展开。 -/
+theorem fderiv_iterDeriv_eq_sum (g : E n → ℝ) (α : MultiIndex n) (x : E n) :
+    fderiv ℝ (iterDeriv g α) x = ∑ i : Fin n, iterDeriv g (i :: α) x • dualBasis n i :=
+  clm_eq_sum_innerSL (fderiv ℝ (iterDeriv g α) x)
+
+/-- 算子范数上界。 -/
+theorem norm_fderiv_iterDeriv_le (g : E n → ℝ) (α : MultiIndex n) (x : E n)
+    (C : Fin n → ℝ) (hC : ∀ i, |iterDeriv g (i :: α) x| ≤ C i) :
+    ‖fderiv ℝ (iterDeriv g α) x‖ ≤ ∑ i : Fin n, C i := by
+  rw [fderiv_iterDeriv_eq_sum]
+  refine (norm_sum_le _ _).trans ?_
+  apply Finset.sum_le_sum
+  intro i _
+  have h1 : ‖dualBasis n i‖ = 1 := by
+    simp [dualBasis, innerSL_apply_norm]
+  calc ‖iterDeriv g (i :: α) x • dualBasis n i‖
+      = ‖iterDeriv g (i :: α) x‖ * ‖dualBasis n i‖ := norm_smul _ _
+    _ = ‖iterDeriv g (i :: α) x‖ * 1 := by rw [h1]
+    _ = ‖iterDeriv g (i :: α) x‖ := mul_one _
+    _ ≤ C i := by
+        rw [Real.norm_eq_abs]; exact hC i
+
+/-- 迭代导数的分级正则性。 -/
+theorem contDiffOn_iterDeriv {k : ℕ} {U : Set (E n)} (hU : IsOpen U)
+    {g : E n → ℝ} (hg : ContDiffOn ℝ (k : ℕ∞) g U) :
+    ∀ (α : MultiIndex n), α.length ≤ k →
+      ContDiffOn ℝ ((k - α.length : ℕ) : ℕ∞) (iterDeriv g α) U := by
+  intro α
+  induction α with
+  | nil =>
+      intro _
+      simpa using hg
+  | cons i α ih =>
+      intro hα
+      have hα' : α.length ≤ k := by
+        simp only [List.length_cons] at hα
+        omega
+      have hlt : α.length < k := by
+        simp only [List.length_cons] at hα
+        omega
+      have hk1 : (((k - α.length - 1 : ℕ) : ℕ∞) : WithTop ℕ∞) + 1
+          = (((k - α.length : ℕ) : ℕ∞) : WithTop ℕ∞) := by
+        have hsub : k - α.length - 1 + 1 = k - α.length :=
+          Nat.sub_add_cancel (by omega : 1 ≤ k - α.length)
+        rw [← hsub]
+        push_cast
+        ring
+      have hfd := (ih hα').fderiv_of_isOpen hU
+        (m := ((k - α.length - 1 : ℕ) : ℕ∞)) (le_of_eq hk1)
+      have h2 : ContDiffOn ℝ ((k - α.length - 1 : ℕ) : ℕ∞)
+          (fun x => (fderiv ℝ (iterDeriv g α) x) (EuclideanSpace.single i (1 : ℝ))) U :=
+        hfd.clm_apply (contDiffOn_const (c := EuclideanSpace.single i (1 : ℝ)) (s := U) (𝕜 := ℝ))
+      have hkm : k - (i :: α).length = k - α.length - 1 := by
+        simp only [List.length_cons]
+        omega
+      rw [← hkm] at h2
+      simpa only [iterDeriv_cons] using h2
+
+/-- 有界集完全有界（有限维）。 -/
+theorem totallyBounded_of_isBounded {U : Set (E n)} (h : Bornology.IsBounded U) :
+    TotallyBounded U := by
+  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall (0 : E n)).mp h
+  exact (isCompact_closedBall (0 : E n) r).totallyBounded.subset hr
+
+/-- 有界集包含在某个球内。 -/
+theorem exists_ball_subset {U : Set (E n)} (h : Bornology.IsBounded U) :
+    ∃ R : ℝ, 0 ≤ R ∧ U ⊆ Metric.ball (0 : E n) R := by
+  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall (0 : E n)).mp h
+  refine ⟨max r 0 + 1, by positivity, ?_⟩
+  intro x hx
+  rw [Metric.mem_ball]
+  have h1 : dist x 0 ≤ r := by
+    simpa using hr hx
+  calc dist x 0 ≤ r := h1
+    _ ≤ max r 0 := le_max_left _ _
+    _ < max r 0 + 1 := by linarith
+
+/-- 完全有界集上的等度连续 + 逐点收敛 ⟹ 一致收敛（ε/3 论证）。 -/
+theorem tendstoUniformlyOn_of_totallyBounded {U : Set (E n)}
+    (hU : TotallyBounded U) {f : ℕ → E n → ℝ} {f₀ : E n → ℝ}
+    (heq : ∀ ε > 0, ∃ δ > 0, ∀ m, ∀ x ∈ U, ∀ y ∈ U, dist x y < δ → dist (f m x) (f m y) < ε)
+    (hpt : ∀ x ∈ U, Tendsto (fun m => f m x) atTop (𝓝 (f₀ x))) :
+    TendstoUniformlyOn f f₀ atTop U := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  have hε3 : 0 < ε / 3 := by linarith
+  obtain ⟨δ, hδ, hδeq⟩ := heq (ε / 3) hε3
+  have hδ2 : (0 : ℝ) < δ / 2 := by linarith
+  have hdne : (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0) ≠ 0 :=
+    ne_of_gt (show (0 : ℝ≥0) < ⟨δ / 2, le_of_lt hδ2⟩ from hδ2)
+  obtain ⟨N, hNU, hNfin, hNcov⟩ := Metric.exists_finite_isCover_of_totallyBounded
+    (ε := (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0)) hdne hU
+  have hNev : ∀ y ∈ N, ∀ᶠ m in atTop, dist (f₀ y) (f m y) < ε / 3 := by
+    intro y hy
+    have h1 : Tendsto (fun m => dist (f₀ y) (f m y)) atTop (𝓝 0) := by
+      have h0 : Tendsto (fun _ : ℕ => f₀ y) atTop (𝓝 (f₀ y)) := tendsto_const_nhds
+      simpa using h0.dist (hpt y (hNU hy))
+    exact (tendsto_order.1 h1).2 (ε / 3) hε3
+  have hev : ∀ᶠ m in atTop, ∀ y ∈ N, dist (f₀ y) (f m y) < ε / 3 :=
+    hNfin.eventually_all.mpr hNev
+  filter_upwards [hev] with m hm
+  intro x hx
+  obtain ⟨y, hyN, hxy⟩ := hNcov hx
+  have hxy' : dist x y < δ := by
+    have h1 : nndist x y ≤ (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0) := edist_le_coe.mp hxy
+    have h2 : dist x y ≤ δ / 2 := NNReal.coe_le_coe.mp h1
+    linarith
+  have h1 : dist (f m x) (f m y) < ε / 3 := hδeq m x hx y (hNU hyN) hxy'
+  have h2 : dist (f₀ x) (f₀ y) ≤ ε / 3 := by
+    have hlim : Tendsto (fun m => dist (f m x) (f m y)) atTop (𝓝 (dist (f₀ x) (f₀ y))) :=
+      (hpt x hx).dist (hpt y (hNU hyN))
+    exact le_of_tendsto hlim (Eventually.of_forall fun m => le_of_lt (hδeq m x hx y (hNU hyN) hxy'))
+  have h3 : dist (f m y) (f m x) < ε / 3 := by rw [dist_comm]; exact h1
+  have h4 : dist (f₀ y) (f m y) < ε / 3 := hm y hyN
+  calc dist (f₀ x) (f m x)
+      ≤ dist (f₀ x) (f₀ y) + dist (f₀ y) (f m y) + dist (f m y) (f m x) := dist_triangle4 _ _ _ _
+    _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+    _ = ε := by ring
+
+/-- 一致收敛极限保持连续。 -/
+theorem continuousOn_of_tendstoUniformlyOn {U : Set (E n)}
+    {f : ℕ → E n → ℝ} {f₀ : E n → ℝ}
+    (hconv : TendstoUniformlyOn f f₀ atTop U) (hc : ∀ m, ContinuousOn (f m) U) :
+    ContinuousOn f₀ U := by
+  rw [Metric.tendstoUniformlyOn_iff] at hconv
+  intro x hx
+  rw [Metric.continuousWithinAt_iff]
+  intro ε hε
+  have hε3 : 0 < ε / 3 := by linarith
+  obtain ⟨m, hm⟩ : ∃ m, ∀ y ∈ U, dist (f₀ y) (f m y) < ε / 3 :=
+    (hconv (ε / 3) hε3).exists
+  have hcm : ContinuousWithinAt (f m) U x := (hc m) x hx
+  rw [Metric.continuousWithinAt_iff] at hcm
+  obtain ⟨δ, hδ, hδ'⟩ := hcm (ε / 3) hε3
+  refine ⟨δ, hδ, fun y hy hxy => ?_⟩
+  have h1 : dist (f₀ y) (f m y) < ε / 3 := hm y hy
+  have h2 : dist (f m y) (f m x) < ε / 3 := hδ' hy hxy
+  have h3 : dist (f m x) (f₀ x) < ε / 3 := by rw [dist_comm]; exact hm x hx
+  calc dist (f₀ y) (f₀ x)
+      ≤ dist (f₀ y) (f m y) + dist (f m y) (f m x) + dist (f m x) (f₀ x) := dist_triangle4 _ _ _ _
+    _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+    _ = ε := by ring
+
+/-- 一致收敛极限保持「有界子集上一致连续」。 -/
+theorem uniformContinuousOnBdd_of_tendstoUniformlyOn {U : Set (E n)}
+    {f : ℕ → E n → ℝ} {f₀ : E n → ℝ}
+    (hconv : TendstoUniformlyOn f f₀ atTop U)
+    (huc : ∀ m, UniformContinuousOnBdd U (f m)) : UniformContinuousOnBdd U f₀ := by
+  intro R hR ε hε
+  rw [Metric.tendstoUniformlyOn_iff] at hconv
+  have hε3 : 0 < ε / 3 := by linarith
+  obtain ⟨m, hm⟩ : ∃ m, ∀ y ∈ U, dist (f₀ y) (f m y) < ε / 3 :=
+    (hconv (ε / 3) hε3).exists
+  obtain ⟨δ, hδ, hδ'⟩ := huc m R hR (ε / 3) hε3
+  refine ⟨δ, hδ, fun x hx y hy hxy => ?_⟩
+  have h1 : dist (f₀ x) (f m x) < ε / 3 := hm x hx.1
+  have h2 : dist (f m x) (f m y) < ε / 3 := hδ' x hx y hy hxy
+  have h3 : dist (f m y) (f₀ y) < ε / 3 := by rw [dist_comm]; exact hm y hy.1
+  calc dist (f₀ x) (f₀ y)
+      ≤ dist (f₀ x) (f m x) + dist (f m x) (f m y) + dist (f m y) (f₀ y) := dist_triangle4 _ _ _ _
+    _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+    _ = ε := by ring
+
+theorem uniformContinuousOnBdd_congr {U : Set (E n)} {f g : E n → ℝ}
+    (h : ∀ x ∈ U, f x = g x) (hf : UniformContinuousOnBdd U f) : UniformContinuousOnBdd U g := by
+  intro R hR ε hε
+  obtain ⟨δ, hδ, hδ'⟩ := hf R hR ε hε
+  refine ⟨δ, hδ, fun x hx y hy hxy => ?_⟩
+  rw [← h x hx.1, ← h y hy.1]
+  exact hδ' x hx y hy hxy
+
+theorem continuousOn_congr {U : Set (E n)} {f g : E n → ℝ}
+    (h : ∀ x ∈ U, f x = g x) (hf : ContinuousOn f U) : ContinuousOn g U := by
+  intro x hx
+  exact (hf x hx).congr (fun y hy => (h y hy).symm) (h x hx).symm
+
+/-- 一致收敛对有限和封闭。 -/
+theorem tendstoUniformlyOn_finset_sum {ι F : Type*} [NormedAddCommGroup F]
+    {U : Set (E n)} (s : Finset ι) {f : ι → ℕ → E n → F} {g : ι → E n → F}
+    (h : ∀ i ∈ s, TendstoUniformlyOn (f i) (g i) atTop U) :
+    TendstoUniformlyOn (fun m x => ∑ i ∈ s, f i m x) (fun x => ∑ i ∈ s, g i x) atTop U := by
+  simp only [Metric.tendstoUniformlyOn_iff] at h ⊢
+  intro ε hε
+  have hε' : 0 < ε / (s.card + 1) := by positivity
+  have hev : ∀ᶠ m in atTop, ∀ i ∈ s, ∀ x ∈ U, dist (g i x) (f i m x) < ε / (s.card + 1) :=
+    (Finset.eventually_all s).mpr fun i hi => h i hi _ hε'
+  filter_upwards [hev] with m hm
+  intro x hx
+  rw [dist_eq_norm, ← Finset.sum_sub_distrib]
+  calc ‖∑ i ∈ s, (g i x - f i m x)‖ ≤ ∑ i ∈ s, ‖g i x - f i m x‖ := norm_sum_le _ _
+    _ ≤ ∑ i ∈ s, ε / (s.card + 1) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        exact le_of_lt (by rw [← dist_eq_norm]; exact hm i hi x hx)
+    _ = s.card * (ε / (s.card + 1)) := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ < ε := by
+        have hsp : (0:ℝ) < s.card + 1 := by positivity
+        calc (s.card : ℝ) * (ε / (s.card + 1)) = ε * ((s.card : ℝ) / (s.card + 1)) := by ring
+          _ < ε * 1 := by
+              apply mul_lt_mul_of_pos_left _ hε
+              rw [div_lt_one hsp]
+              linarith
+          _ = ε := by ring
+
+/-- 一致收敛在常数标量乘法下保持。 -/
+theorem tendstoUniformlyOn_const_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {U : Set (E n)} {f : ℕ → E n → ℝ} {g : E n → ℝ} (c : F)
+    (h : TendstoUniformlyOn f g atTop U) :
+    TendstoUniformlyOn (fun m x => f m x • c) (fun x => g x • c) atTop U := by
+  simp only [Metric.tendstoUniformlyOn_iff] at h ⊢
+  intro ε hε
+  rcases eq_or_lt_of_le (norm_nonneg c) with hc | hc
+  · have hc0 : c = 0 := norm_eq_zero.mp hc.symm
+    filter_upwards with m
+    intro x hx
+    rw [dist_eq_norm, hc0]
+    simp only [smul_zero, sub_self, norm_zero]
+    exact hε
+  · have hε' : 0 < ε / (‖c‖ + 1) := by positivity
+    filter_upwards [h (ε / (‖c‖ + 1)) hε'] with m hm
+    intro x hx
+    rw [dist_eq_norm, ← sub_smul, norm_smul]
+    have h1 : ‖g x - f m x‖ < ε / (‖c‖ + 1) := by
+      have hh := hm x hx
+      rw [dist_eq_norm] at hh
+      exact hh
+    have h3 : ‖c‖ * (ε / (‖c‖ + 1)) < ε := by
+      have hsp : (0:ℝ) < ‖c‖ + 1 := by positivity
+      calc ‖c‖ * (ε / (‖c‖ + 1)) = ε * (‖c‖ / (‖c‖ + 1)) := by ring
+        _ < ε * 1 := by
+            apply mul_lt_mul_of_pos_left _ hε
+            rw [div_lt_one hsp]
+            linarith
+        _ = ε := by ring
+    calc ‖g x - f m x‖ * ‖c‖ = ‖c‖ * ‖g x - f m x‖ := mul_comm _ _
+      _ < ‖c‖ * (ε / (‖c‖ + 1)) := mul_lt_mul_of_pos_left h1 hc
+      _ < ε := h3
+
+/-- 主定理（修正版：附加假设 U 凸，因为原陈述对非凸开集为假）。 -/
+theorem banach_main {k : ℕ} {γ : ℝ} (hγ : 0 < γ)
+    {U : Set (E n)} (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hUc : Convex ℝ U)
+    {u : ℕ → E n → ℝ} (hu : ∀ m, MemCkGamma k γ U (u m))
+    (hbound : ∀ α : MultiIndex n, α.length ≤ k → ∃ C : ℝ, 0 ≤ C ∧
+      ∀ (m : ℕ) (x : E n), x ∈ U → |iterDeriv (u m) α x| ≤ C)
+    (hholder : ∀ α : MultiIndex n, α.length = k → ∃ C : ℝ, 0 ≤ C ∧
+      ∀ (m : ℕ) (x : E n), x ∈ U → ∀ y ∈ U,
+        |iterDeriv (u m) α x - iterDeriv (u m) α y| ≤ C * ‖x - y‖ ^ γ)
+    (hconv : ∀ α : MultiIndex n, α.length ≤ k → ∀ x : E n,
+      ∃ L : ℝ, Tendsto (fun m => iterDeriv (u m) α x) atTop (𝓝 L)) :
+    ∃ u₀ : E n → ℝ, MemCkGamma k γ U u₀ ∧
+      ∀ (α : MultiIndex n), α.length ≤ k → ∀ x ∈ U,
+        Tendsto (fun m => iterDeriv (u m) α x) atTop (𝓝 (iterDeriv u₀ α x)) := by
+  classical
+  -- 常数界
+  let Cb : MultiIndex n → ℝ := fun α =>
+    if h : α.length ≤ k then Classical.choose (hbound α h) else 0
+  have hCb : ∀ (α : MultiIndex n) (h : α.length ≤ k),
+      0 ≤ Cb α ∧ ∀ (m : ℕ) (x : E n), x ∈ U → |iterDeriv (u m) α x| ≤ Cb α := by
+    intro α h
+    have hval : Cb α = Classical.choose (hbound α h) := by
+      simp only [Cb]
+      rw [dif_pos h]
+    rw [hval]
+    exact Classical.choose_spec (hbound α h)
+  -- 逐点极限
+  let L : MultiIndex n → E n → ℝ := fun α x =>
+    if h : α.length ≤ k then Classical.choose (hconv α h x) else 0
+  have hL : ∀ (α : MultiIndex n) (h : α.length ≤ k) (x : E n),
+      Tendsto (fun m => iterDeriv (u m) α x) atTop (𝓝 (L α x)) := by
+    intro α h x
+    simp only [L]
+    rw [dif_pos h]
+    exact Classical.choose_spec (hconv α h x)
+  -- 完全有界
+  have hUtb : TotallyBounded U := totallyBounded_of_isBounded hUb
+  -- 等度连续
+  have hequi : ∀ (α : MultiIndex n) (hα : α.length ≤ k), ∀ ε > 0, ∃ δ > 0,
+      ∀ m, ∀ x ∈ U, ∀ y ∈ U, dist x y < δ →
+        dist (iterDeriv (u m) α x) (iterDeriv (u m) α y) < ε := by
+    intro α hα ε hε
+    by_cases htop : α.length = k
+    · -- Hölder 情形
+      obtain ⟨C, hC, hb⟩ := hholder α htop
+      rcases eq_or_lt_of_le hC with hC0 | hCpos
+      · refine ⟨1, one_pos, fun m x hx y hy _ => ?_⟩
+        have h0 : |iterDeriv (u m) α x - iterDeriv (u m) α y| ≤ 0 := by
+          have h := hb m x hx y hy
+          rw [← hC0, zero_mul] at h
+          exact h
+        have heq : iterDeriv (u m) α x = iterDeriv (u m) α y := by
+          have h1 : |iterDeriv (u m) α x - iterDeriv (u m) α y| = 0 :=
+            le_antisymm h0 (abs_nonneg _)
+          have h2 := abs_eq_zero.mp h1
+          linarith
+        rw [dist_eq_norm, heq, sub_self, norm_zero]
+        exact hε
+      · have hεC : 0 < ε / (2 * C) := by positivity
+        refine ⟨(ε / (2 * C)) ^ (1 / γ), Real.rpow_pos_of_pos hεC _, fun m x hx y hy hxy => ?_⟩
+        have hxy' : ‖y - x‖ ≤ (ε / (2 * C)) ^ (1 / γ) := by
+          rw [← dist_eq_norm, dist_comm]
+          exact le_of_lt hxy
+        have hpow : ‖y - x‖ ^ γ ≤ ((ε / (2 * C)) ^ (1 / γ)) ^ γ :=
+          Real.rpow_le_rpow (norm_nonneg _) hxy' hγ.le
+        have hsimp : ((ε / (2 * C)) ^ (1 / γ)) ^ γ = ε / (2 * C) := by
+          rw [← Real.rpow_mul hεC.le]
+          have h1 : 1 / γ * γ = 1 := by field_simp
+          rw [h1, Real.rpow_one]
+        rw [hsimp] at hpow
+        have h1 : |iterDeriv (u m) α x - iterDeriv (u m) α y| ≤ C * (ε / (2 * C)) := by
+          calc |iterDeriv (u m) α x - iterDeriv (u m) α y|
+              ≤ C * ‖x - y‖ ^ γ := hb m x hx y hy
+            _ = C * ‖y - x‖ ^ γ := by rw [norm_sub_rev]
+            _ ≤ C * (ε / (2 * C)) := mul_le_mul_of_nonneg_left hpow hC
+        have h2 : C * (ε / (2 * C)) = ε / 2 := by field_simp
+        rw [h2] at h1
+        have h1' : |iterDeriv (u m) α x - iterDeriv (u m) α y| < ε := by linarith
+        rwa [Real.dist_eq]
+    · -- Lipschitz 情形
+      have hlt : α.length < k := by omega
+      have hLb_nonneg : 0 ≤ ∑ i : Fin n, Cb (i :: α) :=
+        Finset.sum_nonneg fun i _ => (hCb (i :: α) (by simp only [List.length_cons]; omega)).1
+      have hfderiv_bound : ∀ m (x : E n), x ∈ U →
+          ‖fderiv ℝ (iterDeriv (u m) α) x‖ ≤ ∑ i : Fin n, Cb (i :: α) := by
+        intro m x hx
+        refine norm_fderiv_iterDeriv_le _ _ _ _ ?_
+        intro i
+        exact (hCb (i :: α) (by simp only [List.length_cons]; omega)).2 m x hx
+      have hdiff : ∀ m (x : E n), x ∈ U → DifferentiableAt ℝ (iterDeriv (u m) α) x := by
+        intro m x hx
+        have hcd := contDiffOn_iterDeriv hUo (hu m).1.1 α hα
+        have hne : (((k - α.length : ℕ) : ℕ∞) : WithTop ℕ∞) ≠ 0 := by
+          have hk0 : k - α.length ≠ 0 := by omega
+          intro h
+          exact hk0 (by exact_mod_cast h)
+        exact (hcd.differentiableOn hne).differentiableAt (hUo.mem_nhds hx)
+      rcases eq_or_lt_of_le hLb_nonneg with hLb0 | hLbpos
+      · refine ⟨1, one_pos, fun m x hx y hy _ => ?_⟩
+        have h1 := hUc.norm_image_sub_le_of_norm_fderiv_le (f := iterDeriv (u m) α)
+          (fun z hz => hdiff m z hz) (fun z hz => by
+            have hb := hfderiv_bound m z hz
+            rwa [← hLb0] at hb) hx hy
+        have h2 : ‖iterDeriv (u m) α y - iterDeriv (u m) α x‖ = 0 := by
+          have h0 : ‖iterDeriv (u m) α y - iterDeriv (u m) α x‖ ≤ 0 := by simpa using h1
+          exact le_antisymm h0 (norm_nonneg _)
+        rw [dist_eq_norm, norm_sub_rev, h2]
+        exact hε
+      · refine ⟨ε / (∑ i : Fin n, Cb (i :: α) + 1), by positivity, fun m x hx y hy hxy => ?_⟩
+        have h1 := hUc.norm_image_sub_le_of_norm_fderiv_le (f := iterDeriv (u m) α)
+          (fun z hz => hdiff m z hz) (fun z hz => hfderiv_bound m z hz) hx hy
+        have hxy' : ‖y - x‖ < ε / (∑ i : Fin n, Cb (i :: α) + 1) := by
+          rw [← dist_eq_norm, dist_comm]
+          exact hxy
+        have h2 : (∑ i : Fin n, Cb (i :: α)) * ‖y - x‖
+            < (∑ i : Fin n, Cb (i :: α)) * (ε / (∑ i : Fin n, Cb (i :: α) + 1)) :=
+          mul_lt_mul_of_pos_left hxy' hLbpos
+        have h3 : (∑ i : Fin n, Cb (i :: α)) * (ε / (∑ i : Fin n, Cb (i :: α) + 1)) < ε := by
+          have hsp : (0:ℝ) < ∑ i : Fin n, Cb (i :: α) + 1 := by positivity
+          calc (∑ i : Fin n, Cb (i :: α)) * (ε / (∑ i : Fin n, Cb (i :: α) + 1))
+              = ε * ((∑ i : Fin n, Cb (i :: α)) / (∑ i : Fin n, Cb (i :: α) + 1)) := by ring
+            _ < ε * 1 := by
+                apply mul_lt_mul_of_pos_left _ hε
+                rw [div_lt_one hsp]
+                linarith
+            _ = ε := by ring
+        rw [dist_eq_norm, norm_sub_rev]
+        exact lt_of_le_of_lt h1 (lt_trans h2 h3)
+
+  -- 一致收敛
+  have hUnif : ∀ (α : MultiIndex n) (hα : α.length ≤ k),
+      TendstoUniformlyOn (fun m => iterDeriv (u m) α) (L α) atTop U := by
+    intro α hα
+    exact tendstoUniformlyOn_of_totallyBounded hUtb (hequi α hα) (fun x hx => hL α hα x)
+
+  -- 极限的连续性
+  have hCont : ∀ (α : MultiIndex n) (hα : α.length ≤ k), ContinuousOn (L α) U := by
+    intro α hα
+    refine continuousOn_of_tendstoUniformlyOn (hUnif α hα) (fun m => ?_)
+    exact (contDiffOn_iterDeriv hUo (hu m).1.1 α hα).continuousOn
+
+  -- 可微性
+  have hderiv : ∀ (α : MultiIndex n), α.length < k → ∀ x ∈ U,
+      HasFDerivAt (L α) (fderivCand L α x) x := by
+    intro α hα x hx
+    have hαk : α.length ≤ k := le_of_lt hα
+    have hfun : TendstoUniformlyOn
+        (fun m y => ∑ i : Fin n, iterDeriv (u m) (i :: α) y • dualBasis n i)
+        (fun y => ∑ i : Fin n, L (i :: α) y • dualBasis n i) atTop U := by
+      have h1 : ∀ i : Fin n, TendstoUniformlyOn
+          (fun m y => iterDeriv (u m) (i :: α) y • dualBasis n i)
+          (fun y => L (i :: α) y • dualBasis n i) atTop U := by
+        intro i
+        exact tendstoUniformlyOn_const_smul (dualBasis n i)
+          (hUnif (i :: α) (by simp only [List.length_cons]; omega))
+      exact tendstoUniformlyOn_finset_sum Finset.univ (fun i _ => h1 i)
+    have hm : HasFDerivAt (L α) (fderivCand L α x) x := by
+      refine hasFDerivAt_of_tendstoUniformlyOn (f := fun m => iterDeriv (u m) α) (g := L α)
+        hUo hfun ?_ ?_ hx
+      · intro m y hy
+        have hcd := contDiffOn_iterDeriv hUo (hu m).1.1 α hαk
+        have hne : (((k - α.length : ℕ) : ℕ∞) : WithTop ℕ∞) ≠ 0 := by
+          have hk0 : k - α.length ≠ 0 := by omega
+          intro h
+          exact hk0 (by exact_mod_cast h)
+        have hd : DifferentiableAt ℝ (iterDeriv (u m) α) y :=
+          (hcd.differentiableOn hne).differentiableAt (hUo.mem_nhds hy)
+        simpa only [fderiv_iterDeriv_eq_sum] using hd.hasFDerivAt
+      · intro y hy
+        exact hL α hαk y
+    simpa only [fderivCand] using hm
+
+  -- 分级正则性（对余维数 m = k - |α| 归纳）
+  have hgrade : ∀ m : ℕ, m ≤ k → ∀ α : MultiIndex n, α.length = k - m →
+      ContDiffOn ℝ ((m : ℕ) : ℕ∞) (L α) U := by
+    intro m
+    induction m with
+    | zero =>
+        intro _ α hα
+        have hz : (((0 : ℕ) : ℕ∞) : WithTop ℕ∞) = (0 : WithTop ℕ∞) := by simp
+        rw [hz]
+        exact contDiffOn_zero.mpr (hCont α (by omega))
+    | succ m ih =>
+        intro hm α hα
+        have hmk : m ≤ k := by omega
+        have hlt : α.length < k := by omega
+        have hαk : α.length ≤ k := le_of_lt hlt
+        -- i :: α 的长度为 k - m
+        have hlen : ∀ i : Fin n, (i :: α).length = k - m := by
+          intro i
+          simp only [List.length_cons]
+          omega
+        -- fderiv 的 C^m 性
+        have hfdc : ContDiffOn ℝ ((m : ℕ) : ℕ∞) (fderiv ℝ (L α)) U := by
+          have hsum : ContDiffOn ℝ ((m : ℕ) : ℕ∞)
+              (fun x => ∑ i : Fin n, L (i :: α) x • dualBasis n i) U := by
+            refine ContDiffOn.sum ?_
+            intro i _
+            exact ContDiffOn.smul (ih hmk (i :: α) (hlen i))
+              (contDiffOn_const (c := dualBasis n i) (s := U) (𝕜 := ℝ))
+          refine hsum.congr ?_
+          intro x hx
+          exact (hderiv α hlt x hx).fderiv
+        -- 可微性
+        have hdiffon : DifferentiableOn ℝ (L α) U :=
+          fun x hx => (hderiv α hlt x hx).differentiableAt.differentiableWithinAt
+        -- 指数加一
+        have hcast : ((m : ℕ) : ℕ∞) + 1 = (((m + 1) : ℕ) : ℕ∞) := by
+          rw [← Nat.cast_one, ← Nat.cast_add]
+        rw [← hcast]
+        have htop : (((m : ℕ) : ℕ∞) : WithTop ℕ∞) = ⊤ → AnalyticOn ℝ (L α) U := by
+          intro h
+          exact absurd h (by simp)
+        exact (contDiffOn_succ_iff_fderiv_of_isOpen hUo).mpr ⟨hdiffon, htop, hfdc⟩
+
+  -- iterDeriv (L []) α = L α（在 U 上）
+  have hiter : ∀ (α : MultiIndex n), α.length ≤ k → ∀ x ∈ U, iterDeriv (L []) α x = L α x := by
+    intro α
+    induction α with
+    | nil =>
+        intro _ x _
+        rfl
+    | cons i α ih =>
+        intro hα x hx
+        have hα' : α.length ≤ k := by simp only [List.length_cons] at hα; omega
+        have hlt : α.length < k := by simp only [List.length_cons] at hα; omega
+        rw [iterDeriv_cons]
+        beta_reduce
+        have heq : iterDeriv (L []) α =ᶠ[𝓝 x] L α := by
+          filter_upwards [hUo.mem_nhds hx] with y hy
+          exact ih hα' y hy
+        have hfdeq : fderiv ℝ (iterDeriv (L []) α) x = fderiv ℝ (L α) x := heq.fderiv_eq
+        rw [hfdeq, (hderiv α hlt x hx).fderiv, fderivCand_apply]
+        rw [Finset.sum_eq_single i]
+        · simp
+        · intro j _ hji
+          rw [PiLp.single_apply]
+          simp [hji]
+        · intro hi
+          simp at hi
+
+  -- 组装
+  have hContDiff : ContDiffOn ℝ (k : ℕ∞) (L []) U := by
+    have h := hgrade k le_rfl [] (by simp)
+    simpa using h
+  have hUnifc : ∀ α : MultiIndex n, α.length ≤ k →
+      UniformContinuousOnBdd U (iterDeriv (L []) α) := by
+    intro α hα
+    exact uniformContinuousOnBdd_congr (fun x hx => (hiter α hα x hx).symm)
+      (uniformContinuousOnBdd_of_tendstoUniformlyOn (hUnif α hα) (fun m => (hu m).1.2 α hα))
+  have hHolder : ∀ α : MultiIndex n, α.length = k → HolderOn U γ (iterDeriv (L []) α) := by
+    intro α hα
+    have hαk : α.length ≤ k := by omega
+    obtain ⟨C, hC, hb⟩ := hholder α hα
+    have hH : HolderOn U γ (L α) :=
+      holderOn_of_tendsto hC (fun m x hx y hy => hb m x hx y hy) (fun x => hL α hαk x)
+    exact holderOn_congr (fun x hx => hiter α hαk x hx) hH
+  refine ⟨L [], ⟨⟨hContDiff, hUnifc⟩, hHolder⟩, ?_⟩
+  intro α hα x hx
+  rw [hiter α hα x hx]
+  exact hL α hα x
+
+end HolderAux
+end LeanProject.PDE

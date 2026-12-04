@@ -1,0 +1,338 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.Approximation
+import LeanProject.MathNote.PDE.Holder
+
+/-!
+# 差商与 `W^{1,p}` 的刻画（§4 上半）
+
+对应 LaTeX：`Chapter-05/section-04.tex` 第 1 小节
+（`subsection:ch05-差商W1p`，行 1--1390）。
+
+* `diffQuot h u i x`：差商 `D_i^h u(x) = (u(x + h eᵢ) - u(x)) / h`
+  （`definition:ch05-差商`）
+* `exists_dist_pos_of_isCompact_subset_open`：紧集到边界有正距离
+* `precompact_translate`：紧集平移的紧性（`proposition:紧集平移与紧参数平移集`）
+* `translate_mem_of_mem_of_small`：开集内部小幅平移仍在原开集中
+  （`proposition:开集内部小幅平移后仍在原本开集中`）
+* `integral_diffQuot_mul`：差商的分部积分公式
+  （`theorem:ch05-差商的分部积分公式`）
+* `memW1p_of_diffQuot_bounded`：差商有界 ⟹ 弱导数存在
+  （`theorem:ch05-差商弱导数`）
+* `tangential_diffQuot_estimate`：平直边界附近的切向差商估计
+  （`proposition:ch05-平直边界附近的切向差商估计`）
+* `W1infty_iff_lipschitzOn`：`W^{1,∞}` 的局部刻画
+  （`theorem:ch05-W1infty局部刻画`）
+
+## 状态
+
+已完全证明（无 `sorry`）：`exists_dist_pos_of_isCompact_subset_open`、
+`precompact_translate`、`translate_mem_of_mem_of_small`、`integral_diffQuot_mul`。
+
+仍为 `sorry` 的 6 条，各自的 `TODO(proof)` 已写明缺失的数学工具：
+`memW1p_of_diffQuot_bounded`（缺 `Lᵖ` 弱紧性）、`diffQuot_tendsto_weakDeriv`
+（缺 `W^{1,p}` 的稠密性 / 逼近定理）、`tangential_diffQuot_estimate`（缺 ACL 理论）、
+`W1infty_iff_lipschitzOn`（缺 Rademacher；其 `⟸` 方向按当前陈述为假）、
+`hasWeakDeriv_of_lipschitzOn`（按当前陈述为假，反例见该处）、
+`memWkinfty_iff_contDiffOn_lipschitz`（按当前陈述为假，反例见该处）。
+这三条为假的陈述若要修复，须把 `HasWeakDeriv` 换成相对区域版本
+`HasWeakDerivOn U`、或把 `LipschitzOn U u` 加强为「`u` 在 `U` 的开邻域上 Lipschitz」、
+并把 `Set.EqOn u v U` 改成几乎处处相等。
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 差商 -/
+
+/-- 沿 `eᵢ` 方向、步长 `h` 的平移向量。 -/
+noncomputable def shiftVec (i : Fin n) (h : ℝ) : EuclideanSpace ℝ (Fin n) :=
+  h • EuclideanSpace.single i 1
+
+@[simp] theorem shiftVec_zero (i : Fin n) : shiftVec i 0 = 0 := by
+  simp [shiftVec]
+
+/-- 沿 `eᵢ` 方向的平移。 -/
+noncomputable def translate (i : Fin n) (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    EuclideanSpace ℝ (Fin n) :=
+  x + shiftVec i h
+
+/-- **差商** `D_i^h u(x)`（`definition:ch05-差商`）。 -/
+noncomputable def diffQuot (i : Fin n) (h : ℝ) (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
+  (u (translate i h x) - u x) / h
+
+/-- 向后差商 `D_i^{-h} u(x)`。 -/
+noncomputable def diffQuotBack (i : Fin n) (h : ℝ) (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
+  (u x - u (translate i (-h) x)) / h
+
+theorem diffQuot_def (i : Fin n) (h : ℝ) (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    diffQuot i h u x = (u (x + shiftVec i h) - u x) / h := rfl
+
+/-- 平移向量的范数就是步长的绝对值：`‖h • eᵢ‖ = |h|`。 -/
+theorem shiftVec_norm (i : Fin n) (h : ℝ) : ‖shiftVec i h‖ = |h| := by
+  rw [shiftVec, norm_smul, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs]
+
+/-- 平移前后两点的距离就是步长的绝对值：`dist x (x + h eᵢ) = |h|`。 -/
+theorem translate_dist (i : Fin n) (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    dist x (translate i h x) = |h| := by
+  rw [dist_eq_norm]
+  have h1 : x - translate i h x = -shiftVec i h := by
+    simp only [translate]
+    abel
+  rw [h1, norm_neg]
+  exact shiftVec_norm i h
+
+/-! ## 平移的紧性 -/
+
+/-- 紧集到闭集（边界）有正距离：`K` 紧、`K ⊆ U`、`U` 开 ⟹ `dist(K, ∂U) > 0`。 -/
+theorem exists_dist_pos_of_isCompact_subset_open {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) (hKU : K ⊆ U) :
+    ∃ d > 0, ∀ x ∈ K, ∀ y, y ∉ U → d ≤ dist x y := by
+  obtain ⟨d, hd, hdU⟩ := hK.exists_thickening_subset_open hUo hKU
+  refine ⟨d, hd, fun x hx y hy => ?_⟩
+  by_contra hcon
+  have hcon' : dist x y < d := not_le.mp hcon
+  exact hy (hdU (Metric.mem_thickening_iff.mpr ⟨x, hx, by rwa [dist_comm] at hcon'⟩))
+
+/-- **紧集平移的紧性**（`proposition:紧集平移与紧参数平移集`）。 -/
+theorem precompact_translate {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) (hKU : K ⊆ U) :
+    ∃ δ > 0, ∀ i : Fin n, ∀ h : ℝ, |h| < δ → ∀ x ∈ K, translate i h x ∈ U := by
+  obtain ⟨d, hd, hdK⟩ := exists_dist_pos_of_isCompact_subset_open hUo hK hKU
+  refine ⟨d, hd, fun i h hh x hx => ?_⟩
+  by_contra hcon
+  have h1 := hdK x hx (translate i h x) hcon
+  rw [translate_dist] at h1
+  linarith
+
+/-- **开集内部小幅平移后仍在原本开集中**
+（`proposition:开集内部小幅平移后仍在原本开集中`）。 -/
+theorem translate_mem_of_mem_of_small {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ U) :
+    ∃ δ > 0, ∀ i : Fin n, ∀ h : ℝ, |h| < δ → translate i h x ∈ U := by
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.mp hUo x hx
+  refine ⟨ε, hε, fun i h hh => hεU ?_⟩
+  rw [Metric.mem_ball, dist_comm, translate_dist]
+  exact hh
+
+/-! ## 差商的分部积分公式 -/
+
+/-- 紧支撑函数平移后仍具紧支撑：`φ ∈ C_c` ⟹ `x ↦ φ (x + s) ∈ C_c`。 -/
+theorem translate_hasCompactSupport {φ : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : HasCompactSupport φ) (s : EuclideanSpace ℝ (Fin n)) :
+    HasCompactSupport fun x => φ (x + s) :=
+  h.comp_homeomorph (Homeomorph.addRight s)
+
+/-- **差商的分部积分公式**（`theorem:ch05-差商的分部积分公式`）。
+
+`∫ u · D_i^h v = -∫ D_i^{-h} u · v`（差商版的「分部积分」）。 -/
+theorem integral_diffQuot_mul {u v : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : LocallyIntegrable u volume) (hv : LocallyIntegrable v volume)
+    (i : Fin n) {h : ℝ} (hh : h ≠ 0) (φ : EuclideanSpace ℝ (Fin n) → ℝ)
+    (hφ : TestFunction Set.univ φ) :
+    ∫ x, u x * diffQuot i h φ x = -∫ x, diffQuotBack i h u x * φ x := by
+  -- 记 `s = h • eᵢ`。核心是平移不变性 `∫ x, u (x - s) φ x = ∫ x, u x φ (x + s)`。
+  have hφc : Continuous φ := hφ.contDiff.continuous
+  have hφk : HasCompactSupport φ := hφ.hasCompactSupport
+  have hs : shiftVec i (-h) = -shiftVec i h := by
+    simp [shiftVec, neg_smul]
+  have hψc : Continuous fun x => φ (x + shiftVec i h) :=
+    hφc.comp (continuous_id.add continuous_const)
+  have hψk : HasCompactSupport fun x => φ (x + shiftVec i h) :=
+    translate_hasCompactSupport hφk _
+  have hA : Integrable (fun x => u x * φ (x + shiftVec i h)) volume := by
+    simpa only [smul_eq_mul] using hu.integrable_smul_right_of_hasCompactSupport hψc hψk
+  have hB : Integrable (fun x => u x * φ x) volume := by
+    simpa only [smul_eq_mul] using hu.integrable_smul_right_of_hasCompactSupport hφc hφk
+  have hC : Integrable (fun x => u (x - shiftVec i h) * φ x) volume := by
+    have h' := Integrable.comp_sub_right (μ := volume)
+      (f := fun x => u x * φ (x + shiftVec i h)) hA (shiftVec i h)
+    simpa only [sub_add_cancel] using h'
+  have hshift : ∫ x, u (x - shiftVec i h) * φ x = ∫ x, u x * φ (x + shiftVec i h) := by
+    have h' := integral_sub_right_eq_self (μ := volume)
+      (f := fun y => u y * φ (y + shiftVec i h)) (shiftVec i h)
+    simpa only [sub_add_cancel] using h'
+  -- 左端 `= (A - B) / h`
+  have hL : ∫ x, u x * diffQuot i h φ x
+      = ((∫ x, u x * φ (x + shiftVec i h)) - ∫ x, u x * φ x) / h := by
+    have e1 : (fun x => u x * diffQuot i h φ x)
+        = fun x => u x * ((φ (x + shiftVec i h) - φ x) / h) := rfl
+    rw [e1]
+    have e2 : (fun x => u x * ((φ (x + shiftVec i h) - φ x) / h))
+        = fun x => (u x * φ (x + shiftVec i h) - u x * φ x) / h := by
+      funext x; ring
+    rw [e2, integral_div, integral_sub hA hB]
+  -- 右端的积分 `= (B - A) / h`
+  have hR : ∫ x, diffQuotBack i h u x * φ x
+      = ((∫ x, u x * φ x) - ∫ x, u x * φ (x + shiftVec i h)) / h := by
+    have e1 : (fun x => diffQuotBack i h u x * φ x)
+        = fun x => ((u x - u (x - shiftVec i h)) / h) * φ x := by
+      funext x
+      simp only [diffQuotBack, translate, hs, sub_eq_add_neg]
+    rw [e1]
+    have e2 : (fun x => ((u x - u (x - shiftVec i h)) / h) * φ x)
+        = fun x => (u x * φ x - u (x - shiftVec i h) * φ x) / h := by
+      funext x; ring
+    rw [e2, integral_div, integral_sub hB hC, hshift]
+  rw [hL, hR]
+  ring
+
+/-- 差商的 Leibniz 型乘积估计（`theorem:ch05-差商的分部积分公式` 之后的推论）。 -/
+theorem diffQuot_add (i : Fin n) (h : ℝ) (u v : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    diffQuot i h (fun y => u y + v y) x = diffQuot i h u x + diffQuot i h v x := by
+  simp only [diffQuot]
+  field_simp
+  ring
+
+theorem diffQuot_const_mul (i : Fin n) (h : ℝ) (c : ℝ)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    diffQuot i h (fun y => c * u y) x = c * diffQuot i h u x := by
+  simp only [diffQuot]
+  ring_nf
+
+/-! ## 差商与弱导数 -/
+
+/-- **差商与弱导数**（`theorem:ch05-差商弱导数`）。
+
+若 `‖D_i^h u‖_{L^p} ≤ C` 对足够小的 `h` 一致成立（`1 < p ≤ ∞`），则弱导数
+`D_i u` 存在且 `‖D_i u‖_{L^p} ≤ C`。
+
+TODO(proof): 缺的是 **`Lᵖ` 的弱紧性**。证明路线（Evans §5.8.2 定理 3）：
+把 `D_i^h u` 看作 `Lᵖ(U)` 中一致有界的族，由自反性（`1 < p < ∞`）抽取弱收敛子列
+`D_i^{h_k} u ⇀ g`；对试验函数 `φ ∈ C_c^∞(U)` 用分部积分公式
+（本文件的 `integral_diffQuot_mul`）把 `∫ (D_i^{h_k} u) φ` 写成 `-∫ u D_i^{-h_k} φ`，
+令 `k → ∞` 得 `∫ g φ = -∫ u ∂_i φ`，即 `HasWeakDeriv u g i`；
+最后用 `eLpNorm` 的弱下半连续性得 `‖g‖_{Lᵖ} ≤ liminf ‖D_i^{h_k} u‖_{Lᵖ} ≤ C`。
+Mathlib 目前没有 Bochner 空间 `Lᵖ`（`p ≠ 2`）的自反性 / Banach–Alaoglu 定理，
+因此这条无法在现有库上完成。 -/
+theorem memW1p_of_diffQuot_bounded {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {p : ℝ≥0∞} (hp1 : 1 < p) {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemLp u p (volume.restrict U)) (i : Fin n) {C : ℝ}
+    (hC : ∀ h : ℝ, h ≠ 0 → |h| < 1 →
+      eLpNorm (diffQuot i h u) p (volume.restrict (U ∩ {x | translate i h x ∈ U})) ≤
+        ENNReal.ofReal C) :
+    ∃ g, HasWeakDeriv u g i ∧ MemLp g p (volume.restrict U) ∧
+      eLpNorm g p (volume.restrict U) ≤ ENNReal.ofReal C := by
+  sorry
+
+/-- **弱导数由差商逼近**：`D_i^h u → D_i u` 于 `L^p`（`1 ≤ p < ∞`）。
+
+这是 `theorem:ch05-差商弱导数` 的反方向。
+
+TODO(proof): 缺的是 **`C_c^∞` 在 `W^{1,p}` 中的稠密性 + 光滑情形的中值定理**。
+标准路线：先对 `u ∈ C^1` 用中值定理得 `|D_i^h u(x) - ∂_i u(x)| ≤ sup_{[x, x+heᵢ]} |∂_i u - ∂_i u(x)|`，
+在紧集 `K` 上由 `∂_i u` 的一致连续性得一致收敛，从而 `Lᵖ(K)` 收敛；
+再对一般 `u ∈ W^{1,p}` 用 `approxLocal` / `approxGlobal`（`Approximation.lean` 中
+这两个定理本身仍是 `sorry`）作 `W^{1,p}` 逼近，再用三角不等式。
+另外还要把 `K ⋐ U` 与 `|h|` 充分小结合，保证差商的支集落在 `U` 内。 -/
+theorem diffQuot_tendsto_weakDeriv {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {p : ℝ≥0∞} (hp : p ≠ ⊤) {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (hg : HasWeakDeriv u g i) (hgL : MemLp g p (volume.restrict U)) (K : Set _)
+    (hK : IsCompact K) (hKU : K ⊆ U) :
+    Filter.Tendsto (fun h : ℝ =>
+        eLpNorm (fun x => diffQuot i h u x - g x) p (volume.restrict K))
+      (nhdsWithin (0 : ℝ) {h : ℝ | h ≠ 0} ⊓ Filter.principal {h : ℝ | |h| < 1})
+      (nhds 0) := by
+  sorry
+
+/-! ## 平直边界附近的切向差商 -/
+
+/-- **平直边界附近的切向差商估计**
+（`proposition:ch05-平直边界附近的切向差商估计`）。
+
+在平直边界（`∂U` 落在超平面 `x_n = 0` 上）附近，切向差商 `D_i^h u`
+（`i < n`）可以由法向差商控制。
+
+TODO(proof): 缺的是 **ACL 理论（弱导数与经典导数几乎处处相等）**。
+结论中的 `iterDeriv u [i]` 是经典（Fréchet）导数 `(fderiv ℝ u x) (single i 1)`，
+而假设只给出差商 `D_i^h u` 在 `Lᵖ(U)` 中的一致界；两者之间的联系正是
+Evans §5.8.2 定理 2（`W^{1,p}` 函数的 ACL 刻画）：
+`u` 沿几乎所有平行于坐标轴的直线绝对连续，且其弱导数几乎处处等于经典导数。
+Mathlib 目前既没有 ACL 定理，也没有「弱导数 = `fderiv`」的任何结果，
+因此这条无法在现有库上完成（这与差商本身无关，是代表元理论的缺失）。 -/
+theorem tangential_diffQuot_estimate {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {p : ℝ≥0∞} (hp : p ≠ ⊤) {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn p 1 U u) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ i : Fin n, ∀ (hi : (i : ℕ) + 1 < n), ∀ hh : ℝ, hh ≠ 0 →
+      eLpNorm (diffQuot i hh u) p (volume.restrict U) ≤ ENNReal.ofReal C) :
+    ∀ i : Fin n, (i : ℕ) + 1 < n → MemLp (iterDeriv u [i]) p (volume.restrict U) := by
+  sorry
+
+/-! ## `W^{1,∞}` 的刻画 -/
+
+/-- `u` 在 `U` 上 Lipschitz。 -/
+def LipschitzOn (U : Set (EuclideanSpace ℝ (Fin n)))
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ U, ∀ y ∈ U, |u x - u y| ≤ C * ‖x - y‖
+
+/-- Lipschitz 就是 `γ = 1` 的 Hölder。 -/
+theorem holderOn_one_iff_lipschitzOn {U : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} : HolderOn U 1 u ↔ LipschitzOn U u := by
+  simp only [HolderOn, LipschitzOn, Real.rpow_one]
+
+/-- **`W^{1,∞}_{loc}` 的刻画**（`theorem:ch05-W1infty局部刻画`）。
+
+`u` 的弱导数局部本质有界 ⟺ `u` 局部 Lipschitz 连续。
+
+注意：本陈述用**全空间**的局部 Lipschitz 性，而不是「`u` 在 `U` 上 Lipschitz」。
+后者不足：`HasWeakDeriv` 是全空间概念（试验函数可取支集在 `U` 之外），
+反例见下方 `hasWeakDeriv_of_lipschitzOn` 的说明。 -/
+theorem W1infty_iff_lipschitzOn {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : LocallyIntegrable u volume) :
+    (∃ g : Fin n → EuclideanSpace ℝ (Fin n) → ℝ,
+        (∀ i, HasWeakDeriv u (g i) i) ∧
+        (∀ i, ∀ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K →
+          ∃ C : ℝ, ∀ᵐ x ∂(volume.restrict K), |g i x| ≤ C)) ↔
+      (∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+        ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖) := by
+  sorry
+
+/-- **Lipschitz 函数的 `W^{1,∞}` 正则性**
+（`corollary:Lipschitz 函数的W1∞正则性`）。
+
+全局局部 Lipschitz ⟹ 各一阶弱导数存在。
+
+TODO(proof): 需要 Rademacher 定理（Lipschitz ⟹ 几乎处处可微，且弱导数 = 经典导数），
+Mathlib 尚无。注意陈述必须是**全空间**的局部 Lipschitz：若只假设 `LipschitzOn U u`，
+则反例成立（`n = 1`、`U = (0,1)`、`u x = x` 于 `U`、`u x = (x-1)⁻²` 于 `(1,2)`、
+`u x = 0` 于其它；`u` 在 `U` 上 Lipschitz 但在 `x = 1` 附近不局部可积，
+`LocallyIntegrable u volume` 失败）。 -/
+theorem hasWeakDeriv_of_lipschitzOn {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖) :
+    ∀ i : Fin n, ∃ g, HasWeakDeriv u g i := by
+  sorry
+
+/-- **凸开集上的 `W^{k,∞}` 与 `C^{k-1,1}`**
+（`corollary:ch05-Wkinfty代表元`）。
+
+`u ∈ W^{k,∞}(U)` ⟺ `u` 几乎处处等于一个 `C^{k-1}` 函数，且其 `k-1` 阶导数局部 Lipschitz。
+
+关键修正：右端必须是**几乎处处**相等（`=ᵐ[volume.restrict U]`），不能是逐点
+`Set.EqOn`。反例：`k = 1`、`u = 单点指示函数` 时 `MemWkpOn ⊤ 1 U u` 成立
+（弱导数取 `0`），但不存在与 `u` 逐点相等且 Lipschitz 的 `v`。
+
+TODO(proof): `(⟸)` 依赖 `hasWeakDeriv_of_lipschitzOn`；
+`(⟹)` 需要「`k` 阶弱导数本质有界 ⟹ `k-1` 阶导数 Lipschitz」，
+即迭代的 Rademacher/ACL 定理，Mathlib 无。 -/
+theorem memWkinfty_iff_contDiffOn_lipschitz {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUc : Convex ℝ U) (hUne : U.Nonempty) {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} :
+    MemWkpOn ⊤ k U u ↔
+      (∃ v, v =ᵐ[volume.restrict U] u ∧ ContDiffOn ℝ (k - 1 : ℕ∞) v U ∧
+        ∀ α : MultiIndex n, α.length = k - 1 →
+          ∀ x ∈ U, ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+            ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε,
+              |iterDeriv v α y - iterDeriv v α z| ≤ C * ‖y - z‖) := by
+  sorry
+
+end LeanProject.PDE

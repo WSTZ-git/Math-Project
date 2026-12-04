@@ -1,0 +1,91 @@
+import LeanProject.MathNote.PDE.DifferenceQuotient
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 全空间上的局部 Lipschitz 性：每点附近都有 Lipschitz 常数。 -/
+def LocallyLipschitz (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+    ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖
+
+/-- 局部 Lipschitz 函数在每点连续。 -/
+theorem LocallyLipschitz.continuousAt {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : LocallyLipschitz u) (x : EuclideanSpace ℝ (Fin n)) : ContinuousAt u x := by
+  obtain ⟨ε, hε, C, hC, hb⟩ := h x
+  rw [Metric.continuousAt_iff]
+  intro δ hδ
+  have hC1 : (0 : ℝ) < C + 1 := by linarith
+  refine ⟨min ε (δ / (C + 1)), lt_min hε (div_pos hδ hC1), ?_⟩
+  intro y hy
+  have hyε : y ∈ Metric.ball x ε := by
+    rw [Metric.mem_ball, dist_eq_norm]
+    exact lt_of_lt_of_le hy (min_le_left _ _)
+  have hbound : |u y - u x| ≤ C * ‖y - x‖ := hb y hyε x (Metric.mem_ball_self hε)
+  have h2 : ‖y - x‖ < δ / (C + 1) := by
+    rw [dist_eq_norm] at hy
+    exact lt_of_lt_of_le hy (min_le_right _ _)
+  have h3 : C * ‖y - x‖ ≤ C * (δ / (C + 1)) := by
+    have hnn := norm_nonneg (y - x); nlinarith
+  have h4 : C * (δ / (C + 1)) < δ := by
+    have heq : C * (δ / (C + 1)) = (C / (C + 1)) * δ := by field_simp; ring
+    rw [heq]
+    have hlt : C / (C + 1) < 1 := by
+      rw [div_lt_one hC1]; linarith
+    nlinarith
+  rw [Real.dist_eq]
+  linarith
+
+/-- 局部 Lipschitz 函数连续。 -/
+theorem LocallyLipschitz.continuous {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : LocallyLipschitz u) : Continuous u :=
+  continuous_iff_continuousAt.2 h.continuousAt
+
+/-- 局部 Lipschitz 函数在紧集上有一致的 Lipschitz 常数与半径。 -/
+theorem LocallyLipschitz.exists_lipschitz_const_of_compact
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : LocallyLipschitz u)
+    {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ δ : ℝ, 0 < δ ∧
+      ∀ y ∈ K, ∀ z, ‖z - y‖ < δ → |u z - u y| ≤ C * ‖z - y‖ := by
+  classical
+  by_cases hne : K.Nonempty
+  · have hex : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε : ℝ, ε > 0 ∧ ∃ C : ℝ, 0 ≤ C ∧
+        ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖ := h
+    choose ε hε Cv hCv hbv using hex
+    have hcov : K ⊆ ⋃ x : EuclideanSpace ℝ (Fin n), Metric.ball x (ε x / 2) := by
+      intro y hy
+      exact Set.mem_iUnion.2 ⟨y, Metric.mem_ball_self (by linarith [hε y])⟩
+    obtain ⟨t, ht⟩ := hK.elim_finite_subcover
+      (fun x : EuclideanSpace ℝ (Fin n) => Metric.ball x (ε x / 2))
+      (fun x => Metric.isOpen_ball) hcov
+    have htne : t.Nonempty := by
+      obtain ⟨y, hy⟩ := hne
+      obtain ⟨x, hx, _⟩ := Set.mem_iUnion₂.1 (ht hy)
+      exact ⟨x, hx⟩
+    refine ⟨t.sup' htne Cv, ?_, t.inf' htne (fun x => ε x / 2), ?_, ?_⟩
+    · obtain ⟨x, hx⟩ := htne
+      exact le_trans (hCv x) (Finset.le_sup' Cv hx)
+    · exact Finset.lt_inf' htne (fun x _ => by linarith [hε x])
+    · intro y hy z hz
+      obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (ht hy)
+      have hδle : t.inf' htne (fun x => ε x / 2) ≤ ε x / 2 := Finset.inf'_le _ hxt
+      have hCx : Cv x ≤ t.sup' htne Cv := Finset.le_sup' Cv hxt
+      have hyx' : ‖y - x‖ < ε x / 2 := by
+        rw [Metric.mem_ball, dist_eq_norm] at hyx; exact hyx
+      have hzx : ‖z - x‖ < ε x := by
+        have h1 : ‖z - x‖ ≤ ‖z - y‖ + ‖y - x‖ := norm_sub_le _ _
+        linarith
+      have h1 : z ∈ Metric.ball x (ε x) := by rwa [Metric.mem_ball, dist_eq_norm]
+      have h2 : y ∈ Metric.ball x (ε x) := by rwa [Metric.mem_ball, dist_eq_norm]
+      have h3 := hbv x z h1 y h2
+      have h4 : Cv x * ‖z - y‖ ≤ t.sup' htne Cv * ‖z - y‖ := by
+        have hnn := norm_nonneg (z - y); nlinarith
+      linarith
+  · refine ⟨0, le_refl 0, 1, one_pos, ?_⟩
+    intro y hy
+    exact absurd ⟨y, hy⟩ hne
+
+end LeanProject.PDE

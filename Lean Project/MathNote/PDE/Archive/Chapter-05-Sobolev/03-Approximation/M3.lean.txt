@@ -1,0 +1,128 @@
+import LeanProject.MathNote.PDE.GNS
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+set_option maxHeartbeats 1000000
+
+variable {n : ℕ}
+
+/-! ## 5. Morrey 不等式的技术砖块 -/
+
+/-- 单位球的体积常数 `ω_n = √π ^ n / Γ(n/2 + 1)`（`EuclideanSpace.volume_ball` 中的常数）。 -/
+noncomputable def gns.ballConst (n : ℕ) : ℝ := √Real.pi ^ n / Real.Gamma ((n : ℝ) / 2 + 1)
+
+theorem gns.ballConst_pos (n : ℕ) : 0 < gns.ballConst n := by
+  have h1 : (0 : ℝ) < √Real.pi := Real.sqrt_pos.mpr Real.pi_pos
+  have h2 : (0 : ℝ) < Real.Gamma ((n : ℝ) / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
+  exact div_pos (pow_pos h1 n) h2
+
+/-- 球的体积：`volume (ball x r) = r^n · ω_n`（`r ≥ 0`）。 -/
+theorem gns.volume_ball_eq (hn : 0 < n) {x : EuclideanSpace ℝ (Fin n)} {r : ℝ}
+    (hr : 0 ≤ r) :
+    volume (Metric.ball x r) = ENNReal.ofReal (r ^ n * gns.ballConst n) := by
+  haveI : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  rw [EuclideanSpace.volume_ball, Fintype.card_fin, ← ENNReal.ofReal_pow hr,
+    ← ENNReal.ofReal_mul (by positivity)]
+  rfl
+
+/-- **变量替换（球）**。对 `t ≠ 0`，
+`Measure.map (fun z ↦ x + t • (z - x)) volume = ofReal ((|t|^n)⁻¹) • volume`。
+
+这是 `Measure.map_addHaar_smul`（测度在 `r • ·` 下的伸缩）与平移不变性
+（`Measure.IsAddRightInvariant.map_add_right_eq_self`）的合成：
+`x + t • (z - x) = t • z + (x - t • x)`，于是该映射是「先伸缩 `t`、再平移」。
+
+（注意 `ofReal ((|t|^n)⁻¹) = (ofReal |t|⁻¹)^n`，因为 `ENNReal.ofReal_pow`。） -/
+theorem gns.map_smul_translate_ball {x : EuclideanSpace ℝ (Fin n)} {t : ℝ} (ht : t ≠ 0) :
+    Measure.map (fun z : EuclideanSpace ℝ (Fin n) => x + t • (z - x)) volume
+      = ENNReal.ofReal ((|t| ^ n)⁻¹) • volume := by
+  have hfun : (fun z : EuclideanSpace ℝ (Fin n) => x + t • (z - x))
+      = (fun v => v + (x - t • x)) ∘ (fun z => t • z) := by
+    funext z
+    simp only [Function.comp]
+    rw [smul_sub]
+    abel
+  have hg : Measurable fun v : EuclideanSpace ℝ (Fin n) => v + (x - t • x) := by fun_prop
+  have hf : Measurable fun z : EuclideanSpace ℝ (Fin n) => t • z := by fun_prop
+  rw [hfun, ← Measure.map_map hg hf, Measure.map_addHaar_smul volume ht,
+    Measure.map_smul _ hg.aemeasurable,
+    Measure.IsAddRightInvariant.map_add_right_eq_self]
+  congr 1
+  simp only [finrank_euclideanSpace, Fintype.card_fin]
+  rw [abs_inv, abs_pow]
+
+/-- **球上的变量替换（`lintegral` 形式）**：对 `t > 0`、`r > 0`，
+`∫_{B(x,r)} F (x + t(z-x)) dz = (t^n)⁻¹ ∫_{B(x,tr)} F`。 -/
+theorem gns.lintegral_ball_change (hn : 0 < n) {x : EuclideanSpace ℝ (Fin n)} {t r : ℝ}
+    (ht : 0 < t) (hr : 0 < r) {F : EuclideanSpace ℝ (Fin n) → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ z in Metric.ball x r, F (x + t • (z - x))
+      = ENNReal.ofReal ((t ^ n)⁻¹) * ∫⁻ w in Metric.ball x (t * r), F w := by
+  have hmeas : Measurable fun z : EuclideanSpace ℝ (Fin n) => x + t • (z - x) := by fun_prop
+  have hball : MeasurableSet (Metric.ball x (t * r)) := measurableSet_ball
+  have hdist : ∀ z : EuclideanSpace ℝ (Fin n), dist (x + t • (z - x)) x = t * dist z x := by
+    intro z
+    rw [dist_eq_norm, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+      abs_of_pos ht]
+  have hiff : ∀ z : EuclideanSpace ℝ (Fin n),
+      (x + t • (z - x)) ∈ Metric.ball x (t * r) ↔ z ∈ Metric.ball x r := by
+    intro z
+    simp only [Metric.mem_ball, hdist z]
+    exact ⟨fun h => lt_of_mul_lt_mul_left h ht.le, fun h => mul_lt_mul_of_pos_left h ht⟩
+  have hpre : (fun z : EuclideanSpace ℝ (Fin n) => x + t • (z - x)) ⁻¹'
+      (Metric.ball x (t * r)) = Metric.ball x r := by
+    ext z
+    simp only [Set.mem_preimage, hiff z]
+  haveI : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  calc ∫⁻ z in Metric.ball x r, F (x + t • (z - x))
+      = ∫⁻ w, F w ∂(Measure.map (fun z : EuclideanSpace ℝ (Fin n) => x + t • (z - x))
+          (volume.restrict (Metric.ball x r))) := by
+        rw [lintegral_map hF hmeas]
+    _ = ∫⁻ w, F w ∂((Measure.map (fun z : EuclideanSpace ℝ (Fin n) => x + t • (z - x))
+          volume).restrict (Metric.ball x (t * r))) := by
+        rw [Measure.restrict_map hmeas hball, hpre]
+    _ = ∫⁻ w, F w ∂(ENNReal.ofReal ((|t| ^ n)⁻¹) •
+          (volume.restrict (Metric.ball x (t * r)))) := by
+        rw [gns.map_smul_translate_ball (x := x) (t := t) ht.ne', Measure.restrict_smul]
+    _ = ENNReal.ofReal ((|t| ^ n)⁻¹) * ∫⁻ w in Metric.ball x (t * r), F w := by
+        rw [lintegral_smul_measure]
+        simp only [smul_eq_mul]
+    _ = ENNReal.ofReal ((t ^ n)⁻¹) * ∫⁻ w in Metric.ball x (t * r), F w := by
+        rw [abs_of_pos ht]
+
+/-- **线段公式**：`C¹` 函数沿连接 `x`、`y` 的线段积分得增量。 -/
+theorem gns.segment_integral {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiff ℝ 1 u)
+    (x y : EuclideanSpace ℝ (Fin n)) :
+    u y - u x = ∫ t in (0 : ℝ)..1, (fderiv ℝ u (x + t • (y - x))) (y - x) := by
+  have hderiv : ∀ t : ℝ, HasDerivAt (fun s : ℝ => u (x + s • (y - x)))
+      ((fderiv ℝ u (x + t • (y - x))) (y - x)) t := by
+    intro t
+    have h1 : HasDerivAt (fun s : ℝ => x + s • (y - x)) (y - x) t := by
+      simpa using ((hasDerivAt_id t).smul_const (y - x)).const_add x
+    have h2 : HasFDerivAt u (fderiv ℝ u (x + t • (y - x))) (x + t • (y - x)) :=
+      ((hu.differentiable one_ne_zero).differentiableAt).hasFDerivAt
+    exact h2.comp_hasDerivAt t h1
+  have hcont : Continuous fun t : ℝ => (fderiv ℝ u (x + t • (y - x))) (y - x) := by
+    have hc : Continuous fun t : ℝ => x + t • (y - x) := by fun_prop
+    exact ((hu.continuous_fderiv one_ne_zero).comp hc).clm_apply continuous_const
+  have hid := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hderiv t)
+    (hcont.intervalIntegrable 0 1)
+  simpa using hid.symm
+
+/-- `∫₀¹ t^s dt = 1/(s+1)`（`s > -1`），`lintegral` 形式。 -/
+theorem gns.lintegral_rpow_Ioc {s : ℝ} (hs : -1 < s) :
+    ∫⁻ t in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal (t ^ s) = ENNReal.ofReal (1 / (s + 1)) := by
+  have hs1 : (0 : ℝ) < s + 1 := by linarith
+  have hInt : IntegrableOn (fun t : ℝ => t ^ s) (Set.Ioc 0 1) volume :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
+      (intervalIntegral.intervalIntegrable_rpow' hs)
+  have hnn : 0 ≤ᵐ[volume.restrict (Set.Ioc (0 : ℝ) 1)] fun t => t ^ s := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    exact Real.rpow_nonneg (le_of_lt ht.1) s
+  rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal hInt hnn]
+  rw [← intervalIntegral.integral_of_le zero_le_one, integral_rpow (Or.inl hs)]
+  rw [Real.one_rpow, Real.zero_rpow hs1.ne', sub_zero]
+
+end LeanProject.PDE

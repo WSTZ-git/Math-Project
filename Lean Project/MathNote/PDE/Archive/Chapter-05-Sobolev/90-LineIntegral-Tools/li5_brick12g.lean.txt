@@ -1,0 +1,174 @@
+import LeanProject.MathNote.PDE.LineIntegral
+
+open MeasureTheory Set
+open scoped Topology ENNReal Convolution
+
+namespace LeanProject.PDE
+
+/-- **零积分试验函数的原函数**（一维）。
+
+若 `φ` 是 `C^∞` 紧支撑函数且 `∫ φ = 0`，则存在 `C^∞` 紧支撑的 `ψ` 使 `ψ' = φ`。
+
+这是「一维变分引理」缺失的那块砖：`∫ Φ ψ' = 0` 对一切试验函数 `ψ` 成立时，
+用它可以把「任意零积分试验函数」写成某个试验函数的导数，从而应用变分法基本引理。 -/
+theorem exists_contDiff_deriv_eq_of_integral_eq_zero {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ (↑(⊤ : ℕ∞)) φ) (hc : HasCompactSupport φ) (h0 : ∫ t, φ t = 0) :
+    ∃ ψ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) ψ ∧ HasCompactSupport ψ ∧
+      ∀ t : ℝ, HasDerivAt ψ (φ t) t := by
+  classical
+  obtain ⟨N, hN⟩ := exists_Icc_of_hasCompactSupport hc
+  have hNpos : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+  set A : ℝ := -((N : ℝ)) - 1 with hAdef
+  have hA : A < -((N : ℝ)) := by rw [hAdef]; linarith
+  have hderiv : ∀ t : ℝ, HasDerivAt (fun t => ∫ s in A..t, φ s) (φ t) t := by
+    intro t
+    exact intervalIntegral.integral_hasDerivAt_right
+      (hφ.continuous.intervalIntegrable A t) (hφ.continuous.stronglyMeasurableAtFilter volume (𝓝 t))
+      hφ.continuous.continuousAt
+  refine ⟨fun t => ∫ s in A..t, φ s, ?_, ?_, hderiv⟩
+  · -- 光滑性：`deriv ψ = φ`
+    rw [contDiff_infty_iff_deriv]
+    exact ⟨fun t => (hderiv t).differentiableAt, by
+      rw [show deriv (fun t => ∫ s in A..t, φ s) = φ from funext fun t => (hderiv t).deriv]
+      exact hφ⟩
+  · -- 紧支撑：`support ψ ⊆ Icc A N`
+    have hsupp : Function.support (fun t => ∫ s in A..t, φ s) ⊆ Set.Icc A (N : ℝ) := by
+      intro t ht
+      simp only [Function.mem_support] at ht
+      by_contra hmem
+      rw [Set.mem_Icc, not_and_or, not_le, not_le] at hmem
+      rcases hmem with hlt | hgt
+      · -- `t < A`：区间 `[t, A]` 上 `φ ≡ 0`
+        refine ht ?_
+        have hz : ∫ x in Set.Ioc t A, φ x = 0 := by
+          rw [setIntegral_congr_fun measurableSet_Ioc (g := fun _ => 0) (fun x hx => ?_)]
+          · simp
+          · rw [Set.mem_Ioc] at hx
+            exact hN x (by rw [Set.mem_Icc]; intro h; linarith [h.1, hx.2, hA])
+        rw [intervalIntegral.integral_of_ge hlt.le, hz, neg_zero]
+      · -- `N < t`：区间 `[A, t]` 覆盖了 `φ` 的支撑
+        refine ht ?_
+        have hz : ∫ s in A..t, φ s = 0 := by
+          rw [intervalIntegral.integral_of_le (by linarith)]
+          rw [setIntegral_eq_integral_of_forall_compl_eq_zero (fun s hs => ?_), h0]
+          rw [Set.mem_Ioc, not_and_or] at hs
+          rcases hs with hs | hs
+          · exact hN s (by rw [Set.mem_Icc]; intro h; linarith [h.1, not_lt.mp hs, hA])
+          · exact hN s (by rw [Set.mem_Icc]; intro h; linarith [h.2, not_le.mp hs, hgt])
+        exact hz
+    show IsCompact (tsupport fun t => ∫ s in A..t, φ s)
+    exact isCompact_Icc.of_isClosed_subset (isClosed_tsupport _)
+      (closure_minimal hsupp isClosed_Icc)
+
+
+/-- 固定的标准磨光核（
+In = 1、
+Out = 2、∫ = 1）。 -/
+noncomputable def stdBump : ContDiffBump (0 : ℝ) := ⟨1, 2, one_pos, one_lt_two⟩
+
+theorem stdBump_normed_integral : ∫ t, stdBump.normed volume t = 1 :=
+  stdBump.integral_normed
+
+/-- **一维变分引理**：若局部可积的 Φ : ℝ → ℝ 满足 ∫ Φ ψ' = 0 对一切紧支撑光滑
+ψ 成立，则 Φ 几乎处处等于常数。 -/
+set_option maxHeartbeats 1000000 in
+theorem ae_eq_const_of_forall_integral_mul_deriv_eq_zero {Φ : ℝ → ℝ}
+    (hΦ : LocallyIntegrable Φ volume)
+    (h : ∀ ψ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) ψ → HasCompactSupport ψ →
+      ∫ t, Φ t * deriv ψ t = 0) :
+    ∃ c : ℝ, Φ =ᵐ[volume] (fun _ => c) := by
+  classical
+  have hθ₀cd : ContDiff ℝ (↑(⊤ : ℕ∞)) (stdBump.normed volume) := stdBump.contDiff_normed
+  have hθ₀cs : HasCompactSupport (stdBump.normed volume) := stdBump.hasCompactSupport_normed
+  have hθ₀int : ∫ t, stdBump.normed volume t = 1 := stdBump_normed_integral
+  have hI0 : Integrable (stdBump.normed volume) := stdBump.integrable_normed
+  set c₀ : ℝ := ∫ t, Φ t * stdBump.normed volume t with hc₀
+  have hIθ₀ : Integrable fun t => Φ t * stdBump.normed volume t := by
+    simpa only [smul_eq_mul] using
+      hΦ.integrable_smul_right_of_hasCompactSupport hθ₀cd.continuous hθ₀cs
+  have hkey : ∀ θ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) θ → HasCompactSupport θ →
+      ∫ t, Φ t * θ t = (∫ t, θ t) * c₀ := by
+    intro θ hθ hθc
+    have hIθ : Integrable fun t => Φ t * θ t := by
+      simpa only [smul_eq_mul] using hΦ.integrable_smul_right_of_hasCompactSupport hθ.continuous hθc
+    have hIθ' : Integrable θ := hθ.continuous.integrable_of_hasCompactSupport hθc
+    set m : ℝ := ∫ t, θ t with hm
+    set θ₁ : ℝ → ℝ := fun t => θ t - m * stdBump.normed volume t with hθ₁
+    have hθ₁eq : ∀ t, θ₁ t = θ t - m * stdBump.normed volume t := fun t => by rw [hθ₁]
+    have hcd : ContDiff ℝ (↑(⊤ : ℕ∞)) θ₁ := by
+      rw [hθ₁]
+      exact hθ.sub (contDiff_const.mul hθ₀cd)
+    have hcs : HasCompactSupport θ₁ := by
+      rw [hθ₁]
+      exact hθc.sub hθ₀cs.mul_left
+    have hint0 : ∫ t, θ₁ t = 0 := by
+      have h1 : Integrable fun t => m * stdBump.normed volume t := hI0.const_mul m
+      have hpt : (fun t => θ₁ t) = fun t => θ t - m * stdBump.normed volume t := by
+        funext t; exact hθ₁eq t
+      rw [hpt, integral_sub hIθ' h1, integral_const_mul, hθ₀int, mul_one, hm, sub_self]
+    obtain ⟨ψ, hψcd, hψcs, hψderiv⟩ := exists_contDiff_deriv_eq_of_integral_eq_zero hcd hcs hint0
+    have hzero : ∫ t, Φ t * θ₁ t = 0 := by
+      have hpt : (fun t => Φ t * θ₁ t) = fun t => Φ t * deriv ψ t := by
+        funext t
+        rw [← (hψderiv t).deriv]
+      rw [hpt]
+      exact h ψ hψcd hψcs
+    have hsplit : ∫ t, Φ t * θ₁ t
+        = (∫ t, Φ t * θ t) - m * (∫ t, Φ t * stdBump.normed volume t) := by
+      have hpt : (fun t => Φ t * θ₁ t)
+          = fun t => Φ t * θ t - m * (Φ t * stdBump.normed volume t) := by
+        funext t; rw [hθ₁eq t]; ring
+      rw [hpt, integral_sub hIθ (hIθ₀.const_mul m), integral_const_mul]
+    rw [hsplit] at hzero
+    have hEq : ∫ t, Φ t * θ t = m * (∫ t, Φ t * stdBump.normed volume t) := sub_eq_zero.mp hzero
+    rw [hEq, hm, ← hc₀]
+  have hconv : ∀ (ρ : ContDiffBump (0 : ℝ)) (x : ℝ),
+      ∫ t, Φ t * ρ.normed volume (x - t) = c₀ := by
+    intro ρ x
+    have hcd : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun t => ρ.normed volume (x - t)) :=
+      (ρ.contDiff_normed).comp (contDiff_const.sub contDiff_id)
+    have hcs : HasCompactSupport (fun t => ρ.normed volume (x - t)) :=
+      (ρ.hasCompactSupport_normed).comp_homeomorph
+        ((Homeomorph.neg _).trans (Homeomorph.addLeft x))
+    have hint : ∫ t, ρ.normed volume (x - t) = 1 := by
+      rw [integral_sub_left_eq_self _ volume x, ρ.integral_normed]
+    have h1 := hkey _ hcd hcs
+    rw [hint, one_mul] at h1
+    exact h1
+  let η : ℕ → ContDiffBump (0 : ℝ) := fun m =>
+    ⟨1 / (2 * ((m : ℝ) + 1)), 1 / ((m : ℝ) + 1), by positivity, by
+      have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+      field_simp
+      linarith⟩
+  have hη : Filter.Tendsto (fun m => (η m).rOut) Filter.atTop (𝓝 0) := by
+    simpa [η] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+  have hη' : ∀ᶠ m in Filter.atTop, (η m).rOut ≤ 2 * (η m).rIn := by
+    filter_upwards with m
+    simp only [η]
+    field_simp
+    linarith
+  have hlim := ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+    (μ := volume) (φ := η) (l := Filter.atTop) (K := 2) hη hη' hΦ
+  refine ⟨c₀, ?_⟩
+  filter_upwards [hlim] with x hx
+  have hconvconst : ∀ m, ((η m).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] Φ) x = c₀ := by
+    intro m
+    have h0 := hconv (η m) x
+    have hswap : ∫ t, (η m).normed volume t * Φ (x - t)
+        = ∫ t, Φ t * (η m).normed volume (x - t) := by
+      rw [show (fun t => (η m).normed volume t * Φ (x - t))
+          = fun t => (fun z => Φ z * (η m).normed volume (x - z)) (x - t) from by
+        funext t; simp only; ring]
+      exact integral_sub_left_eq_self _ volume x
+    rw [show ((η m).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] Φ) x
+        = ∫ t, (η m).normed volume t * Φ (x - t) from by
+      simp [MeasureTheory.convolution, ContinuousLinearMap.lsmul_apply, smul_eq_mul]]
+    rw [hswap, h0]
+  have hc : Filter.Tendsto
+      (fun m => ((η m).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] Φ) x)
+      Filter.atTop (𝓝 c₀) := by
+    simp only [hconvconst]
+    exact tendsto_const_nhds
+  exact tendsto_nhds_unique hx hc
+
+end LeanProject.PDE

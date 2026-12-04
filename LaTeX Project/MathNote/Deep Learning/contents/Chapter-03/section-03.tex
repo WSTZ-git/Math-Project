@@ -6,291 +6,227 @@
 
 \section{周期变量}\label{section:ch03-周期变量}
 
-尽管 Gauss 分布本身具有重要的实际意义，并且作为构建更复杂概率模型的基础也十分有用，但在某些情况下，它们并不适合作为连续变量的密度模型。实际应用中存在的周期变量就属于这种情况。
-
-特定地理位置的风向是周期变量的一个例子。例如，我们在测量多个地理位置的风向后，希望使用参数分布来总结这些数据。另一个例子是日历时间，我们想建模那些可能在 24 小时或一年内具有周期性的量。这样的量可以使用 $0\leqslant\theta<2\pi$ 范围内的角（极）坐标来方便地表示。
-
-我们可以选择某个方向作为起始方向，然后应用 Gauss 分布等常规分布来处理周期变量。然而，这种方法所产生的结果极其依赖于我们随意选择的起始方向。例如，假设有两个观测值 $\theta_1=1^{\circ}$ 和 $\theta_2=359^{\circ}$，并且我们使用标准的单元 Gauss 分布对它们建模。如果将起始方向设置为 $0^{\circ}$，那么该数据集的样本均值为 $180^{\circ}$，标准差为 $179^{\circ}$；而如果将起始方向设置为 $180^{\circ}$，那么该数据集的样本均值为 $0^{\circ}$，标准差为 $1^{\circ}$。显然，我们需要一种专门用来处理周期变量的方法。
-
-考虑估计周期变量 $\theta$ 的一组观测值 $\mathcal{D}=\{\theta_1,\cdots,\theta_N\}$ 的均值，其中 $\theta$ 的单位为弧度。简单计算均值 $(\theta_1+\cdots+\theta_N)/N$ 将与坐标系强相关。为了找到均值的不变度量，我们注意到观测值可以视为单位圆上的点，因此可以用二维单位向量 $\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N$ 来描述它们，其中对于 $\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N$，$\lVert\boldsymbol{x}_n\rVert=1$，如\cref{figure:ch03-圆周均值}所示。对向量 $\{\boldsymbol{x}_n\}$ 求平均值，可得
+\begin{definition}[周期变量与周期密度]\label{definition:ch03-周期变量}
+设 $(\Omega,\mathcal{F},\mathbb{P})$ 为概率空间，$\theta:\Omega\to[0,2\pi)$ 为随机变量，$p:\mathbb{R}\to[0,+\infty)$ 为 Borel 可测函数。若
 \begin{align}
-\bar{\boldsymbol{x}}=\frac{1}{N}\sum_{n=1}^{N}\boldsymbol{x}_n,\qquad \boldsymbol{x}_n=(\cos\theta_n,\sin\theta_n)^{\mathsf{T}}.
-\label{align:ch03-周期均值向量}
+p(\theta)&\geqslant0,\qquad \theta\in[0,2\pi),\label{align:ch03-周期分布非负}\\
+\int_{0}^{2\pi}p(\theta)\,\mathrm{d}\theta&=1,\label{align:ch03-周期分布归一}\\
+p(\theta+2\pi)&=p(\theta),\qquad \theta\in\mathbb{R},\label{align:ch03-周期分布周期}
 \end{align}
-
-\begin{definition}[圆周均值]\label{definition:ch03-圆周均值}
-设 $N\geqslant1$，$\theta_1,\cdots,\theta_N\in\mathbb{R}$ 为周期变量的一组观测值（角度以弧度计，按模 $2\pi$ 理解），$\boldsymbol{x}_n=(\cos\theta_n,\sin\theta_n)^{\mathsf{T}}\in\mathbb{R}^{2}$ 为对应的单位向量，$\bar{\boldsymbol{x}}=\frac{1}{N}\sum_{n=1}^{N}\boldsymbol{x}_n$ 由\eqref{align:ch03-周期均值向量}给出。若 $\bar{\boldsymbol{x}}\neq\boldsymbol{0}$，则存在唯一的 $\bar{r}>0$ 与唯一的 $\bar{\theta}\in[0,2\pi)$ 使 $\bar{\boldsymbol{x}}=\bar{r}(\cos\bar{\theta},\sin\bar{\theta})^{\mathsf{T}}$，即 $\bar{r}=\lVert\bar{\boldsymbol{x}}\rVert_{2}$ 而 $\bar{\theta}$ 是 $\bar{\boldsymbol{x}}$ 的极角。称该 $\bar{\theta}$ 为这组观测值的圆周均值（circular mean），记作 $\bar{\theta}$，并称 $\bar{r}$ 为平均合成长度。当 $\bar{\boldsymbol{x}}=\boldsymbol{0}$ 时圆周均值无定义。
+且对每个 Borel 集 $A\subseteq[0,2\pi)$ 有 $\mathbb{P}(\theta\in A)=\int_{A}p(\theta)\,\mathrm{d}\theta$，则称 $\theta$ 为\textbf{周期变量}，称 $p$ 为 $\theta$ 的\textbf{周期密度}。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch03-圆周均值; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-引入圆周均值的目的是消除“起始方向”这一人为选择的影响：把角度换成单位圆上的点之后再平均，结果就与 $0^{\circ}$ 定在哪里无关。这正是开头“$1^{\circ}$ 与 $359^{\circ}$”例子的解药——按向量平均，两个几乎重合的点会给出接近 $0^{\circ}$ 的均值，而不是荒谬的 $180^{\circ}$。
+由 \eqref{align:ch03-周期分布周期} 与归纳法，对一切整数 $M$ 与一切 $\theta\in\mathbb{R}$ 有 $p(\theta+2M\pi)=p(\theta)$。
 
-定义中的 $\bar{r}$ 称为平均合成长度（resultant length），它度量观测在圆周上的集中程度：$\bar{r}\approx1$ 表示方向高度一致，$\bar{r}\approx0$ 表示方向弥散。只有当 $\bar{\boldsymbol{x}}\neq\boldsymbol{0}$ 时 $\bar{\theta}$ 才唯一确定；若 $\bar{\boldsymbol{x}}=\boldsymbol{0}$（例如两个方向正好相反），则均值方向无定义，这是与实数均值的重要区别。
+\begin{remark}\label{remark:ch03-周期变量动机}
+原书用两个观测值 $\theta_1=1^\circ$、$\theta_2=359^\circ$ 说明直接把周期变量当作实变量、套用一元高斯分布时，结果依赖起始方向：以 $0^\circ$ 为起点时样本均值为 $180^\circ$、标准差为 $179^\circ$；以 $180^\circ$ 为起点时样本均值为 $0^\circ$、标准差为 $1^\circ$。故需要与坐标系无关的描述（\cref{definition:ch03-圆周均值}）。
+\end{remark}
+
+\subsection*{冯·米塞斯分布}
+
+\begin{definition}[圆周均值]\label{definition:ch03-圆周均值}
+设 $N\geqslant1$，$\theta_1,\cdots,\theta_N\in[0,2\pi)$。记 $\boldsymbol{x}_n:=(\cos\theta_n,\sin\theta_n)^{\mathsf{T}}\in\mathbb{R}^{2}$，
+\begin{align}
+\bar{\boldsymbol{x}}:=\frac{1}{N}\sum_{n=1}^{N}\boldsymbol{x}_n,\label{align:ch03-周期均值向量}
+\end{align}
+并记 $\bar{r}:=\lVert\bar{\boldsymbol{x}}\rVert\geqslant0$。若 $\bar{r}>0$，则存在唯一的 $\bar{\theta}\in[0,2\pi)$ 使
+\begin{align}
+\bar{\boldsymbol{x}}=\bar{r}\begin{pmatrix}\cos\bar{\theta}\\ \sin\bar{\theta}\end{pmatrix};\label{align:ch03-圆周均值分解}
+\end{align}
+称 $\bar{\theta}$ 为观测值 $\theta_1,\cdots,\theta_N$ 的\textbf{圆周均值}（circular mean），称 $\bar{r}$ 为\textbf{平均合成长度}。若 $\bar{r}=0$，则称圆周均值不存在。
+\end{definition}
+
+\begin{proposition}[圆周均值的坐标表示]\label{proposition:ch03-圆周均值}
+设 $N\geqslant1$，$\theta_1,\cdots,\theta_N\in[0,2\pi)$，$\bar{r}>0$。则
+\begin{align}
+\bar{x}_1=\bar{r}\cos\bar{\theta}=\frac{1}{N}\sum_{n=1}^{N}\cos\theta_n,\qquad
+\bar{x}_2=\bar{r}\sin\bar{\theta}=\frac{1}{N}\sum_{n=1}^{N}\sin\theta_n,\label{align:ch03-周期分量}
+\end{align}
+且
+\begin{align}
+\bar{\theta}=\tan^{-1}\left(\frac{\sum_{n=1}^{N}\sin\theta_n}{\sum_{n=1}^{N}\cos\theta_n}\right),\label{align:ch03-周期均值角}
+\end{align}
+其中 $\tan^{-1}$ 取值于 $[0,2\pi)$，并按 $\sum_n\cos\theta_n$ 的符号以及 $\sum_n\sin\theta_n$ 的符号确定象限。
+\end{proposition}
+\begin{proof}
+\eqref{align:ch03-周期分量}由 \eqref{align:ch03-周期均值向量} 按分量写出并代入 $\boldsymbol{x}_n=(\cos\theta_n,\sin\theta_n)^{\mathsf{T}}$ 得到。由 \eqref{align:ch03-圆周均值分解}，$\tan\bar{\theta}=\bar{x}_2/\bar{x}_1$（当 $\bar{x}_1\neq0$ 时），而 $\bar{x}_1,\bar{x}_2$ 的符号给出象限，故 \eqref{align:ch03-周期均值角} 成立。
+\end{proof}
+
+\begin{remark}\label{remark:ch03-圆周均值退化}
+当 $\sum_{n}\cos\theta_n=\sum_{n}\sin\theta_n=0$，即 $\bar{r}=0$ 时，平均向量为零向量，$\bar{\theta}$ 无定义（\cref{definition:ch03-圆周均值}）。原书用 $\tan^{-1}$ 书写 \eqref{align:ch03-周期均值角}，它只确定 $\bar{\theta}$ 的模 $\pi$ 值；严格的取值为 $\bar{\theta}=\operatorname{atan2}\bigl(\sum_n\sin\theta_n,\sum_n\cos\theta_n\bigr)\in[0,2\pi)$，这是 \eqref{align:ch03-周期均值角} 的象限修正。冯·米塞斯分布的最大似然解 \eqref{align:ch03-冯米塞斯均值ML} 由同一比值给出，退化情形相同。
 \end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.62\textwidth]{ch03-fig3-9-circular-mean.png}
-  \caption{将周期变量的值 $\theta_n$ 表示为位于单位圆上的二维向量 $\boldsymbol{x}_n$ 的示意图，同时还展示了这些向量的平均值 $\bar{\boldsymbol{x}}$。}
+  \caption{周期变量值 $\theta_n$ 对应的单位向量 $\boldsymbol{x}_n$ 及其平均 $\bar{\boldsymbol{x}}$。}
   \label{figure:ch03-圆周均值}
 \end{figure}
 
-然后找到与平均值对应的角度 $\bar{\theta}$。显然，上述定义将确保均值的位置与角坐标的起始方向无关。注意 $\bar{\boldsymbol{x}}$ 通常位于单位圆内。观测值的笛卡儿坐标由 $\boldsymbol{x}_n=(\cos\theta_n,\sin\theta_n)$ 给出，样本均值的笛卡儿坐标可以写成 $\bar{\boldsymbol{x}}=(\bar{r}\cos\bar{\theta},\bar{r}\sin\bar{\theta})$。代入\eqref{align:ch03-周期均值向量}并使 $x_1$ 和 $x_2$ 分量相等，则有
+周期变量的取值可以视为单位圆上的点。为得到类高斯的周期分布，考虑 $\boldsymbol{x}=(x_1,x_2)$ 上的各向同性高斯分布
 \begin{align}
-\bar{x}_1=\bar{r}\cos\bar{\theta}=\frac{1}{N}\sum_{n=1}^{N}\cos\theta_n,\qquad \bar{x}_2=\bar{r}\sin\bar{\theta}=\frac{1}{N}\sum_{n=1}^{N}\sin\theta_n.
-\label{align:ch03-周期分量}
+p(x_1,x_2)=\frac{1}{2\pi\sigma^{2}}\exp\Bigl\{-\frac{(x_1-\mu_1)^{2}+(x_2-\mu_2)^{2}}{2\sigma^{2}}\Bigr\}.\label{align:ch03-二维Gauss}
 \end{align}
-对二者取比值，并使用恒等式 $\tan\theta=\sin\theta/\cos\theta$，$\bar{\theta}$ 可由下式求解：
+把 $\boldsymbol{x}$ 与 $\boldsymbol{\mu}=(\mu_1,\mu_2)$ 用极坐标表示：
 \begin{align}
-\bar{\theta}=\tan^{-1}\!\left(\frac{\sum_n\sin\theta_n}{\sum_n\cos\theta_n}\right).
-\label{align:ch03-周期均值角}
+x_1&=r\cos\theta,\qquad x_2=r\sin\theta,\label{align:ch03-极坐标}\\
+\mu_1&=r_0\cos\theta_0,\qquad \mu_2=r_0\sin\theta_0.\label{align:ch03-极坐标均值}
 \end{align}
 
-\begin{proposition}[圆周均值的显式表达]\label{proposition:ch03-圆周均值公式}
-设 $N\geqslant1$，$\theta_1,\cdots,\theta_N\in\mathbb{R}$，$\boldsymbol{x}_n=(\cos\theta_n,\sin\theta_n)^{\mathsf{T}}$，$\bar{\boldsymbol{x}}=\frac{1}{N}\sum_{n=1}^{N}\boldsymbol{x}_n\neq\boldsymbol{0}$，$\bar{\theta}\in[0,2\pi)$ 为\cref{definition:ch03-圆周均值}给出的圆周均值。则 $\sum_{n=1}^{N}\cos\theta_n$ 与 $\sum_{n=1}^{N}\sin\theta_n$ 不同时为零，$\tan\bar{\theta}$ 由\eqref{align:ch03-周期均值角}给出，即 $\bar{\theta}$ 是该式右端比值与 $(C,S)$ 所在象限共同确定的唯一角；并且对任意 $\alpha\in\mathbb{R}$，若把每个观测改为 $\theta_n+\alpha$，则新的圆周均值等于 $\bar{\theta}+\alpha$（模 $2\pi$）。
-\end{proposition}
+\begin{lemma}[三角恒等式]\label{lemma:ch03-三角恒等式}
+对一切 $A,B\in\mathbb{R}$，
+\begin{align}
+\cos^{2}A+\sin^{2}A&=1,\label{align:ch03-三角恒等式1}\\
+\cos A\cos B+\sin A\sin B&=\cos(A-B),\label{align:ch03-三角恒等式2}\\
+\sin(A-B)&=\cos B\sin A-\cos A\sin B.\label{align:ch03-正弦差}
+\end{align}
+\end{lemma}
 \begin{proof}
-由\eqref{align:ch03-周期分量}，$\bar{r}\cos\bar{\theta}=\frac1N\sum_n\cos\theta_n$、$\bar{r}\sin\bar{\theta}=\frac1N\sum_n\sin\theta_n$。由于 $\bar{\boldsymbol{x}}\neq\boldsymbol{0}$ 意味着 $\bar{r}>0$，两式相除得
-\begin{align*}
-\tan\bar{\theta}=\frac{\bar{r}\sin\bar{\theta}}{\bar{r}\cos\bar{\theta}}=\frac{\sum_n\sin\theta_n}{\sum_n\cos\theta_n},
-\end{align*}
-按象限取分支即得\eqref{align:ch03-周期均值角}。
-
-至于与起始方向无关：若把起始方向旋转 $\alpha$，则每个观测变为 $\theta_n+\alpha$，对应向量变为 $\boldsymbol{R}_\alpha\boldsymbol{x}_n$（$\boldsymbol{R}_\alpha$ 为旋转矩阵），于是 $\bar{\boldsymbol{x}}$ 变为 $\boldsymbol{R}_\alpha\bar{\boldsymbol{x}}$，其方向角变为 $\bar{\theta}+\alpha$。可见均值随坐标系同步旋转，即相对位置不变。
+三式都可由 $\exp(\mathrm{i}A)=\cos A+\mathrm{i}\sin A$ 比较实部与虚部得到（\cref{exercise:ch03-30}）。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch03-圆周均值公式; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\eqref{align:ch03-周期均值角}与普通的“算术平均”有本质区别：它不是角度的线性平均，而是先映射到单位圆、再平均、再取角度。这一“映射—平均—反映射”的模式在周期数据分析中普遍适用（例如周期数据的方差、相关系数都如此定义）。
-
-公式\eqref{align:ch03-周期均值角}只给出比值，因此必须结合 $\sum_n\cos\theta_n$ 与 $\sum_n\sin\theta_n$ 的符号确定象限，否则会相差 $\pi$。当分母 $\sum_n\cos\theta_n=0$ 时比值无定义，此时 $\bar{\theta}=\pm\pi/2$，应由 $\bar{x}_1=0$ 与 $\bar{x}_2$ 的符号直接判定。
-\end{remark}
-
-读者很快就会看到这个结果是如何作为最大似然估计量而产生的。
-
-按照惯例，考虑分布 $p(\theta)$，其具有 $2\pi$ 周期。任何定义在 $\theta$ 上的概率密度 $p(\theta)$ 都必须是非负的且积分等于 $1$，同时还必须具有周期性。因此，$p(\theta)$ 必须满足以下 3 个条件：
+\begin{proposition}[单位圆上的高斯密度]\label{proposition:ch03-单位圆高斯}
+设 $\mu_1=r_0\cos\theta_0$、$\mu_2=r_0\sin\theta_0$，$m:=r_0/\sigma^{2}$。则 \eqref{align:ch03-二维Gauss} 在 $r=1$ 上作为 $\theta$ 的函数满足
 \begin{align}
-p(\theta)\geqslant0,
-\label{align:ch03-周期分布非负}
+&-\frac{1}{2\sigma^{2}}\Bigl\{(r\cos\theta-r_0\cos\theta_0)^{2}+(r\sin\theta-r_0\sin\theta_0)^{2}\Bigr\}\Big|_{r=1}\nonumber\\
+&\quad=-\frac{1}{2\sigma^{2}}\bigl\{1+r_0^{2}-2r_0\cos\theta\cos\theta_0-2r_0\sin\theta\sin\theta_0\bigr\}\nonumber\\
+&\quad=\frac{r_0}{\sigma^{2}}\cos(\theta-\theta_0)+\text{const}=m\cos(\theta-\theta_0)+\text{const},\label{align:ch03-指数极坐标}
 \end{align}
-\begin{align}
-\int_{0}^{2\pi}p(\theta)\,\mathrm{d}\theta=1,
-\label{align:ch03-周期分布归一}
-\end{align}
-\begin{align}
-p(\theta+2\pi)=p(\theta).
-\label{align:ch03-周期分布周期}
-\end{align}
-
-\begin{definition}[周期分布]\label{definition:ch03-周期分布}
-设 $p:\mathbb{R}\to[0,\infty)$ 为定义在实轴上的非负可测函数。若 $p$ 满足\eqref{align:ch03-周期分布非负}至\eqref{align:ch03-周期分布周期}，即对几乎每个 $\theta\in\mathbb{R}$ 有 $p(\theta)\geqslant0$、$\int_{0}^{2\pi}p(\theta)\,\mathrm{d}\theta=1$，且 $p(\theta+2\pi)=p(\theta)$ 对几乎每个 $\theta$ 成立，则 $p$ 称为周期分布（又称圆周分布）的密度函数，记作 $p(\theta)$。此时对任意整数 $M$ 与几乎每个 $\theta$ 有 $p(\theta+2M\pi)=p(\theta)$，且 $p$ 在任意长度为 $2\pi$ 的区间上的积分都等于 $1$。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch03-周期分布; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这三个条件把“概率密度”与“周期性”两件事同时固定下来：前两条是密度的通用要求，第三条是周期变量特有的要求。有了第三条，$p$ 就可以看作定义在单位圆上的函数，因此“把实轴上的分布卷到圆周上”这种构造才有意义。
-
-注意积分区间取 $[0,2\pi)$ 即可，周期性保证了在任意长度为 $2\pi$ 的区间上积分都相同。由\eqref{align:ch03-周期分布周期}还可推出，对任何整数 $M$ 有 $p(\theta+2M\pi)=p(\theta)$，这说明圆周上的每一点都对应实轴上无穷多个等价点，也解释了为什么周期分布不能直接沿用实轴上的矩（平均值、方差）概念。
-\end{remark}
-
-从\eqref{align:ch03-周期分布周期}可知，对于任何整数 $M$，$p(\theta+2M\pi)=p(\theta)$。
-
-我们可以很容易地获得满足上述 3 个条件的类 Gauss 分布：考虑二元变量 $\boldsymbol{x}=(x_1,x_2)$ 上的 Gauss 分布，其均值为 $\boldsymbol{\mu}=(\mu_1,\mu_2)$，协方差矩阵为 $\boldsymbol{\Sigma}=\sigma^{2}\boldsymbol{I}$，其中 $\boldsymbol{I}$ 是 $2\times2$ 的单位矩阵，故有
-\begin{align}
-p(x_1,x_2)=\frac{1}{2\pi\sigma^{2}}\exp\left\{-\frac{(x_1-\mu_1)^{2}+(x_2-\mu_2)^{2}}{2\sigma^{2}}\right\}.
-\label{align:ch03-二维Gauss}
-\end{align}
-常数 $p(\boldsymbol{x})$ 的等值线为圆形，如\cref{figure:ch03-冯米塞斯几何}所示。
+其中 $\text{const}$ 独立于 $\theta$。
+\end{proposition}
+\begin{proof}
+在 \eqref{align:ch03-极坐标}、\eqref{align:ch03-极坐标均值} 中取 $r=1$ 并展开平方：
+\begin{align*}
+(r\cos\theta-r_0\cos\theta_0)^{2}+(r\sin\theta-r_0\sin\theta_0)^{2}
+=r^{2}+r_0^{2}-2rr_0(\cos\theta\cos\theta_0+\sin\theta\sin\theta_0).
+\end{align*}
+由 \eqref{align:ch03-三角恒等式1}（取 $A=\theta$，$r=1$）与 \eqref{align:ch03-三角恒等式2}（取 $A=\theta$、$B=\theta_0$），上式等于 $1+r_0^{2}-2r_0\cos(\theta-\theta_0)$。乘以 $-\frac{1}{2\sigma^{2}}$ 并按 $m=r_0/\sigma^{2}$ 整理，即得 \eqref{align:ch03-指数极坐标}。
+\end{proof}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.45\textwidth]{ch03-fig3-10-vonmises-geom.png}
-  \caption{von Mises 分布可通过\eqref{align:ch03-二维Gauss}所示的二维 Gauss 分布导出。图中蓝色的圆是其密度等值线，红色的单位圆是其条件。}
+  \caption{由二维高斯分布 \eqref{align:ch03-二维Gauss} 导出冯·米塞斯分布：蓝色圆为密度等值线，红色单位圆为所取的条件。}
   \label{figure:ch03-冯米塞斯几何}
 \end{figure}
 
-考虑沿着固定半径的圆来取这个分布上的值。通过这种构造方法，尽管没有被归一化，但这个分布仍将是周期性的。我们可以通过从笛卡儿坐标 $(x_1,x_2)$ 转换到极坐标 $(r,\theta)$ 来确定该分布的形式：
+\begin{definition}[冯·米塞斯分布]\label{definition:ch03-冯米塞斯分布}
+设 $\theta_0\in[0,2\pi)$，$m>0$。由
 \begin{align}
-x_1=r\cos\theta,\qquad x_2=r\sin\theta.
-\label{align:ch03-极坐标}
+p(\theta\mid\theta_0,m)&=\frac{1}{2\pi I_0(m)}\exp\bigl\{m\cos(\theta-\theta_0)\bigr\},\label{align:ch03-冯米塞斯分布}\\
+I_0(m)&=\frac{1}{2\pi}\int_{0}^{2\pi}\exp\{m\cos\theta\}\,\mathrm{d}\theta\label{align:ch03-修正Bessel函数}
 \end{align}
-同时将均值 $\boldsymbol{\mu}$ 也映射到极坐标：
-\begin{align}
-\mu_1=r_0\cos\theta_0,\qquad \mu_2=r_0\sin\theta_0.
-\label{align:ch03-极坐标均值}
-\end{align}
-接下来，我们设单位圆 $r=1$，将这些变换代入二维 Gauss 分布\eqref{align:ch03-二维Gauss}，以研究该分布与 $\theta$ 的依赖关系。关注 Gauss 分布中的指数部分，则有
-\begin{align}
-&-\frac{1}{2\sigma^{2}}\Bigl\{(r\cos\theta-r_0\cos\theta_0)^{2}+(r\sin\theta-r_0\sin\theta_0)^{2}\Bigr\}\nonumber\\
-&\quad=-\frac{1}{2\sigma^{2}}\Bigl\{1+r_0^{2}-2r_0\cos\theta\cos\theta_0-2r_0\sin\theta\sin\theta_0\Bigr\}\nonumber\\
-&\quad=\frac{r_0}{\sigma^{2}}\cos(\theta-\theta_0)+\text{const},
-\label{align:ch03-指数极坐标}
-\end{align}
-其中“const”表示独立于 $\theta$ 的常数项。此处的推导使用了以下三角恒等式：
-\begin{align}
-\cos^{2}A+\sin^{2}A=1,
-\label{align:ch03-三角恒等式1}
-\end{align}
-\begin{align}
-\cos A\cos B+\sin A\sin B=\cos(A-B).
-\label{align:ch03-三角恒等式2}
-\end{align}
-如果定义 $m=r_0/\sigma^{2}$，则可以得到 $p(\theta)$ 沿单位圆 $r=1$ 这个分布的最终表达式，形式为
-\begin{align}
-p(\theta\mid\theta_0,m)=\frac{1}{2\pi I_0(m)}\exp\bigl\{m\cos(\theta-\theta_0)\bigr\}.
-\label{align:ch03-冯米塞斯分布}
-\end{align}
-
-\begin{theorem}[von Mises 分布]\label{theorem:ch03-冯米塞斯分布}
-设 $\sigma^{2}>0$，$\boldsymbol{\mu}=(\mu_1,\mu_2)^{\mathsf{T}}=r_0(\cos\theta_0,\sin\theta_0)^{\mathsf{T}}$，其中 $r_0>0$、$\theta_0\in[0,2\pi)$，二维随机向量 $(X_1,X_2)$ 服从均值 $\boldsymbol{\mu}$、协方差 $\sigma^{2}\boldsymbol{I}_{2}$ 的 Gauss 分布，其密度由\eqref{align:ch03-二维Gauss}给出。把该密度限制在单位圆 $r=1$ 上并按角度 $\theta$ 归一化，所得角向密度 $p(\theta\mid\theta_0,m)$ 具有\eqref{align:ch03-冯米塞斯分布}的形式，其中 $\theta_0$ 为均值方向，$m=r_0/\sigma^{2}>0$ 为聚焦参数，归一化系数为
-\begin{align}
-I_0(m)=\frac{1}{2\pi}\int_{0}^{2\pi}\exp\{m\cos\theta\}\,\mathrm{d}\theta.
-\label{align:ch03-修正Bessel函数}
-\end{align}
-其中 $\boldsymbol{I}_{2}$ 为 $2\times2$ 单位矩阵，且 $I_0(m)>0$。即 $p(\theta\mid\theta_0,m)=\frac{1}{2\pi I_0(m)}\exp\{m\cos(\theta-\theta_0)\}$ 对 $\theta\in[0,2\pi)$ 成立，并可周期延拓为 $\mathbb{R}$ 上的 $2\pi$ 周期密度。
-\end{theorem}
-\begin{proof}
-把\eqref{align:ch03-极坐标}与\eqref{align:ch03-极坐标均值}代入\eqref{align:ch03-二维Gauss}并取 $r=1$，得
-\begin{align*}
-p(\theta)\propto\exp\left\{-\frac{1}{2\sigma^{2}}\Bigl[(r\cos\theta-r_0\cos\theta_0)^{2}+(r\sin\theta-r_0\sin\theta_0)^{2}\Bigr]\right\}_{r=1}.
-\end{align*}
-展开括号内的平方和：
-\begin{align*}
-&\cos^{2}\theta-2r_0\cos\theta\cos\theta_0+r_0^{2}\cos^{2}\theta_0+\sin^{2}\theta-2r_0\sin\theta\sin\theta_0+r_0^{2}\sin^{2}\theta_0\\
-&\quad=1+r_0^{2}-2r_0(\cos\theta\cos\theta_0+\sin\theta\sin\theta_0)=1+r_0^{2}-2r_0\cos(\theta-\theta_0),
-\end{align*}
-其中用到\eqref{align:ch03-三角恒等式1}与\eqref{align:ch03-三角恒等式2}。于是
-\begin{align*}
-p(\theta)\propto\exp\left\{\frac{r_0}{\sigma^{2}}\cos(\theta-\theta_0)\right\}\exp\left\{-\frac{1+r_0^{2}}{2\sigma^{2}}\right\}\propto\exp\{m\cos(\theta-\theta_0)\},
-\end{align*}
-第二步把与 $\theta$ 无关的常数并入比例常数，并令 $m=r_0/\sigma^{2}$，所得指数形式即\eqref{align:ch03-指数极坐标}。
-
-最后确定归一化常数。由于 $\cos(\theta-\theta_0)$ 关于 $\theta$ 以 $2\pi$ 为周期，故 $\int_0^{2\pi}\exp\{m\cos(\theta-\theta_0)\}\,\mathrm{d}\theta=\int_0^{2\pi}\exp\{m\cos\theta\}\,\mathrm{d}\theta=2\pi I_0(m)$，其中 $I_0(m)$ 由\eqref{align:ch03-修正Bessel函数}定义。因此归一化后的密度为
-\begin{align*}
-p(\theta\mid\theta_0,m)=\frac{1}{2\pi I_0(m)}\exp\{m\cos(\theta-\theta_0)\},
-\end{align*}
-即\eqref{align:ch03-冯米塞斯分布}。由于被积函数严格为正，$I_0(m)>0$，归一化常数良定义。
-\end{proof}
-
-% SUPPLEMENT: parent=theorem:ch03-冯米塞斯分布; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这一定理说明 von Mises 分布不是凭空构造的，而是“二维各向同性 Gauss 分布限制在单位圆上”的自然结果：Gauss 分布在平面上是单峰、等向的，切到单位圆上就得到圆周上的单峰分布，峰值方向由 $\boldsymbol{\mu}$ 的极角 $\theta_0$ 决定，峰的尖锐程度由 $m=r_0/\sigma^{2}$ 决定。
-
-推导中有两个关键步骤：一是把 $r$ 固定为 $1$（只关心单位圆上的值），二是把与 $\theta$ 无关的因子并入归一化常数。注意这里得到的密度是关于 $\theta$ 的，而不是关于弧长的“密度乘以 $r$”；取 $r=1$ 恰好使二者一致。若取其他半径，得到的函数仍是周期的，但归一化常数会依赖 $r$。
-
-\textbf{原文问题说明。}原文定理把“二维 Gauss 密度限制在 $r=1$ 上得到的函数”直接称为周期密度，但该函数在单位圆上的积分一般不等于 $1$，须除以 $\int_{0}^{2\pi}p(\theta)\,\mathrm{d}\theta=2\pi I_0(m)$ 才成为密度，原文给出的归一化系数正是这样得到的。上述定理把 $p(\theta\mid\theta_0,m)$ 明确为“限制后按角度归一化”所得的角向密度，并补出 $\sigma^{2}>0$、$r_0>0$ 的条件，以保证 $m=r_0/\sigma^{2}>0$。
-\end{remark}
-
-这称为 von Mises 分布或圆形正态（circular normal）分布。这里的参数 $\theta_0$ 对应于分布的均值，$m$ 则称为聚焦（concentration）参数，类似于 Gauss 分布的逆方差（即精度）。\eqref{align:ch03-冯米塞斯分布}中的归一化系数用 $I_0(m)$ 表示，它是第一类零阶修正 Bessel 函数（modified Bessel function），其定义即\eqref{align:ch03-修正Bessel函数}。
-
-\begin{definition}[von Mises 分布]\label{definition:ch03-冯米塞斯分布}
-设 $\theta_0\in[0,2\pi)$，$m>0$，$I_0(m)$ 为第一类零阶修正 Bessel 函数\eqref{align:ch03-修正Bessel函数}。则由\eqref{align:ch03-冯米塞斯分布}定义的函数 $p(\theta\mid\theta_0,m)$ 在 $[0,2\pi)$ 上非负、连续，且满足 $\int_{0}^{2\pi}p(\theta\mid\theta_0,m)\,\mathrm{d}\theta=1$，并可周期延拓为 $\mathbb{R}$ 上的 $2\pi$ 周期密度。该密度称为参数为 $\theta_0$ 与 $m$ 的 von Mises 分布（又称圆形正态分布，circular normal distribution），记作 $\mathrm{vM}(\theta\mid\theta_0,m)$；其中 $\theta_0$ 为均值方向，$m$ 为聚焦（concentration）参数。
+给出的 $2\pi$ 周期概率密度称为参数为 $\theta_0$ 与 $m$ 的\textbf{冯·米塞斯分布}（von Mises distribution），也称圆形正态（circular normal）分布；称 $\theta_0$ 为\textbf{均值方向}，称 $m$ 为\textbf{聚焦参数}（concentration parameter），称 $I_0(m)$ 为第一类零阶修正贝塞尔函数。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch03-冯米塞斯分布; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-von Mises 分布是圆周上的“Gauss 分布”：$\theta_0$ 控制峰值位置，$m$ 控制峰的宽度。$m$ 越大，$\exp\{m\cos(\theta-\theta_0)\}$ 在 $\theta=\theta_0$ 附近越尖锐，因此 $m$ 确实扮演了“精度”（方差的倒数）的角色；当 $m\to0$ 时密度趋于常数 $1/(2\pi)$，即圆周上的均匀分布。
+\begin{proposition}[冯·米塞斯分布的归一化]\label{proposition:ch03-冯米塞斯归一化}
+设 $\theta_0\in[0,2\pi)$，$m>0$，$p$ 由 \eqref{align:ch03-冯米塞斯分布} 给出。则对一切 $\theta\in\mathbb{R}$ 有 $p(\theta+2\pi)=p(\theta)$，且
+\begin{align}
+\int_{0}^{2\pi}p(\theta\mid\theta_0,m)\,\mathrm{d}\theta=1.\label{align:ch03-冯米塞斯归一}
+\end{align}
+\end{proposition}
+\begin{proof}
+周期性由 $\cos$ 的 $2\pi$ 周期性得到。由 \eqref{align:ch03-修正Bessel函数} 与 $\cos$ 的周期性，作变量替换 $\phi=\theta-\theta_0$（模 $2\pi$）得
+\begin{align*}
+\int_{0}^{2\pi}\exp\{m\cos(\theta-\theta_0)\}\,\mathrm{d}\theta=\int_{0}^{2\pi}\exp\{m\cos\phi\}\,\mathrm{d}\phi=2\pi I_0(m),
+\end{align*}
+故 \eqref{align:ch03-冯米塞斯归一} 成立。
+\end{proof}
 
-条件 $m>0$ 保证分布是单峰且峰在 $\theta_0$ 处（\cref{exercise:ch03-33}）；$m=0$ 时退化为均匀分布，$\theta_0$ 不再可辨识。$\theta_0$ 的取值范围按模 $2\pi$ 理解，因为 $\cos(\theta-\theta_0)$ 只依赖 $\theta-\theta_0$ 的模 $2\pi$ 值。归一化常数 $I_0(m)>0$ 对一切 $m$ 成立，因此分布对任意 $m\geqslant0$ 都良定义。
+\begin{definition}[一阶修正贝塞尔函数与贝塞尔比]\label{definition:ch03-Bessel比}
+设 $m>0$。称
+\begin{align}
+I_1(m):=\frac{1}{2\pi}\int_{0}^{2\pi}\cos\theta\,\exp\{m\cos\theta\}\,\mathrm{d}\theta\label{align:ch03-一阶Bessel函数}
+\end{align}
+为第一类一阶修正贝塞尔函数；称
+\begin{align}
+A(m):=\frac{I_1(m)}{I_0(m)}\label{align:ch03-Bessel比}
+\end{align}
+为\textbf{贝塞尔比}。
+\end{definition}
+
+\begin{lemma}[$I_0$ 的导数]\label{lemma:ch03-Bessel导数}
+设 $m>0$。则 $I_0'(m)=I_1(m)$。
+\end{lemma}
+\begin{proof}
+被积函数 $\exp\{m\cos\theta\}$ 对 $m$ 的偏导数为 $\cos\theta\exp\{m\cos\theta\}$，它在 $(0,\infty)$ 的每个紧子区间上被 $e^{M}$ 控制（$M$ 为该子区间的上界），故可在积分号下求导：
+\begin{align*}
+I_0'(m)=\frac{1}{2\pi}\int_{0}^{2\pi}\cos\theta\,\exp\{m\cos\theta\}\,\mathrm{d}\theta=I_1(m).
+\end{align*}
+\end{proof}
+
+\begin{remark}\label{remark:ch03-Bessel性质}
+在原书采用的记号中 $A(m)=I_1(m)/I_0(m)$ 就是 \eqref{align:ch03-Bessel比}；原书把 $I_0'=I_1$ 作为修正贝塞尔函数的已知性质引用（Abramowitz and Stegun, 1965），本稿在\cref{lemma:ch03-Bessel导数}中给出证明。函数 $I_0(m)$ 与 $A(m)$ 如\cref{figure:ch03-Bessel函数}所示。
 \end{remark}
-
-当 $m$ 较大时，该分布近似为 Gauss 分布（见\cref{exercise:ch03-31}）。von Mises 分布如\cref{figure:ch03-冯米塞斯}所示，函数 $I_0(m)$ 如\cref{figure:ch03-Bessel函数}所示。
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{ch03-fig3-11-vonmises.png}
-  \caption{两个不同参数值下的 von Mises 分布。左图在笛卡儿坐标下，右图在相应的极坐标下。}
+  \caption{两组参数下的冯·米塞斯分布：左图为笛卡儿坐标表示，右图为极坐标表示。}
   \label{figure:ch03-冯米塞斯}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.82\textwidth]{ch03-fig3-12-bessel.png}
-  \caption{Bessel 函数 $I_0(m)$（\eqref{align:ch03-修正Bessel函数}）和函数 $A(m)$（\eqref{align:ch03-Bessel比}）的图示。}
+  \caption{贝塞尔函数 $I_0(m)$ 与贝塞尔比 $A(m)$。}
   \label{figure:ch03-Bessel函数}
 \end{figure}
 
-考虑 von Mises 分布中参数 $\theta_0$ 和 $m$ 的最大似然估计量。对数似然函数由下式给出：
+\begin{proposition}[冯·米塞斯分布的最大似然估计]\label{proposition:ch03-冯米塞斯ML}
+设 $\theta_1,\cdots,\theta_N\in[0,2\pi)$ 是来自 $p(\theta\mid\theta_0,m)$ 的独立同分布观测，$N\geqslant1$，且 $\sum_{n=1}^{N}\cos\theta_n$ 与 $\sum_{n=1}^{N}\sin\theta_n$ 不同时为零。则对数似然函数为
 \begin{align}
-\ln p(\mathcal{D}\mid\theta_0,m)=-N\ln(2\pi)-N\ln I_0(m)+m\sum_{n=1}^{N}\cos(\theta_n-\theta_0).
-\label{align:ch03-冯米塞斯对数似然}
+\ln p(\mathcal{D}\mid\theta_0,m)=-N\ln(2\pi)-N\ln I_0(m)+m\sum_{n=1}^{N}\cos(\theta_n-\theta_0).\label{align:ch03-冯米塞斯对数似然}
 \end{align}
-令\eqref{align:ch03-冯米塞斯对数似然}对 $\theta_0$ 的导数为零，可得
+$\theta_0$ 的最大似然解满足
 \begin{align}
-\sum_{n=1}^{N}\sin(\theta_n-\theta_0)=0.
-\label{align:ch03-冯米塞斯驻点}
+\sum_{n=1}^{N}\sin(\theta_n-\theta_0)=0,\label{align:ch03-冯米塞斯驻点}
 \end{align}
-为了求解 $\theta_0$，使用如下三角恒等式：
+且由
 \begin{align}
-\sin(A-B)=\cos B\sin A-\cos A\sin B.
-\label{align:ch03-正弦差}
+\theta_0^{\mathrm{ML}}=\tan^{-1}\left(\frac{\sum_{n=1}^{N}\sin\theta_n}{\sum_{n=1}^{N}\cos\theta_n}\right)\label{align:ch03-冯米塞斯均值ML}
 \end{align}
-由此可得（见\cref{exercise:ch03-32}）
+给出（象限由两个和式的符号确定）。$m$ 的最大似然解满足
 \begin{align}
-\theta_0^{\mathrm{ML}}=\tan^{-1}\!\left(\frac{\sum_n\sin\theta_n}{\sum_n\cos\theta_n}\right).
-\label{align:ch03-冯米塞斯均值ML}
+A(m_{\mathrm{ML}})=\frac{1}{N}\sum_{n=1}^{N}\cos\bigl(\theta_n-\theta_0^{\mathrm{ML}}\bigr),\label{align:ch03-聚焦参数ML}
 \end{align}
-可以发现，这与之前二维笛卡儿空间中观测值均值的结果[\eqref{align:ch03-周期均值角}]一致。
-
-类似地，关于 $m$ 最大化\eqref{align:ch03-冯米塞斯对数似然}，并利用 $I_0'(m)=I_1(m)$（Abramowitz and Stegun, 1965），可得
+即
 \begin{align}
-A(m_{\mathrm{ML}})=\frac{1}{N}\sum_{n=1}^{N}\cos(\theta_n-\theta_0^{\mathrm{ML}}).
-\label{align:ch03-聚焦参数ML}
+A(m_{\mathrm{ML}})=\Bigl(\frac{1}{N}\sum_{n=1}^{N}\cos\theta_n\Bigr)\cos\theta_0^{\mathrm{ML}}+\Bigl(\frac{1}{N}\sum_{n=1}^{N}\sin\theta_n\Bigr)\sin\theta_0^{\mathrm{ML}}.\label{align:ch03-聚焦参数展开}
 \end{align}
-此处已经代入了 $\theta_0$ 的最大似然解（注意我们现在正在对 $\theta$ 和 $m$ 进行联合优化），并定义了
-\begin{align}
-A(m)=\frac{I_1(m)}{I_0(m)}.
-\label{align:ch03-Bessel比}
-\end{align}
-函数 $A(m)$ 如\cref{figure:ch03-Bessel函数}所示。利用\eqref{align:ch03-三角恒等式2}中的三角恒等式，可以将\eqref{align:ch03-聚焦参数ML}写成如下形式：
-\begin{align}
-A(m_{\mathrm{ML}})=\left(\frac{1}{N}\sum_{n=1}^{N}\cos\theta_n\right)\cos\theta_0^{\mathrm{ML}}+\left(\frac{1}{N}\sum_{n=1}^{N}\sin\theta_n\right)\sin\theta_0^{\mathrm{ML}}.
-\label{align:ch03-聚焦参数展开}
-\end{align}
-
-\begin{proposition}[von Mises 分布的最大似然估计]\label{proposition:ch03-冯米塞斯最大似然}
-设 $N\geqslant1$，$\theta_1,\cdots,\theta_N\in[0,2\pi)$ 为来自 von Mises 分布 $\mathrm{vM}(\theta\mid\theta_0,m)$ 的独立同分布观测，其中 $(\theta_0,m)\in[0,2\pi)\times(0,\infty)$，对数似然由\eqref{align:ch03-冯米塞斯对数似然}给出。记 $C=\sum_{n=1}^{N}\cos\theta_n$、$S=\sum_{n=1}^{N}\sin\theta_n$、$\bar{R}=\sqrt{C^{2}+S^{2}}/N\in[0,1]$，并设 $\bar{R}>0$。(i) 对每个固定的 $m>0$，对数似然关于 $\theta_0$ 在 $[0,2\pi)$ 上的最大值点唯一，由\eqref{align:ch03-冯米塞斯均值ML}给出。(ii) 若 $0<\bar{R}<1$，则联合最大值点 $(\theta_0^{\mathrm{ML}},m_{\mathrm{ML}})$ 唯一，其中 $m_{\mathrm{ML}}$ 由方程\eqref{align:ch03-聚焦参数ML}唯一确定，即 $A(m_{\mathrm{ML}})=\bar{R}$，而 $A(m)=I_1(m)/I_0(m)$ 在 $(0,\infty)$ 上严格单调递增、值域为 $(0,1)$。(iii) 若 $\bar{R}=1$，则对数似然关于 $m$ 严格递增，关于 $m$ 的驻点不存在，故联合最大值点不存在。
 \end{proposition}
 \begin{proof}
-记 $\ell(\theta_0,m)=\ln p(\mathcal{D}\mid\theta_0,m)$。由\eqref{align:ch03-冯米塞斯对数似然}，
-\begin{align*}
-\ell(\theta_0,m)=-N\ln(2\pi)-N\ln I_0(m)+m\sum_{n=1}^{N}\cos(\theta_n-\theta_0).
-\end{align*}
-对固定的 $m>0$，用 $\cos(\theta_n-\theta_0)=\cos\theta_n\cos\theta_0+\sin\theta_n\sin\theta_0$ 得
-\begin{align*}
-\sum_{n=1}^{N}\cos(\theta_n-\theta_0)=C\cos\theta_0+S\sin\theta_0=N\bar{R}\cos(\bar{\theta}-\theta_0),
-\end{align*}
-其中 $\bar{\theta}$ 是\cref{definition:ch03-圆周均值}给出的圆周均值。由于 $\bar{R}>0$，右端在 $\theta_0=\bar{\theta}$ 处取唯一最大值 $N\bar{R}$，故 (i) 成立。
+\eqref{align:ch03-冯米塞斯对数似然}由 \eqref{align:ch03-冯米塞斯分布} 取对数并对 $n$ 求和得到。
 
-在 $\theta_0=\bar{\theta}$ 处，$\ell$ 关于 $\theta_0$ 的导数为 $m\sum_n\sin(\theta_n-\bar{\theta})=0$，即\eqref{align:ch03-冯米塞斯驻点}。再用\eqref{align:ch03-正弦差}展开该式得 $S\cos\theta_0-C\sin\theta_0=0$，故 $\tan\theta_0=S/C$，结合 $(C,S)$ 所在象限即得\eqref{align:ch03-冯米塞斯均值ML}，与\eqref{align:ch03-周期均值角}一致。
-
-关于 $m$：在 $\theta_0=\bar{\theta}$ 处对 $m$ 求导，
+关于 $\theta_0$ 求导并令其为零（$m>0$），得 \eqref{align:ch03-冯米塞斯驻点}。由 \eqref{align:ch03-正弦差}，
 \begin{align*}
-\frac{\partial\ell}{\partial m}=-N\frac{I_0'(m)}{I_0(m)}+N\bar{R}.
+0=\sum_{n}\sin(\theta_n-\theta_0)=\cos\theta_0\sum_{n}\sin\theta_n-\sin\theta_0\sum_{n}\cos\theta_n,
 \end{align*}
-由 $I_0'(m)=I_1(m)$ 与 $A(m)=I_1(m)/I_0(m)$（\eqref{align:ch03-Bessel比}），驻点方程 $\partial\ell/\partial m=0$ 等价于 $A(m)=\bar{R}$；又 $\sum_n\cos(\theta_n-\theta_0^{\mathrm{ML}})=N\bar{R}$，故它等价于\eqref{align:ch03-聚焦参数ML}，而用\eqref{align:ch03-三角恒等式2}展开该式即得\eqref{align:ch03-聚焦参数展开}。
+故 $\tan\theta_0=\sum_n\sin\theta_n\big/\sum_n\cos\theta_n$，即 \eqref{align:ch03-冯米塞斯均值ML}。该驻点是全局最大值点：由 \eqref{align:ch03-三角恒等式2}，
+\begin{align*}
+\sum_{n}\cos(\theta_n-\theta_0)=\Bigl(\sum_{n}\cos\theta_n\Bigr)\cos\theta_0+\Bigl(\sum_{n}\sin\theta_n\Bigr)\sin\theta_0=R\cos(\theta_0-\phi),
+\end{align*}
+其中 $R:=\sqrt{\bigl(\sum_n\cos\theta_n\bigr)^{2}+\bigl(\sum_n\sin\theta_n\bigr)^{2}}$，$\phi$ 是使 $R\cos\phi=\sum_n\cos\theta_n$、$R\sin\phi=\sum_n\sin\theta_n$ 的角；故 $\theta_0=\phi$ 给出最大值。
 
-最后确定 $m$ 的最大值点。把 $p(\theta\mid\theta_0,m)$ 看作以 $m$ 为自然参数、$\cos\theta$ 为充分统计量的指数族，由\cref{proposition:ch03-指数族矩}得 $A(m)=\mathbb{E}_{m}[\cos\Theta]$ 与 $A'(m)=\mathrm{var}_{m}(\cos\Theta)>0$，故 $A$ 在 $(0,\infty)$ 上严格递增。由\eqref{align:ch03-修正Bessel函数}的积分表示，$m\to0^{+}$ 时 $e^{m\cos\theta}\to1$ 在 $[0,2\pi]$ 上一致成立，故 $A(m)\to0$；$m\to\infty$ 时被积函数的质量集中在 $\theta=0$ 的任意小邻域内，故 $A(m)\to1$。因此 $A$ 的值域为 $(0,1)$。当 $0<\bar{R}<1$ 时方程 $A(m)=\bar{R}$ 有唯一解 $m_{\mathrm{ML}}$，且 $\partial\ell/\partial m=N(\bar{R}-A(m))$ 在 $m<m_{\mathrm{ML}}$ 时为正、在 $m>m_{\mathrm{ML}}$ 时为负，故 $m_{\mathrm{ML}}$ 是 $\ell$ 关于 $m$ 的唯一最大值点，结合 (i) 得 (ii)。当 $\bar{R}=1$ 时 $A(m)<1=\bar{R}$ 对一切有限 $m$ 成立，$\partial\ell/\partial m>0$，故 $\ell$ 关于 $m$ 严格递增、无驻点，联合最大值点不存在，即 (iii)。
+关于 $m$ 求导并令其为零，用\cref{lemma:ch03-Bessel导数}：
+\begin{align*}
+\frac{\partial}{\partial m}\ln p(\mathcal{D}\mid\theta_0,m)=-N\frac{I_0'(m)}{I_0(m)}+\sum_{n}\cos(\theta_n-\theta_0)=-N A(m)+\sum_{n}\cos(\theta_n-\theta_0),
+\end{align*}
+令其为零即得 \eqref{align:ch03-聚焦参数ML}。把 $\theta_0=\theta_0^{\mathrm{ML}}$ 代入，并用 \eqref{align:ch03-三角恒等式2} 展开 $\cos(\theta_n-\theta_0^{\mathrm{ML}})$，得 \eqref{align:ch03-聚焦参数展开}。
+
+最后说明 $m$ 的解唯一。在 $p(\theta\mid\theta_0,m)$ 下 $\cos\theta$ 的期望为
+\begin{align*}
+\mathbb{E}[\cos\theta]=\frac{1}{2\pi I_0(m)}\int_{0}^{2\pi}\cos\theta\,e^{m\cos\theta}\,\mathrm{d}\theta=\frac{I_1(m)}{I_0(m)}=A(m),
+\end{align*}
+且 $\frac{\mathrm{d}}{\mathrm{d}m}\mathbb{E}[\cos\theta]=\operatorname{var}(\cos\theta)>0$（在积分号下求导，方差严格为正因为 $\cos\theta$ 在正密度下不是几乎必然常数），故 $A$ 在 $(0,\infty)$ 上严格递增。于是 \eqref{align:ch03-聚焦参数ML} 的右端属于 $(0,1)$ 时 $m_{\mathrm{ML}}$ 唯一，可数值反演得到。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch03-冯米塞斯最大似然; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这里出现了一个漂亮的巧合：von Mises 分布的均值方向的最大似然估计，与“把观测当作单位圆上的向量再求平均”的圆周均值\eqref{align:ch03-周期均值角}完全相同。这解释了前面那句“读者很快就会看到这个结果是如何作为最大似然估计量而产生的”：圆周均值不是权宜之计，而是 von Mises 模型下的最大似然解。
-
-$m$ 的估计则没有闭式解：\eqref{align:ch03-聚焦参数ML}只给出 $A(m_{\mathrm{ML}})$ 的值，需要数值反演 $A$ 才能得到 $m_{\mathrm{ML}}$（这正是\cref{figure:ch03-Bessel函数}右图的作用）。条件 $N\geqslant1$ 与分母 $\sum_n\cos\theta_n$、$\sum_n\sin\theta_n$ 不同时为零，保证 $\theta_0^{\mathrm{ML}}$ 有定义；若数据在圆周上完全均匀，则 $\sum_n\cos\theta_n=\sum_n\sin\theta_n=0$，均值方向不可辨识，此时 $m_{\mathrm{ML}}=0$ 对应均匀分布。
-
-\textbf{原文问题说明。}原文命题只写“$\theta_0$ 的最大似然估计由\eqref{align:ch03-冯米塞斯均值ML}给出，$m$ 的最大似然估计满足\eqref{align:ch03-聚焦参数ML}（二者合起来要求分母不为零）”，未把 $\sum_n\cos\theta_n$ 与 $\sum_n\sin\theta_n$ 不同时为零列为前提，也未区分 $\bar{R}<1$ 与 $\bar{R}=1$ 两种情形。当 $\bar{R}=1$（全部观测重合）时方程 $A(m)=1$ 没有有限解，$m$ 的最大似然估计不存在。上述命题按 $\bar{R}$ 的取值分三种情形陈述，并把 $\bar{R}>0$ 列为假设。
+\begin{remark}\label{remark:ch03-聚焦参数}
+\eqref{align:ch03-聚焦参数展开} 的右端等于平均合成长度 $\bar{r}$：由 \eqref{align:ch03-周期分量}，它等于 $\bar{r}(\cos\bar{\theta}\cos\theta_0^{\mathrm{ML}}+\sin\bar{\theta}\sin\theta_0^{\mathrm{ML}})=\bar{r}\cos(\bar{\theta}-\theta_0^{\mathrm{ML}})$，而当 $\theta_0^{\mathrm{ML}}=\bar{\theta}$ 时等于 $\bar{r}$（\cref{exercise:ch03-34}）。冯·米塞斯分布是单峰的；多个冯·米塞斯分布的混合可刻画多峰周期数据。当 $m\to\infty$ 时它趋于高斯分布（\cref{exercise:ch03-31}）。
 \end{remark}
 
-\eqref{align:ch03-聚焦参数展开}的右侧部分很容易计算，而函数 $A(m)$ 可以通过数值反演得到。von Mises 分布的一个局限性是，它是单峰的。我们可以通过构造一个包含多个 von Mises 分布的混合分布来获得一个更为灵活的周期变量建模框架，以处理多峰数据。
-
-为了讨论的完整性，下面简要提及一些构造周期分布的替代技术。最简单的方法是使用观测值的直方图，其中角坐标被划分为固定的区间。这种方法的优点是简单且灵活，但也存在显著的局限性，这一点读者在后文对直方图方法的详细讨论中将会看到（参见\cref{subsection:ch03-直方图}）。另一种方法类似于 von Mises 分布：从欧氏空间上的 Gauss 分布开始，但现在边缘化到单位圆上，而不是条件化（Mardia and Jupp, 2000）。然而，这会导致分布形式更加复杂，因此我们不再做进一步讨论。最后，实轴上的任何有效分布（如 Gauss 分布）都可以通过将宽度为 $2\pi$ 的连续区间映射到周期变量 $(0,2\pi)$ 上，成为周期分布，这相当于将实轴“包裹”到单位圆上（环绕分布）。同样，由此得到的分布比 von Mises 分布更复杂。
-
-\begin{remark}
-这段列举了三种替代构造，它们分别对应三种“把直线上的工具搬到圆周上”的思路：直方图法直接对角度分箱，不做参数假设；边缘化法把平面 Gauss 分布的 $r$ 积分掉，得到圆周上的边缘密度（其形式不再是 von Mises）；包裹法把实轴按 $2\pi$ 取模卷到圆上，得到“环绕”分布（如包裹正态分布）。
-
-选择哪种构造取决于问题：若只需快速可视化，直方图足够；若需要解析上可处理的单峰模型，von Mises 最方便；若数据可能多峰，则应使用 von Mises 混合模型。所有这些构造的共同点是它们都满足\eqref{align:ch03-周期分布非负}至\eqref{align:ch03-周期分布周期}，区别只在于密度的具体形式与计算复杂度。
+\begin{remark}\label{remark:ch03-周期分布替代构造}
+构造周期分布的替代方法包括：用观测值的直方图，把角坐标划分为固定区间（\cref{subsection:ch03-直方图}）；从欧氏空间上的高斯分布出发并边缘化到单位圆上（Mardia and Jupp, 2000），所得分布形式更复杂；以及把实轴上的分布经宽度为 $2\pi$ 的区间映射到 $(0,2\pi)$ 上（环绕分布），所得分布同样比冯·米塞斯分布复杂。
 \end{remark}
 
 \end{document}

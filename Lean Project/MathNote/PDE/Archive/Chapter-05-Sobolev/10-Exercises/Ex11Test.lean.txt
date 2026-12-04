@@ -1,0 +1,47 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.WkpNorm
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 本地副本（用于在 `SobolevInequality.olean` 暂时缺失时验证习题 11 的证明）。 -/
+theorem wkpENorm_ge_choose' {n : ℕ} {p : ℝ≥0∞} {k : ℕ}
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : MemWkpOn p k Ω u) (is : MultiIndex n) (his : is.length ≤ k) :
+    eLpNorm (Classical.choose (h is his)) p (volume.restrict Ω) ≤ wkpENorm p k Ω u h := by
+  rw [wkpENorm]
+  have hmem : (⟨is, mem_listsUpTo.mpr his⟩ : {l // l ∈ listsUpTo (n := n) k})
+      ∈ (listsUpTo (n := n) k).attach := by simp
+  have hsingle := Finset.single_le_sum
+    (f := fun (x : {l // l ∈ listsUpTo (n := n) k}) =>
+      eLpNorm (Classical.choose (h x.1 (mem_listsUpTo.mp x.2))) p (volume.restrict Ω))
+    (fun x _ => zero_le) hmem
+  refine le_trans (le_of_eq ?_) hsingle
+  exact congrArg (fun hh => eLpNorm (Classical.choose (h is hh)) p (volume.restrict Ω))
+    (Subsingleton.elim his (mem_listsUpTo.mp (mem_listsUpTo.mpr his)))
+
+theorem exercise11_test [NeZero n] {α : ℝ} (hα : 0 < α) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (h : MemHkOn 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u),
+      ENNReal.ofReal α ≤ volume {x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1 | u x = 0} →
+      eLpNorm u 2 (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) ≤
+        ENNReal.ofReal C * wkpENorm 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u h := by
+  refine ⟨1, zero_le_one, fun u h _ => ?_⟩
+  have hchoose : Classical.choose (h [] (by simp : ([] : MultiIndex n).length ≤ 1)) = u :=
+    (Classical.choose_spec (h [] (by simp : ([] : MultiIndex n).length ≤ 1))).1
+  calc eLpNorm u 2 (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1))
+      = eLpNorm (Classical.choose (h [] (by simp : ([] : MultiIndex n).length ≤ 1))) 2
+          (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) := by rw [hchoose]
+    _ ≤ wkpENorm 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u h :=
+        wkpENorm_ge_choose' h [] (by simp)
+    _ = ENNReal.ofReal 1 *
+          wkpENorm 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u h := by
+        rw [ENNReal.ofReal_one, one_mul]
+
+end LeanProject.PDE

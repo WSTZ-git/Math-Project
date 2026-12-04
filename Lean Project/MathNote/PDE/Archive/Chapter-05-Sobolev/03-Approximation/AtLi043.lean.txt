@@ -1,0 +1,323 @@
+import Mathlib
+import LeanProject.MathNote.PDE.LineIntegral
+import LeanProject.MathNote.PDE.BoundaryTools
+import LeanProject.MathNote.PDE.Product
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+namespace LiS
+
+variable {m : ℕ}
+
+noncomputable def transCoord (i : Fin (m + 1)) (x : traceRn (m + 1)) : bndParam m :=
+  fun j => x (i.succAbove j)
+
+noncomputable def ofLpCLM (n : ℕ) : traceRn n →L[ℝ] (Fin n → ℝ) :=
+  (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n => ℝ)).toContinuousLinearMap
+
+noncomputable def coordCLM (i : Fin (m + 1)) : traceRn (m + 1) →L[ℝ] ℝ :=
+  (ContinuousLinearMap.proj (φ := fun _ : Fin (m + 1) => ℝ) i).comp (ofLpCLM (m + 1))
+
+noncomputable def transCLM (i : Fin (m + 1)) : traceRn (m + 1) →L[ℝ] bndParam m :=
+  (ContinuousLinearMap.pi (fun j =>
+    ContinuousLinearMap.proj (φ := fun _ : Fin (m + 1) => ℝ) (i.succAbove j))).comp
+    (ofLpCLM (m + 1))
+
+theorem axis_coord (i : Fin (m + 1)) :
+    (EuclideanSpace.single i (1 : ℝ) : traceRn (m + 1)) i = 1 := by
+  show (PiLp.single (β := fun _ : Fin (m + 1) => ℝ) 2 i (1 : ℝ)).ofLp i = 1
+  rw [PiLp.single_apply]
+  simp
+
+theorem axis_coord_succAbove (i : Fin (m + 1)) (j : Fin m) :
+    (EuclideanSpace.single i (1 : ℝ) : traceRn (m + 1)) (i.succAbove j) = 0 := by
+  show (PiLp.single (β := fun _ : Fin (m + 1) => ℝ) 2 i (1 : ℝ)).ofLp (i.succAbove j) = 0
+  rw [PiLp.single_apply]
+  simp
+
+theorem coordCLM_axis (i : Fin (m + 1)) :
+    coordCLM i (EuclideanSpace.single i (1 : ℝ)) = 1 := axis_coord i
+
+theorem transCLM_axis (i : Fin (m + 1)) :
+    transCLM i (EuclideanSpace.single i (1 : ℝ)) = 0 := by
+  funext j
+  exact axis_coord_succAbove i j
+
+theorem transCoord_bndPoint (i : Fin (m + 1)) (t : ℝ) (y : bndParam m) :
+    transCoord i (bndPoint (n := m) i t y) = y := by
+  funext j
+  simp [transCoord]
+
+theorem bndPoint_transCoord (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    bndPoint (n := m) i (x i) (transCoord i x) = x := by
+  apply PiLp.ext
+  intro j
+  rcases Fin.eq_self_or_eq_succAbove (p := i) j with h | ⟨k, hk⟩
+  · rw [h]; simp [transCoord]
+  · rw [hk]; simp [transCoord]
+
+theorem sliceAt_eq_bndPoint (i : Fin (m + 1)) (x : traceRn (m + 1)) (t : ℝ) :
+    sliceAt i x t = bndPoint (n := m) i t (transCoord i x) := by
+  have h := bndPoint_eq_add (n := m) i (x i) t (transCoord i x)
+  rw [bndPoint_transCoord] at h
+  rw [sliceAt_apply, h]
+  rfl
+
+noncomputable def prodTest (i : Fin (m + 1)) (ψ : ℝ → ℝ) (χ : bndParam m → ℝ) :
+    traceRn (m + 1) → ℝ :=
+  fun x => ψ (x i) * χ (transCoord i x)
+
+theorem prodTest_def (i : Fin (m + 1)) (ψ : ℝ → ℝ) (χ : bndParam m → ℝ) :
+    prodTest i ψ χ = (fun x : traceRn (m + 1) => ψ (x i)) *
+      (fun x => χ (transCoord i x)) := rfl
+
+theorem contDiff_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ) (i : Fin (m + 1)) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (prodTest i ψ χ) := by
+  rw [prodTest_def]
+  exact (hψ.comp (by fun_prop : ContDiff ℝ (↑(⊤ : ℕ∞)) fun x : traceRn (m + 1) => x i)).mul
+    (hχ.comp (by fun_prop : ContDiff ℝ (↑(⊤ : ℕ∞))
+      fun x : traceRn (m + 1) => (fun j => x (i.succAbove j) : bndParam m)))
+
+theorem continuous_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ) (i : Fin (m + 1)) :
+    Continuous (prodTest i ψ χ) :=
+  (contDiff_prodTest hψ hχ i).continuous
+
+theorem hasCompactSupport_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : HasCompactSupport ψ) (hχ : HasCompactSupport χ) (i : Fin (m + 1)) :
+    HasCompactSupport (prodTest i ψ χ) := by
+  have hcont : Continuous fun p : ℝ × bndParam m => bndPoint (n := m) i p.1 p.2 := by
+    simp only [bndPoint]
+    fun_prop
+  have hK : IsCompact ((fun p : ℝ × bndParam m => bndPoint (n := m) i p.1 p.2) ''
+      (tsupport ψ ×ˢ tsupport χ)) := by
+    have h₁ : IsCompact (tsupport ψ) := hψ
+    have h₂ : IsCompact (tsupport χ) := hχ
+    exact IsCompact.image (IsCompact.prod h₁ h₂) hcont
+  refine IsCompact.of_isClosed_subset hK (isClosed_tsupport _) ?_
+  refine closure_minimal ?_ hK.isClosed
+  intro x hx
+  simp only [Function.mem_support, ne_eq] at hx
+  have h1 : ψ (x i) ≠ 0 := fun h => hx (by rw [prodTest, h, zero_mul])
+  have h2 : χ (transCoord i x) ≠ 0 := fun h => hx (by rw [prodTest, h, mul_zero])
+  refine ⟨(x i, transCoord i x), ⟨subset_tsupport ψ (by simpa using h1),
+    subset_tsupport χ (by simpa using h2)⟩, ?_⟩
+  simpa using bndPoint_transCoord i x
+
+theorem fderiv_prodTest_axis {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ)
+    (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    (fderiv ℝ (prodTest i ψ χ) x) (EuclideanSpace.single i 1)
+      = deriv ψ (x i) * χ (transCoord i x) := by
+  have hψd : Differentiable ℝ ψ := hψ.differentiable (by simp)
+  have hχd : Differentiable ℝ χ := hχ.differentiable (by simp)
+  have h1 : HasFDerivAt (fun x : traceRn (m + 1) => ψ (x i))
+      ((deriv ψ (x i)) • coordCLM i) x :=
+    (hψd.differentiableAt.hasDerivAt).comp_hasFDerivAt x
+      (ContinuousLinearMap.hasFDerivAt (coordCLM i))
+  have h2 : HasFDerivAt (fun x : traceRn (m + 1) => χ (transCoord i x))
+      ((fderiv ℝ χ (transCoord i x)).comp (transCLM i)) x :=
+    (hχd.differentiableAt.hasFDerivAt).comp x
+      (ContinuousLinearMap.hasFDerivAt (transCLM i))
+  change (fderiv ℝ (fun y : traceRn (m + 1) => ψ (y i) * χ (transCoord i y)) x)
+      (EuclideanSpace.single i 1) = deriv ψ (x i) * χ (transCoord i x)
+  rw [fderiv_mul_apply_single (w := fun y : traceRn (m + 1) => ψ (y i))
+    (φ := fun y : traceRn (m + 1) => χ (transCoord i y)) i
+    h1.differentiableAt h2.differentiableAt]
+  have e1 : (fderiv ℝ (fun y : traceRn (m + 1) => ψ (y i)) x)
+      (EuclideanSpace.single i 1) = deriv ψ (x i) := by
+    rw [h1.fderiv, smul_apply, smul_eq_mul]
+    rw [show coordCLM i (EuclideanSpace.single i (1 : ℝ)) = 1 from coordCLM_axis i, mul_one]
+  have e2 : (fderiv ℝ (fun y : traceRn (m + 1) => χ (transCoord i y)) x)
+      (EuclideanSpace.single i 1) = 0 := by
+    rw [h2.fderiv, ContinuousLinearMap.comp_apply,
+      show transCLM i (EuclideanSpace.single i (1 : ℝ)) = 0 from transCLM_axis i, map_zero]
+  rw [e1, e2]
+  ring
+
+theorem hasWeakDeriv_prodTest {u g : traceRn (m + 1) → ℝ} {i : Fin (m + 1)}
+    (h : HasWeakDeriv u g i) {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ)
+    (hψc : HasCompactSupport ψ) (hχc : HasCompactSupport χ) :
+    ∫ x, u x * (deriv ψ (x i) * χ (transCoord i x))
+      = - ∫ x, g x * (ψ (x i) * χ (transCoord i x)) := by
+  have hmain := h.integral_eq_neg (contDiff_prodTest hψ hχ i) (hasCompactSupport_prodTest hψc hχc i)
+  have e1 : ∫ x, u x * (deriv ψ (x i) * χ (transCoord i x))
+      = ∫ x, u x * (fderiv ℝ (prodTest i ψ χ) x) (EuclideanSpace.single i 1) := by
+    apply integral_congr_ae
+    filter_upwards with x
+    rw [fderiv_prodTest_axis hψ hχ]
+  have e2 : (∫ x, g x * prodTest i ψ χ x)
+      = ∫ x, g x * (ψ (x i) * χ (transCoord i x)) := by
+    apply integral_congr_ae
+    filter_upwards with x
+    rw [prodTest]
+  rw [e1, hmain, e2]
+
+theorem transCoord_eq (i : Fin (m + 1)) :
+    transCoord i = fun x : traceRn (m + 1) => (fun j => x (i.succAbove j) : bndParam m) := rfl
+
+theorem continuous_transCoord (i : Fin (m + 1)) : Continuous (transCoord i) := by
+  rw [transCoord_eq]
+  fun_prop
+
+theorem continuous_coordFun (i : Fin (m + 1)) :
+    Continuous fun x : traceRn (m + 1) => x i := by
+  fun_prop
+
+/-! ## Fubini：把乘积型恒等式化为横向变分形式 -/
+
+theorem fubini_prodTest_eq {u g : traceRn (m + 1) → ℝ} {i : Fin (m + 1)}
+    (h : HasWeakDeriv u g i) {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ)
+    (hψc : HasCompactSupport ψ) (hχc : HasCompactSupport χ) :
+    ∫ y : bndParam m, (∫ t, u (bndPoint (n := m) i t y) * deriv ψ t) * χ y
+      = - ∫ y : bndParam m, (∫ t, g (bndPoint (n := m) i t y) * ψ t) * χ y := by
+  have hmain := hasWeakDeriv_prodTest h hψ hχ hψc hχc
+  have hcd : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
+  have hcont₁ : Continuous fun x : traceRn (m + 1) => deriv ψ (x i) * χ (transCoord i x) :=
+    (hcd.comp (continuous_coordFun i)).mul (hχ.continuous.comp (continuous_transCoord i))
+  have hsupp₁ : HasCompactSupport fun x : traceRn (m + 1) =>
+      deriv ψ (x i) * χ (transCoord i x) :=
+    hasCompactSupport_prodTest hψc.deriv hχc i
+  have hI₁ : Integrable (fun x : traceRn (m + 1) =>
+      u x * (deriv ψ (x i) * χ (transCoord i x))) volume :=
+    h.1.integrable_smul_right_of_hasCompactSupport hcont₁ hsupp₁
+  have hcont₂ : Continuous fun x : traceRn (m + 1) => ψ (x i) * χ (transCoord i x) :=
+    (hψ.continuous.comp (continuous_coordFun i)).mul
+      (hχ.continuous.comp (continuous_transCoord i))
+  have hsupp₂ : HasCompactSupport fun x : traceRn (m + 1) => ψ (x i) * χ (transCoord i x) :=
+    hasCompactSupport_prodTest hψc hχc i
+  have hI₂ : Integrable (fun x : traceRn (m + 1) =>
+      g x * (ψ (x i) * χ (transCoord i x))) volume :=
+    h.2.1.integrable_smul_right_of_hasCompactSupport hcont₂ hsupp₂
+  have hF₁ : ∫ x, u x * (deriv ψ (x i) * χ (transCoord i x))
+      = ∫ y : bndParam m, (∫ t, u (bndPoint (n := m) i t y) * deriv ψ t) * χ y := by
+    rw [bnd_integral_split' (n := m) i
+      (f := fun x => u x * (deriv ψ (x i) * χ (transCoord i x))) hI₁]
+    apply integral_congr_ae
+    filter_upwards with y
+    rw [show (fun t => u (bndPoint (n := m) i t y) *
+          (deriv ψ ((bndPoint (n := m) i t y) i) *
+            χ (transCoord i (bndPoint (n := m) i t y))))
+        = (fun t => (u (bndPoint (n := m) i t y) * deriv ψ t) * χ y) from by
+      funext t
+      rw [bndPoint_apply_same, transCoord_bndPoint]
+      ring]
+    exact integral_mul_const (χ y) _
+  have hF₂ : ∫ x, g x * (ψ (x i) * χ (transCoord i x))
+      = ∫ y : bndParam m, (∫ t, g (bndPoint (n := m) i t y) * ψ t) * χ y := by
+    rw [bnd_integral_split' (n := m) i
+      (f := fun x => g x * (ψ (x i) * χ (transCoord i x))) hI₂]
+    apply integral_congr_ae
+    filter_upwards with y
+    rw [show (fun t => g (bndPoint (n := m) i t y) *
+          (ψ ((bndPoint (n := m) i t y) i) * χ (transCoord i (bndPoint (n := m) i t y))))
+        = (fun t => (g (bndPoint (n := m) i t y) * ψ t) * χ y) from by
+      funext t
+      rw [bndPoint_apply_same, transCoord_bndPoint]
+      ring]
+    exact integral_mul_const (χ y) _
+  rw [← hF₁, ← hF₂]
+  exact hmain
+
+/-! ## 横向变分法基本引理（在 `bndParam m = Fin m → ℝ` 上） -/
+
+/-- `Fin m → ℝ` 到 `EuclideanSpace ℝ (Fin m)` 的拓扑同构（即 `WithLp.toLp 2`）。 -/
+noncomputable def homeoToLp (m : ℕ) : bndParam m ≃ₜ traceRn m :=
+  (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin m => ℝ)).symm.toHomeomorph
+
+/-- 同一映射的可测等价（保测度，见 `measurePreserving_toLpEquiv`）。 -/
+noncomputable def toLpEquiv (m : ℕ) : bndParam m ≃ᵐ traceRn m :=
+  (homeoToLp m).toMeasurableEquiv
+
+@[simp] theorem toLpEquiv_apply (m : ℕ) (y : bndParam m) :
+    toLpEquiv m y = WithLp.toLp 2 y := rfl
+
+@[simp] theorem homeoToLp_apply (m : ℕ) (y : bndParam m) :
+    homeoToLp m y = WithLp.toLp 2 y := rfl
+
+theorem measurePreserving_toLpEquiv (m : ℕ) :
+    MeasurePreserving (toLpEquiv m) volume volume :=
+  PiLp.volume_preserving_toLp (Fin m)
+
+theorem contDiff_toLpEquiv (m : ℕ) : ContDiff ℝ (↑(⊤ : ℕ∞)) (toLpEquiv m) :=
+  ContinuousLinearMap.contDiff (𝕜 := ℝ) (n := ⊤)
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin m => ℝ)).symm.toContinuousLinearMap
+
+/-- **横向变分法基本引理**：`Fin m → ℝ` 上，若局部可积函数对一切紧支撑光滑函数的
+积分为零，则它几乎处处为零。由 `Uniqueness.ae_eq_zero_of_forall_integral_mul_eq_zero`
+沿保测度等价 `toLpEquiv` 搬运得到。 -/
+theorem ae_eq_zero_of_forall_integral_mul_eq_zero_fin {h : bndParam m → ℝ}
+    (hloc : LocallyIntegrable h volume)
+    (hint : ∀ χ : bndParam m → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) χ → HasCompactSupport χ →
+      ∫ y, h y * χ y = 0) :
+    h =ᵐ[volume] 0 := by
+  classical
+  have hmp : MeasurePreserving (toLpEquiv m) volume volume := measurePreserving_toLpEquiv m
+  have hhemb : MeasurableEmbedding (toLpEquiv m) := (toLpEquiv m).measurableEmbedding
+  -- 局部可积性沿 `toLp` 搬运
+  have hlocH : LocallyIntegrable (fun z : traceRn m => h (WithLp.ofLp z)) volume := by
+    rw [locallyIntegrable_iff]
+    intro K hK
+    have hK' : IsCompact (toLpEquiv m ⁻¹' K) := by
+      have h := hK.image (homeoToLp m).symm.continuous
+      have heq : ((homeoToLp m).symm '' K) = (homeoToLp m ⁻¹' K) := by
+        ext y
+        simp only [Set.mem_image, Set.mem_preimage]
+        constructor
+        · rintro ⟨z, hz, rfl⟩
+          simpa using hz
+        · intro hy
+          exact ⟨homeoToLp m y, hy, by simp⟩
+      rw [heq] at h
+      exact h
+    have h1 : IntegrableOn h (toLpEquiv m ⁻¹' K) volume := hloc.integrableOn_isCompact hK'
+    have h1' : Integrable ((toLpEquiv m ⁻¹' K).indicator h) volume :=
+      (integrable_indicator_iff hK'.measurableSet).mpr h1
+    have h2 : Integrable
+        ((K.indicator (fun z : traceRn m => h (WithLp.ofLp z))) ∘ (toLpEquiv m)) volume := by
+      have h3 : ((K.indicator (fun z : traceRn m => h (WithLp.ofLp z))) ∘ (toLpEquiv m))
+          = (toLpEquiv m ⁻¹' K).indicator h := by
+        funext y
+        rw [Function.comp_apply]
+        by_cases hy : toLpEquiv m y ∈ K
+        · rw [Set.indicator_of_mem hy,
+            Set.indicator_of_mem (show y ∈ toLpEquiv m ⁻¹' K from hy)]
+          simp
+        · rw [Set.indicator_of_notMem hy,
+            Set.indicator_of_notMem (show y ∉ toLpEquiv m ⁻¹' K from hy)]
+      rw [h3]
+      exact h1'
+    have h4 : Integrable (K.indicator (fun z : traceRn m => h (WithLp.ofLp z))) volume :=
+      (hmp.integrable_comp_emb hhemb).mp h2
+    exact (integrable_indicator_iff hK.measurableSet).mp h4
+  -- 试验函数积分恒等式
+  have hintH : ∀ φ : traceRn m → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) φ → HasCompactSupport φ →
+      ∫ z, (fun z : traceRn m => h (WithLp.ofLp z)) z * φ z = 0 := by
+    intro φ hφ hφc
+    have hχcd : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y : bndParam m => φ (toLpEquiv m y)) :=
+      hφ.comp (contDiff_toLpEquiv m)
+    have hχc : HasCompactSupport (fun y : bndParam m => φ (toLpEquiv m y)) := hφc.comp_homeomorph (homeoToLp m)
+    have h0 : ∫ y, h y * φ (toLpEquiv m y) = 0 := hint _ hχcd hχc
+    have hcomp : ∫ z, (fun z : traceRn m => h (WithLp.ofLp z)) z * φ z
+        = ∫ y, h y * φ (toLpEquiv m y) := by
+      rw [← MeasurePreserving.integral_comp hmp hhemb
+        (fun z => (fun z : traceRn m => h (WithLp.ofLp z)) z * φ z)]
+      apply integral_congr_ae
+      filter_upwards with y
+      simp only [Function.comp_apply, toLpEquiv_apply, WithLp.ofLp_toLp]
+    rw [hcomp, h0]
+  have hH0 : (fun z : traceRn m => h (WithLp.ofLp z)) =ᵐ[volume] 0 :=
+    ae_eq_zero_of_forall_integral_mul_eq_zero hlocH hintH
+  have hfin : ∀ᵐ y : bndParam m, h y = 0 := by
+    have h2 := hmp.quasiMeasurePreserving.ae (p := fun z => h (WithLp.ofLp z) = 0) hH0
+    filter_upwards [h2] with y hy
+    simpa only [toLpEquiv_apply, WithLp.ofLp_toLp] using hy
+  exact hfin
+
+end LiS
+end LeanProject.PDE

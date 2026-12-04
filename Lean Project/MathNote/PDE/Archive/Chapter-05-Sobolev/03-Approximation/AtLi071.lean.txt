@@ -1,0 +1,763 @@
+import Mathlib
+import LeanProject.MathNote.PDE.LineIntegral
+import LeanProject.MathNote.PDE.BoundaryTools
+import LeanProject.MathNote.PDE.Product
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+namespace LiS
+
+variable {m : ℕ}
+
+noncomputable def transCoord (i : Fin (m + 1)) (x : traceRn (m + 1)) : bndParam m :=
+  fun j => x (i.succAbove j)
+
+noncomputable def ofLpCLM (n : ℕ) : traceRn n →L[ℝ] (Fin n → ℝ) :=
+  (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n => ℝ)).toContinuousLinearMap
+
+noncomputable def coordCLM (i : Fin (m + 1)) : traceRn (m + 1) →L[ℝ] ℝ :=
+  (ContinuousLinearMap.proj (φ := fun _ : Fin (m + 1) => ℝ) i).comp (ofLpCLM (m + 1))
+
+noncomputable def transCLM (i : Fin (m + 1)) : traceRn (m + 1) →L[ℝ] bndParam m :=
+  (ContinuousLinearMap.pi (fun j =>
+    ContinuousLinearMap.proj (φ := fun _ : Fin (m + 1) => ℝ) (i.succAbove j))).comp
+    (ofLpCLM (m + 1))
+
+theorem axis_coord (i : Fin (m + 1)) :
+    (EuclideanSpace.single i (1 : ℝ) : traceRn (m + 1)) i = 1 := by
+  show (PiLp.single (β := fun _ : Fin (m + 1) => ℝ) 2 i (1 : ℝ)).ofLp i = 1
+  rw [PiLp.single_apply]
+  simp
+
+theorem axis_coord_succAbove (i : Fin (m + 1)) (j : Fin m) :
+    (EuclideanSpace.single i (1 : ℝ) : traceRn (m + 1)) (i.succAbove j) = 0 := by
+  show (PiLp.single (β := fun _ : Fin (m + 1) => ℝ) 2 i (1 : ℝ)).ofLp (i.succAbove j) = 0
+  rw [PiLp.single_apply]
+  simp
+
+theorem coordCLM_axis (i : Fin (m + 1)) :
+    coordCLM i (EuclideanSpace.single i (1 : ℝ)) = 1 := axis_coord i
+
+theorem transCLM_axis (i : Fin (m + 1)) :
+    transCLM i (EuclideanSpace.single i (1 : ℝ)) = 0 := by
+  funext j
+  exact axis_coord_succAbove i j
+
+theorem transCoord_bndPoint (i : Fin (m + 1)) (t : ℝ) (y : bndParam m) :
+    transCoord i (bndPoint (n := m) i t y) = y := by
+  funext j
+  simp [transCoord]
+
+theorem bndPoint_transCoord (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    bndPoint (n := m) i (x i) (transCoord i x) = x := by
+  apply PiLp.ext
+  intro j
+  rcases Fin.eq_self_or_eq_succAbove (p := i) j with h | ⟨k, hk⟩
+  · rw [h]; simp [transCoord]
+  · rw [hk]; simp [transCoord]
+
+theorem sliceAt_eq_bndPoint (i : Fin (m + 1)) (x : traceRn (m + 1)) (t : ℝ) :
+    sliceAt i x t = bndPoint (n := m) i t (transCoord i x) := by
+  have h := bndPoint_eq_add (n := m) i (x i) t (transCoord i x)
+  rw [bndPoint_transCoord] at h
+  rw [sliceAt_apply, h]
+  rfl
+
+noncomputable def prodTest (i : Fin (m + 1)) (ψ : ℝ → ℝ) (χ : bndParam m → ℝ) :
+    traceRn (m + 1) → ℝ :=
+  fun x => ψ (x i) * χ (transCoord i x)
+
+theorem prodTest_def (i : Fin (m + 1)) (ψ : ℝ → ℝ) (χ : bndParam m → ℝ) :
+    prodTest i ψ χ = (fun x : traceRn (m + 1) => ψ (x i)) *
+      (fun x => χ (transCoord i x)) := rfl
+
+theorem contDiff_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ) (i : Fin (m + 1)) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (prodTest i ψ χ) := by
+  rw [prodTest_def]
+  exact (hψ.comp (by fun_prop : ContDiff ℝ (↑(⊤ : ℕ∞)) fun x : traceRn (m + 1) => x i)).mul
+    (hχ.comp (by fun_prop : ContDiff ℝ (↑(⊤ : ℕ∞))
+      fun x : traceRn (m + 1) => (fun j => x (i.succAbove j) : bndParam m)))
+
+theorem continuous_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ) (i : Fin (m + 1)) :
+    Continuous (prodTest i ψ χ) :=
+  (contDiff_prodTest hψ hχ i).continuous
+
+theorem hasCompactSupport_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : HasCompactSupport ψ) (hχ : HasCompactSupport χ) (i : Fin (m + 1)) :
+    HasCompactSupport (prodTest i ψ χ) := by
+  have hcont : Continuous fun p : ℝ × bndParam m => bndPoint (n := m) i p.1 p.2 := by
+    simp only [bndPoint]
+    fun_prop
+  have hK : IsCompact ((fun p : ℝ × bndParam m => bndPoint (n := m) i p.1 p.2) ''
+      (tsupport ψ ×ˢ tsupport χ)) := by
+    have h₁ : IsCompact (tsupport ψ) := hψ
+    have h₂ : IsCompact (tsupport χ) := hχ
+    exact IsCompact.image (IsCompact.prod h₁ h₂) hcont
+  refine IsCompact.of_isClosed_subset hK (isClosed_tsupport _) ?_
+  refine closure_minimal ?_ hK.isClosed
+  intro x hx
+  simp only [Function.mem_support, ne_eq] at hx
+  have h1 : ψ (x i) ≠ 0 := fun h => hx (by rw [prodTest, h, zero_mul])
+  have h2 : χ (transCoord i x) ≠ 0 := fun h => hx (by rw [prodTest, h, mul_zero])
+  refine ⟨(x i, transCoord i x), ⟨subset_tsupport ψ (by simpa using h1),
+    subset_tsupport χ (by simpa using h2)⟩, ?_⟩
+  simpa using bndPoint_transCoord i x
+
+theorem fderiv_prodTest_axis {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ)
+    (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    (fderiv ℝ (prodTest i ψ χ) x) (EuclideanSpace.single i 1)
+      = deriv ψ (x i) * χ (transCoord i x) := by
+  have hψd : Differentiable ℝ ψ := hψ.differentiable (by simp)
+  have hχd : Differentiable ℝ χ := hχ.differentiable (by simp)
+  have h1 : HasFDerivAt (fun x : traceRn (m + 1) => ψ (x i))
+      ((deriv ψ (x i)) • coordCLM i) x :=
+    (hψd.differentiableAt.hasDerivAt).comp_hasFDerivAt x
+      (ContinuousLinearMap.hasFDerivAt (coordCLM i))
+  have h2 : HasFDerivAt (fun x : traceRn (m + 1) => χ (transCoord i x))
+      ((fderiv ℝ χ (transCoord i x)).comp (transCLM i)) x :=
+    (hχd.differentiableAt.hasFDerivAt).comp x
+      (ContinuousLinearMap.hasFDerivAt (transCLM i))
+  change (fderiv ℝ (fun y : traceRn (m + 1) => ψ (y i) * χ (transCoord i y)) x)
+      (EuclideanSpace.single i 1) = deriv ψ (x i) * χ (transCoord i x)
+  rw [fderiv_mul_apply_single (w := fun y : traceRn (m + 1) => ψ (y i))
+    (φ := fun y : traceRn (m + 1) => χ (transCoord i y)) i
+    h1.differentiableAt h2.differentiableAt]
+  have e1 : (fderiv ℝ (fun y : traceRn (m + 1) => ψ (y i)) x)
+      (EuclideanSpace.single i 1) = deriv ψ (x i) := by
+    rw [h1.fderiv, smul_apply, smul_eq_mul]
+    rw [show coordCLM i (EuclideanSpace.single i (1 : ℝ)) = 1 from coordCLM_axis i, mul_one]
+  have e2 : (fderiv ℝ (fun y : traceRn (m + 1) => χ (transCoord i y)) x)
+      (EuclideanSpace.single i 1) = 0 := by
+    rw [h2.fderiv, ContinuousLinearMap.comp_apply,
+      show transCLM i (EuclideanSpace.single i (1 : ℝ)) = 0 from transCLM_axis i, map_zero]
+  rw [e1, e2]
+  ring
+
+theorem hasWeakDeriv_prodTest {u g : traceRn (m + 1) → ℝ} {i : Fin (m + 1)}
+    (h : HasWeakDeriv u g i) {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ)
+    (hψc : HasCompactSupport ψ) (hχc : HasCompactSupport χ) :
+    ∫ x, u x * (deriv ψ (x i) * χ (transCoord i x))
+      = - ∫ x, g x * (ψ (x i) * χ (transCoord i x)) := by
+  have hmain := h.integral_eq_neg (contDiff_prodTest hψ hχ i) (hasCompactSupport_prodTest hψc hχc i)
+  have e1 : ∫ x, u x * (deriv ψ (x i) * χ (transCoord i x))
+      = ∫ x, u x * (fderiv ℝ (prodTest i ψ χ) x) (EuclideanSpace.single i 1) := by
+    apply integral_congr_ae
+    filter_upwards with x
+    rw [fderiv_prodTest_axis hψ hχ]
+  have e2 : (∫ x, g x * prodTest i ψ χ x)
+      = ∫ x, g x * (ψ (x i) * χ (transCoord i x)) := by
+    apply integral_congr_ae
+    filter_upwards with x
+    rw [prodTest]
+  rw [e1, hmain, e2]
+
+theorem transCoord_eq (i : Fin (m + 1)) :
+    transCoord i = fun x : traceRn (m + 1) => (fun j => x (i.succAbove j) : bndParam m) := rfl
+
+theorem continuous_transCoord (i : Fin (m + 1)) : Continuous (transCoord i) := by
+  rw [transCoord_eq]
+  fun_prop
+
+theorem continuous_coordFun (i : Fin (m + 1)) :
+    Continuous fun x : traceRn (m + 1) => x i := by
+  fun_prop
+
+/-! ## Fubini：把乘积型恒等式化为横向变分形式 -/
+
+theorem fubini_prodTest_eq {u g : traceRn (m + 1) → ℝ} {i : Fin (m + 1)}
+    (h : HasWeakDeriv u g i) {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ)
+    (hψc : HasCompactSupport ψ) (hχc : HasCompactSupport χ) :
+    ∫ y : bndParam m, (∫ t, u (bndPoint (n := m) i t y) * deriv ψ t) * χ y
+      = - ∫ y : bndParam m, (∫ t, g (bndPoint (n := m) i t y) * ψ t) * χ y := by
+  have hmain := hasWeakDeriv_prodTest h hψ hχ hψc hχc
+  have hcd : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
+  have hcont₁ : Continuous fun x : traceRn (m + 1) => deriv ψ (x i) * χ (transCoord i x) :=
+    (hcd.comp (continuous_coordFun i)).mul (hχ.continuous.comp (continuous_transCoord i))
+  have hsupp₁ : HasCompactSupport fun x : traceRn (m + 1) =>
+      deriv ψ (x i) * χ (transCoord i x) :=
+    hasCompactSupport_prodTest hψc.deriv hχc i
+  have hI₁ : Integrable (fun x : traceRn (m + 1) =>
+      u x * (deriv ψ (x i) * χ (transCoord i x))) volume :=
+    h.1.integrable_smul_right_of_hasCompactSupport hcont₁ hsupp₁
+  have hcont₂ : Continuous fun x : traceRn (m + 1) => ψ (x i) * χ (transCoord i x) :=
+    (hψ.continuous.comp (continuous_coordFun i)).mul
+      (hχ.continuous.comp (continuous_transCoord i))
+  have hsupp₂ : HasCompactSupport fun x : traceRn (m + 1) => ψ (x i) * χ (transCoord i x) :=
+    hasCompactSupport_prodTest hψc hχc i
+  have hI₂ : Integrable (fun x : traceRn (m + 1) =>
+      g x * (ψ (x i) * χ (transCoord i x))) volume :=
+    h.2.1.integrable_smul_right_of_hasCompactSupport hcont₂ hsupp₂
+  have hF₁ : ∫ x, u x * (deriv ψ (x i) * χ (transCoord i x))
+      = ∫ y : bndParam m, (∫ t, u (bndPoint (n := m) i t y) * deriv ψ t) * χ y := by
+    rw [bnd_integral_split' (n := m) i
+      (f := fun x => u x * (deriv ψ (x i) * χ (transCoord i x))) hI₁]
+    apply integral_congr_ae
+    filter_upwards with y
+    rw [show (fun t => u (bndPoint (n := m) i t y) *
+          (deriv ψ ((bndPoint (n := m) i t y) i) *
+            χ (transCoord i (bndPoint (n := m) i t y))))
+        = (fun t => (u (bndPoint (n := m) i t y) * deriv ψ t) * χ y) from by
+      funext t
+      rw [bndPoint_apply_same, transCoord_bndPoint]
+      ring]
+    exact integral_mul_const (χ y) _
+  have hF₂ : ∫ x, g x * (ψ (x i) * χ (transCoord i x))
+      = ∫ y : bndParam m, (∫ t, g (bndPoint (n := m) i t y) * ψ t) * χ y := by
+    rw [bnd_integral_split' (n := m) i
+      (f := fun x => g x * (ψ (x i) * χ (transCoord i x))) hI₂]
+    apply integral_congr_ae
+    filter_upwards with y
+    rw [show (fun t => g (bndPoint (n := m) i t y) *
+          (ψ ((bndPoint (n := m) i t y) i) * χ (transCoord i (bndPoint (n := m) i t y))))
+        = (fun t => (g (bndPoint (n := m) i t y) * ψ t) * χ y) from by
+      funext t
+      rw [bndPoint_apply_same, transCoord_bndPoint]
+      ring]
+    exact integral_mul_const (χ y) _
+  rw [← hF₁, ← hF₂]
+  exact hmain
+
+/-! ## 横向变分法基本引理（在 `bndParam m = Fin m → ℝ` 上） -/
+
+/-- `Fin m → ℝ` 到 `EuclideanSpace ℝ (Fin m)` 的拓扑同构（即 `WithLp.toLp 2`）。 -/
+noncomputable def homeoToLp (m : ℕ) : bndParam m ≃ₜ traceRn m :=
+  (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin m => ℝ)).symm.toHomeomorph
+
+/-- 同一映射的可测等价（保测度，见 `measurePreserving_toLpEquiv`）。 -/
+noncomputable def toLpEquiv (m : ℕ) : bndParam m ≃ᵐ traceRn m :=
+  (homeoToLp m).toMeasurableEquiv
+
+@[simp] theorem toLpEquiv_apply (m : ℕ) (y : bndParam m) :
+    toLpEquiv m y = WithLp.toLp 2 y := rfl
+
+@[simp] theorem homeoToLp_apply (m : ℕ) (y : bndParam m) :
+    homeoToLp m y = WithLp.toLp 2 y := rfl
+
+theorem measurePreserving_toLpEquiv (m : ℕ) :
+    MeasurePreserving (toLpEquiv m) volume volume :=
+  PiLp.volume_preserving_toLp (Fin m)
+
+theorem contDiff_toLpEquiv (m : ℕ) : ContDiff ℝ (↑(⊤ : ℕ∞)) (toLpEquiv m) := by
+  have hclm : ContDiff ℝ (↑(⊤ : ℕ∞))
+      ⇑(PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin m => ℝ)).symm.toContinuousLinearMap :=
+    ContinuousLinearMap.contDiff (𝕜 := ℝ) (n := (↑(⊤ : ℕ∞))) _
+  exact hclm
+
+/-- **横向变分法基本引理**：`Fin m → ℝ` 上，若局部可积函数对一切紧支撑光滑函数的
+积分为零，则它几乎处处为零。由 `Uniqueness.ae_eq_zero_of_forall_integral_mul_eq_zero`
+沿保测度等价 `toLpEquiv` 搬运得到。 -/
+theorem ae_eq_zero_of_forall_integral_mul_eq_zero_fin {h : bndParam m → ℝ}
+    (hloc : LocallyIntegrable h volume)
+    (hint : ∀ χ : bndParam m → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) χ → HasCompactSupport χ →
+      ∫ y, h y * χ y = 0) :
+    h =ᵐ[volume] 0 := by
+  classical
+  have hmp : MeasurePreserving (toLpEquiv m) volume volume := measurePreserving_toLpEquiv m
+  have hhemb : MeasurableEmbedding (toLpEquiv m) := (toLpEquiv m).measurableEmbedding
+  -- 局部可积性沿 `toLp` 搬运
+  have hlocH : LocallyIntegrable (fun z : traceRn m => h (WithLp.ofLp z)) volume := by
+    rw [locallyIntegrable_iff]
+    intro K hK
+    have hK' : IsCompact (toLpEquiv m ⁻¹' K) := by
+      have h := hK.image (homeoToLp m).symm.continuous
+      have heq : ((homeoToLp m).symm '' K) = (homeoToLp m ⁻¹' K) := by
+        ext y
+        simp only [Set.mem_image, Set.mem_preimage]
+        constructor
+        · rintro ⟨z, hz, rfl⟩
+          simpa using hz
+        · intro hy
+          exact ⟨homeoToLp m y, hy, (homeoToLp m).symm_apply_apply y⟩
+      rw [heq] at h
+      exact h
+    have h1 : IntegrableOn h (toLpEquiv m ⁻¹' K) volume := hloc.integrableOn_isCompact hK'
+    have h1' : Integrable ((toLpEquiv m ⁻¹' K).indicator h) volume :=
+      (integrable_indicator_iff hK'.measurableSet).mpr h1
+    have h2 : Integrable
+        ((K.indicator (fun z : traceRn m => h (WithLp.ofLp z))) ∘ (toLpEquiv m)) volume := by
+      have h3 : ((K.indicator (fun z : traceRn m => h (WithLp.ofLp z))) ∘ (toLpEquiv m))
+          = (toLpEquiv m ⁻¹' K).indicator h := by
+        funext y
+        rw [Function.comp_apply]
+        by_cases hy : toLpEquiv m y ∈ K
+        · rw [Set.indicator_of_mem hy,
+            Set.indicator_of_mem (show y ∈ toLpEquiv m ⁻¹' K from hy)]
+          simp
+        · rw [Set.indicator_of_notMem hy,
+            Set.indicator_of_notMem (show y ∉ toLpEquiv m ⁻¹' K from hy)]
+      rw [h3]
+      exact h1'
+    have h4 : Integrable (K.indicator (fun z : traceRn m => h (WithLp.ofLp z))) volume :=
+      (hmp.integrable_comp_emb hhemb).mp h2
+    exact (integrable_indicator_iff hK.measurableSet).mp h4
+  -- 试验函数积分恒等式
+  have hintH : ∀ φ : traceRn m → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) φ → HasCompactSupport φ →
+      ∫ z, (fun z : traceRn m => h (WithLp.ofLp z)) z * φ z = 0 := by
+    intro φ hφ hφc
+    have hχcd : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y : bndParam m => φ (toLpEquiv m y)) := by
+      have hclm : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y : bndParam m => (toLpEquiv m y : traceRn m)) :=
+        contDiff_toLpEquiv m
+      exact hφ.comp hclm
+    have hχc : HasCompactSupport (fun y : bndParam m => φ (toLpEquiv m y)) := hφc.comp_homeomorph (homeoToLp m)
+    have h0 : ∫ y, h y * φ (toLpEquiv m y) = 0 := hint _ hχcd hχc
+    have hcomp : ∫ z, (fun z : traceRn m => h (WithLp.ofLp z)) z * φ z
+        = ∫ y, h y * φ (toLpEquiv m y) := by
+      rw [← MeasurePreserving.integral_comp hmp hhemb
+        (fun z => (fun z : traceRn m => h (WithLp.ofLp z)) z * φ z)]
+      apply integral_congr_ae
+      filter_upwards with y
+      simp only [Function.comp_apply, toLpEquiv_apply, WithLp.ofLp_toLp]
+    rw [hcomp, h0]
+  have hH0 : (fun z : traceRn m => h (WithLp.ofLp z)) =ᵐ[volume] 0 :=
+    ae_eq_zero_of_forall_integral_mul_eq_zero hlocH hintH
+  have hfin : ∀ᵐ y : bndParam m, h y = 0 := by
+    have h2 := hmp.quasiMeasurePreserving.ae (p := fun z => h (WithLp.ofLp z) = 0) hH0
+    filter_upwards [h2] with y hy
+    simpa only [toLpEquiv_apply, WithLp.ofLp_toLp] using hy
+  exact hfin
+
+/-! ## a.e. 切片的局部可积性 -/
+
+/-- 坐标盒 `{x | |xᵢ| ≤ N ∧ 所有横向坐标 ≤ N}`。 -/
+def sliceBox (i : Fin (m + 1)) (N : ℝ) : Set (traceRn (m + 1)) :=
+  {x | |x i| ≤ N ∧ ∀ j : Fin m, |x (i.succAbove j)| ≤ N}
+
+theorem isClosed_sliceBox (i : Fin (m + 1)) (N : ℝ) : IsClosed (sliceBox i N) := by
+  have h1 : IsClosed {x : traceRn (m + 1) | |x i| ≤ N} :=
+    isClosed_le (continuous_abs.comp (continuous_coordFun i)) continuous_const
+  have h2 : IsClosed {x : traceRn (m + 1) | ∀ j : Fin m, |x (i.succAbove j)| ≤ N} := by
+    have h := isClosed_iInter (f := fun j => {x : traceRn (m + 1) | |x (i.succAbove j)| ≤ N})
+      fun j => isClosed_le (continuous_abs.comp (continuous_coordFun (i.succAbove j)))
+        continuous_const
+    simpa only [Set.ofPred_forall] using h
+  exact h1.inter h2
+
+theorem norm_le_of_coord_bound {x : traceRn (m + 1)} {N : ℝ} (hN : 0 ≤ N)
+    (h : ∀ k, |x k| ≤ N) : ‖x‖ ≤ ((m : ℝ) + 1) * N := by
+  have hsq : ‖x‖ ^ 2 ≤ ((m : ℝ) + 1) * N ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    calc ∑ k : Fin (m + 1), x k ^ 2 ≤ ∑ _k : Fin (m + 1), N ^ 2 := by
+          apply Finset.sum_le_sum
+          intro k _
+          nlinarith [h k, abs_nonneg (x k), sq_abs (x k), hN, neg_abs_le (x k)]
+      _ = ((m : ℝ) + 1) * N ^ 2 := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          push_cast
+          ring
+  have h2 : ((m : ℝ) + 1) * N ^ 2 ≤ (((m : ℝ) + 1) * N) ^ 2 := by
+    nlinarith [Nat.cast_nonneg (α := ℝ) m, hN]
+  have h3 : (0 : ℝ) ≤ ((m : ℝ) + 1) * N := by
+    have : (0 : ℝ) ≤ (m : ℝ) + 1 := by positivity
+    positivity
+  have h4 : ‖x‖ ^ 2 ≤ (((m : ℝ) + 1) * N) ^ 2 := le_trans hsq h2
+  have h5 := abs_le_of_sq_le_sq h4 h3
+  simpa only [abs_of_nonneg (norm_nonneg x)] using h5
+
+theorem isCompact_sliceBox (i : Fin (m + 1)) {N : ℝ} (hN : 0 ≤ N) :
+    IsCompact (sliceBox (m := m) i N) := by
+  refine IsCompact.of_isClosed_subset
+    (isCompact_closedBall (0 : traceRn (m + 1)) (((m : ℝ) + 1) * N))
+    (isClosed_sliceBox i N) ?_
+  intro x hx
+  rw [Metric.mem_closedBall, dist_eq_norm, sub_zero]
+  refine norm_le_of_coord_bound (m := m) hN fun k => ?_
+  rcases Fin.eq_self_or_eq_succAbove (p := i) k with h | ⟨j, hj⟩
+  · rw [h]; exact hx.1
+  · rw [hj]; exact hx.2 j
+
+/-- 切片盒包含关系：沿 `t ∈ Icc (-N) N`、横向点 `‖y‖ ≤ K`（`N ≤ M`、`K ≤ M`）的切片落在盒内。 -/
+theorem bndPoint_mem_sliceBox (i : Fin (m + 1)) {N M K : ℝ} (hNM : N ≤ M) (hKM : K ≤ M)
+    {y : bndParam m} (hy : ‖y‖ ≤ K) {t : ℝ} (ht : t ∈ Set.Icc (-N) N) :
+    bndPoint (n := m) i t y ∈ sliceBox (m := m) i M := by
+  constructor
+  · rw [bndPoint_apply_same, abs_le]
+    exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  · intro j
+    rw [bndPoint_apply_succAbove]
+    calc |y j| ≤ ‖y‖ := by simpa using norm_le_pi_norm y j
+      _ ≤ K := hy
+      _ ≤ M := hKM
+
+/-- **a.e. 切片的局部可积性**：若 `u` 局部可积且可测，则对几乎每个横向点 `y`，
+`t ↦ u (bndPoint i t y)` 在每个紧区间 `Icc (-N) N` 上可积。 -/
+theorem ae_slice_integrableOn_Icc {u : traceRn (m + 1) → ℝ} (hu : LocallyIntegrable u volume)
+    (hmeas : Measurable u) (i : Fin (m + 1)) :
+    ∀ᵐ y ∂(volume : Measure (bndParam m)), ∀ N : ℕ,
+      IntegrableOn (fun t : ℝ => u (bndPoint (n := m) i t y)) (Set.Icc (-(N : ℝ)) (N : ℝ))
+        volume := by
+  -- 核心估计：盒参数 `max N K`、区间参数 `N`，对 a.e. `y`（`‖y‖ ≤ K`）切片在 `Icc (-N) N` 上可积
+  have core : ∀ K N : ℕ, ∀ᵐ y ∂(volume : Measure (bndParam m)), ‖y‖ ≤ (K : ℝ) →
+      IntegrableOn (fun t : ℝ => u (bndPoint (n := m) i t y)) (Set.Icc (-(N : ℝ)) (N : ℝ))
+        volume := by
+    intro K N
+    set M : ℝ := max (N : ℝ) (K : ℝ) with hM
+    have hM0 : (0 : ℝ) ≤ M := le_trans (Nat.cast_nonneg N) (le_max_left _ _)
+    have hCcomp : IsCompact (sliceBox (m := m) i M) := isCompact_sliceBox i hM0
+    have hCmeas : MeasurableSet (sliceBox (m := m) i M) := hCcomp.measurableSet
+    -- 盒上的 `lintegral` 有限
+    have hfinC : ∫⁻ x in sliceBox (m := m) i M, ENNReal.ofReal ‖u x‖ < ∞ := by
+      have hInt : IntegrableOn u (sliceBox (m := m) i M) volume :=
+        hu.integrableOn_isCompact hCcomp
+      have h1 : ∫⁻ x, ‖u x‖ₑ ∂(volume.restrict (sliceBox (m := m) i M)) < ∞ := hInt.2
+      simpa only [ofReal_norm] using h1
+    -- Tonelli：盒指示函数在平板上的积分 = 横向积分
+    have hg : Measurable fun x => (sliceBox (m := m) i M).indicator
+        (fun x => ENNReal.ofReal ‖u x‖) x :=
+      (hmeas.norm.ennreal_ofReal).indicator hCmeas
+    have hT := bnd_lintegral_slab' (n := m) i (s := Set.Icc (-(N : ℝ)) (N : ℝ))
+      measurableSet_Icc hg
+    -- 左端 = 盒上的积分
+    have hleft : ∫⁻ x in bndSlab (n := m) i (Set.Icc (-(N : ℝ)) (N : ℝ)),
+        (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖) x
+        = ∫⁻ x in (sliceBox (m := m) i M) ∩
+            bndSlab (n := m) i (Set.Icc (-(N : ℝ)) (N : ℝ)), ENNReal.ofReal ‖u x‖ := by
+      rw [← lintegral_indicator (measurableSet_bndSlab i measurableSet_Icc)]
+      rw [← lintegral_indicator (hCmeas.inter (measurableSet_bndSlab i measurableSet_Icc))]
+      refine lintegral_congr fun x => ?_
+      rw [indicator_indicator, Set.inter_comm]
+    have hleftfin : ∫⁻ x in (sliceBox (m := m) i M) ∩
+        bndSlab (n := m) i (Set.Icc (-(N : ℝ)) (N : ℝ)), ENNReal.ofReal ‖u x‖ < ∞ :=
+      lt_of_le_of_lt (lintegral_mono_set Set.inter_subset_left) hfinC
+    -- 横向积分的可测性
+    have hmeasF : Measurable fun y : bndParam m =>
+        ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+          (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+            (bndPoint (n := m) i t y) := by
+      have hcomp : Measurable fun p : bndParam m × ℝ => bndPoint (n := m) i p.2 p.1 := by
+        have heq : (fun p : bndParam m × ℝ => bndPoint (n := m) i p.2 p.1)
+            = ⇑(bndSplitEquiv' i).symm := by
+          funext p
+          exact (bndSplitEquiv'_symm_apply i p.1 p.2).symm
+        rw [heq]
+        exact (bndSplitEquiv' i).symm.measurable
+      have hm2 : Measurable fun p : bndParam m × ℝ =>
+          (Set.Icc (-(N : ℝ)) (N : ℝ)).indicator
+            (fun t => (sliceBox (m := m) i M).indicator
+              (fun x => ENNReal.ofReal ‖u x‖) (bndPoint (n := m) i t p.1)) p.2 := by
+        have h1 : Measurable fun p : bndParam m × ℝ =>
+            (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+              (bndPoint (n := m) i p.2 p.1) := hg.comp hcomp
+        have h2 : MeasurableSet (Prod.snd ⁻¹' (Set.Icc (-(N : ℝ)) (N : ℝ)) :
+            Set (bndParam m × ℝ)) := measurableSet_Icc.preimage measurable_snd
+        have h3 : (fun p : bndParam m × ℝ => (Set.Icc (-(N : ℝ)) (N : ℝ)).indicator
+              (fun t => (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+                (bndPoint (n := m) i t p.1)) p.2)
+            = (Prod.snd ⁻¹' (Set.Icc (-(N : ℝ)) (N : ℝ))).indicator (fun p =>
+                (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+                  (bndPoint (n := m) i p.2 p.1)) := by
+          funext p
+          by_cases hp : p.2 ∈ Set.Icc (-(N : ℝ)) (N : ℝ)
+          · rw [Set.indicator_of_mem hp,
+              Set.indicator_of_mem (show p ∈ Prod.snd ⁻¹' Set.Icc (-(N : ℝ)) (N : ℝ) from hp)]
+          · rw [Set.indicator_of_notMem hp,
+              Set.indicator_of_notMem (show p ∉ Prod.snd ⁻¹' Set.Icc (-(N : ℝ)) (N : ℝ) from hp)]
+        rw [h3]
+        exact Measurable.indicator h1 h2
+      have := hm2.lintegral_prod_right' (ν := volume)
+      simpa only [lintegral_indicator measurableSet_Icc] using this
+    have hfin_ae : ∀ᵐ y ∂(volume : Measure (bndParam m)),
+        (∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+          (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+            (bndPoint (n := m) i t y)) < ∞ := by
+      refine ae_lt_top hmeasF ?_
+      rw [← hT, hleft]
+      exact hleftfin.ne
+    filter_upwards [hfin_ae] with y hy hyK
+    -- 在 `y` 处把指示函数去掉
+    have hinner : ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+        ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖ < ∞ := by
+      have heq : ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+            ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖
+          = ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+            (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+              (bndPoint (n := m) i t y) := by
+        rw [← lintegral_indicator measurableSet_Icc, ← lintegral_indicator measurableSet_Icc]
+        refine lintegral_congr fun t => ?_
+        by_cases ht : t ∈ Set.Icc (-(N : ℝ)) (N : ℝ)
+        · rw [Set.indicator_of_mem ht, Set.indicator_of_mem ht,
+            Set.indicator_of_mem (show bndPoint (n := m) i t y ∈ sliceBox (m := m) i M from by
+              rw [hM]
+              exact bndPoint_mem_sliceBox (m := m) (i := i) (N := (N : ℝ))
+                (M := max (N : ℝ) (K : ℝ)) (K := (K : ℝ))
+                (le_max_left _ _) (le_max_right _ _) hyK ht)]
+        · rw [Set.indicator_of_notMem ht, Set.indicator_of_notMem ht]
+      rw [heq]
+      exact hy
+    refine ⟨?_, ?_⟩
+    · exact (hmeas.comp ((continuous_line i y).measurable)).aestronglyMeasurable
+    · simpa only [ofReal_norm, MeasureTheory.HasFiniteIntegral] using hinner
+  -- 组合：对 a.e. `y`，一切 `K, N`
+  have hcomb : ∀ᵐ y ∂(volume : Measure (bndParam m)), ∀ K N : ℕ, ‖y‖ ≤ (K : ℝ) →
+      IntegrableOn (fun t : ℝ => u (bndPoint (n := m) i t y)) (Set.Icc (-(N : ℝ)) (N : ℝ))
+        volume := by
+    rw [ae_all_iff]
+    intro K
+    rw [ae_all_iff]
+    intro N
+    filter_upwards [core K N] with y hy hyK
+    exact hy hyK
+  filter_upwards [hcomb] with y hy
+  intro N
+  obtain ⟨K, hK1, hK2⟩ : ∃ K : ℕ, (N : ℝ) ≤ (K : ℝ) ∧ ‖y‖ ≤ (K : ℝ) := by
+    refine ⟨N + ⌈‖y‖⌉₊, ?_, ?_⟩
+    · exact_mod_cast Nat.le_add_right N (⌈‖y‖⌉₊)
+    · calc ‖y‖ ≤ (⌈‖y‖⌉₊ : ℝ) := Nat.le_ceil ‖y‖
+        _ ≤ ((N + ⌈‖y‖⌉₊ : ℕ) : ℝ) := by push_cast; linarith [Nat.cast_nonneg (α := ℝ) N]
+  exact hy K N hK2
+
+/-! ## 切片积分的局部可积性 -/
+
+/-- 实值积分范数被 `lintegral` 控制（可积性不作要求；不可积时两端均为 0）。 -/
+theorem ofReal_norm_integral_le_lintegral {f : ℝ → ℝ} :
+    ENNReal.ofReal ‖∫ t, f t‖ ≤ ∫⁻ t, ENNReal.ofReal ‖f t‖ := by
+  by_cases h : Integrable f volume
+  · rw [← ofReal_integral_eq_lintegral_ofReal h.norm
+      (ae_of_all _ fun t => norm_nonneg (f t))]
+    exact ENNReal.ofReal_le_ofReal (norm_integral_le_integral_norm f)
+  · rw [integral_undef h, norm_zero, ENNReal.ofReal_zero]
+    exact bot_le
+
+/-- 紧支撑函数的支撑包含在某个 `Icc (-N) N` 中（`N : ℕ`）。 -/
+theorem exists_Icc_of_hasCompactSupport {φ : ℝ → ℝ} (hφc : HasCompactSupport φ) :
+    ∃ N : ℕ, ∀ t : ℝ, t ∉ Set.Icc (-(N : ℝ)) (N : ℝ) → φ t = 0 := by
+  obtain ⟨R, hR⟩ := hφc.isBounded.subset_closedBall (0 : ℝ)
+  refine ⟨⌈R⌉₊ + 1, fun t ht => ?_⟩
+  refine image_eq_zero_of_notMem_tsupport fun hmem => ht ?_
+  have h1 : |t| ≤ R := by
+    have h2 := hR hmem
+    rw [Metric.mem_closedBall, Real.dist_eq, sub_zero] at h2
+    linarith
+  rw [Set.mem_Icc]
+  have h2 : (⌈R⌉₊ : ℝ) ≤ ((⌈R⌉₊ + 1 : ℕ) : ℝ) := by push_cast; linarith
+  have h3 : R ≤ (⌈R⌉₊ : ℝ) := Nat.le_ceil R
+  constructor <;> linarith [neg_abs_le t, le_abs_self t]
+
+/-- 联合可测性：`(y,t) ↦ bndPoint i t y` 可测。 -/
+theorem measurable_bndPoint_pair (i : Fin (m + 1)) :
+    Measurable fun p : bndParam m × ℝ => bndPoint (n := m) i p.2 p.1 := by
+  have heq : (fun p : bndParam m × ℝ => bndPoint (n := m) i p.2 p.1)
+      = ⇑(bndSplitEquiv' i).symm := by
+    funext p
+    exact (bndSplitEquiv'_symm_apply i p.1 p.2).symm
+  rw [heq]
+  exact (bndSplitEquiv' i).symm.measurable
+
+/-- **切片积分的局部可积性**：`y ↦ ∫ t, u (bndPoint i t y) * φ t` 局部可积
+（`u` 局部可积且可测、`φ` 连续紧支撑）。 -/
+theorem locallyIntegrable_sliceIntegral {u : traceRn (m + 1) → ℝ} (hu : LocallyIntegrable u volume)
+    (hmeas : Measurable u) (i : Fin (m + 1)) {φ : ℝ → ℝ}
+    (hφ : Continuous φ) (hφc : HasCompactSupport φ) :
+    LocallyIntegrable (fun y : bndParam m => ∫ t, u (bndPoint (n := m) i t y) * φ t) volume := by
+  obtain ⟨C, hC⟩ := hφc.exists_bound_of_continuousOn hφ.continuousOn
+  obtain ⟨N, hN⟩ := exists_Icc_of_hasCompactSupport hφc
+  set C' : ℝ := max C 1 with hC'def
+  have hC'0 : (0 : ℝ) ≤ C' := le_trans zero_le_one (le_max_right _ _)
+  have hC'b : ∀ t : ℝ, ‖φ t‖ ≤ C' := by
+    intro t
+    by_cases ht : t ∈ tsupport φ
+    · exact le_trans (hC t ht) (le_max_left _ _)
+    · rw [image_eq_zero_of_notMem_tsupport ht, norm_zero]
+      exact le_trans zero_le_one (le_max_right _ _)
+  -- a.e. 强可测性
+  have hAE : AEStronglyMeasurable (fun y : bndParam m =>
+      ∫ t, u (bndPoint (n := m) i t y) * φ t) volume := by
+    have hm : AEStronglyMeasurable (fun p : bndParam m × ℝ =>
+        u (bndPoint (n := m) i p.2 p.1) * φ p.2) (volume.prod volume) :=
+      ((hmeas.comp (measurable_bndPoint_pair i)).aestronglyMeasurable).mul
+        ((hφ.measurable.comp measurable_snd).aestronglyMeasurable)
+    have h := hm.integral_prod_right' (ν := volume)
+    simpa using h
+  -- 内层 `lintegral` 的 a.e. 可测性
+  have hAEint : AEMeasurable (fun y : bndParam m =>
+      ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+        ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖) volume := by
+    have hm : Measurable fun p : bndParam m × ℝ =>
+        (Set.Icc (-(N : ℝ)) (N : ℝ)).indicator
+          (fun t => ENNReal.ofReal ‖u (bndPoint (n := m) i t p.1)‖) p.2 := by
+      have h1 : Measurable fun p : bndParam m × ℝ =>
+          ENNReal.ofReal ‖u (bndPoint (n := m) i p.2 p.1)‖ :=
+        (hmeas.comp (measurable_bndPoint_pair i)).norm.ennreal_ofReal
+      have h2 : MeasurableSet (Prod.snd ⁻¹' (Set.Icc (-(N : ℝ)) (N : ℝ)) :
+          Set (bndParam m × ℝ)) := measurableSet_Icc.preimage measurable_snd
+      have h3 : (fun p : bndParam m × ℝ => (Set.Icc (-(N : ℝ)) (N : ℝ)).indicator
+            (fun t => ENNReal.ofReal ‖u (bndPoint (n := m) i t p.1)‖) p.2)
+          = (Prod.snd ⁻¹' (Set.Icc (-(N : ℝ)) (N : ℝ))).indicator (fun p =>
+              ENNReal.ofReal ‖u (bndPoint (n := m) i p.2 p.1)‖) := by
+        funext p
+        by_cases hp : p.2 ∈ Set.Icc (-(N : ℝ)) (N : ℝ)
+        · rw [Set.indicator_of_mem hp,
+            Set.indicator_of_mem (show p ∈ Prod.snd ⁻¹' Set.Icc (-(N : ℝ)) (N : ℝ) from hp)]
+        · rw [Set.indicator_of_notMem hp,
+            Set.indicator_of_notMem (show p ∉ Prod.snd ⁻¹' Set.Icc (-(N : ℝ)) (N : ℝ) from hp)]
+      rw [h3]
+      exact Measurable.indicator h1 h2
+    have h := hm.lintegral_prod_right' (ν := volume)
+    simpa only [lintegral_indicator measurableSet_Icc] using h.aemeasurable
+  -- 逐点界
+  have hbound : ∀ y, ENNReal.ofReal ‖∫ t, u (bndPoint (n := m) i t y) * φ t‖
+      ≤ ENNReal.ofReal C' * ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+          ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖ := by
+    intro y
+    refine le_trans (ofReal_norm_integral_le_lintegral (f := fun t =>
+      u (bndPoint (n := m) i t y) * φ t)) ?_
+    have hsupp : ∀ t : ℝ, t ∉ Set.Icc (-(N : ℝ)) (N : ℝ) →
+        u (bndPoint (n := m) i t y) * φ t = 0 := by
+      intro t ht
+      rw [hN t ht, mul_zero]
+    have h1 : ∫⁻ t, ENNReal.ofReal ‖u (bndPoint (n := m) i t y) * φ t‖
+        = ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+            ENNReal.ofReal ‖u (bndPoint (n := m) i t y) * φ t‖ := by
+      rw [← lintegral_indicator measurableSet_Icc]
+      refine lintegral_congr fun t => ?_
+      by_cases ht : t ∈ Set.Icc (-(N : ℝ)) (N : ℝ)
+      · rw [Set.indicator_of_mem ht]
+      · rw [Set.indicator_of_notMem ht, hsupp t ht, norm_zero, ENNReal.ofReal_zero]
+    rw [h1]
+    have h2 : ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+          ENNReal.ofReal ‖u (bndPoint (n := m) i t y) * φ t‖
+        ≤ ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+          ENNReal.ofReal C' * ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖ := by
+      refine lintegral_mono fun t => ?_
+      rw [norm_mul, ENNReal.ofReal_mul (norm_nonneg _)]
+      calc ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖ * ENNReal.ofReal ‖φ t‖
+          ≤ ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖ * ENNReal.ofReal C' :=
+            mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hC'b t))
+        _ = ENNReal.ofReal C' * ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖ := mul_comm _ _
+    refine le_trans h2 (le_of_eq (lintegral_const_mul'' _ ?_))
+    exact ((hmeas.comp ((continuous_line i y).measurable)).norm.ennreal_ofReal).aemeasurable
+  rw [locallyIntegrable_iff]
+  intro K hK
+  -- `K` 有界
+  obtain ⟨R, hR⟩ : ∃ R : ℝ, ∀ y ∈ K, ‖y‖ ≤ R := by
+    obtain ⟨r, hr⟩ := hK.isBounded.subset_closedBall (0 : bndParam m)
+    exact ⟨r, fun y hy => by
+      have h1 := hr hy
+      rwa [Metric.mem_closedBall, dist_eq_norm, sub_zero] at h1⟩
+  set M : ℝ := max (N : ℝ) R with hMdef
+  have hM0 : (0 : ℝ) ≤ M := le_trans (Nat.cast_nonneg N) (le_max_left _ _)
+  have hNM : (N : ℝ) ≤ M := le_max_left _ _
+  have hRM : R ≤ M := le_max_right _ _
+  have hbox : IsCompact (sliceBox (m := m) i M) := isCompact_sliceBox i hM0
+  have hboxmeas : MeasurableSet (sliceBox (m := m) i M) := hbox.measurableSet
+  have hboxfin : ∫⁻ x in sliceBox (m := m) i M, ENNReal.ofReal ‖u x‖ < ∞ := by
+    have hInt : IntegrableOn u (sliceBox (m := m) i M) volume := hu.integrableOn_isCompact hbox
+    have h1 : ∫⁻ x, ‖u x‖ₑ ∂(volume.restrict (sliceBox (m := m) i M)) < ∞ := hInt.2
+    simpa only [ofReal_norm] using h1
+  -- 双积分估计
+  have hdouble : ∫⁻ y in K, ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+        ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖
+      ≤ ∫⁻ x in sliceBox (m := m) i M, ENNReal.ofReal ‖u x‖ := by
+    have hg : Measurable fun x => (sliceBox (m := m) i M).indicator
+        (fun x => ENNReal.ofReal ‖u x‖) x :=
+      (hmeas.norm.ennreal_ofReal).indicator hboxmeas
+    have hT := bnd_lintegral_slab' (n := m) i (s := Set.Icc (-(N : ℝ)) (N : ℝ))
+      measurableSet_Icc hg
+    have hleft : ∫⁻ x in bndSlab (n := m) i (Set.Icc (-(N : ℝ)) (N : ℝ)),
+        (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖) x
+        = ∫⁻ x in (sliceBox (m := m) i M) ∩
+            bndSlab (n := m) i (Set.Icc (-(N : ℝ)) (N : ℝ)), ENNReal.ofReal ‖u x‖ := by
+      rw [← lintegral_indicator (measurableSet_bndSlab i measurableSet_Icc)]
+      rw [← lintegral_indicator (hboxmeas.inter (measurableSet_bndSlab i measurableSet_Icc))]
+      refine lintegral_congr fun x => ?_
+      rw [indicator_indicator, Set.inter_comm]
+    rw [← lintegral_indicator hK.measurableSet]
+    calc ∫⁻ y, K.indicator (fun y => ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+            ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖) y
+        ≤ ∫⁻ y, ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+            (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+              (bndPoint (n := m) i t y) := by
+          refine lintegral_mono fun y => ?_
+          by_cases hy : y ∈ K
+          · rw [Set.indicator_of_mem hy]
+            calc ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ), ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖
+                = ∫⁻ t, (Set.Icc (-(N : ℝ)) (N : ℝ)).indicator
+                    (fun t => ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖) t :=
+                  (lintegral_indicator measurableSet_Icc _).symm
+              _ ≤ ∫⁻ t, (Set.Icc (-(N : ℝ)) (N : ℝ)).indicator
+                    (fun t => (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+                      (bndPoint (n := m) i t y)) t := by
+                  refine lintegral_mono fun t => ?_
+                  by_cases ht : t ∈ Set.Icc (-(N : ℝ)) (N : ℝ)
+                  · rw [Set.indicator_of_mem ht, Set.indicator_of_mem ht,
+                      Set.indicator_of_mem (show bndPoint (n := m) i t y ∈
+                        sliceBox (m := m) i M from by
+                        rw [hMdef]
+                        exact bndPoint_mem_sliceBox (m := m) (i := i) (N := (N : ℝ))
+                          (M := max (N : ℝ) R) (K := R) hNM hRM (hR y hy) ht)]
+                  · rw [Set.indicator_of_notMem ht, Set.indicator_of_notMem ht]
+              _ = ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+                    (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖)
+                      (bndPoint (n := m) i t y) := lintegral_indicator measurableSet_Icc _
+          · rw [Set.indicator_of_notMem hy]
+            exact bot_le
+      _ = ∫⁻ x in bndSlab (n := m) i (Set.Icc (-(N : ℝ)) (N : ℝ)),
+            (sliceBox (m := m) i M).indicator (fun x => ENNReal.ofReal ‖u x‖) x := hT.symm
+      _ = ∫⁻ x in (sliceBox (m := m) i M) ∩
+            bndSlab (n := m) i (Set.Icc (-(N : ℝ)) (N : ℝ)), ENNReal.ofReal ‖u x‖ := hleft
+      _ ≤ ∫⁻ x in sliceBox (m := m) i M, ENNReal.ofReal ‖u x‖ :=
+          lintegral_mono_set Set.inter_subset_left
+  refine ⟨hAE.mono_measure Measure.restrict_le_self, ?_⟩
+  have h1 : ∫⁻ y in K, ENNReal.ofReal ‖∫ t, u (bndPoint (n := m) i t y) * φ t‖
+      ≤ ENNReal.ofReal C' * ∫⁻ y in K, ∫⁻ t in Set.Icc (-(N : ℝ)) (N : ℝ),
+          ENNReal.ofReal ‖u (bndPoint (n := m) i t y)‖ := by
+    refine le_trans (lintegral_mono hbound) (le_of_eq (lintegral_const_mul'' _ ?_))
+    exact hAEint.mono_measure Measure.restrict_le_self
+  have hfin : ∫⁻ y in K, ENNReal.ofReal ‖∫ t, u (bndPoint (n := m) i t y) * φ t‖ < ∞ := by
+    refine lt_of_le_of_lt h1 (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)
+    exact lt_of_le_of_lt hdouble hboxfin
+  simpa only [ofReal_norm, MeasureTheory.HasFiniteIntegral] using hfin
+
+/-- **固定试验函数的切片弱导数恒等式**：对几乎每个横向点 `y`，
+
+`∫ t, u (bndPoint i t y) ψ'(t) = -∫ t, g (bndPoint i t y) ψ(t)`。
+
+证明：令 `A y, B y` 为两端的积分。由 `fubini_prodTest_eq` 得
+`∫ y, A y χ(y) = -∫ y, B y χ(y)`（一切试验 `χ`）；由 `locallyIntegrable_sliceIntegral`
+得 `A, B` 局部可积，故 `A+B` 局部可积；再用横向变分法基本引理
+`ae_eq_zero_of_forall_integral_mul_eq_zero_fin` 得 `A + B =ᵐ 0`。 -/
+theorem ae_slice_hasWeakDeriv_fixed {u g : traceRn (m + 1) → ℝ} {i : Fin (m + 1)}
+    (h : HasWeakDeriv u g i) (hmeasu : Measurable u) (hmeasg : Measurable g)
+    {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hψc : HasCompactSupport ψ) :
+    ∀ᵐ y ∂(volume : Measure (bndParam m)),
+      (∫ t, u (bndPoint (n := m) i t y) * deriv ψ t)
+        = -(∫ t, g (bndPoint (n := m) i t y) * ψ t) := by
+  set A : bndParam m → ℝ := fun y => ∫ t, u (bndPoint (n := m) i t y) * deriv ψ t with hA
+  set B : bndParam m → ℝ := fun y => ∫ t, g (bndPoint (n := m) i t y) * ψ t with hB
+  have hcd : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
+  have hlocA : LocallyIntegrable A volume :=
+    locallyIntegrable_sliceIntegral h.1 hmeasu i hcd hψc.deriv
+  have hlocB : LocallyIntegrable B volume :=
+    locallyIntegrable_sliceIntegral h.2.1 hmeasg i hψ.continuous hψc
+  have hloc : LocallyIntegrable (fun y => A y + B y) volume := hlocA.add hlocB
+  have hint : ∀ χ : bndParam m → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) χ → HasCompactSupport χ →
+      ∫ y, (A y + B y) * χ y = 0 := by
+    intro χ hχ hχc
+    have hmain := fubini_prodTest_eq h hψ hχ hψc hχc
+    have hIA : Integrable (fun y => A y * χ y) volume := by
+      simpa only [smul_eq_mul] using
+        hlocA.integrable_smul_right_of_hasCompactSupport hχ.continuous hχc
+    have hIB : Integrable (fun y => B y * χ y) volume := by
+      simpa only [smul_eq_mul] using
+        hlocB.integrable_smul_right_of_hasCompactSupport hχ.continuous hχc
+    have hsplit : (fun y => (A y + B y) * χ y)
+        = fun y => A y * χ y + B y * χ y := by
+      funext y
+      ring
+    rw [hsplit, integral_add hIA hIB, hmain]
+    ring
+  have hzero : (fun y => A y + B y) =ᵐ[volume] 0 :=
+    ae_eq_zero_of_forall_integral_mul_eq_zero_fin hloc hint
+  filter_upwards [hzero] with y hy
+  have hy' : A y + B y = 0 := hy
+  change A y = -B y
+  linarith
+
+end LiS
+end LeanProject.PDE

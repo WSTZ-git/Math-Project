@@ -6,209 +6,311 @@
 
 \section{自然语言}\label{section:ch12-自然语言}
 
-在研究了 Transformer 架构之后，我们将探讨如何用它来处理由词、句子和段落组成的语言数据。尽管 Transformer 模型最初就是针对这种模态开发的，但事实证明，Transformer 模型是一类非常通用的模型，并已成为大多数输入数据类型的最先进模型。本章稍后将探讨 Transformer 在其他领域的应用（参见\cref{section:ch12-多模态Transformer}）。
+包括英语在内的许多语言由一系列词（用空格分隔）和标点符号组成，语言数据是序列数据的典型代表；以下先讨论词，稍后讨论标点符号。
 
-包括英语在内的许多语言都由一系列词（用空格分隔）和标点符号组成，语言数据是序列数据的典型代表。我们目前将重点关注词，稍后再讨论标点符号。
+把词转换为适合神经网络输入的数字表示，一种简单方法是固定一个字典，并用长度等于字典大小的向量表示每个词。
 
-我们面临的第一个挑战是将词转换成适合用作深度神经网络输入的数字表示。一种简单的方法是定义一个固定的字典，然后引入长度与这个字典大小相等的向量以及每个词的“独热”表示，其中字典中的第 $k$ 个词用一个向量编码，该向量在第 $k$ 个位置为 $1$，在其他位置为 $0$。例如，如果“aardwolf”是这个字典中的第三个词，那么它的向量表示就是 $(0,0,1,0,\cdots,0)$。
+\begin{definition}[词表与独热编码]\label{definition:ch12-词表}
+设 $K\geqslant1$，$\mathcal{V}=\{w_1,\cdots,w_K\}$ 为有限集合，其中 $w_1,\cdots,w_K$ 互不相同。称 $\mathcal{V}$ 为\textbf{词表}（vocabulary），$K$ 为词表大小，$w_k$ 为第 $k$ 个词，并记 $\kappa(w_k):=k$ 为 $w_k$ 的编号。对 $k\in\{1,\cdots,K\}$，称 $\bm{e}_k\in\{0,1\}^{K}$（第 $k$ 个分量为 $1$、其余分量为 $0$）为 $w_k$ 的\textbf{独热编码}（one-hot encoding）。$K=1$ 时 $\bm{e}_1=(1)$。
+\end{definition}
 
-独热编码有一个明显的问题，即现实中的字典可能有几十万个条目，从而导致向量的维度非常高。此外，独热编码无法捕捉词与词之间可能存在的任何相似性或关系。这两个问题都可以通过将词映射到一个低维空间来解决，这个过程叫作词嵌入（word embedding）。在这个过程中，每个词都可以表示为一个通常只有几百个维度的空间中的密集向量。
+\begin{proposition}[独热编码的性质]\label{proposition:ch12-独热编码}
+设 $\mathcal{V}$ 为大小 $K$ 的词表，$\bm{e}_k$ 为 $w_k$ 的独热编码。则
+\begin{enumerate}[(i)]
+\item $\lVert\bm{e}_k\rVert^{2}=1$，$\bm{e}_k^{\mathsf{T}}\bm{e}_l=\delta_{kl}$（$k,l=1,\cdots,K$），其中 $\delta_{kl}=1$（$k=l$）、$0$（$k\neq l$）；
+\item 对任意 $\bm{E}\in\mathbb{R}^{D\times K}$，$\bm{E}\bm{e}_k$ 等于 $\bm{E}$ 的第 $k$ 列。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $\bm{e}_k$ 只有一个分量为 $1$，其余为 $0$，故其内积与自身为 $1$；$\bm{e}_k^{\mathsf{T}}\bm{e}_l$ 在第 $k$ 个位置取 $\bm{e}_l$ 的第 $k$ 个分量，当且仅当 $k=l$ 时为 $1$。
+
+(ii) 矩阵与向量的乘积的第 $i$ 个分量为 $\sum_{j=1}^{K}E_{ij}(\bm{e}_k)_j=E_{ik}$，即 $\bm{E}$ 的第 $k$ 列。
+\end{proof}
+
+独热编码的维数等于词表大小，现实词表可达几十万项；它也不能表示词与词之间的相似性。用低维稠密向量表示词可以同时解决这两个问题。
 
 \subsection{词嵌入}\label{subsection:ch12-词嵌入}
 
-嵌入过程可以用一个大小为 $D\times K$ 的矩阵 $\mathbf{E}$ 来定义，其中 $D$ 是嵌入空间的维度，$K$ 是字典的维度。对于每个独热编码的输入向量 $\mathbf{x}_n$，我们可以用下式计算出相应的嵌入向量：
+\begin{definition}[词嵌入]\label{definition:ch12-词嵌入}
+设词表 $\mathcal{V}$ 的大小为 $K\geqslant1$，嵌入空间维数为 $D\geqslant1$，$\bm{E}\in\mathbb{R}^{D\times K}$ 为实矩阵。对 $w_k$ 的独热编码 $\bm{x}=\bm{e}_k$，称
 \begin{align}
-\mathbf{v}_n=\mathbf{E}\mathbf{x}_n
+\bm{v}=\bm{E}\bm{x}\in\mathbb{R}^{D}
 \label{align:ch12-词嵌入}
 \end{align}
-
-由于 $\mathbf{x}_n$ 具有独热编码，因此向量 $\mathbf{v}_n$ 可以由矩阵 $\mathbf{E}$ 的相应列给出。
-
-\begin{definition}[词嵌入]\label{definition:ch12-词嵌入}
-设字典含 $K$ 个词，嵌入空间的维度为 $D$，$\mathbf{E}\in\mathbb{R}^{D\times K}$。对第 $k$ 个词的独热编码 $\mathbf{x}\in\{0,1\}^{K}$（第 $k$ 个分量为 $1$、其余为 $0$），称 $\mathbf{v}=\mathbf{E}\mathbf{x}\in\mathbb{R}^{D}$ 为该词的\textbf{嵌入向量}，映射 $\mathbf{x}\mapsto\mathbf{E}\mathbf{x}$ 称为\textbf{词嵌入}（word embedding）；当 $D\ll K$ 时称为低维嵌入。
+为 $w_k$ 的\textbf{嵌入向量}，称映射 $\bm{x}\mapsto\bm{E}\bm{x}$ 为\textbf{词嵌入}（word embedding）。$K=1$ 时嵌入向量为 $\bm{E}$ 的唯一一列。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch12-词嵌入; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-词嵌入的动机直接来自独热编码的两个缺陷：维度随字典线性膨胀（$K$ 可达数十万），以及任意两个不同词的独热向量正交，因而内积恒为零，无法表达“相似”。把词映射到 $D$ 维（通常几百）的实向量，既压缩了维度，又使“相似”可以量化为内积或距离。由于 $\mathbf{E}\mathbf{x}$ 取的是 $\mathbf{E}$ 的第 $k$ 列，词嵌入本质上就是一张“查表”：每个词对应矩阵的一列，训练只更新这些列。这样做的代价是词与词之间不再有结构上的区别，全部信息都必须由数据学出来；好处是同一个词在任何位置都取同一个向量——这既是优点（参数共享、样本效率高），也是下一节 Transformer 要突破的限制（同一个词在不同上下文中应有不同表示）。
-\end{remark}
+\begin{proposition}[嵌入向量与矩阵列]\label{proposition:ch12-词嵌入列}
+在\cref{definition:ch12-词嵌入}的记号下，$w_k$ 的嵌入向量等于 $\bm{E}$ 的第 $k$ 列。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch12-词嵌入}与\cref{proposition:ch12-独热编码}(ii)，$\bm{E}\bm{e}_k$ 为 $\bm{E}$ 的第 $k$ 列。
+\end{proof}
 
-我们可以使用很多方法来从文本语料库（即大型数据集）中学习矩阵 $\mathbf{E}$。在此，我们将研究一种名为 word2vec 的流行技术（Mikolov et al., 2013），它可以视为一种简单的双层神经网络。构建一个训练集，其中每个样本都是通过考虑文本中 $M$ 个相邻词的“窗口”获得的，一个典型的值可能是 $M=5$。样本被认为是独立的，误差函数则定义为每个样本的误差函数之和。这种方法有两个模型：连续词袋模型和“跳字模型”。在连续词袋（continuous bag of words）模型中，网络训练的目标变量是中间词，其余的上下文（context）词构成输入，因此网络被训练用于“填空”。而“跳字（skip-gram）模型”将输入和输出互换了，也就是将中心词作为输入，而将目标值作为上下文词。这两个模型如\cref{figure:ch12-word2vec}所示。
+矩阵 $\bm{E}$ 可从文本语料中学习。word2vec（Mikolov et al., 2013）把 $\bm{E}$ 视为一个双层神经网络的权重：训练样本由文本中 $M$ 个相邻词的窗口给出（典型值 $M=5$），样本视为独立，误差函数为各样本误差之和。
+
+\begin{definition}[上下文窗口]\label{definition:ch12-上下文窗口}
+设 $T\geqslant1$，$M\geqslant1$，$w_1,\cdots,w_T\in\mathcal{V}$ 为词序列，$n\in\{1,\cdots,T\}$。称
+\begin{align}
+C_n:=\{w_{n+j}:-M\leqslant j\leqslant M,\ j\neq0,\ 1\leqslant n+j\leqslant T\}
+\end{align}
+为第 $n$ 个位置的\textbf{上下文窗口}（context window），$M$ 为窗口大小。$T=1$ 时 $C_1=\varnothing$。
+\end{definition}
+
+为简便，以下对词 $w\in\mathcal{V}$ 把向量或分布中对应于 $w$ 的分量记作下标 $w$，即第 $\kappa(w)$ 个分量，其中 $\kappa(w)$ 为 $w$ 在词表中的编号。
+
+\begin{definition}[连续词袋模型]\label{definition:ch12-连续词袋模型}
+设词表 $\mathcal{V}$ 大小为 $K$，嵌入维数 $D\geqslant1$，$\bm{E}\in\mathbb{R}^{D\times K}$，$\bm{W}_2\in\mathbb{R}^{D\times K}$，上下文窗口 $C_n$ 非空。令
+\begin{align}
+\bm{h}_n:=\frac{1}{|C_n|}\sum_{w\in C_n}\bm{E}\bm{e}(w),\qquad
+p(\cdot\mid C_n):=\operatorname{softmax}\bigl(\bm{W}_2^{\mathsf{T}}\bm{h}_n\bigr)\in\Delta^{K-1},
+\end{align}
+其中 $\Delta^{K-1}:=\{\bm{p}\in[0,1]^{K}:\sum_{k=1}^{K}p_k=1\}$，$\bm{e}(w)$ 为 $w$ 的独热编码。称由 $(\bm{E},\bm{W}_2)$ 参数化、以 $C_n$ 为输入、以 $\mathcal{V}$ 上的分布 $p(\cdot\mid C_n)$ 为输出的模型为\textbf{连续词袋模型}（continuous bag-of-words model）。$|C_n|=1$ 时 $\bm{h}_n$ 为单个上下文词的嵌入。
+\end{definition}
+
+\begin{definition}[跳字模型]\label{definition:ch12-跳字模型}
+设词表 $\mathcal{V}$ 大小为 $K$，嵌入维数 $D\geqslant1$，$\bm{E}\in\mathbb{R}^{D\times K}$，$\bm{W}_2\in\mathbb{R}^{D\times K}$。对中心词 $w_n$，令
+\begin{align}
+p(\cdot\mid w_n):=\operatorname{softmax}\bigl(\bm{W}_2^{\mathsf{T}}\bm{E}\bm{e}(w_n)\bigr)\in\Delta^{K-1}.
+\end{align}
+称由 $(\bm{E},\bm{W}_2)$ 参数化、以中心词为输入、以 $\mathcal{V}$ 上的分布 $p(\cdot\mid w_n)$ 为输出的模型为\textbf{跳字模型}（skip-gram model）；对窗口内的词 $w_{n+j}$（$j\neq0$，$1\leqslant n+j\leqslant T$），其概率为 $p(w_{n+j}\mid w_n)$。$T=1$ 时窗口为空，模型无可用目标。
+\end{definition}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.95\textwidth]{ch12-fig12-11-word2vec.png}
-  \caption{用于学习词嵌入的双层神经网络：(a) 连续词袋模型；(b)“跳字模型”。}
+  \caption{用于学习词嵌入的双层神经网络：(a) 连续词袋模型；(b) 跳字模型。}
   \label{figure:ch12-word2vec}
 \end{figure}
 
-这种训练过程可以视为一种自监督（self-supervised）学习，因为数据仅由大规模无标签文本语料组成，可从中随机抽取许多词序列的小窗口。通过“遮掩”那些网络试图预测其值的词，便可从文本本身获取标签。
+\begin{definition}[自监督学习]\label{definition:ch12-自监督学习}
+设 $\mathcal{D}$ 为未标注数据集，$r$ 为把每个样本 $\bm{x}\in\mathcal{D}$ 映为目标 $r(\bm{x})$ 的确定性规则。若训练只使用样本对 $(\bm{x},r(\bm{x}))$ 而不使用人工标注，则称该训练为\textbf{自监督学习}（self-supervised learning）。$r$ 为恒等映射时目标与输入相同。
+\end{definition}
 
-模型训练完成后，嵌入矩阵 $\mathbf{E}$ 在连续词袋模型中由第二层权重矩阵的转置矩阵给出，而在“跳字模型”中则由第一层权重矩阵给出。在嵌入空间中，语义相关的词会被映射到附近的位置。这在意料之中，因为与不相关的词相比，相关的词更有可能与相似的上下文词一起出现。例如，“城市”和“首都”两个词作为“巴黎”或“伦敦”等目标词的上下文词出现的频率可能较高，而作为“橙色”或“多项式”的上下文词出现的频率较低。如果将“巴黎”和“伦敦”映射到附近的嵌入向量上，网络就能更容易地预测缺失词的概率。
+上述训练是自监督的：数据由大规模无标签文本组成，可随机抽取词序列的小窗口，并通过遮掩待预测的词从文本本身获得标签。
 
-事实证明，习得的嵌入空间往往比相关词的邻近性具有更丰富的语义结构，这使得进行简单的向量运算成为可能。例如，“巴黎之于法国就像罗马之于意大利”这一概念可以通过对嵌入向量的运算来表达。如果我们用 $\mathbf{v}(\mathrm{word})$ 来表示“词”的嵌入向量，则可以得到
+\begin{remark}\label{remark:ch12-word2vec}
+原书称训练完成后嵌入矩阵 $\bm{E}$ 在连续词袋模型中由第二层权重矩阵的转置给出、在跳字模型中由第一层权重矩阵给出；这依赖权重矩阵的排列约定，\cref{definition:ch12-连续词袋模型}与\cref{definition:ch12-跳字模型}直接把 $\bm{E}$ 作为参数，故不区分这两种来源。语义相关的词在嵌入空间中邻近、以及向量类比的近似等式，都是经验观察而非本章的命题。
+\end{remark}
+
+习得的嵌入空间常具有比邻近性更丰富的语义结构，使简单的向量运算近似成立：
 \begin{align}
-\mathbf{v}(\mathrm{Paris})-\mathbf{v}(\mathrm{France})+\mathbf{v}(\mathrm{Italy})\approx\mathbf{v}(\mathrm{Rome})
+\bm{v}(\mathrm{Paris})-\bm{v}(\mathrm{France})+\bm{v}(\mathrm{Italy})\approx\bm{v}(\mathrm{Rome}),
 \label{align:ch12-词嵌入类比}
 \end{align}
-
-词嵌入本身最初是作为自然语言处理工具开发的。如今，它们更多地用作深度神经网络的预处理步骤。在这方面，它们可以被视为深度神经网络的第一层。它们可以通过一些标准的预训练嵌入矩阵来固定，也可以作为一个自适应层来处理，作为系统整体端到端训练的一部分来学习。在后一种情况下，可以使用随机权值或标准嵌入矩阵对嵌入层进行初始化。
+其中 $\bm{v}(\mathrm{word})$ 表示该词的嵌入向量。词嵌入可固定为预训练矩阵，也可作为自适应层与网络其余部分端到端训练；后一情形可用随机权重或预训练矩阵初始化。
 
 \subsection{分词}\label{subsection:ch12-分词}
 
-使用固定字典的一个问题是，我们无法处理字典中没有的词或拼写错误的词。此外，这种方法不考虑标点符号或其他字符序列，如计算机代码。解决这些问题的另一种方法是在字符层面进行操作而不是使用词来操作，这样我们的字典就包含了大小写字母、数字、标点符号以及其他符号（如空格和制表符等）。但这种方法的缺点是，它忽略了语言中语义上重要的词结构，因此后续的神经网络必须学会从基本字符中重新组合词。此外，对于给定的文本，还需要执行更多的连续步骤，从而增加了处理序列的计算成本。
-
-我们可以通过使用预处理步骤将一串词和标点符号转换成一串 token，从而将字符级和词级表示的优势结合起来。token 通常是小的字符组，其中可能包括完整的常用词、较长词的碎片以及可以组合成非常用词的单个字符（Schuster and Nakajima, 2012）。通过进行这种分词，系统便能处理其他类型的序列，如计算机代码，甚至处理其他模态，如图像（参见\cref{subsection:ch12-视觉Transformer}）。这也意味着同一个词的变体可以有相关的表示。例如，“cook”“cooks”“cooked”“cooking”和“cooker”都是相关的并共享共同元素“cook”，而“cook”本身也可以表示为 token。
+固定词表无法处理词表外的词、拼写错误、标点符号与计算机代码。字符级表示可覆盖这些符号，但忽略语义上重要的词结构，且需要更多连续步骤，增加计算成本。把词与标点转换为 token 序列可结合两种表示的优势。
 
 \begin{definition}[分词]\label{definition:ch12-分词}
-设文本为字符序列。若用一个预处理步骤把该序列切分为若干子串（token）的序列，使得每个 token 取自一个预先确定的 token 字典，则称这一过程为\textbf{分词}（tokenization），所得子串序列称为该文本的 token 化表示。
+设 $\Sigma$ 为有限字符集，$\mathcal{V}\subseteq\Sigma^{*}$ 为有限 token 集，$\Sigma^{*}$ 与 $\mathcal{V}^{*}$ 分别为由 $\Sigma$ 与 $\mathcal{V}$ 中元素组成的有限序列集合。若映射 $\tau:\Sigma^{*}\to\mathcal{V}^{*}$ 满足：对每个 $s\in\Sigma^{*}$，把 $\tau(s)$ 的各 token 依次拼接后等于 $s$，则称 $\tau$ 为关于 $\mathcal{V}$ 的\textbf{分词}（tokenization）。$\tau(\varepsilon)=\varepsilon$（$\varepsilon$ 为空串）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch12-分词; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-分词要解决的是“词级表示”与“字符级表示”之间的两难：词级字典无法覆盖未登录词与拼写变体，且把标点、代码等排除在外；字符级表示虽然完备，却丢掉了词的形态结构，并把序列拉得很长，使注意力的 $O(N^2)$ 代价迅速上升（见\cref{proposition:ch12-计算复杂度}）。分词取两者的折中：常见的完整词各占一个 token，生僻词则拆成若干有意义的片段，于是字典规模可控、序列长度可控、未登录词也能被表示。定义中“取自预先确定的字典”是本质条件：它保证了任何输入都能被编码为有限字典上的序列，从而使嵌入矩阵与输出 softmax 的维度固定。分词器与模型参数通常分开确定，分词方式一旦改变，嵌入层与输出层的维度都要随之改变，因此它属于模型设计的一部分而不是纯粹的数据预处理。
-\end{remark}
+token 通常是小的字符组，可包含完整常用词、较长词的片段与单个字符（Schuster and Nakajima, 2012）。因此同一词的变体可以有相关表示，例如 “cook”“cooks”“cooked”“cooking”“cooker” 共享元素 “cook”。
 
-有许多方法可以实现分词。例如，用于数据压缩的字节对编码（byte pair encoding）技术可以通过连接字符而非字节来适应文本分词（Sennrich, Haddow, and Birch, 2015）。首先用单个字符列表对 token 列表进行初始化。然后搜索文本中出现频率最高的相邻 token 对，并用新 token 替换这些 token。为确保词不被连接，如果第二个 token 以空格开头，则新 token 不是由两个 token 组成的。反复进行上述过程，如\cref{figure:ch12-BPE}所示。
+\begin{definition}[字节对编码]\label{definition:ch12-字节对编码}
+设语料 $s\in\Sigma^{*}$，$\mathcal{V}_0=\Sigma$，目标词表大小 $K\geqslant|\Sigma|$。第 $t\geqslant1$ 步：用当前词表 $\mathcal{V}_{t-1}$ 对 $s$ 分词，统计相邻 token 对 $(a,b)$ 的频数 $f_t(a,b)$，其中若 $b$ 以空格开头则不统计（不跨词边界合并）；取频数最大的一对 $(a_t,b_t)$（不唯一时任取），新增 token $c_t\notin\mathcal{V}_{t-1}$，令 $\mathcal{V}_t=\mathcal{V}_{t-1}\cup\{c_t\}$，并把语料中所有相邻的 $(a_t,b_t)$ 替换为 $c_t$。当 $|\mathcal{V}_t|=K$ 或不存在相邻 token 对时停止。称该过程为\textbf{字节对编码}（byte pair encoding, BPE）。$K=|\Sigma|$ 时不作任何合并。
+\end{definition}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.62\textwidth]{ch12-fig12-12-bpe.png}
-  \caption{通过类比字节对编码，说明自然语言 token 化的过程。此例中，出现频率最高的一对字符是“pe”，共出现 4 次，因此这对字符组成一个新的 token，并取代了所有出现的“pe”。请注意，“Pe”不包括在内，因为大写“P”和小写“p”是两个不同的字符。出现频率第二高的一对字符是“ck”，共出现 3 次。接着是“pi”“ed”和“per”，它们都出现了两次，以此类推。}
+  \caption{通过类比字节对编码说明自然语言 token 化的过程，出现频率最高的字符对先被合并为新 token。}
   \label{figure:ch12-BPE}
 \end{figure}
 
-最初，token 数量等于字符数量，因而相对较少。随着 token 的形成，token 的总数也会增加，如果持续时间足够长，token 最终将与文本中的词集相对应。作为字符级和词级表示之间的折中方案，token 的总数通常是预先确定的。当达到这个数量时，算法就会停止。
+\begin{proposition}[BPE 的计数]\label{proposition:ch12-BPE计数}
+在\cref{definition:ch12-字节对编码}的记号下，执行 $m$ 次合并后
+\begin{align}
+|\mathcal{V}_m|=|\Sigma|+m,\qquad \text{语料 token 数}=|s|-\sum_{t=1}^{m}f_t(a_t,b_t),
+\end{align}
+其中 $f_t(a_t,b_t)\geqslant1$。因此 $m\leqslant|s|-1$，且达到目标词表大小 $K$ 需 $K-|\Sigma|$ 次合并。
+\end{proposition}
+\begin{proof}
+每次合并只新增一个 token $c_t$，故 $|\mathcal{V}_t|=|\mathcal{V}_{t-1}|+1$，归纳得 $|\mathcal{V}_m|=|\Sigma|+m$。把语料中 $f_t(a_t,b_t)$ 处相邻对 $(a_t,b_t)$ 替换为单个 token $c_t$，每处使 token 数减少 $1$，共减少 $f_t(a_t,b_t)$；由定义 $f_t\geqslant1$。故经 $m$ 次合并后 token 数为 $|s|-\sum_t f_t$。语料 token 数从 $|s|$ 起单调减少且每次至少减少 $1$，最终至少剩 $1$ 个 token，故 $m\leqslant|s|-1$。令 $|\mathcal{V}_m|=K$ 即得 $m=K-|\Sigma|$。
+\end{proof}
 
-在将深度学习运用到自然语言的实际操作中时，输入文本通常首先映射为 token 化的表示。不过，在本章的其余部分，我们将使用词级表示法，因为这样更容易说明和引出关键概念。
+\begin{remark}\label{remark:ch12-分词}
+原书指出：初始 token 数等于字符数，随合并增加，若持续足够久则与词集对应；作为字符级与词级表示的折中，token 总数通常预先给定，达到即停止。\cref{proposition:ch12-BPE计数}只给出计数事实，不涉及“与词集对应”这一经验陈述。
+\end{remark}
+
+实际使用中，输入文本通常先映射为 token 化的表示；以下为便于说明关键概念，仍使用词级表示。
 
 \subsection{词袋模型}\label{subsection:ch12-词袋模型}
 
-现在，我们要对自然语言中的词（或 token）等有序向量序列的联合分布 $p(x_1,\cdots,x_N)$ 进行建模。最简单的方法是假定词是从同一分布中独立抽取的，因此联合分布被全分解，形式为
+对有序词序列的联合分布 $p(x_1,\cdots,x_N)$ 建模，最简单的假设是各词从同一分布独立抽取，于是联合分布完全分解：
 \begin{align}
-p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n)
+p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n).
 \label{align:ch12-词袋模型}
 \end{align}
-
-这可以表示为一个概率图模型，其中节点是孤立的，相互之间无连接。
-
-变量之间共享分布 $p(x)$，且在不失通用性的前提下，共享分布 $p(x)$ 可以用一个简单的表格来表示，该表格列出了 $x$ 的每种可能状态（对应于词或 token 字典）出现的概率。只需要将这些概率中的每个概率设置为该词在训练集中出现的次数，就能得到该模型的最大似然解。这就是所谓的词袋（bag-of-words）模型，因为它完全忽略了词的排序。
+对应的概率图模型中各节点孤立。共享分布 $p$ 可用一张表列出每个词的概率；把每个概率设为该词在训练集中出现的频率，即得最大似然解。
 
 \begin{definition}[词袋模型]\label{definition:ch12-词袋模型}
-设 $N\geqslant1$，$x_1,\cdots,x_N$ 为取值于有限字典 $\mathcal{V}$ 的随机变量，$|\mathcal{V}|=K\geqslant1$，且各 $x_n$ 相互独立、同分布；设 $p(k)=\mathbb{P}(x_n=k)>0$ 对每个 $k\in\mathcal{V}$ 成立，且 $\sum_{k\in\mathcal{V}}p(k)=1$。若这 $N$ 个变量的联合分布取\eqref{align:ch12-词袋模型}的完全因子分解形式，即每个位置的边缘分布都由同一个 $p(k)$ 给出、与位置 $n$ 无关，则把该模型称为词袋模型（bag-of-words model），把 $p=(p(k))_{k\in\mathcal{V}}$ 称为该模型的参数。
+设 $N\geqslant1$，$\mathcal{V}$ 为大小 $K$ 的词表，$x_1,\cdots,x_N$ 为取值于 $\mathcal{V}$ 的随机变量，$p$ 为 $\mathcal{V}$ 上的概率分布（$p(w)\geqslant0$，$\sum_{w\in\mathcal{V}}p(w)=1$）。若联合分布由\eqref{align:ch12-词袋模型}给出，其中每个因子都是同一 $p$，则称该模型为\textbf{词袋模型}（bag-of-words model）。$N=1$ 时联合分布就是 $p$。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch12-词袋模型; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-词袋模型的假设“各词独立同分布”在语言中显然不成立——词序、搭配、句法全部被丢弃——但它换来的是参数量的急剧下降：联合分布从 $|\mathcal{V}|^{N}$ 个自由参数降为 $|\mathcal{V}|-1$ 个。这正是它在短文本分类（如情感分析）中长期可用的原因：当 $N$ 较大而 $|\mathcal{V}|$ 中等时，$|\mathcal{V}|^{N}$ 完全不可估计，而词袋的参数可以被数据充分覆盖。条件“同分布”还意味着同一个词在不同位置有相同的概率，这在形式上与\cref{definition:ch12-词嵌入}中“同一个词总映射到同一向量”的假设一致。需要注意，词袋模型仍然是一个概率模型，\eqref{align:ch12-词袋模型}只是分解假设，不是对文本生成机制的真实刻画；把它用于生成时会得到词序混乱的文本。
+\begin{proposition}[词袋模型的置换不变性]\label{proposition:ch12-词袋置换}
+设 $p(x_1,\cdots,x_N)$ 由\cref{definition:ch12-词袋模型}给出，$\pi\in S_N$。则
+\begin{align}
+p(x_1,\cdots,x_N)=p(x_{\pi(1)},\cdots,x_{\pi(N)}).
+\end{align}
+\end{proposition}
+\begin{proof}
+两者都等于 $\prod_{n=1}^{N}p(x_n)$；有限乘积与因子的次序无关。
+\end{proof}
+
+\begin{proposition}[词袋模型的最大似然解]\label{proposition:ch12-词袋最大似然}
+设训练集由 $T$ 个独立样本组成，每个样本是长度为 $N$ 的词序列，词表大小为 $K$；记 $c(w)$ 为词 $w$ 在训练集中的出现次数。则对数似然在约束 $\sum_{w}p(w)=1$、$p(w)\geqslant0$ 下的最大似然解为
+\begin{align}
+\hat{p}(w)=\frac{c(w)}{TN},\qquad w\in\mathcal{V}.
+\end{align}
+\end{proposition}
+\begin{proof}
+对数似然为
+\begin{align*}
+\ell(p)=\sum_{t=1}^{T}\sum_{n=1}^{N}\ln p(x_{tn})=\sum_{w\in\mathcal{V}}c(w)\ln p(w).
+\end{align*}
+对 $p(w)>0$ 引入拉格朗日乘子 $\lambda$，令 $\ell(p)+\lambda\bigl(1-\sum_w p(w)\bigr)$ 对 $p(w)$ 的偏导为零，得 $c(w)/p(w)=\lambda$，即 $p(w)=c(w)/\lambda$。对 $w$ 求和并用约束得 $\lambda=\sum_w c(w)=TN$，故 $p(w)=c(w)/(TN)$。若某个 $c(w)=0$，上式给出 $\hat p(w)=0$，在对数似然无定义处按极限理解；该点使 $\ell$ 达到上界 $\sum_w c(w)\ln\bigl(c(w)/(TN)\bigr)$。
+\end{proof}
+
+\begin{remark}\label{remark:ch12-词袋}
+\cref{proposition:ch12-词袋置换}说明词袋模型完全忽略词序；反之，置换不变的分布不必是乘积分布（例如若干词袋模型的混合），故置换不变性只是词袋模型的必要条件。
 \end{remark}
 
-我们可以使用词袋法构建一个简单的文本分类器。例如，在情感分析中，可以将一段代表餐厅评论的文本分为正面评论和负面评论。朴素Bayes分类器假定每个类 $C_k$ 中的词是独立的，但每个类的词分布不同，因此
+用词袋法可构造文本分类器。例如情感分析把餐厅评论分为正面与负面。
+
+\begin{definition}[朴素 Bayes 分类器]\label{definition:ch12-朴素Bayes}
+设类集合 $\mathcal{C}=\{1,\cdots,M\}$，先验 $p(C)>0$，类条件分布 $p(x\mid C)$（$C\in\mathcal{C}$，$x\in\mathcal{V}$）。对序列 $x_1,\cdots,x_N$，定义
 \begin{align}
-p(x_1,\cdots,x_N\mid C_k)=\prod_{n=1}^{N}p(x_n\mid C_k)
+\widehat{C}(x_1,\cdots,x_N):=\arg\max_{C\in\mathcal{C}}\ p(C)\prod_{n=1}^{N}p(x_n\mid C),
+\end{align}
+最大值点不唯一时取编号最小者。称 $\widehat{C}$ 为\textbf{朴素 Bayes 分类器}（naive Bayes classifier）。$N=1$ 时它退化为对单个词的分类。
+\end{definition}
+
+朴素 Bayes 分类器假定每个类中的词相互独立，但不同类的词分布不同：
+\begin{align}
+p(x_1,\cdots,x_N\mid C)=\prod_{n=1}^{N}p(x_n\mid C).
 \label{align:ch12-词袋类条件}
 \end{align}
-
-在给定先验类概率 $p(C_k)$ 的前提下，新序列的后验类概率为
+在给定先验 $p(C)$ 时，新序列的后验类概率为
 \begin{align}
-p(C_k\mid x_1,\cdots,x_N)\propto p(C_k)\prod_{n=1}^{N}p(x_n\mid C_k)
+p(C\mid x_1,\cdots,x_N)\propto p(C)\prod_{n=1}^{N}p(x_n\mid C).
 \label{align:ch12-词袋后验}
 \end{align}
 
-类-条件密度 $p(x\mid C_k)$ 和先验概率 $p(C_k)$ 都可以使用训练集的频率进行估计。对于一个新的序列，将表格条目相乘得到所需要的后验概率。请注意，如果测试集中出现一个训练集中没有的词，那么相应的概率估计值将为零，因此通常会在训练后对这些估计值进行“平滑”，即在所有条目中均匀地重新分配一个较小的概率水平，以避免出现零值。
-
-\begin{proposition}[词袋模型的最大似然解]\label{proposition:ch12-词袋最大似然}
-设训练集由 $N$ 个独立抽取的词组成，字典 $\mathcal{V}$ 有限，记 $n_k$ 为词 $k\in\mathcal{V}$ 出现的次数。则词袋模型\eqref{align:ch12-词袋模型}的最大似然解为 $\hat{p}(k)=n_k/N$，即训练集中的相对频率。
+\begin{proposition}[词袋分类器的后验]\label{proposition:ch12-词袋后验}
+设先验 $p(C)>0$，类条件满足\eqref{align:ch12-词袋类条件}，且 $p(x_1,\cdots,x_N)>0$。则\eqref{align:ch12-词袋后验}成立，其中比例常数与 $C$ 无关。
 \end{proposition}
-
 \begin{proof}
-把\eqref{align:ch12-词袋模型}取对数，得对数似然 $\sum_{k\in\mathcal{V}}n_k\ln p(k)$。在约束 $\sum_{k}p(k)=1$、$p(k)\geqslant0$ 下用 Lagrange 乘子 $L=\sum_k n_k\ln p(k)+\lambda\left(1-\sum_k p(k)\right)$，对 $p(k)$ 求偏导并令其为零，得 $n_k/p(k)=\lambda$，即 $p(k)=n_k/\lambda$；代入约束得 $\lambda=N$，故 $\hat{p}(k)=n_k/N$。又 $\ln$ 为凹函数，该驻点即为全局最大值。
+由 Bayes 公式与\eqref{align:ch12-词袋类条件}，
+\begin{align*}
+p(C\mid x_1,\cdots,x_N)
+=\frac{p(C)\,p(x_1,\cdots,x_N\mid C)}{p(x_1,\cdots,x_N)}
+=\frac{p(C)\prod_{n=1}^{N}p(x_n\mid C)}{p(x_1,\cdots,x_N)}.
+\end{align*}
+分母与 $C$ 无关，故后验与右端成正比。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch12-词袋最大似然; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这个命题说明“用频率估计概率”不是随手的选择，而是词袋模型下的最大似然解——它与\eqref{align:ch12-词袋后验}的朴素Bayes分类器完全衔接：类-条件密度就是在类 $C_k$ 内部做同样的频率估计。证明中的约束条件是本质的：没有 $\sum_k p(k)=1$，目标函数无上界（把某个 $p(k)$ 推向无穷即可）。命题同时暴露了该方法的一个结构性缺陷：若某个词 $k$ 在训练集中未出现，则 $n_k=0$，最大似然解给出 $\hat{p}(k)=0$，于是任何含该词的新序列后验概率都为零，分类器被“一票否决”。这正需要文中所说的平滑来修补：在计数上加一（Laplace 平滑）等价于把 $n_k$ 换成 $n_k+1$，从而消除零概率。
-\end{remark}
+类条件密度与先验可用训练集频率估计；对新序列把表中条目相乘即得后验。若测试集出现训练集没有的词，相应概率估计为零；通常对估计作平滑，即在所有条目上均匀重新分配一个较小的概率。
 
 \subsection{自回归模型}\label{subsection:ch12-自回归模型}
 
-词袋模型的一个主要局限在于完全忽略了词序。为了解决这个问题，我们可以采用自回归方法。在不失通用性的前提下，我们可以将词序列的分布分解为条件分布的乘积，其形式为
+词袋模型忽略词序。自回归方法把词序列的分布分解为条件分布的乘积：
 \begin{align}
-p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n\mid x_1,\cdots,x_{n-1})
+p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n\mid x_1,\cdots,x_{n-1}).
 \label{align:ch12-自回归语言模型}
 \end{align}
 
-这可以用一个概率图模型（参见\cref{section:ch11-概率图模型}）来表示，其中序列里的每个节点都会从各自的前一个节点接收一个连接。我们可以用一个表格来表示\eqref{align:ch12-自回归语言模型}右侧的每一项，该表格中的条目也是通过训练集的简单频率计数估算出来的。然而，这些表格的大小会随着序列长度的增加呈指数增长（见\cref{exercise:ch12-12}），因此这种方法的成本会高得令人望而却步。
+\begin{definition}[自回归模型]\label{definition:ch12-自回归模型}
+设 $N\geqslant1$，$\mathcal{V}$ 为词表，$x_1,\cdots,x_N$ 为取值于 $\mathcal{V}$ 的随机变量，$\theta$ 为参数。若联合分布由\eqref{align:ch12-自回归语言模型}给出，且每个条件分布 $p_\theta(x_n\mid x_1,\cdots,x_{n-1})$ 由以 $\theta$ 参数化的模型给出，则称该模型为\textbf{自回归模型}（autoregressive model）。$N=1$ 时它退化为边缘分布 $p_\theta(x_1)$。
+\end{definition}
 
-\begin{proposition}[自回归分解]\label{proposition:ch12-自回归分解}
-设 $N\geqslant1$，$x_1,\cdots,x_N$ 为取值于有限或可数集合 $\mathcal{X}$ 的离散随机变量，$p(x_1,\cdots,x_N)$ 为其联合概率质量函数，并对每个 $(x_1,\cdots,x_n)$ 有 $p(x_1,\cdots,x_{n-1})>0$。则对任意这样的联合分布，\eqref{align:ch12-自回归语言模型}恒成立，其中条件概率按 $p(x_n\mid x_1,\cdots,x_{n-1})=p(x_1,\cdots,x_n)/p(x_1,\cdots,x_{n-1})$ 定义，并约定 $p(x_1\mid x_1,\cdots,x_0)\triangleq p(x_1)$。该分解不使用任何独立性或同分布假设。
+\begin{proposition}[概率的链式法则]\label{proposition:ch12-链式法则}
+设 $x_1,\cdots,x_N$ 为取值于有限集的随机变量，且 $p(x_1,\cdots,x_{n-1})>0$（$n=2,\cdots,N$）。则\eqref{align:ch12-自回归语言模型}成立。
 \end{proposition}
-
 \begin{proof}
-由概率的乘积法则，$p(x_1,\cdots,x_N)=p(x_1)p(x_2\mid x_1)\cdots p(x_N\mid x_1,\cdots,x_{N-1})$。把首个因子写成 $p(x_1\mid\varnothing)$，即得\eqref{align:ch12-自回归语言模型}。该分解对任意联合分布成立，不依赖任何独立性假设，故“不失通用性”。
+对 $n$ 归纳证明 $p(x_1,\cdots,x_n)=\prod_{j=1}^{n}p(x_j\mid x_1,\cdots,x_{j-1})$。$n=1$ 时两端均为 $p(x_1)$。设对 $n-1$ 成立，则由条件概率的定义，
+\begin{align*}
+p(x_1,\cdots,x_n)=p(x_n\mid x_1,\cdots,x_{n-1})\,p(x_1,\cdots,x_{n-1}),
+\end{align*}
+代入归纳假设即得。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch12-自回归分解; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-该命题说明自回归分解本身不含任何建模假设——它是恒等式，因此“用自回归建模语言”并不损失表达能力，真正的假设在于如何参数化每个条件分布：用表格则参数随 $N$ 指数增长，用神经网络则参数固定。这就是\cref{subsection:ch12-递归神经网络}与 12.3 节转向参数化模型的理由。与词袋模型\eqref{align:ch12-词袋模型}相比，自回归分解保留了全部词序信息，代价是每个条件分布的自变量个数随位置增长。注意 $n=1$ 的项按约定为 $p(x_1)$，这不是笔误：把空条件视为“无信息”，正是链式法则的起点。
-\end{remark}
-
-我们可以假设\eqref{align:ch12-自回归语言模型}右侧的每个条件分布都与之前的所有观测值无关，但最近的 $L$ 个词除外，从而大大简化模型。例如，如果 $L=2$，那么在该模型下，一组 $N$ 个观测值的联合分布为
+\eqref{align:ch12-自回归语言模型}右端的每一项可用表格表示，表格条目由训练集的频率计数估计；但表格大小随序列长度指数增长（\cref{proposition:ch12-n元参数}），成本过高。假设每个条件分布只依赖最近的 $L$ 个词，可大幅缩小模型。例如 $L=2$ 时
 \begin{align}
-p(x_1,\cdots,x_N)=p(x_1)\,p(x_2\mid x_1)\prod_{n=3}^{N}p(x_n\mid x_{n-1},x_{n-2})
+p(x_1,\cdots,x_N)=p(x_1)\,p(x_2\mid x_1)\prod_{n=3}^{N}p(x_n\mid x_{n-1},x_{n-2}).
 \label{align:ch12-n元模型}
 \end{align}
 
-在相应的图模型中，每个节点都有前两个节点的连接（参见\cref{section:ch11-概率图模型}）。此处，我们假设所有变量共享条件分布 $p(x_n\mid x_{n-L:n-1})$。同样，\eqref{align:ch12-n元模型}右侧的每个分布都可以用表格来表示，其值是从抽取自训练语料的连续词的三元组统计中估算出来的。
-
 \begin{definition}[$n$ 元模型]\label{definition:ch12-n元模型}
-设 $L\geqslant1$ 为给定阶数，$N\geqslant1$，$x_1,\cdots,x_N$ 为取值于字典 $\mathcal{V}$ 的序列，$p$ 为其自回归分解\eqref{align:ch12-自回归语言模型}。若对每个 $n>L$ 都有
-\begin{align*}
+设 $L\geqslant1$。若自回归模型\eqref{align:ch12-自回归语言模型}的每个条件分布满足：当 $n>L$ 时
+\begin{align}
 p(x_n\mid x_1,\cdots,x_{n-1})=p(x_n\mid x_{n-L},\cdots,x_{n-1}),
-\end{align*}
-即条件分布只依赖最近的 $L$ 个词、与更早的历史无关（当 $n\leqslant L$ 时以序列起点截断），则把按此分解所得的模型称为 $L$ 阶 $n$ 元模型（$n$-gram model）；$L=1$ 时称为二元（bi-gram）模型，$L=2$ 时称为三元（tri-gram）模型。
+\end{align}
+当 $n\leqslant L$ 时条件于 $x_1,\cdots,x_{n-1}$ 的全部可用值，则称该模型为 $L$ 阶 \textbf{$n$ 元模型}（$n$-gram model），其中 $n=L+1$；$L=1$ 时称\textbf{二元}（bi-gram）模型，$L=2$ 时称\textbf{三元}（tri-gram）模型。$L\geqslant N$ 时模型无简化。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch12-n元模型; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-$n$ 元模型用“截断历史”换取可估计性：条件分布的自变量从 $n-1$ 个减为固定的 $L$ 个，于是所有位置的 $p(x_n\mid x_{n-L:n-1})$ 共享同一张大小为 $|\mathcal{V}|^{L+1}$ 的表，可以用频率计数估计。这是一次典型的 Markov 假设，其代价是超过 $L$ 步的依赖被完全丢弃，而自然语言中长距离依赖恰恰普遍存在（例如代词与先行词）。$L$ 的选择因此是偏差-方差权衡：$L$ 太小则模型无法表达语法，$L$ 太大则表的大小指数增长、绝大多数条目在训练集中从未出现。这也解释了为什么后续要用参数化的神经网络代替查表——把“所有可能的 $L$ 元组”压缩为固定维度的参数。
-\end{remark}
+\begin{proposition}[$n$ 元模型的参数数量]\label{proposition:ch12-n元参数}
+设词表大小为 $K$，$L\geqslant1$，条件分布用一般概率表表示。
+\begin{enumerate}[(i)]
+\item 对 $n>L$，单个条件分布 $p(x_n\mid x_{n-L},\cdots,x_{n-1})$ 的表格有 $K^{L}(K-1)$ 个自由参数；
+\item 若所有 $n>L$ 共享同一条件分布表，则条件分布部分有 $K^{L}(K-1)$ 个自由参数（此外初始分布 $p(x_1,\cdots,x_L)$ 至多有 $K^{L}-1$ 个自由参数）；若不共享，则条件分布部分至多有 $(N-L)K^{L}(K-1)$ 个。当 $K\geqslant2$ 时这些数目随 $L$ 指数增长。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 条件变量 $(x_{n-L},\cdots,x_{n-1})$ 取 $K^{L}$ 种值；对每种取值，条件分布是 $K$ 个概率、和为 $1$，故有 $K-1$ 个自由参数。总数为 $K^{L}(K-1)$。
 
-$L=1$ 的情况称为二元（bi-gram）模型，因为它取决于相邻的词对。同样，$L=2$ 的情况涉及相邻词的三元组，叫作三元（tri-gram）模型。一般来说，这些模型都叫作 $n$ 元（$n$-gram）模型。
+(ii) 共享时各 $n$ 使用同一张表，故参数数为 (i) 的数；不共享时每个 $n>L$ 各有一张表，共 $(N-L)$ 张，参数数至多为 $(N-L)K^{L}(K-1)$。$K\geqslant2$ 时 $K^{L}$ 随 $L$ 指数增长。
+\end{proof}
 
-本节到目前为止讨论的所有模型都可以生成式运行，以合成新文本。例如，如果我们提供一个序列中的第 1 和第 2 个词，那么我们就可以从三元统计 $p(x_n\mid x_{n-1},x_{n-2})$ 中抽样生成第 3 个词，然后我们可以使用第 2 和第 3 个词来抽样生成第 4 个词，以此类推。然而，由于每个词都是根据前两个词预测出来的，因此产生的文本将是不连贯的。高质量的文本模型必须考虑语言中的远距离依赖关系。另一方面，我们不能简单地增加 $L$ 的值，因为概率表的大小会呈指数级增长，所以成本远远超过三元模型。不过，当我们考虑现代语言模型时，自回归表示法将发挥核心作用，这些模型并不基于概率表，而基于配置为 Transformer 的深度神经网络。
+\begin{proposition}[自回归模型的顺序采样]\label{proposition:ch12-自回归采样}
+设 $p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n\mid x_1,\cdots,x_{n-1})$，且按如下方式采样：先取 $x_1\sim p(x_1)$，再对 $n=2,\cdots,N$ 取 $x_n\sim p(\cdot\mid x_1,\cdots,x_{n-1})$。则所得序列的分布为 $p(x_1,\cdots,x_N)$。
+\end{proposition}
+\begin{proof}
+对 $n$ 归纳：采样前 $n$ 个变量的分布为 $\prod_{j=1}^{n}p(x_j\mid x_1,\cdots,x_{j-1})$。$n=1$ 时即 $p(x_1)$。设对 $n-1$ 成立，则第 $n$ 步以已采样的前缀为条件抽取 $x_n$，由条件概率的乘法公式，前 $n$ 个变量的联合概率为
+\begin{align*}
+\left(\prod_{j=1}^{n-1}p(x_j\mid x_1,\cdots,x_{j-1})\right)p(x_n\mid x_1,\cdots,x_{n-1}),
+\end{align*}
+即所需形式。取 $n=N$ 得结论。
+\end{proof}
 
-在避免 $n$ 元模型参数数量呈指数增长的同时，允许存在远距离依赖关系的一种方法是使用隐Markov模型（hidden Markov model），其图结构如\cref{section:ch11-序列模型}所示（参见该节关于序列模型的讨论）。可学习参数的数量由潜变量的维度决定，而给定观测值 $x_n$ 的分布原则上取决于之前的所有观测值。但是，较远的观测值具有非常有限的影响，因为它们的影响必须通过潜态链来实现，而潜态链本身也在被较新的观测值更新。
+这些模型可生成新文本：给定前两个词，从 $p(x_n\mid x_{n-1},x_{n-2})$ 抽样得第三个词，再用第二、三个词抽样得第四个词，依此类推。由于每个词只依赖前两个词，生成的文本不连贯；增大 $L$ 又使表格指数增长。避免参数指数增长而允许远距离依赖的一种方法是隐马尔可夫模型（\cref{section:ch11-序列模型}）：可学习参数数由潜变量维数决定，给定观测的分布原则上依赖此前全部观测，但较远观测的影响须经潜状态链传递，因而有限。
 
 \subsection{递归神经网络}\label{subsection:ch12-递归神经网络}
 
-$n$ 元模型等技术在序列长度上的缩放性很差，因为它们存储的是完全通用的条件分布表。通过使用基于神经网络的参数化模型，我们可以实现更好的缩放。设想我们仅仅用标准的前馈神经网络来处理自然语言中的词序列。此时便会出现一个问题，即网络有固定数量的输入和输出，而我们需要网络能够处理训练集和测试集中长度可变的序列。此外，如果序列中某个位置的一个词或一组词代表某个概念，那么处在不同位置的同一个词或同一组词很可能在新的位置代表相同的概念。这会让我们想起之前处理图像数据时遇到的等变性（参见\cref{chapter:ch10-卷积网络}）。如果我们能够构建一个能在序列中共享参数的网络架构，那么我们不仅可以捕捉到等变性，还可以大大减少模型中自由参数的数量，并处理不同长度的序列。
+$n$ 元模型存储完全一般的条件分布表，在序列长度上缩放性差；用基于神经网络的参数化模型可实现更好的缩放。标准前馈网络有固定数量的输入与输出，不能直接处理长度可变的序列；若在序列各位置共享参数，则可同时获得等变性、减少自由参数并处理不同长度。
 
-为了解决这个问题，我们可以借鉴隐Markov模型，引入一个与序列中每一步 $n$ 相关的显式隐变量 $\mathbf{z}_n$。神经网络将当前词 $\mathbf{x}_n$ 和当前隐状态 $\mathbf{z}_{n-1}$ 作为输入，并产生输出词 $\mathbf{y}_n$ 以及隐变量的下一个状态 $\mathbf{z}_n$。然后，我们可以将该网络的各个副本连接起来，其中权重值在各个副本之间共享。由此产生的架构称为递归神经网络（Recurrent Neural Network, RNN），如\cref{figure:ch12-递归神经网络}所示。此处隐状态的初始值可以初始化为某个默认值，例如 $\mathbf{z}_0=(0,0,\cdots,0)^{\mathsf{T}}$。
+\begin{definition}[递归神经网络]\label{definition:ch12-递归神经网络}
+设 $N\geqslant1$，$D_x,D_z,D_y\in\mathbb{N}$，$\bm{z}_0\in\mathbb{R}^{D_z}$，$\bm{w}\in\mathbb{R}^{P}$；设
+\begin{align}
+\bm{\varphi}&:\mathbb{R}^{D_x}\times\mathbb{R}^{D_z}\times\mathbb{R}^{P}\to\mathbb{R}^{D_z},\qquad
+\bm{\psi}:\mathbb{R}^{D_z}\times\mathbb{R}^{P}\to\mathbb{R}^{D_y}.
+\end{align}
+对输入序列 $\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D_x}$，归纳定义
+\begin{align}
+\bm{z}_n&:=\bm{\varphi}(\bm{x}_n,\bm{z}_{n-1};\bm{w}),\qquad
+\bm{y}_n:=\bm{\psi}(\bm{z}_n;\bm{w}),\qquad n=1,\cdots,N.
+\end{align}
+称该架构为\textbf{递归神经网络}（Recurrent Neural Network, RNN），$\bm{z}_n$ 为第 $n$ 步的\textbf{隐状态}，$\bm{z}_0$ 为初始隐状态，$\bm{w}$ 为共享权重。$N=1$ 时只有一个隐状态与一个输出。
+\end{definition}
+
+\begin{proposition}[RNN 的参数数量]\label{proposition:ch12-RNN参数}
+在\cref{definition:ch12-递归神经网络}的记号下，可学习参数数为 $P$，与序列长度 $N$ 无关。
+\end{proposition}
+\begin{proof}
+各步使用同一函数 $\bm{\varphi},\bm{\psi}$ 与同一参数向量 $\bm{w}\in\mathbb{R}^{P}$；除 $\bm{w}$ 外没有随 $n$ 变化的参数，故参数数为 $P$，与 $N$ 无关。
+\end{proof}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.62\textwidth]{ch12-fig12-13-rnn.png}
-  \caption{带有参数 $\mathbf{w}$ 的一般递归神经网络。它将 $\mathbf{x}_1,\cdots,\mathbf{x}_N$ 作为输入，并生成一个序列 $\mathbf{y}_1,\cdots,\mathbf{y}_N$ 作为输出。图中的每个方框对应一个具有非线性隐藏单元的多层网络。}
+  \caption{带有参数 $\bm{w}$ 的递归神经网络，它将 $\bm{x}_1,\cdots,\bm{x}_N$ 作为输入并生成序列 $\bm{y}_1,\cdots,\bm{y}_N$ 作为输出，每个方框对应一个具有非线性隐藏单元的多层网络。}
   \label{figure:ch12-递归神经网络}
 \end{figure}
 
-\begin{definition}[递归神经网络]\label{definition:ch12-递归神经网络}
-设 $N\geqslant1$，输入序列 $\mathbf{x}_1,\cdots,\mathbf{x}_N\in\mathbb{R}^{D}$，输入维数 $D\geqslant1$，隐状态维数 $H\geqslant1$，输出维数 $K\geqslant1$，参数 $\mathbf{w}\in\mathbb{R}^{P}$，初始状态 $\mathbf{z}_0\in\mathbb{R}^{H}$ 固定；设 $\mathbf{f}:\mathbb{R}^{D}\times\mathbb{R}^{H}\to\mathbb{R}^{H}$ 与 $\mathbf{g}:\mathbb{R}^{H}\to\mathbb{R}^{K}$ 为以 $\mathbf{w}$ 为参数、在全部时间步上共享同一组参数的非线性映射。若网络按
-\begin{align}
-\mathbf{z}_n=\mathbf{f}\left(\mathbf{x}_n,\mathbf{z}_{n-1};\mathbf{w}\right),\qquad
-\mathbf{y}_n=\mathbf{g}\left(\mathbf{z}_n;\mathbf{w}\right)
-\label{align:ch12-递归网络}
-\end{align}
-逐时间步更新隐状态，则把该架构称为递归神经网络（Recurrent Neural Network, RNN），称 $\mathbf{z}_n$ 为第 $n$ 步的隐状态、$\mathbf{y}_n$ 为第 $n$ 步的输出。参数共享意味着 $\mathbf{w}$ 的维数 $P$ 与序列长度 $N$ 无关。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch12-递归神经网络; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-递归神经网络用“状态”代替“历史”：不必为每个可能的词序列存一张表，只需把迄今为止的全部信息压缩进 $\mathbf{z}_n$，再用同一组参数 $\mathbf{w}$ 递推。因此参数量与序列长度无关，且能处理任意长度的序列——这两点正是 $n$ 元模型做不到的。参数在时间步之间共享还带来“平移等变”：同一个词出现在不同位置时由同一套权重处理，与卷积网络在空间上共享滤波器的思路一致。代价是信息必须逐时间步传递：从 $t$ 到 $t+k$ 要经过 $k$ 次复合，梯度也随之连乘 $k$ 次，这正是\cref{subsection:ch12-通过时间反向传播}中梯度消失/爆炸与瓶颈问题的来源。此外，递推的串行性使训练无法在时间维上并行，这是 Transformer 取代它的直接原因。
-\end{remark}
-
-关于如何在实践中使用递归神经网络，请参考将句子从英语翻译成荷兰语的具体任务。句子的长度是可变的，且每个输出句子的长度可能与相应的输入句子的长度不同。此外，网络在开始生成输出句子之前，可能需要看到整个输入句子。我们可以使用递归神经网络解决这个问题，方法是输入完整的英文句子，然后输入一个特殊的 token（用 $\langle\mathrm{start}\rangle$ 表示），以触发翻译过程的开始。在训练过程中，网络将学会如何将 $\langle\mathrm{start}\rangle$ 与输出句子的开头联系起来。我们还可以将每个连续生成的词输入下一个时间步的输入中，如\cref{figure:ch12-递归翻译}所示。训练网络以生成特定的 $\langle\mathrm{stop}\rangle$ token，以表示翻译完成。网络的前几个阶段用于吸收输入序列，而相关的输出向量则被忽略。网络的这一部分可以看作一个“编码器”，其中整个输入句子都压缩成了隐变量的状态 $\mathbf{z}^{*}$。其余的网络阶段则充当“解码器”，旨在逐字生成翻译好的句子作为输出。请注意，每个输出词都会作为输入词输入网络的下一阶段，因此这种方法具有类似于\eqref{align:ch12-自回归语言模型}的自回归结构。
+以英语到荷兰语的翻译为例：输入句与输出句长度可变且不必相等，网络在生成输出前可能需要看到整个输入句。输入完整英文句子后，输入特殊 token $\langle\mathrm{start}\rangle$ 触发翻译；训练中网络学会把它与输出句的开头联系。每个连续生成的词再输入下一时间步，网络训练生成 $\langle\mathrm{stop}\rangle$ 以表示结束（\cref{figure:ch12-递归翻译}）。前几个阶段吸收输入序列并忽略相应输出，构成“编码器”，整个输入句被压缩为隐状态 $\bm{z}^{*}$；其余阶段构成“解码器”，逐词生成译文。每个输出词作为下一阶段的输入，故该方法具有\eqref{align:ch12-自回归语言模型}的自回归结构。
 
 \begin{figure}[htbp]
   \centering
@@ -217,30 +319,92 @@ $n$ 元模型等技术在序列长度上的缩放性很差，因为它们存储�
   \label{figure:ch12-递归翻译}
 \end{figure}
 
-解决梯度消失和梯度爆炸问题以及有限远距离依赖关系的一种方法是修正神经网络架构，从而允许额外的信号路径，该路径可以绕过网络每个阶段的许多处理步骤，进而允许在更多的时间步内记忆信息。长短时记忆（Long Short-Term Memory, LSTM）模型（Hochreiter and Schmidhuber, 1997）和门控循环单元（Gated Recurrent Unit, GRU）模型（Cho et al., 2014）是最广为人知的示例。虽然与标准递归神经网络相比，它们的性能有所提高，但在远距离依赖关系建模方面，它们的能力仍然有限，而且每个单元的额外复杂性意味着长短时记忆模型的训练速度相比标准递归神经网络更慢。此外，所有递归神经网络的信号路径都与序列中的步数成线性关系。最后，由于处理过程具有连续性，它们不支持在单个训练示例内进行并行计算。特别是，这意味着递归神经网络难以有效利用基于图形处理单元的现代高度并行硬件。用 Transformer 取代递归神经网络可以解决这些问题。
+\begin{definition}[编码器与解码器]\label{definition:ch12-编码器解码器}
+设 $\mathcal{X}^{*}:=\bigcup_{n\geqslant0}(\mathbb{R}^{D_x})^{n}$，$\mathcal{V}^{*}:=\bigcup_{n\geqslant0}\mathcal{V}^{n}$，其中 $\mathcal{V}$ 为有限词表，$\Delta(\mathcal{V}):=\{p:\mathcal{V}\to[0,1]:\sum_{w}p(w)=1\}$。若映射
+\begin{align}
+\bm{E}&:\mathcal{X}^{*}\to\mathbb{R}^{D_z},\qquad
+\bm{D}:\mathbb{R}^{D_z}\times\mathcal{V}^{*}\to\Delta(\mathcal{V}),
+\end{align}
+分别把输入序列映为隐向量 $\bm{z}^{*}=\bm{E}(\bm{x}_1,\cdots,\bm{x}_N)$、把 $\bm{z}^{*}$ 与已生成词序列映为下一个词的分布，则称 $\bm{E}$ 为\textbf{编码器}（encoder），$\bm{D}$ 为\textbf{解码器}（decoder）。输入序列为空时 $\bm{E}$ 仍须有定义。
+\end{definition}
+
+\begin{proposition}[解码器的自回归分解]\label{proposition:ch12-解码器自回归}
+设编码器输出 $\bm{z}^{*}=\bm{E}(\bm{x}_1,\cdots,\bm{x}_N)$，解码器 $\bm{D}$ 给出条件分布 $p(y_n\mid\bm{z}^{*},y_1,\cdots,y_{n-1})$，且 $p(y_1,\cdots,y_{n-1}\mid\bm{z}^{*})>0$。则
+\begin{align}
+p(y_1,\cdots,y_M\mid\bm{z}^{*})=\prod_{n=1}^{M}p(y_n\mid\bm{z}^{*},y_1,\cdots,y_{n-1}).
+\end{align}
+\end{proposition}
+\begin{proof}
+对 $M$ 归纳，重复\cref{proposition:ch12-链式法则}的论证：把 $x_n$ 换为 $y_n$，并把条件概率中的 $x_1,\cdots,x_{n-1}$ 换为 $\bm{z}^{*},y_1,\cdots,y_{n-1}$。
+\end{proof}
+
+标准 RNN 的另一个问题是难以处理远距离依赖：在\cref{figure:ch12-递归翻译}的架构中，整个输入句必须压缩进固定长度的单个隐向量 $\bm{z}^{*}$，序列越长问题越严重；这就是瓶颈问题。任意长度的序列都须总结为单个激活向量，且网络须处理完整个输入后才能开始生成输出。
 
 \subsection{通过时间反向传播}\label{subsection:ch12-通过时间反向传播}
 
-与普通神经网络一样，递归神经网络可根据反向传播计算出的梯度，通过随机梯度下降法进行训练，并通过自动微分法进行计算。误差函数包括所有输出单元对每个单元误差的求和，其中每个输出单元都有一个 softmax 激活函数和一个相关的交叉熵误差函数。在前向传播过程中，激活值从序列中的第一个输入节点一直传播到序列中的所有输出节点，然后误差信号沿着相同的路径反向传播。这一过程称为通过时间反向传播（backpropagation through time），其原理简单明了。然而在实践中，由于深度网络架构会出现梯度消失或梯度爆炸的问题，因此训练很长的序列可能会很困难。
+与普通神经网络一样，RNN 用反向传播计算梯度、用随机梯度下降训练，梯度由自动微分计算。误差函数是各输出单元误差之和，每个输出单元带 softmax 激活与交叉熵误差。前向传播中激活值从第一个输入节点传到全部输出节点，误差信号沿同一路径反向传播。
 
-标准递归神经网络的另一个问题是，其无法很好地处理远距离依赖关系。这在自然语言中尤为突出，因为这种依赖关系非常普遍。在较长的文本段落中，不妨引入一个概念，这个概念对预测文本后面出现的词起着重要作用。在\cref{figure:ch12-递归翻译}所示的架构中，英文句子的整个概念必须在长度固定的单个隐向量 $\mathbf{z}^{*}$ 内被捕捉到，而如果序列较长，这个问题就会越来越严重。这就是所谓的瓶颈问题（bottleneck problem），因为任意长度的序列都必须总结为单个激活的隐向量，而网络只有在处理完整个输入序列后才能开始生成输出。
+\begin{definition}[通过时间反向传播]\label{definition:ch12-通过时间反向传播}
+设 RNN 如\cref{definition:ch12-递归神经网络}，$\bm{\varphi},\bm{\psi}$ 可微，误差 $E=\sum_{n=1}^{N}E_n(\bm{y}_n,\bm{t}_n)$。把递推 $\bm{z}_n=\bm{\varphi}(\bm{x}_n,\bm{z}_{n-1};\bm{w})$ 按 $n=1,\cdots,N$ 展开为计算图，在该图上用反向模式自动微分计算 $\partial E/\partial\bm{w}$，称该过程为\textbf{通过时间反向传播}（backpropagation through time, BPTT）。$N=1$ 时它退化为普通反向传播。
+\end{definition}
 
-\begin{proposition}[通过时间反向传播的梯度连乘]\label{proposition:ch12-BPTT}
-设 $N\geqslant1$，$\mathbf{z}_1,\cdots,\mathbf{z}_N\in\mathbb{R}^{H}$ 为\eqref{align:ch12-递归网络}的隐状态，$\mathbf{z}_n=\mathbf{f}(\mathbf{x}_n,\mathbf{z}_{n-1};\mathbf{w})$，其中 $\mathbf{f}$ 对第二个自变量连续可微；设 $L(\mathbf{z}_1,\cdots,\mathbf{z}_N)$ 为实值损失函数，且下式出现的偏导数均存在。则对每个 $1\leqslant k<n\leqslant N$，损失对第 $k$ 步状态的梯度满足
+\begin{proposition}[BPTT 的梯度公式]\label{proposition:ch12-BPTT梯度}
+在\cref{definition:ch12-通过时间反向传播}的记号下，设 $\bm{y}_n=\bm{\psi}(\bm{z}_n;\bm{w})$，记
 \begin{align}
-\frac{\partial L}{\partial\mathbf{z}_{k}}=\sum_{n>k}\frac{\partial L}{\partial\mathbf{z}_{n}}\prod_{j=k+1}^{n}\frac{\partial\mathbf{z}_{j}}{\partial\mathbf{z}_{j-1}},
+\bm{J}_n:=\frac{\partial\bm{z}_n}{\partial\bm{z}_{n-1}}\in\mathbb{R}^{D_z\times D_z},\qquad
+\bm{G}_n:=\frac{\partial\bm{z}_n}{\partial\bm{w}}\in\mathbb{R}^{D_z\times P},
+\end{align}
+并约定 $\bm{J}_n$ 与 $\bm{G}_n$ 在 $(\bm{x}_n,\bm{z}_{n-1};\bm{w})$ 处取值。则
+\begin{align}
+\frac{\partial E}{\partial\bm{w}}
+=\sum_{n=1}^{N}\left[\frac{\partial E_n}{\partial\bm{w}}
++\frac{\partial E_n}{\partial\bm{z}_n}\sum_{k=1}^{n}\left(\prod_{j=k+1}^{n}\bm{J}_j\right)\bm{G}_k\right],
 \label{align:ch12-BPTT梯度}
 \end{align}
-其中每个因子 $\partial\mathbf{z}_{j}/\partial\mathbf{z}_{j-1}\in\mathbb{R}^{H\times H}$ 是 $\mathbf{f}$ 对 $\mathbf{z}_{j-1}$ 的 Jacobi 矩阵，连乘按矩阵乘法从 $j=k+1$ 到 $n$ 依次进行，求和遍历所有 $n>k$。每个因子均为 $H\times H$ 方阵，故连乘的阶数相容；当 $n=k+1$ 时连乘只剩一个因子。
+其中 $\partial E_n/\partial\bm{w}$ 是固定 $\bm{z}_n$ 时对 $\bm{w}$ 的偏导，约定 $k=n$ 时 $\prod_{j=n+1}^{n}\bm{J}_j=\bm{I}$。
 \end{proposition}
-
 \begin{proof}
-对 $L(\mathbf{z}_1,\cdots,\mathbf{z}_N)$ 用链式法则，把 $\mathbf{z}_k$ 到 $\mathbf{z}_n$ 的依赖拆成逐时间步的复合：由 $\mathbf{z}_{j}=\mathbf{f}(\mathbf{x}_j,\mathbf{z}_{j-1};\mathbf{w})$ 得 $\partial\mathbf{z}_{j}/\partial\mathbf{z}_{j-1}$ 为 Jacobi 矩阵。对每个 $n>k$ 沿唯一路径复合，再对所有 $n$ 求和（因为 $\mathbf{z}_k$ 通过每个后续状态影响损失），即得\eqref{align:ch12-BPTT梯度}。
+对 $n$ 归纳证明
+\begin{align*}
+\frac{\mathrm{d}\bm{z}_n}{\mathrm{d}\bm{w}}=\sum_{k=1}^{n}\left(\prod_{j=k+1}^{n}\bm{J}_j\right)\bm{G}_k.
+\end{align*}
+$n=1$ 时 $\mathrm{d}\bm{z}_1/\mathrm{d}\bm{w}=\bm{G}_1$。设对 $n-1$ 成立，由 $\bm{z}_n=\bm{\varphi}(\bm{x}_n,\bm{z}_{n-1};\bm{w})$ 的全导数公式，
+\begin{align*}
+\frac{\mathrm{d}\bm{z}_n}{\mathrm{d}\bm{w}}
+=\bm{G}_n+\bm{J}_n\frac{\mathrm{d}\bm{z}_{n-1}}{\mathrm{d}\bm{w}}
+=\bm{G}_n+\sum_{k=1}^{n-1}\left(\prod_{j=k+1}^{n}\bm{J}_j\right)\bm{G}_k
+=\sum_{k=1}^{n}\left(\prod_{j=k+1}^{n}\bm{J}_j\right)\bm{G}_k.
+\end{align*}
+再由 $E=\sum_n E_n(\bm{y}_n(\bm{z}_n(\bm{w});\bm{w}),\bm{t}_n)$ 的全导数公式，
+\begin{align*}
+\frac{\partial E}{\partial\bm{w}}
+=\sum_{n=1}^{N}\left[\frac{\partial E_n}{\partial\bm{w}}
++\frac{\partial E_n}{\partial\bm{z}_n}\frac{\mathrm{d}\bm{z}_n}{\mathrm{d}\bm{w}}\right],
+\end{align*}
+代入上式即得\eqref{align:ch12-BPTT梯度}。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch12-BPTT; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-该命题把“梯度消失/爆炸”从一个经验说法变成可检验的陈述：梯度是 $(n-k)$ 个 Jacobi 矩阵的连乘。若这些矩阵的谱半径一致小于 $1$，乘积随 $n-k$ 指数衰减；若一致大于 $1$，则指数增长。因此长序列上早期时间步几乎收不到有效梯度，这正是“难以学习远距离依赖”的定量含义。LSTM 与 GRU 的门控结构相当于把连乘中的一部分替换为接近恒等的路径（遗忘门接近 $1$ 时），从而缓解衰减；残差连接在 Transformer 中起的是同一作用——把连乘变成“恒等 + 小扰动”的和式展开。注意公式里的求和意味着 $\mathbf{z}_k$ 有多条路径到达损失，这与普通深度网络中同一变量被多处使用的处理完全一致。
+\begin{proposition}[梯度消失与梯度爆炸]\label{proposition:ch12-梯度消失爆炸}
+在\cref{proposition:ch12-BPTT梯度}的记号下，设存在 $\rho>0$ 使 $\lVert\bm{J}_j\rVert\leqslant\rho$（$j=1,\cdots,N$）且 $\lVert\bm{G}_k\rVert\leqslant c$，其中 $\lVert\cdot\rVert$ 为谱范数。则对每个 $n$，
+\begin{align}
+\left\lVert\sum_{k=1}^{n}\left(\prod_{j=k+1}^{n}\bm{J}_j\right)\bm{G}_k\right\rVert
+\leqslant c\sum_{k=1}^{n}\rho^{n-k}
+\leqslant\begin{cases}\dfrac{c}{1-\rho}, & 0<\rho<1,\\[2mm] cn, & \rho=1.\end{cases}
+\end{align}
+若存在 $\rho>1$ 使 $\lVert\bm{J}_j\bm{v}\rVert\geqslant\rho\lVert\bm{v}\rVert$ 对一切 $\bm{v}$ 与一切 $j$ 成立，则第 $k$ 步对第 $n$ 步的贡献的范数至少为 $\rho^{n-k}\lVert\bm{G}_k\rVert$，随 $n-k$ 指数增长。
+\end{proposition}
+\begin{proof}
+由谱范数的次乘性，$\lVert\prod_{j=k+1}^{n}\bm{J}_j\rVert\leqslant\prod_{j=k+1}^{n}\lVert\bm{J}_j\rVert\leqslant\rho^{n-k}$；于是
+\begin{align*}
+\left\lVert\sum_{k=1}^{n}\left(\prod_{j=k+1}^{n}\bm{J}_j\right)\bm{G}_k\right\rVert
+\leqslant\sum_{k=1}^{n}\rho^{n-k}\lVert\bm{G}_k\rVert
+\leqslant c\sum_{k=1}^{n}\rho^{n-k}.
+\end{align*}
+$0<\rho<1$ 时几何级数不超过 $1/(1-\rho)$；$\rho=1$ 时和为 $n$。下界情形由假设逐次作用得 $\lVert(\prod_{j=k+1}^{n}\bm{J}_j)\bm{G}_k\rVert\geqslant\rho^{n-k}\lVert\bm{G}_k\rVert$。
+\end{proof}
+
+\begin{remark}\label{remark:ch12-RNN}
+\cref{proposition:ch12-梯度消失爆炸}说明：若各步 Jacobian 的谱范数一致小于 $1$，远距离的梯度贡献按几何级数衰减；若一致大于 $1$，则按几何级数增长。这正是长序列训练困难的原因。原书列举的缓解方法是修正架构以提供绕过多个处理步骤的额外信号路径，长短时记忆（LSTM）与门控循环单元（GRU）是其中最广为人知的两种；原书只作列举而未给出其方程。所有 RNN 的信号路径都与序列步数成线性关系，且处理不能在同一训练样本内并行，故难以利用 GPU 的高度并行性。
 \end{remark}
 
 \end{document}

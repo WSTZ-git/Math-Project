@@ -1,246 +1,392 @@
 \documentclass[../../main.tex]{subfiles}
+
 \graphicspath{{../../image/}{../../figure/}}
+
 \begin{document}
 
 \section{确定性的自编码器}\label{section:ch19-确定性自编码器}
 
-在研究主成分分析（Principal Component Analysis，PCA）时，我们遇到了一种形式简单的自编码器。这种模型通过对输入向量进行线性变换，将其映射到一个低维的流形上，然后通过再次线性变换，将其近似地重构回原始数据空间中（参见\cref{section:ch16-主成分分析}）。我们可以利用神经网络的非线性特点来定义一种非线性 PCA，其中的潜在流形不再是数据空间的线性子空间。这是通过使用输出数量与输入数量相同的网络，并针对每一组训练数据，通过优化权重以最小化输入与输出之间的某种重建误差来实现的。
-
-简单的自编码器在现代深度学习中很少直接使用，因为它们在潜空间中既不能提供语义上有意义的表示，也不能直接从数据分布中生成新的样本。然而，它们为一些更强大的深度生成式模型（如变分自编码器）提供了重要的概念基础（参见\cref{section:ch19-变分自编码器}）。
+确定性的自编码器由编码器与解码器两个确定性映射复合而成。线性自编码器的编码与解码均为仿射映射，其平方和误差的极小值与主成分分析相同（\cref{section:ch16-主成分分析}）。
 
 \subsection{线性自编码器}\label{subsection:ch19-线性自编码器}
 
-首先考虑\cref{figure:ch19-线性自编码器}所示形式的多层感知机，它有 $D$ 个输入单元、$D$ 个输出单元和 $M$ 个隐藏单元，其中 $M<D$。用来训练网络的目标向量就是输入向量本身，因此该网络试图将每个输入向量映射到其自身。由于隐藏单元的数量少于输入单元的数量，它通常无法完美地重构所有输入向量；因此，我们先定义一个误差函数，用来衡量输入向量及其重建之间的不匹配程度，然后通过最小化这个误差函数来确定网络参数 $\bm{w}$。
-
-\begin{definition}[线性自编码器]\label{definition:ch19-线性自编码器}
-设 $D,M,N\in\mathbb{N}$，$1\leqslant M<D$，训练集为 $\{\bm{x}_{n}\}_{n=1}^{N}\subset\mathbb{R}^{D}$。设\cref{definition:ch19-自编码器}所定义的自编码器有 $D$ 个输入单元、$D$ 个输出单元与 $M$ 个隐藏单元，其隐藏单元采用线性激活函数，即存在 $M\times D$ 实矩阵 $\bm{A}$ 与 $D\times M$ 实矩阵 $\bm{B}$，使输入 $\bm{x}\in\mathbb{R}^{D}$ 的隐藏激活与重建分别为 $\bm{z}(\bm{x})=\bm{A}\bm{x}\in\mathbb{R}^{M}$ 与 $\bm{y}(\bm{x},\bm{w})=\bm{B}\bm{A}\bm{x}\in\mathbb{R}^{D}$，参数向量记为 $\bm{w}=(\bm{A},\bm{B})$。若该网络通过最小化平方和误差函数
-\begin{align}
-E(\bm{w})=\frac{1}{2}\sum_{n=1}^{N}\big\|\bm{y}(\bm{x}_n,\bm{w})-\bm{x}_n\big\|^{2},
-\label{align:ch19-平方和误差}
-\end{align}
-训练，则称它为\textbf{线性自编码器}（linear autoencoder）；其中 $\bm{y}(\bm{x}_{n},\bm{w})\in\mathbb{R}^{D}$ 是网络对输入 $\bm{x}_{n}$ 的重建，$\|\cdot\|$ 是 $\mathbb{R}^{D}$ 上的 Euclid 范数，$N\geqslant1$。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch19-线性自编码器; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\cref{definition:ch19-线性自编码器}中的式\eqref{align:ch19-平方和误差}取 $\frac{1}{2}$ 的因子并不是数学上的需要，而是为了让求导后消去平方项的系数 $2$，使梯度形式更干净；把它换成任意正常数只会整体缩放误差曲面，不改变极小点。这里把“线性”加在\emph{隐藏单元}上而不是加在输出单元上，是因为输出单元本来就是线性的（否则 $\bm{y}(\bm{x}_n,\bm{w})$ 无法与 $\bm{x}_n$ 直接比较）：真正决定模型容量的是隐藏层。条件 $M<D$ 是这一节的核心约束，它使 $\bm{B}\bm{A}$ 的秩不超过 $M$，从而排除了 $\bm{B}\bm{A}=\bm{I}$ 这种把输入原样复制的平凡解；若去掉它，取 $\bm{A}=\bm{I}$、$\bm{B}=\bm{I}$ 就有 $E(\bm{w})=0$，训练失去意义。注意误差中并没有显式地减去数据均值，这一点在\cref{theorem:ch19-线性AE与PCA}之后的注记中还会讨论。
-\end{remark}
-
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.58\textwidth]{ch19-fig510-linear-ae.png}
-\caption{一个具有两层权重的多层感知机。这样的网络是通过最小化平方和误差来训练的，使得输入向量被映射到它们自身。即使隐藏层中有非线性单元，这样的网络也相当于线性主成分分析。为了清晰起见，表示偏置参数的连接已省略}
+\includegraphics[width=0.55\textwidth]{ch19-fig510-linear-ae.png}
+\caption{具有两层权重的多层感知机：$D$ 个输入单元、$M$ 个隐藏单元、$D$ 个输出单元，通过最小化平方和误差把输入映射到自身；偏置连接省略。}
 \label{figure:ch19-线性自编码器}
 \end{figure}
 
-\begin{theorem}[线性自编码器的最优解与主成分分析]\label{theorem:ch19-线性AE与PCA}
-设 $D,M,N\in\mathbb{N}$，$1\leqslant M<D$，$N\geqslant1$；设训练数据为 $\bm{x}_{1},\cdots,\bm{x}_{N}\in\mathbb{R}^{D}$，由它们确定的 $D$ 阶实对称半正定矩阵为
+\begin{definition}[线性自编码器]\label{definition:ch19-线性自编码器}
+设 $D,M\in\mathbb{N}$，$1\leqslant M<D$。设参数
 \begin{align*}
-\bm{S}=\sum_{n=1}^{N}\bm{x}_n\bm{x}_n^{\mathsf T}\in\mathbb{R}^{D\times D},
+\bm{W}_1\in\mathbb{R}^{M\times D},\quad \bm{b}_1\in\mathbb{R}^{M},\quad
+\bm{W}_2\in\mathbb{R}^{D\times M},\quad \bm{b}_2\in\mathbb{R}^{D},
 \end{align*}
-其特征值按 $\lambda_1\geqslant\lambda_2\geqslant\cdots\geqslant\lambda_D\geqslant0$ 排列，对应的特征向量 $\bm{u}_{1},\cdots,\bm{u}_{D}\in\mathbb{R}^{D}$ 为单位正交向量组，即 $\bm{S}\bm{u}_{i}=\lambda_{i}\bm{u}_{i}$ 且 $\bm{u}_{i}^{\mathsf T}\bm{u}_{j}=\delta_{ij}$（$1\leqslant i,j\leqslant D$）。设线性自编码器的隐藏层宽为 $M$，隐藏层与输出层都是线性的，即存在 $M\times D$ 实矩阵 $\bm{A}$ 与 $D\times M$ 实矩阵 $\bm{B}$，使输入 $\bm{x}\in\mathbb{R}^{D}$ 的隐藏激活与重建分别为
+编码与解码分别为
 \begin{align*}
-\bm{z}(\bm{x})=\bm{A}\bm{x},\qquad \bm{y}(\bm{x})=\bm{B}\bm{A}\bm{x},
+\bm{z}&=\bm{W}_1\bm{x}+\bm{b}_1,\\
+\bm{y}&=\bm{W}_2\bm{z}+\bm{b}_2.
 \end{align*}
-误差函数 $E$ 由\eqref{align:ch19-平方和误差}给出。则下列结论成立：
-\begin{enumerate}[(i)]
-\item $E$ 在参数空间 $\mathbb{R}^{M\times D}\times\mathbb{R}^{D\times M}$ 上的全局最小值存在，等于 $\frac{1}{2}\sum_{i=M+1}^{D}\lambda_i$，且该值只由 $\lambda_{M+1},\cdots,\lambda_{D}$ 确定；
-\item 若 $\lambda_{M}>\lambda_{M+1}$ 且 $\bm{S}$ 正定，则参数 $(\bm{A},\bm{B})$ 取到该全局最小值，当且仅当 $\bm{B}\bm{A}$ 是 $\mathbb{R}^{D}$ 到 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$ 的正交投影；
-\item 在 (ii) 的条件下，网络执行一个投影操作，把每个 $\bm{x}\in\mathbb{R}^{D}$ 映射到由数据的前 $M$ 个主成分张成的 $M$ 维子空间上；此时 $\bm{A}$ 的各行线性无关，构成该主子空间的一组基，且这些行向量不必正交或归一化。
-\end{enumerate}
-\end{theorem}
-\begin{proof}
-记 $\bm{P}=\bm{B}\bm{A}$，则 $\operatorname{rank}\bm{P}\leqslant M$，且
-\begin{align*}
-E(\bm{w})=\frac{1}{2}\sum_{n=1}^{N}\big\|\bm{x}_n-\bm{P}\bm{x}_n\big\|^{2}.
-\end{align*}
-分四步证明。
-
-（1）任意 $\bm{P}$ 都可替换为其值域上的正交投影。设 $\bm{Q}$ 是到 $\operatorname{range}(\bm{P})$ 的正交投影，则 $\bm{Q}\bm{P}=\bm{P}$，从而 $(\bm{I}-\bm{Q})\bm{x}_n$ 与 $\operatorname{range}(\bm{P})$ 正交，而 $(\bm{Q}-\bm{P})\bm{x}_n=\bm{Q}\bm{x}_n-\bm{P}\bm{x}_n$ 落在 $\operatorname{range}(\bm{P})$ 中。于是二者正交，由勾股定理，
-\begin{align*}
-\big\|\bm{x}_n-\bm{P}\bm{x}_n\big\|^{2}=\big\|\bm{x}_n-\bm{Q}\bm{x}_n\big\|^{2}+\big\|\bm{Q}\bm{x}_n-\bm{P}\bm{x}_n\big\|^{2}\geqslant\big\|\bm{x}_n-\bm{Q}\bm{x}_n\big\|^{2}.
-\end{align*}
-因此只需在秩不超过 $M$ 的正交投影中极小化 $E$，而且（1）中的等号成立当且仅当 $\bm{Q}\bm{x}_n=\bm{P}\bm{x}_n$ 对每个 $n$ 成立。
-
-（2）对秩为 $r\leqslant M$ 的正交投影 $\bm{Q}$，设 $\bm{V}=[\bm{v}_1,\cdots,\bm{v}_r]$ 是 $\operatorname{range}(\bm{Q})$ 的标准正交基，则 $\bm{Q}=\bm{V}\bm{V}^{\mathsf T}$。由 $\bm{Q}$ 的对称性与幂等性，
-\begin{align*}
-\sum_{n=1}^{N}\big\|\bm{x}_n-\bm{Q}\bm{x}_n\big\|^{2}=\sum_{n=1}^{N}\|\bm{x}_n\|^{2}-\sum_{n=1}^{N}\|\bm{Q}\bm{x}_n\|^{2}=\operatorname{tr}\bm{S}-\operatorname{tr}\big(\bm{V}^{\mathsf T}\bm{S}\bm{V}\big).
-\end{align*}
-由谱分解（见\hyperref[chapter:appA-线性代数]{附录\ref*{chapter:appA-线性代数}}），$\bm{S}=\bm{U}\bm{\Lambda}\bm{U}^{\mathsf T}$，其中 $\bm{U}=[\bm{u}_1,\cdots,\bm{u}_D]$ 正交、$\bm{\Lambda}=\operatorname{diag}(\lambda_1,\cdots,\lambda_D)$。记 $\bm{C}=\bm{U}^{\mathsf T}\bm{V}$，则 $\bm{C}^{\mathsf T}\bm{C}=\bm{I}_r$，故 $c_i\triangleq\|\bm{C}_{i\cdot}\|^{2}$ 满足 $0\leqslant c_i\leqslant1$ 且 $\sum_{i=1}^{D}c_i=\|\bm{C}\|_F^{2}=r$，并且
-\begin{align*}
-\operatorname{tr}\big(\bm{V}^{\mathsf T}\bm{S}\bm{V}\big)=\operatorname{tr}\big(\bm{C}^{\mathsf T}\bm{\Lambda}\bm{C}\big)=\sum_{i=1}^{D}\lambda_i c_i\leqslant\sum_{i=1}^{r}\lambda_i,
-\end{align*}
-最后一个不等号是因为把总量为 $r$ 的权重 $c_i\in[0,1]$ 分配给 $\lambda_i$ 时，最大值出现在把权重全部分配给最大的 $r$ 个 $\lambda_i$ 处；当 $\lambda_r>\lambda_{r+1}$ 时等号成立当且仅当 $c_1=\cdots=c_r=1$、$c_{r+1}=\cdots=c_D=0$，即 $\operatorname{range}(\bm{Q})=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_r\}$。于是
-\begin{align*}
-E\geqslant\frac{1}{2}\Big(\operatorname{tr}\bm{S}-\sum_{i=1}^{r}\lambda_i\Big)=\frac{1}{2}\sum_{i=r+1}^{D}\lambda_i\geqslant\frac{1}{2}\sum_{i=M+1}^{D}\lambda_i.
-\end{align*}
-
-（3）取 $\bm{A}=[\bm{u}_1,\cdots,\bm{u}_M]^{\mathsf T}$、$\bm{B}=[\bm{u}_1,\cdots,\bm{u}_M]$，则 $\bm{B}\bm{A}=\sum_{i=1}^{M}\bm{u}_i\bm{u}_i^{\mathsf T}$ 正是到主子空间 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$ 的正交投影，此时 $E=\frac{1}{2}\sum_{i=M+1}^{D}\lambda_i$，下界可以取到，故最小值等于 $\frac{1}{2}\sum_{i=M+1}^{D}\lambda_i$，它由 $\lambda_{M+1},\cdots,\lambda_D$ 唯一确定。
-
-（4）等号情形的刻画。由（1）（2），当 $\bm{S}$ 正定且 $\lambda_M>\lambda_{M+1}$ 时，$E$ 取到最小值必须有 $r=M$、$\operatorname{range}(\bm{Q})=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$ 且 $\bm{P}\bm{x}_n=\bm{Q}\bm{x}_n$ 对一切 $n$ 成立；$\bm{S}$ 正定意味着 $\{\bm{x}_n\}$ 张成 $\mathbb{R}^{D}$，故 $\bm{P}=\bm{Q}$。此时 $\operatorname{range}(\bm{A}^{\mathsf T})=\operatorname{range}(\bm{P})=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$，所以 $\bm{A}$ 的各行线性无关并构成主子空间的一组基；而 $\bm{A}$ 只受“行空间等于主子空间”这一条件约束，各行一般既不正交也未归一化。最后，使 $E$ 取到最小值的参数 $(\bm{A},\bm{B})$ 并不唯一：对任意可逆的 $\bm{R}\in\mathbb{R}^{M\times M}$，把 $\bm{A}$ 换成 $\bm{R}\bm{A}$、$\bm{B}$ 换成 $\bm{B}\bm{R}^{-1}$ 时 $\bm{B}\bm{A}$ 不变，故误差不变。
-\end{proof}
-
-% SUPPLEMENT: parent=theorem:ch19-线性AE与PCA; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\cref{theorem:ch19-线性AE与PCA}解释了为什么“线性自编码器不提供超出 PCA 的东西”：两者的目标函数是同一个平方和误差，而 PCA 的主成分正是该误差在秩约束下的最优解，所以训练一个线性自编码器等价于用迭代法计算主成分，结论与 Bourlard and Kamp（1988）、Baldi and Hornik（1989）一致。
-
-逐项说明条件的作用与边界：
-\begin{enumerate}[(1)]
-\item $M<D$ 与“秩不超过 $M$”是结论的全部内容所在。若 $M\geqslant D$，结论中的下界 $\frac{1}{2}\sum_{i=M+1}^{D}\lambda_i$ 成为空和 $0$，而 $\bm{B}\bm{A}=\bm{I}$ 确实使 $E=0$，此时自编码器退化为恒等映射，与“复制输入不解决任何实际问题”的说法相符。
-\item “隐藏层与输出层都是线性的”是证明中把网络写成 $\bm{B}\bm{A}\bm{x}$ 的前提。若隐藏单元取非线性激活函数，上述证明不再适用；但 Bourlard and Kamp（1988）证明了即使隐藏单元非线性，最小误差解仍会被投影到主成分子空间——这是引用结果，本书未给证明，故本定理不覆盖该情形。
-\item “平方和误差”使 $E$ 成为 $\bm{P}$ 的二次函数，才能用谱分解把它化为 $\operatorname{tr}\bm{S}-\operatorname{tr}(\bm{V}^{\mathsf T}\bm{S}\bm{V})$。若换成交叉熵等其它损失，最优子空间一般不再是主子空间；原书在\cref{subsection:ch19-深度自编码器}中正是通过加入非线性层而不是更换损失来突破线性限制。
-\item 关于数据中心化：\eqref{align:ch19-平方和误差}没有减去均值，证明中的 $\bm{S}$ 是二阶矩矩阵。\cref{figure:ch19-线性自编码器}为清晰起见省略了偏置连接，而偏置的作用恰好等价于先减去均值再重构，因此含偏置的网络对应的是协方差矩阵的谱分解。两种写法只在“是否把均值方向计入子空间”上有差别，不影响 $M<D$ 时的秩约束论证。
-\item 关于唯一性：最小\emph{值}唯一（它只依赖 $\lambda_{M+1},\cdots,\lambda_D$），但取到最小值的\emph{参数}不唯一（见证明（4））；当 $\lambda_M=\lambda_{M+1}$ 时主子空间本身也不唯一，此时结论（3）中的“该主子空间”应理解为任一由前 $M$ 个特征向量张成的子空间。
-\item 关于 $\bm{S}$ 不满秩：若 $N<D$ 或数据退化，$\bm{S}$ 只有 $r_0<D$ 个正特征值。此时下界仍为 $\frac{1}{2}\sum_{i=M+1}^{D}\lambda_i$（其中 $\lambda_i=0$ 的项不贡献），但等号条件只在 $\operatorname{span}\{\bm{x}_1,\cdots,\bm{x}_N\}$ 上成立，这正是\cref{theorem:ch19-线性AE与PCA}中附加“$\bm{S}$ 正定”的原因。
-\end{enumerate}
-\end{remark}
-
-这个结果并不在意料之外，因为 PCA 和神经网络都依赖于线性降维以及最小化相同的平方和误差函数。
-
-有人可能会觉得，对\cref{figure:ch19-线性自编码器}所示网络的隐藏单元使用非线性激活函数，可以克服线性流形的局限性。然而，即使有非线性隐藏单元，最小误差解也仍然会被投影到主成分子空间（Bourlard and Kamp，1988）。因此，使用两层神经网络进行降维没有任何优势。基于奇异值分解（SVD）的标准 PCA 技术可以保证在有限时间内给出正确解，并且生成一组有序的特征值及对应的正交归一化特征向量。
-
-\subsection{深度自编码器}\label{subsection:ch19-深度自编码器}
-
-然而，如果在网络中加入额外的非线性层，情况就有所不同了。
-
-\begin{definition}[深度自编码器]\label{definition:ch19-深度自编码器}
-设 $D,M,N\in\mathbb{N}$，$1\leqslant M<D$，输入空间与输出空间均为 $\mathbb{R}^{D}$，训练集为 $\{\bm{x}_{n}\}_{n=1}^{N}\subset\mathbb{R}^{D}$。设\cref{figure:ch19-深度自编码器}所示的四层自联想网络依次由含 $D$ 个单元的第一层、含 $M$ 个单元的第二层、含 $D$ 个单元的第三层与含 $D$ 个单元的输出层构成；第一层与第三层的激活函数 $\phi_{1},\phi_{3}:\mathbb{R}\to\mathbb{R}$ 均为非线性函数，第二层与输出层的激活函数为恒等映射，网络整体确定的映射记为 $\bm{y}(\cdot,\bm{w}):\mathbb{R}^{D}\to\mathbb{R}^{D}$，其中 $\bm{w}\in\mathbb{R}^{P}$ 为全部权重与偏置构成的参数向量。若一个四层自联想网络满足上述结构、其输出单元线性、且以\eqref{align:ch19-平方和误差}为训练损失，则称它为\textbf{深度自编码器}（deep autoencoder）。
+若隐藏层与输出层均取线性激活函数，则称该自编码器为\textbf{线性自编码器}（linear autoencoder），称 $\bm{w}=(\bm{W}_1,\bm{b}_1,\bm{W}_2,\bm{b}_2)$ 为网络参数。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch19-深度自编码器; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\cref{definition:ch19-深度自编码器}中“两层非线性夹一层线性”的结构不是随意的：若第一层也是线性的，则整个网络仍是 $\bm{B}\bm{A}\bm{x}$ 的形式，\cref{theorem:ch19-线性AE与PCA}立即适用，非线性层就白加了；若第二层也非线性，则中间的 $M$ 个单元只是又一层非线性特征，“$M$ 维子空间的坐标”这一几何解释便不再适用，但网络作为非线性降维器仍然成立。因此“第一层、第三层非线性、第二层线性”恰好保证了 $F_1$ 可以是任意非线性映射而 $F_2$ 在其参数化下仍把 $M$ 维潜空间嵌入 $\mathbb{R}^{D}$。
+\begin{definition}[平方和误差函数]\label{definition:ch19-平方和误差}
+设 $D\geqslant1$，$N\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bm{y}(\bm{x},\bm{w})$ 为参数为 $\bm{w}$ 的网络在输入 $\bm{x}$ 处的输出。函数
+\begin{align}
+E(\bm{w})=\frac{1}{2}\sum_{n=1}^{N}\bigl\|\bm{y}(\bm{x}_n,\bm{w})-\bm{x}_n\bigr\|^{2}\label{align:ch19-平方和误差}
+\end{align}
+称为\textbf{平方和误差函数}（sum-of-squares error function）。
+\end{definition}
 
-条件的代价在于优化：\eqref{align:ch19-平方和误差}不再是 $\bm{w}$ 的二次函数，全局最小值一般无法用闭式解或凸优化得到，只能依赖局部搜索，因而存在收敛到次优局部极小值的风险；此外潜空间维数 $M$ 必须在训练之前人为指定，不能像概率 PCA 那样由数据自动确定（参见\cref{section:ch16-概率潜变量}）。
+\begin{proposition}[线性自编码器与主成分分析]\label{proposition:ch19-线性自编码器与PCA}
+设 $N\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$ 满足 $\sum_{n=1}^{N}\bm{x}_n=\bm{0}$，记
+\begin{align*}
+\bm{\Sigma}=\frac{1}{N}\sum_{n=1}^{N}\bm{x}_n\bm{x}_n^{\mathsf T}
+\end{align*}
+为数据协方差矩阵（\cref{definition:ch16-样本均值与协方差}），设 $\bm{\Sigma}$ 的特征值为 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$，对应的单位正交特征向量为 $\bm{u}_1,\cdots,\bm{u}_D$；$1\leqslant M<D$。对\cref{definition:ch19-线性自编码器}的线性自编码器，记
+\begin{align}
+\bm{A}=\bm{W}_2\bm{W}_1,\qquad \bm{c}=\bm{W}_2\bm{b}_1+\bm{b}_2,\label{align:ch19-线性AE复合}
+\end{align}
+并令 $\bm{P}_M=\sum_{j=1}^{M}\bm{u}_j\bm{u}_j^{\mathsf T}$。则
+\begin{enumerate}[(i)]
+\item $E(\bm{w})\geqslant\frac{N}{2}\sum_{j=M+1}^{D}\lambda_j$ 对一切 $\bm{w}$ 成立；
+\item 若 $\lambda_M>\lambda_{M+1}$，则等号成立当且仅当 $\bm{c}=\bm{0}$ 且 $\bm{A}\bm{v}=\bm{P}_M\bm{v}$ 对一切 $\bm{v}\in\operatorname{ran}\bm{\Sigma}$ 成立；
+\item 若 $\lambda_M>\lambda_{M+1}$、等号成立且 $\bm{\Sigma}$ 正定，则 $\operatorname{row}\bm{W}_1=\operatorname{ran}\bm{W}_2=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch19-线性AE复合}，$\bm{y}(\bm{x}_n,\bm{w})=\bm{A}\bm{x}_n+\bm{c}$。展开平方和并用 $\sum_{n}\bm{x}_n=\bm{0}$ 消去含 $\bm{c}$ 的交叉项，得
+\begin{align*}
+E(\bm{w})=\frac{N}{2}\Bigl\{\operatorname{tr}\bigl(\bm{A}\bm{\Sigma}\bm{A}^{\mathsf T}\bigr)-2\operatorname{tr}(\bm{A}\bm{\Sigma})+\|\bm{c}\|^{2}+\operatorname{tr}\bm{\Sigma}\Bigr\}.
+\end{align*}
+
+设 $\bm{P}_A$ 为 $\mathbb{R}^{D}$ 到 $\operatorname{ran}\bm{A}$ 的正交投影。对每个 $n$，由 $\bm{A}\bm{x}_n\in\operatorname{ran}\bm{A}$ 得 $\langle\bm{A}\bm{x}_n,\bm{x}_n\rangle=\langle\bm{A}\bm{x}_n,\bm{P}_A\bm{x}_n\rangle$，且 $\|\bm{A}\bm{x}_n\|\geqslant\|\bm{P}_A\bm{x}_n\|$。记 $t=\|\bm{A}\bm{x}_n\|$，$s=\|\bm{P}_A\bm{x}_n\|$，则 $t\geqslant s$，且
+\begin{align*}
+\|\bm{A}\bm{x}_n-\bm{x}_n\|^{2}
+&=\|\bm{A}\bm{x}_n\|^{2}-2\langle\bm{A}\bm{x}_n,\bm{P}_A\bm{x}_n\rangle+\|\bm{x}_n\|^{2}\\
+&\geqslant t^{2}-2ts+\|\bm{x}_n\|^{2}
+\geqslant\|\bm{x}_n\|^{2}-s^{2},
+\end{align*}
+其中最后一个不等号等价于 $(t-s)^{2}\geqslant0$。于是
+\begin{align*}
+E(\bm{w})\geqslant\frac{1}{2}\sum_{n=1}^{N}\bigl(\|\bm{x}_n\|^{2}-\|\bm{P}_A\bm{x}_n\|^{2}\bigr)
+=\frac{N}{2}\bigl(\operatorname{tr}\bm{\Sigma}-\operatorname{tr}(\bm{P}_A\bm{\Sigma})\bigr).
+\end{align*}
+
+令 $a_i=\|\bm{P}_A\bm{u}_i\|^{2}$，则 $0\leqslant a_i\leqslant1$，$\sum_{i=1}^{D}a_i=\operatorname{tr}\bm{P}_A\leqslant M$，且
+\begin{align*}
+\operatorname{tr}(\bm{P}_A\bm{\Sigma})=\sum_{i=1}^{D}\lambda_i a_i.
+\end{align*}
+又
+\begin{align*}
+\sum_{i=1}^{M}\lambda_i-\sum_{i=1}^{D}\lambda_i a_i
+&=\sum_{i=1}^{M}\lambda_i(1-a_i)-\sum_{i=M+1}^{D}\lambda_i a_i\\
+&\geqslant\lambda_M\sum_{i=1}^{M}(1-a_i)-\lambda_M\sum_{i=M+1}^{D}a_i
+=\lambda_M\Bigl(M-\sum_{i=1}^{D}a_i\Bigr)\geqslant0,
+\end{align*}
+故 $\operatorname{tr}(\bm{P}_A\bm{\Sigma})\leqslant\sum_{i=1}^{M}\lambda_i$，从而
+\begin{align}
+E(\bm{w})\geqslant\frac{N}{2}\sum_{j=M+1}^{D}\lambda_j.\label{align:ch19-线性AE下界}
+\end{align}
+此即 (i)。
+
+设 $\lambda_M>\lambda_{M+1}$。等号成立时 $\|\bm{c}\|=0$，故 $\bm{c}=\bm{0}$；且对每个 $n$，上述两个不等号都取等。第二个不等号取等给出 $t=s$，第一个不等号取等由 Cauchy--Schwarz 的取等条件给出 $\langle\bm{A}\bm{x}_n,\bm{P}_A\bm{x}_n\rangle=ts$；两者合并推出 $\bm{A}\bm{x}_n=\bm{P}_A\bm{x}_n$。另一方面，等号成立给出
+\begin{align*}
+\sum_{i=1}^{M}\lambda_i(1-a_i)-\sum_{i=M+1}^{D}\lambda_i a_i=0.
+\end{align*}
+该式左端不小于 $\lambda_M(M-\sum_{i=1}^{D}a_i)\geqslant0$。左端为零，故 $\sum_{i=1}^{D}a_i=M$，且该不等号取等；由于 $i>M$ 时 $\lambda_i<\lambda_M$，取等迫使 $a_i=0$（$i>M$）。再由 $\sum_{i=1}^{D}a_i=M$ 与 $a_i\leqslant1$（$i\leqslant M$）得 $a_i=1$（$i\leqslant M$）。因此 $\bm{P}_A\bm{u}_i=\bm{u}_i$（$i\leqslant M$）、$\bm{P}_A\bm{u}_i=\bm{0}$（$i>M$），即 $\bm{P}_A=\bm{P}_M$。所以 $\bm{A}\bm{x}_n=\bm{P}_M\bm{x}_n$ 对一切 $n$ 成立，即 $\bm{A}\bm{v}=\bm{P}_M\bm{v}$ 对一切 $\bm{v}\in\operatorname{span}\{\bm{x}_1,\cdots,\bm{x}_N\}=\operatorname{ran}\bm{\Sigma}$ 成立。
+
+反之，若 $\bm{c}=\bm{0}$ 且 $\bm{A}\bm{v}=\bm{P}_M\bm{v}$ 在 $\operatorname{ran}\bm{\Sigma}$ 上成立，则 $\bm{y}(\bm{x}_n)=\bm{P}_M\bm{x}_n$，且
+\begin{align*}
+E(\bm{w})=\frac{1}{2}\sum_{n=1}^{N}\bigl\|\bm{P}_M\bm{x}_n-\bm{x}_n\bigr\|^{2}
+=\frac{N}{2}\bigl(\operatorname{tr}\bm{\Sigma}-\operatorname{tr}(\bm{P}_M\bm{\Sigma})\bigr)
+=\frac{N}{2}\sum_{j=M+1}^{D}\lambda_j,
+\end{align*}
+故等号成立。此即 (ii)。
+
+若在 $\lambda_M>\lambda_{M+1}$ 下等号成立且 $\bm{\Sigma}$ 正定，则 $\operatorname{ran}\bm{\Sigma}=\mathbb{R}^{D}$，从而 $\bm{A}=\bm{P}_M$、$\operatorname{rank}\bm{A}=M$。由 $\operatorname{rank}\bm{A}\leqslant\operatorname{rank}\bm{W}_1\leqslant M$ 得 $\operatorname{rank}\bm{W}_1=M$；由 $\operatorname{rank}\bm{A}\leqslant\operatorname{rank}\bm{W}_2\leqslant M$ 得 $\operatorname{rank}\bm{W}_2=M$。若 $\bm{W}_1\bm{v}=\bm{0}$，则 $\bm{A}\bm{v}=\bm{0}$，故 $\bm{v}\in\ker\bm{P}_M=\operatorname{span}\{\bm{u}_{M+1},\cdots,\bm{u}_D\}$。于是 $\ker\bm{W}_1\subseteq\ker\bm{P}_M$，取正交补得 $\operatorname{row}\bm{W}_1\supseteq\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$；两者维数都是 $M$，故相等。又 $\operatorname{ran}\bm{A}=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}\subseteq\operatorname{ran}\bm{W}_2$，两者维数都是 $M$，故 $\operatorname{ran}\bm{W}_2=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$。此即 (iii)。
+\end{proof}
+
+\begin{remark}
+原书称误差函数具有唯一的全局最小值。严格地说，唯一的是最小值 $\frac{N}{2}\sum_{j>M}\lambda_j$，取到最小值的参数不唯一：对任意可逆矩阵 $\bm{R}\in\mathbb{R}^{M\times M}$，把 $(\bm{W}_1,\bm{W}_2)$ 换成 $(\bm{R}\bm{W}_1,\bm{W}_2\bm{R}^{-1})$ 不改变 $\bm{A}$，故误差不变。$\bm{W}_1$ 的行向量只须张成主子空间（\cref{definition:ch16-主成分}），不必正交或归一化（原书 p481）。若 $\bm{\Sigma}$ 奇异且未假定正定，\cref{proposition:ch19-线性自编码器与PCA}(iii) 的行空间结论须改为：$\bm{W}_1$ 的行空间在 $\operatorname{ran}\bm{\Sigma}$ 上的正交投影等于主子空间，$\bm{W}_1$ 可含 $\ker\bm{\Sigma}$ 方向的分量而不影响 $\bm{A}$。
 \end{remark}
 
-我们可以将这个网络视为两个连续的函数映射（下文简称映射）$F_1$ 和 $F_2$，如\cref{figure:ch19-深度自编码器}所示。第一个映射 $F_1$ 将原始的 $D$ 维数据投影到了由第二层单元的激活定义的 $M$ 维子空间。因为第一层非线性单元的存在，这个映射非常通用，不受限于线性映射。类似地，该网络的后半部分定义了从 $M$ 维隐藏空间回到原始 $D$ 维输入空间的任意映射。这在几何上有一个简单的解释，参见\cref{figure:ch19-流形嵌入}，其中 $D=3$ 且 $M=2$。
+\begin{remark}
+若 $\lambda_M=\lambda_{M+1}$，主子空间不唯一，最小值仍为 $\frac{N}{2}\sum_{j>M}\lambda_j$，但\cref{proposition:ch19-线性自编码器与PCA}(ii) 中的 $\bm{P}_M$ 须换成任一满足 $\operatorname{tr}(\bm{P}\bm{\Sigma})=\sum_{i=1}^{M}\lambda_i$ 的 $M$ 维正交投影 $\bm{P}$。若数据未中心化，令 $\overline{\bm{x}}$ 为样本均值，对 $\bm{x}_n-\overline{\bm{x}}$ 应用该命题；此时等号条件为 $\bm{A}\overline{\bm{x}}+\bm{c}=\overline{\bm{x}}$，重构为 $\bm{y}(\bm{x}_n)=\bm{P}_M(\bm{x}_n-\overline{\bm{x}})+\overline{\bm{x}}$。
+\end{remark}
+
+\begin{proposition}[非线性隐单元的两层网络]\label{proposition:ch19-非线性隐单元下界}
+设 $N\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$ 满足 $\sum_{n=1}^{N}\bm{x}_n=\bm{0}$，$\bm{\Sigma}$、$\lambda_i$、$\bm{u}_i$、$M$ 与\cref{proposition:ch19-线性自编码器与PCA}相同。设 $\bm{h}\colon\mathbb{R}^{D}\to\mathbb{R}^{M}$ 为隐藏层的输出映射（例如 $\bm{h}(\bm{x})=\phi(\bm{W}_1\bm{x}+\bm{b}_1)$，其中 $\phi$ 为逐分量非线性激活函数），$\bm{W}_2\in\mathbb{R}^{D\times M}$，$\bm{b}_2\in\mathbb{R}^{D}$，网络输出为
+\begin{align*}
+\bm{y}(\bm{x})=\bm{W}_2\bm{h}(\bm{x})+\bm{b}_2,
+\end{align*}
+$E$ 由\eqref{align:ch19-平方和误差}定义。则
+\begin{enumerate}[(i)]
+\item $E(\bm{w})\geqslant\frac{N}{2}\sum_{j=M+1}^{D}\lambda_j$ 对一切 $\bm{h},\bm{W}_2,\bm{b}_2$ 成立；
+\item 若 $\lambda_M>\lambda_{M+1}$，则等号成立当且仅当 $\bm{y}(\bm{x}_n)=\bm{P}_M\bm{x}_n$（$n=1,\cdots,N$）且 $\operatorname{ran}\bm{W}_2=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+令 $\bm{V}=\operatorname{ran}\bm{W}_2$，$\bm{S}=\bm{b}_2+\bm{V}$。对每个 $n$，$\bm{y}(\bm{x}_n)\in\bm{S}$，故 $\|\bm{y}(\bm{x}_n)-\bm{x}_n\|^{2}\geqslant\operatorname{dist}(\bm{x}_n,\bm{S})^{2}$，且
+\begin{align*}
+\operatorname{dist}(\bm{x}_n,\bm{S})^{2}=\bigl\|\bm{P}_{V^{\perp}}(\bm{x}_n-\bm{b}_2)\bigr\|^{2},
+\end{align*}
+其中 $\bm{P}_{V^{\perp}}$ 为到 $\bm{V}^{\perp}$ 的正交投影。于是
+\begin{align*}
+\sum_{n=1}^{N}\operatorname{dist}(\bm{x}_n,\bm{S})^{2}
+&=\sum_{n=1}^{N}\bigl\|\bm{P}_{V^{\perp}}\bm{x}_n\bigr\|^{2}+N\bigl\|\bm{P}_{V^{\perp}}\bm{b}_2\bigr\|^{2}\\
+&=N\bigl(\operatorname{tr}\bm{\Sigma}-\operatorname{tr}(\bm{P}_V\bm{\Sigma})\bigr)+N\bigl\|\bm{P}_{V^{\perp}}\bm{b}_2\bigr\|^{2},
+\end{align*}
+其中交叉项因 $\sum_{n}\bm{x}_n=\bm{0}$ 消失。设 $m=\dim\bm{V}\leqslant M$，与\cref{proposition:ch19-线性自编码器与PCA}的证明相同，$\operatorname{tr}(\bm{P}_V\bm{\Sigma})\leqslant\sum_{i=1}^{m}\lambda_i\leqslant\sum_{i=1}^{M}\lambda_i$，故
+\begin{align*}
+E(\bm{w})\geqslant\frac{N}{2}\bigl(\operatorname{tr}\bm{\Sigma}-\operatorname{tr}(\bm{P}_V\bm{\Sigma})\bigr)
+\geqslant\frac{N}{2}\sum_{j=M+1}^{D}\lambda_j.
+\end{align*}
+此即 (i)。
+
+设 $\lambda_M>\lambda_{M+1}$。等号成立当且仅当 $\bm{P}_{V^{\perp}}\bm{b}_2=\bm{0}$、$\operatorname{tr}(\bm{P}_V\bm{\Sigma})=\sum_{i=1}^{M}\lambda_i$ 且 $\bm{y}(\bm{x}_n)=\bm{P}_V\bm{x}_n$ 对一切 $n$ 成立。此时 $\lambda_M>0$，故 $\dim\bm{V}=m<M$ 时 $\sum_{i=1}^{m}\lambda_i<\sum_{i=1}^{M}\lambda_i$；于是 $\operatorname{tr}(\bm{P}_V\bm{\Sigma})=\sum_{i=1}^{M}\lambda_i$ 与 $\dim\bm{V}\leqslant M$ 迫使 $\dim\bm{V}=M$。令 $b_i=\|\bm{P}_V\bm{u}_i\|^{2}$，与\cref{proposition:ch19-线性自编码器与PCA}证明中相同的取等论证（利用 $i>M$ 时 $\lambda_i<\lambda_M$）给出 $b_i=1$（$i\leqslant M$）、$b_i=0$（$i>M$），故 $\bm{V}=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$。又 $\bm{P}_{V^{\perp}}\bm{b}_2=\bm{0}$ 即 $\bm{b}_2\in\bm{V}$，此时 $\bm{S}=\bm{V}$，$\bm{P}_V=\bm{P}_M$，故 $\bm{y}(\bm{x}_n)=\bm{P}_M\bm{x}_n$。反之，若 $\operatorname{ran}\bm{W}_2=\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$ 且 $\bm{y}(\bm{x}_n)=\bm{P}_M\bm{x}_n$，则 $\bm{b}_2\in\bm{V}$，上式两个不等号都取等，$E$ 达到下界。此即 (ii)。
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch19-非线性隐单元下界}是原书“即使有非线性隐藏单元，最小误差解也仍然会被投影到主成分子空间”的精确形式：两层网络最终输出所在的仿射子空间维数不超过 $M$，因此无论隐藏层如何非线性，误差都不低于线性 PCA 的极小值。原书由此指出，用两层神经网络降维没有任何优势；基于奇异值分解的标准 PCA 在有限时间内给出正确解，并给出有序特征值与正交归一化特征向量（原书 p481）。
+\end{remark}
+
+\subsection{深度自编码器}\label{subsection:ch19-深度自编码器}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.72\textwidth]{ch19-fig511-deep-ae.png}
-\caption{添加额外的非线性单元隐藏层会产生一个自联想网络，它可以执行非线性降维}
+\caption{加入额外非线性隐藏层后的自联想网络，可执行非线性降维。}
 \label{figure:ch19-深度自编码器}
 \end{figure}
+
+\begin{definition}[深度自编码器]\label{definition:ch19-深度自编码器}
+设 $D,M,K_1,K_3\in\mathbb{N}$，$1\leqslant M<D$，$K_1,K_3\geqslant1$。设激活函数 $\phi_1,\phi_3\colon\mathbb{R}\to\mathbb{R}$，参数
+\begin{align*}
+&\bm{W}_1\in\mathbb{R}^{K_1\times D},\quad \bm{b}_1\in\mathbb{R}^{K_1},\quad
+\bm{W}_2\in\mathbb{R}^{M\times K_1},\quad \bm{b}_2\in\mathbb{R}^{M},\\
+&\bm{W}_3\in\mathbb{R}^{K_3\times M},\quad \bm{b}_3\in\mathbb{R}^{K_3},\quad
+\bm{W}_4\in\mathbb{R}^{D\times K_3},\quad \bm{b}_4\in\mathbb{R}^{D}.
+\end{align*}
+定义
+\begin{align*}
+\bm{F}_1(\bm{x})&=\bm{W}_2\,\phi_1(\bm{W}_1\bm{x}+\bm{b}_1)+\bm{b}_2,\\
+\bm{F}_2(\bm{z})&=\bm{W}_4\,\phi_3(\bm{W}_3\bm{z}+\bm{b}_3)+\bm{b}_4,
+\end{align*}
+其中 $\phi_1,\phi_3$ 逐分量作用，$\bm{F}_1\colon\mathbb{R}^{D}\to\mathbb{R}^{M}$，$\bm{F}_2\colon\mathbb{R}^{M}\to\mathbb{R}^{D}$。若第一层与第三层取激活函数 $\phi_1,\phi_3$，第二层与输出层取线性激活，则称以 $\bm{y}=\bm{F}_2(\bm{F}_1(\bm{x}))$ 为输出的四层自联想网络为\textbf{深度自编码器}（deep autoencoder）；当 $\phi_1,\phi_3$ 均为非线性函数时称\textbf{非线性深度自编码器}，$\phi_1=\phi_3=\operatorname{id}$ 时退化为线性自编码器。
+\end{definition}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{ch19-fig511-manifold.png}
-\caption{\cref{figure:ch19-深度自编码器}所示网络执行的映射的几何解释（具有 $D=3$ 个输入且第二层中有 $M=2$ 个单元的模型）从潜空间到数据空间的映射 $F_2$ 定义了流形 $S$ 在更高维数据空间中的嵌入方式。由于映射 $F_2$ 可以是非线性的，因此流形 $S$ 的嵌入可以是非平面的。映射 $F_1$ 则定义了从原始 $D$ 维数据空间到 $M$ 维潜空间的投影}
+\caption{映射的几何解释（$D=3$，$M=2$）：$\bm{F}_2$ 定义流形 $S$ 到数据空间的嵌入，$\bm{F}_1$ 定义数据空间到潜空间的投影。}
 \label{figure:ch19-流形嵌入}
 \end{figure}
 
-这样的网络实际上有效地执行了一种非线性形式的 PCA。它具有不受限于线性变换的优势，尽管标准 PCA 是它的一个特例。然而，现在训练网络需要进行非线性优化，因为误差函数\eqref{align:ch19-平方和误差}不再是网络参数的二次函数。因此必须使用计算密集型的非线性优化技术，并且存在找到误差函数的次优局部极小值的风险。此外，在训练网络之前必须指定子空间的维数。
+\begin{remark}
+映射 $\bm{F}_1$ 把数据映射到 $M$ 维潜空间，$\bm{F}_2$ 把潜空间嵌入数据空间；$\bm{F}_2$ 非线性且为嵌入时，其像是弯曲的 $M$ 维流形（\cref{figure:ch19-流形嵌入}，其中 $D=3$，$M=2$）。
+\end{remark}
+
+\begin{proposition}[线性激活的深度自编码器]\label{proposition:ch19-深度自编码器线性特例}
+设 $\bm{x}_1,\cdots,\bm{x}_N$、$\bm{\Sigma}$、$\lambda_i$、$\bm{u}_i$、$M$ 与\cref{proposition:ch19-线性自编码器与PCA}相同，深度自编码器如\cref{definition:ch19-深度自编码器}且 $\phi_1=\phi_3=\operatorname{id}$。则 $\bm{F}_2\circ\bm{F}_1$ 为仿射映射
+\begin{align*}
+\bm{F}_2\bigl(\bm{F}_1(\bm{x})\bigr)=\bm{A}\bm{x}+\bm{c},
+\end{align*}
+其中
+\begin{align}
+\bm{A}=\bm{W}_4\bm{W}_3\bm{W}_2\bm{W}_1,\qquad
+\bm{c}=\bm{W}_4\bm{W}_3\bm{W}_2\bm{b}_1+\bm{W}_4\bm{W}_3\bm{b}_2+\bm{W}_4\bm{b}_3+\bm{b}_4,\label{align:ch19-深度AE参数}
+\end{align}
+且 $\operatorname{rank}\bm{A}\leqslant M$。于是\cref{proposition:ch19-线性自编码器与PCA}(i) 的下界对 $E$ 成立；若 $\lambda_M>\lambda_{M+1}$，则等号成立当且仅当 $\bm{c}=\bm{0}$ 且 $\bm{A}\bm{v}=\bm{P}_M\bm{v}$ 对一切 $\bm{v}\in\operatorname{ran}\bm{\Sigma}$ 成立。
+\end{proposition}
+\begin{proof}
+恒等激活时
+\begin{align*}
+\bm{F}_1(\bm{x})&=\bm{W}_2\bm{W}_1\bm{x}+\bm{W}_2\bm{b}_1+\bm{b}_2,\\
+\bm{F}_2(\bm{z})&=\bm{W}_4\bm{W}_3\bm{z}+\bm{W}_4\bm{b}_3+\bm{b}_4,
+\end{align*}
+复合即得 $\bm{A}$ 与 $\bm{c}$ 的表达式及 $\operatorname{rank}\bm{A}\leqslant\operatorname{rank}(\bm{W}_2\bm{W}_1)\leqslant M$。误差 $E$ 仍为 $\frac{1}{2}\sum_n\|\bm{A}\bm{x}_n+\bm{c}-\bm{x}_n\|^{2}$，而\cref{proposition:ch19-线性自编码器与PCA}的证明只用到 $\operatorname{rank}\bm{A}\leqslant M$ 与 $\bm{c}\in\mathbb{R}^{D}$，故其 (i) 与 (ii)（在 $\lambda_M>\lambda_{M+1}$ 时）的证明逐字适用。
+\end{proof}
+
+\begin{remark}
+原书把该网络描述为“有效地执行了一种非线性形式的 PCA”。这只是类比：标准 PCA 是 $\phi_1=\phi_3=\operatorname{id}$ 的特例（\cref{proposition:ch19-深度自编码器线性特例}），原书未给出非线性情形的全局最优性定理。四层网络的训练需要非线性优化，误差函数关于参数一般不是二次函数，且子空间维数 $M$ 须在训练前指定。
+\end{remark}
+
+\begin{remark}
+原书称加入额外非线性层后“误差函数不再是网络参数的二次函数”。严格地说，两层线性网络的误差关于 $(\bm{W}_1,\bm{W}_2)$ 已经是四次函数，二次性只对复合映射 $\bm{W}_2\bm{W}_1$ 成立；无论哪种情形，最小化都需要非线性优化，并存在收敛到次优局部极小值的风险。
+\end{remark}
 
 \subsection{稀疏自编码器}\label{subsection:ch19-稀疏自编码器}
 
-与其限制网络中某个隐藏层的节点数量，不如考虑另一种约束内部表示的方法：使用正则化器鼓励稀疏表示，从而降低有效维度。一个简单的选择是 $L_1$ 正则化器，它能促进数据的稀疏性，相应的正则化误差函数如下（参见\cref{subsection:ch09-广义权重衰减}）：
-
 \begin{definition}[稀疏自编码器]\label{definition:ch19-稀疏自编码器}
-设自编码器的参数为 $\bm{w}\in\mathbb{R}^{P}$，训练集为 $\{\bm{x}_{n}\}_{n=1}^{N}\subset\mathbb{R}^{D}$，未正则化的误差函数为 $E:\mathbb{R}^{P}\to\mathbb{R}$；设隐藏层含 $K\in\mathbb{N}$ 个单元，第 $k$ 个单元在输入 $\bm{x}\in\mathbb{R}^{D}$ 处的激活值为 $z_{k}(\bm{x},\bm{w})\in\mathbb{R}$，正则化系数 $\lambda>0$。对固定的训练样本 $\bm{x}_{n}$，由
+设 $K\in\mathbb{N}$，$K\geqslant1$，自编码器的隐藏层有 $K$ 个单元，输入 $\bm{x}$ 处的隐藏激活为 $\bm{z}(\bm{x},\bm{w})=(z_1(\bm{x},\bm{w}),\cdots,z_K(\bm{x},\bm{w}))$。设 $\lambda>0$，$E$ 由\eqref{align:ch19-平方和误差}定义。函数
 \begin{align}
-\tilde{E}(\bm{w})=E(\bm{w})+\lambda\sum_{k=1}^{K}|z_k|,
-\label{align:ch19-稀疏正则}
+\widetilde{E}(\bm{w})=E(\bm{w})+\lambda\sum_{n=1}^{N}\sum_{k=1}^{K}\bigl|z_k(\bm{x}_n,\bm{w})\bigr|\label{align:ch19-稀疏正则}
 \end{align}
-定义的函数 $\tilde{E}:\mathbb{R}^{P}\to\mathbb{R}$ 称为该样本上的\textbf{正则化误差函数}，式中 $z_{k}$ 取为 $z_{k}(\bm{x}_{n},\bm{w})$，求和遍历隐藏层的全部 $K$ 个单元；训练目标是各样本正则化误差之和最小，若自编码器以此为目标训练，则称它为\textbf{稀疏自编码器}（sparse autoencoder）。
+称为 $L_1$ \textbf{正则化误差函数}；以最小化 $\widetilde{E}$ 训练的自编码器称为\textbf{稀疏自编码器}（sparse autoencoder）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch19-稀疏自编码器; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-\cref{definition:ch19-稀疏自编码器}最容易被忽略的一点是：正则化施加在\emph{单元激活值} $z_k$ 上，而不是像通常的权重衰减那样施加在网络参数 $\bm{w}$ 上（参见\cref{subsection:ch09-广义权重衰减}）。两者作用的对象不同，效果也不同：对 $\bm{w}$ 的 $L_1$ 惩罚压缩的是权重，而对 $z_k$ 的 $L_1$ 惩罚直接推动隐藏层在给定输入下只有少数单元被激活，从而“降低有效维度”而不必真的删掉单元。这也是它被称为“另一种约束内部表示的方法”的原因——它不是通过减少单元数 $M$ 来限制容量，而是在 $M$ 不变的前提下让表示变稀疏。
-
-$\lambda$ 控制稀疏性与重建精度之间的取舍：$\lambda$ 太小则\eqref{align:ch19-稀疏正则}退化为原来的平方和误差，稀疏性无从产生；$\lambda$ 太大则网络倾向于令所有 $z_k$ 都接近于零，重建误差随之上升。注意 $|z_k|$ 在 $z_k=0$ 处不可微，实践中要么使用自动微分框架的次梯度约定，要么把 $|z_k|$ 换成光滑近似（如 $\sqrt{z_k^{2}+\varepsilon}$）；原书只说明“导数可以像往常一样使用自动微分来计算”，并未讨论这一细节。最后，\eqref{align:ch19-稀疏正则}对 $z_k$ 的依赖使得误差不再只是 $\bm{w}$ 的二次函数，即使在“线性”自编码器中也不能再用\cref{theorem:ch19-线性AE与PCA}的谱分解方法求闭式解。
+原书 (19.2) 的惩罚项只写在单个输入的隐藏激活 $\sum_{k=1}^{K}|z_k|$ 上，未显式写出对数据点的求和；此处按训练集目标写出。原书指出，正则化通常施加于网络参数，而这里的惩罚施加于单元激活值；$|z_k|$ 在 $z_k=0$ 处不可微，梯度下降需用次梯度。$\lambda=0$ 时 $\widetilde{E}=E$，退化为平方和误差。$L_1$ 正则化的一般讨论见\cref{subsection:ch09-广义权重衰减}。
 \end{remark}
 
-正则化通常应用于网络的参数，而在这里它被用于单元激活值。所需的用于梯度下降训练的导数可以像往常一样使用自动微分来计算。
+\begin{proposition}[$L_1$ 正则化的稀疏性]\label{proposition:ch19-L1稀疏性}
+设 $g\colon\mathbb{R}\to\mathbb{R}$ 在 $0$ 的某邻域内连续可微，$\lambda>0$，$f(z)=g(z)+\lambda|z|$。则
+\begin{enumerate}[(i)]
+\item 若 $0$ 是 $f$ 的局部极小点，则 $|g'(0)|\leqslant\lambda$；
+\item 若 $|g'(0)|<\lambda$，则 $0$ 是 $f$ 的严格局部极小点。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 对 $t>0$，
+\begin{align*}
+\frac{f(t)-f(0)}{t}=\frac{g(t)-g(0)}{t}+\lambda\longrightarrow g'(0)+\lambda,
+\end{align*}
+由 $0$ 为局部极小点得右导数 $g'(0)+\lambda\geqslant0$。对 $t<0$，
+\begin{align*}
+\frac{f(t)-f(0)}{t}=\frac{g(t)-g(0)}{t}-\lambda\longrightarrow g'(0)-\lambda,
+\end{align*}
+同理得左导数 $g'(0)-\lambda\leqslant0$。合并得 $-\lambda\leqslant g'(0)\leqslant\lambda$。
+
+(ii) 取 $\delta>0$ 使 $|z|<\delta$ 时 $|g'(z)-g'(0)|<\lambda-|g'(0)|$。对 $0<|z|<\delta$，由中值定理存在 $\xi$ 介于 $0$ 与 $z$ 之间使 $g(z)-g(0)=g'(\xi)z$，故 $|g(z)-g(0)|<\lambda|z|$，从而
+\begin{align*}
+f(z)-f(0)=g(z)-g(0)+\lambda|z|>0.
+\end{align*}
+所以 $0$ 是 $f$ 的严格局部极小点。
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch19-L1稀疏性}给出“$L_1$ 正则化促进稀疏性”的精确局部含义：若未正则化目标在 $0$ 处的斜率绝对值小于 $\lambda$，则正则化目标在 $0$ 处取严格局部极小值，即该单元的激活恰为零。原书只用“促进稀疏性”描述这一作用。
+\end{remark}
 
 \subsection{去噪自编码器}\label{subsection:ch19-去噪自编码器}
 
-我们已经看到了在简单的自编码器中限制潜空间层的维度的重要性，这样能避免模型直接学习恒等映射。去噪自编码器（denoising autoencoder）（Vincent，2008）也能迫使模型发现数据内部有趣的结构。
+\begin{definition}[掩蔽损坏]\label{definition:ch19-掩蔽损坏}
+设 $D\geqslant1$，$\nu\in[0,1]$，$B_1,\cdots,B_D$ 为独立同分布随机变量，$P(B_i=1)=1-\nu$，$P(B_i=0)=\nu$。由
+\begin{align*}
+\tilde{x}_i=B_ix_i,\qquad i=1,\cdots,D
+\end{align*}
+定义的损坏称为\textbf{掩蔽损坏}（masking corruption），$\nu$ 称为\textbf{掩蔽比例}（masking ratio）。$\nu=0$ 时 $\tilde{\bm{x}}=\bm{x}$，$\nu=1$ 时 $\tilde{\bm{x}}=\bm{0}$。
+\end{definition}
+
+\begin{definition}[加性 Gauss 损坏]\label{definition:ch19-Gauss损坏}
+设 $D\geqslant1$，$\sigma>0$，$\bm{\varepsilon}\sim\mathcal{N}(\bm{0},\bm{I}_D)$，$\tilde{\bm{x}}=\bm{x}+\sigma\bm{\varepsilon}$。称该损坏为\textbf{加性 Gauss 损坏}（additive Gaussian corruption），$\sigma$ 称为\textbf{噪声标准差}；$\sigma=0$ 被排除，此时退化为无损坏。
+\end{definition}
 
 \begin{definition}[去噪自编码器]\label{definition:ch19-去噪自编码器}
-设 $D,N\in\mathbb{N}$，训练集为 $\{\bm{x}_{n}\}_{n=1}^{N}\subset\mathbb{R}^{D}$；设损坏机制为随机映射 $\mathcal{C}:\mathbb{R}^{D}\times\Xi\to\mathbb{R}^{D}$，其中 $(\Xi,\mathcal{G},\mathbb{P}_{\xi})$ 为噪声的概率空间，$\tilde{\bm{x}}_{n}=\mathcal{C}(\bm{x}_{n},\xi_{n})$ 是第 $n$ 个输入向量被噪声破坏后得到的向量，$\xi_{1},\cdots,\xi_{N}$ 为噪声的实现；设自编码器确定的映射为 $\bm{y}(\cdot,\bm{w}):\mathbb{R}^{D}\to\mathbb{R}^{D}$，$\bm{w}\in\mathbb{R}^{P}$ 为参数向量。若该网络通过最小化平方和损失函数
+设自编码器的编码器为 $f$、解码器为 $g$，参数为 $\bm{w}$，$\bm{y}(\bm{x},\bm{w})=g(f(\bm{x}))$。设对每个 $\bm{x}\in\mathbb{R}^{D}$ 给定 $\mathbb{R}^{D}$ 上的概率分布 $\mathcal{C}(\cdot\mid\bm{x})$，称 $\mathcal{C}$ 为\textbf{损坏分布}（corruption distribution）；$N\geqslant1$，$\tilde{\bm{x}}_n\sim\mathcal{C}(\cdot\mid\bm{x}_n)$ 为相互独立的\textbf{损坏样本}。以最小化
 \begin{align}
-E(\bm{w})=\sum_{n=1}^{N}\big\|\bm{y}(\tilde{\bm{x}}_n,\bm{w})-\bm{x}_n\big\|^{2}
-\label{align:ch19-去噪损失}
+E(\bm{w})=\sum_{n=1}^{N}\bigl\|\bm{y}(\tilde{\bm{x}}_n,\bm{w})-\bm{x}_n\bigr\|^{2}\label{align:ch19-去噪损失}
 \end{align}
-或其关于噪声分布 $\mathbb{P}_{\xi}$ 的期望来训练，以由损坏输入 $\tilde{\bm{x}}_{n}$ 重建无噪声输入 $\bm{x}_{n}$，则该网络称为\textbf{去噪自编码器}（denoising autoencoder）；式中 $\|\cdot\|$ 是 $\mathbb{R}^{D}$ 上的 Euclid 范数，求和遍历全部 $N$ 个训练样本。
+为目标训练的自编码器称为\textbf{去噪自编码器}（denoising autoencoder）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch19-去噪自编码器; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-\cref{definition:ch19-去噪自编码器}的损失\eqref{align:ch19-去噪损失}与\eqref{align:ch19-平方和误差}相比有两处实质差别：输入换成了被损坏的 $\tilde{\bm{x}}_n$，而目标仍是干净的 $\bm{x}_n$。正是这一“输入—目标不对称”阻止了恒等映射：网络若原样复制输入，只能得到 $\tilde{\bm{x}}_n$，与目标 $\bm{x}_n$ 的差恰是噪声，因此要把损失降下来，网络必须学会\emph{去掉}损坏。这也解释了为什么它不需要像线性自编码器那样靠 $M<D$ 来排除平凡解——即使 $M\geqslant D$，恒等映射也不再是最优的。原书这里没有写 $\frac{1}{2}$ 的因子（与\eqref{align:ch19-平方和误差}不同），这不影响极小点，只影响梯度尺度。
-
-定义中“噪声”的具体形式由使用者选择，原书随后给出两种：随机置零（掩蔽噪声，比例 $v$）与加性 Gauss 噪声。前者对应后文的掩蔽自编码器，后者使\eqref{align:ch19-去噪损失}的最优解与得分匹配联系起来（Vincent，2011）。需要注意，\eqref{align:ch19-去噪损失}的期望是对噪声分布取的，而定义中写的是单个样本上的求和；只有在噪声实现固定时它才是一个确定的数，实际的训练目标应理解为对该式的期望。
+取 $\mathcal{C}(\cdot\mid\bm{x})=\delta_{\bm{x}}$ 时\eqref{align:ch19-去噪损失}退化为一般自编码器的平方和误差（相差因子 $\frac{1}{2}$）。\cref{definition:ch19-掩蔽损坏}与\cref{definition:ch19-Gauss损坏}是两种常用损坏。原书指出，学习去除输入中的噪声迫使网络利用数据的结构，例如图像中相邻像素的强相关性足以纠正被损坏的像素。
 \end{remark}
 
-添加噪声的一种方法是随机地把一些输入变量设置为零。此类输入所占的比例 $v$ 代表噪声水平，并且范围是 $0\leqslant v\leqslant 1$。添加噪声的另一种方法是为每个输入变量添加独立的零均值 Gauss 噪声，其中噪声的规模由 Gauss 分布的方差设定。通过学习去除输入数据中的噪声，网络被迫学习数据方方面面的结构。例如，如果数据包含图像，网络只需要学习到相邻像素值之间的强相关性，就可以纠正被噪声损坏的像素。
-
-更正式地讲，去噪自编码器的训练与得分匹配（score matching）（Vincent，2011）相关，得分由 $s(\bm{x})=\nabla_{\bm{x}}\ln p(\bm{x})$ 定义。
-
-\begin{definition}[得分]\label{definition:ch19-得分}
-设 $D\in\mathbb{N}$，$p:\mathbb{R}^{D}\to[0,\infty)$ 为 $\mathbb{R}^{D}$ 上关于 Lebesgue 测度的概率密度，即 $p$ 可测且 $\int_{\mathbb{R}^{D}}p(\bm{x})\,\mathrm{d}\bm{x}=1$；设 $U\subseteq\mathbb{R}^{D}$ 为非空开集，$p$ 在 $U$ 上处处取正值，且 $\ln p$ 在 $U$ 上连续可微。则由
+\begin{definition}[得分函数]\label{definition:ch19-得分函数}
+设 $p$ 为 $\mathbb{R}^{D}$ 上的概率密度，$U\subseteq\mathbb{R}^{D}$ 为非空开集，$p$ 在 $U$ 上连续可微且 $p(\bm{x})>0$（$\bm{x}\in U$）。定义
 \begin{align*}
-s(\bm{x})=\nabla_{\bm{x}}\ln p(\bm{x}),\qquad \bm{x}\in U,
+\bm{s}(\bm{x})=\nabla_{\bm{x}}\ln p(\bm{x}),\qquad \bm{x}\in U,
 \end{align*}
-确定的向量场 $s:U\to\mathbb{R}^{D}$ 称为 $p$ 的\textbf{得分}（score）。
+称 $\bm{s}$ 为 $p$ 的\textbf{得分函数}（score function）。$p(\bm{x})=0$ 的点不属于 $U$，得分在这些点无定义。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch19-得分; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-\cref{definition:ch19-得分}所说的得分，是“对数密度增长最快的方向”，它指向数据密度更高的区域，因而与去噪有直观联系：去噪自编码器学习的是把损坏点拉回流形的向量场，而得分场也指向高密度区域，两者在流形附近方向一致。这一联系的确切形式（Vincent，2011）是：当噪声为方差很小的加性 Gauss 噪声时，最小化\eqref{align:ch19-去噪损失}的最优去噪函数 $\bm{y}^{*}$ 满足 $\bm{y}^{*}(\tilde{\bm{x}})-\tilde{\bm{x}}=\sigma^{2}\nabla_{\tilde{\bm{x}}}\ln p(\tilde{\bm{x}})$，即去噪方向恰好是得分乘以噪声方差，因此训练去噪自编码器等价于（在适当意义下）估计得分。原书只给出直观解释而未陈述这一定理，故本节不把它写成命题；\cref{section:ch20-得分匹配}讨论扩散模型时会回到这一关系。
-
-条件方面：$\ln p$ 必须可微，这要求 $p$ 在其支撑内部为正；若数据分布在低维流形上，$\mathbb{R}^{D}$ 中的密度并不存在（只能相对于流形上的测度定义），此时得分的定义需要按流形上的密度理解，这也是原书\cref{figure:ch19-去噪流形}只画“指向流形”的箭头而不写公式的原因。
+本定义与\cref{definition:ch20-得分函数}一致；扩散模型利用得分匹配学习该向量场（\cref{section:ch20-得分匹配}）。
 \end{remark}
 
-\cref{figure:ch19-去噪流形}说明了我们对这种关系的一些直观的理解。自编码器通过学习逆转失真向量 $\tilde{\bm{x}}_n-\bm{x}_n$，学习了数据空间中每个点的一个向量，该向量指向流形，从而指向高数据密度区域。得分向量 $\nabla\ln p(\bm{x})$ 同样是一个指向高数据密度区域的向量。等到讨论扩散模型时，我们将更深入地探索得分匹配和去噪之间的关系。扩散模型也会学习从那些被噪声破坏的输入中去除噪声（参见\cref{section:ch20-得分匹配}）。
+\begin{proposition}[去噪与得分]\label{proposition:ch19-去噪与得分}
+设数据密度 $p$ 满足 $\mathbb{E}_{p}\|\bm{x}\|<\infty$，$\sigma>0$，$\bm{\varepsilon}\sim\mathcal{N}(\bm{0},\bm{I}_D)$，$\tilde{\bm{x}}=\bm{x}+\sigma\bm{\varepsilon}$，且 $p(\tilde{\bm{x}})>0$ 对一切 $\tilde{\bm{x}}\in\mathbb{R}^{D}$ 成立。对可测函数 $\bm{f}\colon\mathbb{R}^{D}\to\mathbb{R}^{D}$ 定义
+\begin{align*}
+R(\bm{f})=\mathbb{E}\bigl\|\bm{f}(\tilde{\bm{x}})-\bm{x}\bigr\|^{2}.
+\end{align*}
+则
+\begin{enumerate}[(i)]
+\item 对一切使 $R(\bm{f})<\infty$ 的 $\bm{f}$，
+\begin{align}
+R(\bm{f})\geqslant\mathbb{E}\bigl\|\mathbb{E}[\bm{x}\mid\tilde{\bm{x}}]-\bm{x}\bigr\|^{2}
+=\mathbb{E}\bigl\|\sigma^{2}\nabla_{\tilde{\bm{x}}}\ln p(\tilde{\bm{x}})\bigr\|^{2},\label{align:ch19-去噪风险}
+\end{align}
+等号成立当且仅当 $\bm{f}(\tilde{\bm{x}})=\mathbb{E}[\bm{x}\mid\tilde{\bm{x}}]$ 对几乎一切 $\tilde{\bm{x}}$ 成立；
+\item 最优去噪函数为
+\begin{align}
+\bm{f}^{*}(\tilde{\bm{x}})=\mathbb{E}[\bm{x}\mid\tilde{\bm{x}}]
+=\tilde{\bm{x}}+\sigma^{2}\nabla_{\tilde{\bm{x}}}\ln p(\tilde{\bm{x}}),\label{align:ch19-最优去噪}
+\end{align}
+其残差为 $\bm{f}^{*}(\tilde{\bm{x}})-\tilde{\bm{x}}=\sigma^{2}\nabla_{\tilde{\bm{x}}}\ln p(\tilde{\bm{x}})$。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+对每个 $\tilde{\bm{x}}$，条件期望 $\mathbb{E}[\bm{x}\mid\tilde{\bm{x}}]$ 是 $\bm{x}$ 在给定 $\tilde{\bm{x}}$ 时的 $L^{2}$ 投影。记 $\bm{m}(\tilde{\bm{x}})=\mathbb{E}[\bm{x}\mid\tilde{\bm{x}}]$，则
+\begin{align*}
+\mathbb{E}\bigl[\|\bm{f}(\tilde{\bm{x}})-\bm{x}\|^{2}\mid\tilde{\bm{x}}\bigr]
+=\|\bm{f}(\tilde{\bm{x}})-\bm{m}(\tilde{\bm{x}})\|^{2}
++\mathbb{E}\bigl[\|\bm{x}-\bm{m}(\tilde{\bm{x}})\|^{2}\mid\tilde{\bm{x}}\bigr],
+\end{align*}
+取期望得 $R(\bm{f})=\mathbb{E}\|\bm{f}-\bm{m}\|^{2}+\mathbb{E}\|\bm{x}-\bm{m}\|^{2}$，其中第一项非负且当且仅当 $\bm{f}=\bm{m}$ 几乎处处为零。这给出 (i) 的不等式与等号条件。
+
+下面计算 $\bm{m}$。由 $\tilde{\bm{x}}=\bm{x}+\sigma\bm{\varepsilon}$ 得
+\begin{align*}
+p(\tilde{\bm{x}})=\int_{\mathbb{R}^{D}}p(\bm{x})\,\mathcal{N}\bigl(\tilde{\bm{x}}\mid\bm{x},\sigma^{2}\bm{I}\bigr)\,\mathrm{d}\bm{x}.
+\end{align*}
+由 $\mathbb{E}_{p}\|\bm{x}\|<\infty$ 与控制收敛定理，可在积分号下对 $\tilde{\bm{x}}$ 求梯度：
+\begin{align*}
+\nabla_{\tilde{\bm{x}}}p(\tilde{\bm{x}})
+&=\int p(\bm{x})\,\nabla_{\tilde{\bm{x}}}\mathcal{N}\bigl(\tilde{\bm{x}}\mid\bm{x},\sigma^{2}\bm{I}\bigr)\,\mathrm{d}\bm{x}\\
+&=-\frac{1}{\sigma^{2}}\int p(\bm{x})(\tilde{\bm{x}}-\bm{x})\,\mathcal{N}\bigl(\tilde{\bm{x}}\mid\bm{x},\sigma^{2}\bm{I}\bigr)\,\mathrm{d}\bm{x}.
+\end{align*}
+两边除以 $p(\tilde{\bm{x}})>0$，得
+\begin{align*}
+\nabla_{\tilde{\bm{x}}}\ln p(\tilde{\bm{x}})
+=-\frac{1}{\sigma^{2}}\bigl(\tilde{\bm{x}}-\mathbb{E}[\bm{x}\mid\tilde{\bm{x}}]\bigr),
+\end{align*}
+即 $\mathbb{E}[\bm{x}\mid\tilde{\bm{x}}]=\tilde{\bm{x}}+\sigma^{2}\nabla_{\tilde{\bm{x}}}\ln p(\tilde{\bm{x}})$。代入上式，得 (i) 中的等式与 (ii)。
+\end{proof}
+
+\begin{remark}
+\eqref{align:ch19-最优去噪}称 Tweedie 公式，Vincent (2011) 的去噪得分匹配以它为基础。原书称自编码器为数据空间的每个点学习一个“指向流形、从而指向高数据密度区域”的向量；在该命题中这个向量就是 $\sigma^{2}\bm{s}(\tilde{\bm{x}})$，与得分方向相同。条件 $p(\tilde{\bm{x}})>0$ 保证得分有定义，$\mathbb{E}_{p}\|\bm{x}\|<\infty$ 保证条件期望存在且积分号下求导合法。掩蔽损坏的分布含原子，$p$ 不可微，故 (ii) 只对加性 Gauss 损坏陈述。
+\end{remark}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.52\textwidth]{ch19-fig513-denoise-manifold.png}
-\caption{在去噪自编码器中，数据点被假定存在于数据空间中的一个低维流形上，并且被加性噪声破坏了。自编码器会学习将损坏的数据点映射回它们原来的值，因此自编码器为数据空间中的每个点学习了一个指向流形的向量}
+\caption{加性噪声把流形上的数据点推离流形；自编码器学习把损坏点映射回原值，即为数据空间中每点学习指向流形的向量。}
 \label{figure:ch19-去噪流形}
 \end{figure}
 
 \subsection{掩蔽自编码器}\label{subsection:ch19-掩蔽自编码器}
 
-我们已经看到，借助随机遮盖输入子集的自监督学习方式，像 BERT 这样的 Transformer 模型能学习到自然语言的深层次内部表示（参见\cref{section:ch12-自然语言}）。人们很自然会问，类似的方法能应用于自然图像吗？
-
 \begin{definition}[掩蔽自编码器]\label{definition:ch19-掩蔽自编码器}
-设 $D,L,M\in\mathbb{N}$，图像空间为 $\mathcal{X}\subset\mathbb{R}^{D}$，每幅图像被划分为 $L$ 个互不重叠的补丁；设 $\mathcal{S}\subset\{1,\cdots,L\}$ 为非空掩蔽集，掩蔽算子 $\mathcal{M}_{\mathcal{S}}:\mathcal{X}\to\mathbb{R}^{D}$ 删除 $\bm{x}\in\mathcal{X}$ 中索引属于 $\mathcal{S}$ 的补丁，得到损坏图像 $\tilde{\bm{x}}=\mathcal{M}_{\mathcal{S}}(\bm{x})$。设编码器 $f_{\bm{\theta}}:\mathbb{R}^{D}\to\mathbb{R}^{M}$ 与解码器 $g_{\bm{\psi}}:\mathbb{R}^{M}\to\mathcal{X}$ 均为深度神经网络，$M$ 为内部表示的维数，$\bm{\theta},\bm{\psi}$ 为参数向量。若以 $\bm{y}=g_{\bm{\psi}}(f_{\bm{\theta}}(\tilde{\bm{x}}))\in\mathcal{X}$ 对原图像 $\bm{x}$ 在掩蔽补丁上的平方误差为训练损失，则该自编码器称为\textbf{掩蔽自编码器}（masked autoencoder）（He，2021）。
+设输入被划分为 $P\geqslant2$ 个补丁 $\bm{x}^{(1)},\cdots,\bm{x}^{(P)}$，$s\in\{1,\cdots,P-1\}$，掩蔽集合 $S$ 从 $\{1,\cdots,P\}$ 的全部 $s$ 元子集中均匀抽取，$\nu=s/P$ 称为\textbf{掩蔽比例}。删除 $S$ 中的补丁后得到 $\tilde{\bm{x}}$；编码器只作用于未掩蔽的补丁，解码器输出全部补丁的重建 $\hat{\bm{y}}^{(1)},\cdots,\hat{\bm{y}}^{(P)}$。以最小化
+\begin{align*}
+E(\bm{w})=\frac{1}{s}\sum_{p\in S}\bigl\|\hat{\bm{y}}^{(p)}(\tilde{\bm{x}},\bm{w})-\bm{x}^{(p)}\bigr\|^{2}
+\end{align*}
+为目标训练的自编码器称为\textbf{掩蔽自编码器}（masked autoencoder）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch19-掩蔽自编码器; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-\cref{definition:ch19-掩蔽自编码器}是\cref{definition:ch19-去噪自编码器}的一个特例：损坏算子不再是加性噪声或随机置零，而是“删除一个补丁块”。这个特例之所以重要，是因为它把“去噪”与 Transformer 的 token 序列表示对接起来——被保留的补丁成为编码器的输入 token，被删除的补丁不再需要计算，于是编码器的计算量随掩蔽比例线性下降。这也解释了原书随后强调的“掩蔽的区块简单地被省略”与 BERT 用固定掩蔽符号替换的区别。
-
-条件方面：损坏算子必须与后续任务无关（否则网络可以学会“猜出”掩蔽模式而不是图像结构）；掩蔽比例要足够高才能迫使网络学习全局结构，但过高会使可用信息不足；此外解码器必须能处理被恢复的完整 token 序列，这要求位置编码在掩蔽后仍能对齐原图网格。
+原书 p484 的实现是：解码器以固定的掩蔽标记向量与位置编码重新引入被掩蔽补丁，输出经可学习线性层映射到像素空间，损失对被掩蔽补丁的均方误差取平均；解码器参数少于编码器，训练后舍弃解码器，编码器用于完整图像的下游任务。图像局部冗余强，随机删除一小块对语义影响小，故最优掩蔽比例通常约为 $75\%$；BERT 的掩蔽比例约为 $15\%$，且用固定掩蔽符号替换输入，掩蔽自编码器则直接省略被掩蔽补丁以缩短 Transformer 的输入序列。该自监督方式与 BERT 的掩蔽预训练（\cref{subsection:ch12-编码器型Transformer}）同源，并常与视觉 Transformer 结合（\cref{subsection:ch12-视觉Transformer}）。
 \end{remark}
 
-这种技术通常可以与视觉 Transformer 架构结合起来使用（参见\cref{subsection:ch12-视觉Transformer}），因为在这种情况下，仅仅通过传递随机选定的输入补丁标记（input patch token）子集给编码器，就可以轻松实现对输入图像的部分进行掩蔽。\cref{figure:ch19-掩蔽自编码器}总结了整个算法。
+\begin{remark}
+原书此处印为“解码器表示的维度远高于编码器”，与同段“解码器 Transformer 拥有的可学习参数远少于编码器”矛盾；按参数更少的轻量解码器，应为“低于”，本节按后者叙述。
+\end{remark}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.88\textwidth]{ch19-fig513-mae.png}
-\caption{掩蔽自编码器在训练阶段的架构。注意，目标是输入的补集，因为损失仅应用于被掩蔽的区块。训练结束后，解码器被丢弃，编码器用于将图像映射到内部表示，以便在后续任务中使用}
+\caption{掩蔽自编码器训练阶段的架构：目标是输入的补集，损失仅作用于被掩蔽的区块。}
 \label{figure:ch19-掩蔽自编码器}
 \end{figure}
-
-和语言不同，图像具有更多的冗余，并伴有强烈的局部相关性。在一句话中省略一个单词可能会大大增加歧义，然而随机移除图像中的一小块通常对图像的语义影响很小。当输入图像有较高掩蔽比例（通常为 $75\%$）时，算法能学到最佳的内部表示，而 BERT 中的掩蔽比例仅为 $15\%$。在 BERT 中，掩蔽的输入被固定的掩蔽符号替换；而在掩蔽自编码器中，掩蔽的区块简单地被省略。考虑到 Transformer 的计算效率随着输入序列长度的增加而下降，通过省略大量的输入区块，我们可以节省大量的计算资源，因此掩蔽自编码器成为预训练大型 Transformer 编码器的优选。
-
-由于解码器层同样是 Transformer，它需要按照原始图像的维度来运作。因为 Transformer 的输出与输入具有相同的维度，我们需要在编码器输出和解码器输入之间恢复图像的维度。这可以通过重新引入被掩蔽的区块来实现，每个片段标记都增加了位置编码信息，并且由固定的掩蔽标记向量表示。由于解码器表示的维度远高于编码器，解码器 Transformer 拥有的可学习参数远少于编码器 Transformer。解码器的输出对接的是一个可学习的线性层，用于将输出表示映射到像素值空间，而训练损失函数的作用就是简单地对每个图像缺失区块的均方误差取平均值。
-
-\begin{example}[ 掩蔽自编码器的图像重构]\label{example:ch19-掩蔽重构}
-\cref{figure:ch19-掩蔽重构}展示了使用训练成功的掩蔽自编码器重建图像的 $4$ 个例子，展示了训练后的自编码器在生成合理语义上可信的重构能力。在每个例子中，被掩蔽的输入在左侧，重建的图像在中间，原始图像在右侧；被掩蔽的输入只剩少量可见补丁，而重建结果已经恢复了物体的整体轮廓与主要纹理。
-\end{example}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.86\textwidth]{ch19-fig514-mae-recon.png}
-\caption{使用训练成功的掩蔽自编码器重建图像的 $4$ 个例子。在这些例子中，有 $80\%$ 的输入区块被掩蔽。在每个例子中，被掩蔽的图像在左侧，重建的图像在中间，原始图像在右侧 [图片来源于 He et al.(2021)，经授权使用]}
+\caption{$80\%$ 的输入区块被掩蔽时，训练成功的掩蔽自编码器的 4 个重建例子（左：掩蔽图像；中：重建图像；右：原始图像；He et al., 2021）。}
 \label{figure:ch19-掩蔽重构}
 \end{figure}
-
-然而，我们最终的目标是学习对后续下游任务有用的内部表示，因此我们舍弃了解码器，而把编码器应用于没有遮蔽的完整图像，并配备了一组针对所需应用而微调的新输出层。请注意，虽然这一算法最初是为图像数据而设计的，但理论上可以应用于任何模态的数据。
 
 \end{document}

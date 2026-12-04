@@ -1,0 +1,175 @@
+import LeanProject.MathNote.PDE.Approximation
+
+open MeasureTheory Filter
+open scoped Topology ENNReal Manifold
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+set_option maxHeartbeats 1600000
+
+/-- **`L^p(Ω)` 的内正则性（紧集外的尾部可任意小）**。
+
+设 `Ω` 开、`f ∈ L^p(Ω)`（`p ≠ 0`、`p ≠ ∞`）。则对任意 `δ > 0` 存在紧集 `K ⊆ Ω`，使
+
+`‖f‖_{L^p(Ω \ K)} ≤ δ`。
+
+## 证明
+
+令 `F = ‖f‖ₑ ^ p.toReal`（即 `|f|^p` 的 `enorm` 形式），则 `∫⁻_Ω F < ∞`
+（`lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top`）。取紧穷尽
+
+`K m = closedBall 0 m ∩ (thickening (m+1)⁻¹ Ωᶜ)ᶜ`，
+
+它单调递增、每个 `K m` 紧、且 `⋃ m, K m = Ω`（开性给出 `dist x Ωᶜ > 0`）。
+于是 `Ω \ K m` 递减到 `∅`，对指示函数用单调收敛（`lintegral_iInf`）得
+
+`⨅ m, ∫⁻_{Ω \ K m} F = ∫⁻_{⋂ m (Ω \ K m)} F = 0`，
+
+故某个 `m` 使 `∫⁻_{Ω \ K m} F < ofReal (δ ^ p.toReal)`；最后由
+`eLpNorm_eq_lintegral_rpow_eNorm_toReal` 开 `1/p` 次方即得结论。 -/
+theorem exists_isCompact_eLpNorm_restrict_sdiff_le {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ⊤)
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩo : IsOpen Ω)
+    {f : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : MemLp f p (volume.restrict Ω)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K ∧ K ⊆ Ω ∧
+      eLpNorm f p (volume.restrict (Ω \ K)) ≤ ENNReal.ofReal δ := by
+  classical
+  set μ : Measure (EuclideanSpace ℝ (Fin n)) := volume.restrict Ω with hμdef
+  set F : EuclideanSpace ℝ (Fin n) → ℝ≥0∞ := fun x => ‖f x‖ₑ ^ p.toReal with hFdef
+  have hpt : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  -- 密度可测且积分有限
+  have hfenorm : AEMeasurable (fun x => ‖f x‖ₑ) μ :=
+    hf.aestronglyMeasurable.aemeasurable.eNorm
+  have hFmeas : AEMeasurable F μ :=
+    Measurable.comp_aemeasurable (ENNReal.continuous_rpow_const (y := p.toReal)).measurable hfenorm
+  have hFfin : ∫⁻ x, F x ∂μ < ∞ := by
+    have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (μ := μ) hp0 hp (f := f)
+      hf.eLpNorm_lt_top
+    simpa only [hFdef] using h
+  -- 紧穷尽
+  set K : ℕ → Set (EuclideanSpace ℝ (Fin n)) := fun m =>
+    Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (m : ℝ) ∩
+      (Metric.thickening (((m : ℝ) + 1)⁻¹) (Ωᶜ))ᶜ with hKdef
+  have hKcomp : ∀ m, IsCompact (K m) := by
+    intro m
+    exact (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) (m : ℝ)).inter_right
+      Metric.isOpen_thickening.isClosed_compl
+  have hKmono : Monotone K := by
+    intro m m' hmm
+    have hmm' : (m : ℝ) ≤ (m' : ℝ) := by exact_mod_cast hmm
+    refine Set.inter_subset_inter (Metric.closedBall_subset_closedBall hmm') ?_
+    refine Set.compl_subset_compl.mpr (Metric.thickening_mono ?_ Ωᶜ)
+    rw [inv_le_inv₀ (by positivity) (by positivity)]
+    linarith
+  have hKΩ : ∀ m, K m ⊆ Ω := by
+    intro m x hx
+    by_contra hxΩ
+    exact hx.2 (Metric.self_subset_thickening (by positivity) Ωᶜ hxΩ)
+  have hunion : ∀ x ∈ Ω, ∃ m, x ∈ K m := by
+    intro x hxΩ
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hΩo x hxΩ
+    obtain ⟨m, hm1, hm2⟩ : ∃ m : ℕ, ‖x‖ ≤ (m : ℝ) ∧ ((m : ℝ) + 1)⁻¹ < r := by
+      obtain ⟨m, hm⟩ := exists_nat_ge (max ‖x‖ r⁻¹)
+      have hm1 : ‖x‖ ≤ (m : ℝ) := le_trans (le_max_left _ _) hm
+      have hm2 : r⁻¹ ≤ (m : ℝ) := le_trans (le_max_right _ _) hm
+      refine ⟨m + 1, by push_cast; linarith, ?_⟩
+      have hmul : 1 ≤ r * (m : ℝ) := by
+        have h4 := mul_le_mul_of_nonneg_left hm2 hr.le
+        rwa [mul_inv_cancel₀ hr.ne'] at h4
+      have hpos : (0 : ℝ) < ((m : ℝ) + 1) := by positivity
+      push_cast
+      rw [inv_eq_one_div, div_lt_iff₀ (by positivity : (0:ℝ) < (m:ℝ) + 1 + 1)]
+      nlinarith
+    refine ⟨m, ?_, ?_⟩
+    · rw [Metric.mem_closedBall, dist_zero_right]; exact hm1
+    · simp only [Set.mem_compl_iff]
+      intro hthick
+      obtain ⟨y, hyΩ, hyx⟩ := Metric.mem_thickening_iff.mp hthick
+      refine hyΩ (hball ?_)
+      rw [Metric.mem_ball]
+      rw [dist_comm]
+      exact lt_trans hyx hm2
+  have hInter : ⋂ m, (Ω \ K m) = ∅ := by
+    refine Set.eq_empty_iff_forall_notMem.mpr (fun x hx => ?_)
+    rw [Set.mem_iInter] at hx
+    obtain ⟨m, hm⟩ := hunion x (hx 0).1
+    exact (hx m).2 hm
+  -- 指示函数递减
+  set g : ℕ → EuclideanSpace ℝ (Fin n) → ℝ≥0∞ :=
+    fun m => (Ω \ K m).indicator F with hgdef
+  have hgmeas : ∀ m, AEMeasurable (g m) μ := by
+    intro m
+    exact hFmeas.indicator (hΩo.measurableSet.diff (hKcomp m).isClosed.measurableSet)
+  have hganti : ∀ᵐ x ∂μ, Antitone (fun m => g m x) := by
+    refine Eventually.of_forall (fun x => ?_)
+    intro m m' hmm
+    by_cases hx : x ∈ Ω \ K m'
+    · have hx' : x ∈ Ω \ K m := ⟨hx.1, fun hc => hx.2 (hKmono hmm hc)⟩
+      simp only [hgdef, Set.indicator_of_mem hx', Set.indicator_of_mem hx]
+    · simp only [hgdef, Set.indicator_of_notMem hx]
+      exact zero_le _
+  have hgfin : ∫⁻ x, g 0 x ∂μ ≠ ∞ := by
+    refine ne_of_lt (lt_of_le_of_lt ?_ hFfin)
+    calc ∫⁻ x, g 0 x ∂μ = ∫⁻ x in (Ω \ K 0), F x ∂μ := lintegral_indicator _
+      _ ≤ ∫⁻ x, F x ∂μ := lintegral_mono' Measure.restrict_le_self le_rfl
+  have hkey := lintegral_iInf' (μ := μ) hgmeas hganti hgfin
+  -- 左边是 `0`
+  have hleft : ∫⁻ x, ⨅ m, g m x ∂μ = 0 := by
+    have hanti_x : ∀ x, Antitone (fun m => g m x) := by
+      intro x a b hab
+      by_cases hxb : x ∈ Ω \ K b
+      · have hxa : x ∈ Ω \ K a := ⟨hxb.1, fun hc => hxb.2 (hKmono hab hc)⟩
+        simp only [hgdef, Set.indicator_of_mem hxa, Set.indicator_of_mem hxb]
+      · simp only [hgdef, Set.indicator_of_notMem hxb]
+        exact zero_le _
+    have hzero : (fun x => ⨅ m, g m x) = fun _ => 0 := by
+      funext x
+      refine le_antisymm ?_ (zero_le _)
+      by_cases hx : x ∈ Ω
+      · obtain ⟨m, hm⟩ := hunion x hx
+        have hx' : x ∉ Ω \ K m := fun hc => hc.2 hm
+        refine (iInf_le (fun m => g m x) m).trans ?_
+        simp only [hgdef, Set.indicator_of_notMem hx']
+      · refine (iInf_le (fun m => g m x) 0).trans ?_
+        simp only [hgdef, Set.indicator_of_notMem (fun hc => hx hc.1)]
+    rw [hzero]; simp
+
+  have hzero : ⨅ m, ∫⁻ x in (Ω \ K m), F x ∂μ = 0 := by
+    have h2 : ⨅ m, ∫⁻ x, g m x ∂μ = 0 := by rw [← hkey, hleft]
+    simpa only [hgdef, lintegral_indicator _ (hΩo.sdiff (hKcomp _).isClosed).measurableSet]
+      using h2
+  -- 取到足够小的 `m`
+  have htarget : (0 : ℝ≥0∞) < ENNReal.ofReal (δ ^ p.toReal) := by
+    rw [ENNReal.ofReal_pos]
+    exact Real.rpow_pos_of_pos hδ _
+  obtain ⟨m, hm⟩ := iInf_lt_iff.mp (hzero ▸ htarget)
+  refine ⟨K m, hKcomp m, hKΩ m, ?_⟩
+  -- 开 `p` 次方
+  have hmem : Set.Mem (Ω \ K m) := trivial
+  have hsub : Ω \ K m ⊆ Ω := Set.diff_subset
+  have hμeq : volume.restrict (Ω \ K m) = μ.restrict (Ω \ K m) := by
+    rw [hμdef, Measure.restrict_restrict (hΩo.measurableSet)]
+    congr 1
+    exact Set.inter_eq_right.mpr hsub
+  have hAESM : AEStronglyMeasurable f (volume.restrict (Ω \ K m)) :=
+    hf.aestronglyMeasurable.mono_measure (by rw [hμeq]; exact Measure.restrict_le_self)
+  have heq : eLpNorm f p (volume.restrict (Ω \ K m))
+      = (∫⁻ x, F x ∂(volume.restrict (Ω \ K m))) ^ (1 / p.toReal) := by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hAESM]
+    rfl
+  have hint : ∫⁻ x, F x ∂(volume.restrict (Ω \ K m)) = ∫⁻ x in (Ω \ K m), F x ∂μ := by
+    rw [hμeq, Measure.restrict_apply' (hΩo.sdiff (hKcomp m).isClosed).measurableSet]
+    congr 1
+    exact Set.inter_eq_right.mpr hsub
+  rw [heq, hint]
+  calc (∫⁻ x in (Ω \ K m), F x ∂μ) ^ (1 / p.toReal)
+      ≤ (ENNReal.ofReal (δ ^ p.toReal)) ^ (1 / p.toReal) := by
+        apply ENNReal.rpow_le_rpow (le_of_lt hm) (by positivity)
+    _ = ENNReal.ofReal ((δ ^ p.toReal) ^ (1 / p.toReal)) := by
+        rw [ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg hδ.le _) (by positivity)]
+    _ = ENNReal.ofReal δ := by
+        rw [Real.rpow_rpow_inv hδ.le hpt.ne']
+
+end LeanProject.PDE

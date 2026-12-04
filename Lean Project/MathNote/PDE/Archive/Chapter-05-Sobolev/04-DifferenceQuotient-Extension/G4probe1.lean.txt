@@ -1,0 +1,32 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Trace
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+-- Probe: basic shapes
+
+example (k : ℕ) : ContDiff ℝ (↑(⊤ : ℕ∞)) (tracePowerBump k) := by
+  unfold tracePowerBump
+  fun_prop
+
+example (k : ℕ) : tracePowerBump k = fun x : traceRn 1 => (x 0) ^ k * (1 - x 0) ^ k := rfl
+
+-- Is the zero vector in the unit interval?
+example : (0 : traceRn 1) ∉ traceUnitInterval := by
+  simp [traceUnitInterval]
+
+example : IsOpen traceUnitInterval := by
+  unfold traceUnitInterval
+  exact isOpen_lt continuous_const (by fun_prop) |>.inter (isOpen_lt (by fun_prop) continuous_const)
+
+-- frontier of the interval
+example : frontier traceUnitInterval = {x : traceRn 1 | x 0 = 0 ∨ x 0 = 1} := by
+  unfold traceUnitInterval
+  sorry
+
+end LeanProject.PDE

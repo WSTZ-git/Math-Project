@@ -1,0 +1,365 @@
+/-! ### 六、Riesz 表示 -/
+
+/-- `L²` 内积与积分的关系：`⟪y, f⟫ = ∫ y·f`。 -/
+theorem inner_toLp_eq_integral {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (y : L2 Ω) {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : MemLp f 2 (volume.restrict Ω)) :
+    ⟪y, hf.toLp f⟫ = ∫ x, y x * f x ∂(volume.restrict Ω) := by
+  rw [MeasureTheory.L2.inner_def]
+  apply integral_congr_ae
+  filter_upwards [MemLp.coeFn_toLp hf] with x hx
+  rw [Real.inner_apply, hx]
+
+/-- `Fin n → L₂` 中单个坐标分量的范数等于该分量的范数。 -/
+theorem norm_pi_single_L2 {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (i : Fin n) (z : L2 Ω) :
+    ‖(Pi.single i z : Fin n → L2 Ω)‖ = ‖z‖ := by
+  rw [Pi.norm_def]
+  congr 1
+  apply le_antisymm
+  · refine Finset.sup_le ?_
+    intro j _
+    by_cases hj : j = i
+    · subst hj
+      exact le_rfl
+    · rw [Pi.single_eq_of_ne hj]
+      exact bot_le
+  · have hb := Finset.le_sup
+      (f := fun b => ‖(Pi.single i z : Fin n → L2 Ω) b‖₊) (Finset.mem_univ i)
+    have hzi : (Pi.single i z : Fin n → L2 Ω) i = z := Pi.single_eq_same i z
+    rw [hzi] at hb
+    exact hb
+
+/-- **Riesz 表示（前向）**：每个 `H^{-1}(U)` 泛函都有 `L²` 表示。 -/
+theorem MemHneg1.exists_representation_aux {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f) :
+    ∃ F : Hneg1Rep n, IsHneg1Representation F Ω f := by
+  classical
+  -- 1. 像上的线性泛函及其有界性
+  set C : ℝ := hneg1Const Ω f hf * ((listsUpTo (n := n) 1).card : ℝ) with hCdef
+  have hCnonneg : 0 ≤ C := by
+    rw [hCdef]
+    exact mul_nonneg (hneg1Const_nonneg hf) (by positivity)
+  have hφbound : ∀ x : ambientSubmodule Ω, ‖repFunctional Ω f hf x‖ ≤ C * ‖x‖ := by
+    intro x
+    rw [hCdef]
+    exact repFunctional_bound hf x
+  -- 2. Hahn-Banach：把泛函扩张到环境空间
+  set φL : ambientSubmodule Ω →L[ℝ] ℝ :=
+    (repFunctional Ω f hf).mkContinuous C hφbound with hφLdef
+  obtain ⟨φE, hφE, -⟩ := exists_extension_norm_eq (ambientSubmodule Ω) φL
+  -- 3. 各坐标上的 Riesz 向量
+  let F0lin : L2 Ω →ₗ[ℝ] ℝ :=
+    { toFun := fun z => φE (z, 0)
+      map_add' := by
+        intro a b
+        have h : (((a + b), (0 : Fin n → L2 Ω)) : H1Amb Ω) = (a, 0) + (b, 0) := by
+          apply Prod.ext
+          · simp
+          · funext j; simp
+        rw [h, map_add]
+      map_smul' := by
+        intro c a
+        have h : (((c • a), (0 : Fin n → L2 Ω)) : H1Amb Ω) = c • (a, 0) := by
+          apply Prod.ext
+          · simp
+          · funext j; simp
+        rw [h, map_smul]
+        simp }
+  have F0bound : ∀ z : L2 Ω, ‖F0lin z‖ ≤ ‖φE‖ * ‖z‖ := by
+    intro z
+    calc ‖F0lin z‖ = ‖φE (z, 0)‖ := rfl
+      _ ≤ ‖φE‖ * ‖((z, 0) : H1Amb Ω)‖ := φE.le_opNorm _
+      _ = ‖φE‖ * ‖z‖ := by
+          congr 1
+          apply le_antisymm
+          · show max ‖z‖ ‖(0 : Fin n → L2 Ω)‖ ≤ ‖z‖
+            exact max_le le_rfl (by simp)
+          · exact le_max_left _ _
+  let F0 : L2 Ω →L[ℝ] ℝ := F0lin.mkContinuous ‖φE‖ F0bound
+  let y0 : L2 Ω := (InnerProductSpace.toDual ℝ (L2 Ω)).symm F0
+  have hy0 : ∀ z : L2 Ω, ⟪y0, z⟫ = φE (z, 0) := by
+    intro z
+    rw [show ⟪y0, z⟫ = F0 z from InnerProductSpace.toDual_symm_apply]
+    rfl
+  let Filin : Fin n → L2 Ω →ₗ[ℝ] ℝ := fun i =>
+    { toFun := fun z => φE (0, Pi.single i z)
+      map_add' := by
+        intro a b
+        have h : (((0 : L2 Ω), Pi.single i (a + b)) : H1Amb Ω)
+            = (0, Pi.single i a) + (0, Pi.single i b) := by
+          apply Prod.ext
+          · simp
+          · funext j
+            by_cases hj : j = i
+            · subst hj; simp
+            · simp [Pi.single_eq_of_ne hj]
+        rw [h, map_add]
+      map_smul' := by
+        intro c a
+        have h : (((0 : L2 Ω), Pi.single i (c • a)) : H1Amb Ω)
+            = c • ((0 : L2 Ω), Pi.single i a) := by
+          apply Prod.ext
+          · simp
+          · funext j
+            by_cases hj : j = i
+            · subst hj; simp
+            · simp [Pi.single_eq_of_ne hj]
+        rw [h, map_smul]
+        simp }
+  have hFibound : ∀ (i : Fin n) (z : L2 Ω), ‖Filin i z‖ ≤ ‖φE‖ * ‖z‖ := by
+    intro i z
+    calc ‖Filin i z‖ = ‖φE (0, Pi.single i z)‖ := rfl
+      _ ≤ ‖φE‖ * ‖((0, Pi.single i z) : H1Amb Ω)‖ := φE.le_opNorm _
+      _ = ‖φE‖ * ‖(Pi.single i z : Fin n → L2 Ω)‖ := by
+          congr 1
+          apply le_antisymm
+          · show max ‖(0 : L2 Ω)‖ ‖(Pi.single i z : Fin n → L2 Ω)‖
+              ≤ ‖(Pi.single i z : Fin n → L2 Ω)‖
+            exact max_le (by simp) le_rfl
+          · exact le_max_right _ _
+      _ = ‖φE‖ * ‖z‖ := by rw [norm_pi_single_L2]
+  let Fi : Fin n → L2 Ω →L[ℝ] ℝ := fun i => (Filin i).mkContinuous ‖φE‖ (hFibound i)
+  let yi : Fin n → L2 Ω := fun i => (InnerProductSpace.toDual ℝ (L2 Ω)).symm (Fi i)
+  have hyi : ∀ (i : Fin n) (z : L2 Ω), ⟪yi i, z⟫ = φE (0, Pi.single i z) := by
+    intro i z
+    rw [show ⟪yi i, z⟫ = Fi i z from InnerProductSpace.toDual_symm_apply]
+    rfl
+  -- 4. 坐标分解
+  have hdecomp : ∀ x : H1Amb Ω,
+      φE x = ⟪y0, x.1⟫ + ∑ i : Fin n, ⟪yi i, x.2 i⟫ := by
+    intro x
+    have hsplit : x = (x.1, 0) + (0, x.2) := by
+      apply Prod.ext
+      · simp
+      · funext j; simp
+    have hpi : (((0 : L2 Ω), x.2)) = ∑ i : Fin n, (((0 : L2 Ω), Pi.single i (x.2 i))) := by
+      apply Prod.ext
+      · rw [Prod.fst_sum]
+        simp
+      · rw [Prod.snd_sum, Finset.univ_sum_single]
+    have step1 : φE x = φE (x.1, 0) + φE (0, x.2) := by
+      conv_lhs => rw [hsplit]
+      rw [map_add]
+    have step2 : φE (0, x.2) = ∑ i : Fin n, φE (((0 : L2 Ω), Pi.single i (x.2 i))) := by
+      conv_lhs => rw [hpi]
+      rw [map_sum]
+    rw [step1, step2]
+    congr 1
+    · exact (hy0 x.1).symm
+    · exact Finset.sum_congr rfl (fun i _ => (hyi i (x.2 i)).symm)
+  -- 5. 组装表示
+  refine ⟨⟨fun x => y0 x, fun i x => yi i x⟩, Lp.memLp y0, fun i => Lp.memLp (yi i), ?_⟩
+  intro v hv
+  have hx : repFunctional Ω f hf ⟨imgFun Ω v hv, ⟨⟨v, hv⟩, rfl⟩⟩ = f v :=
+    repFunctional_eq hf ⟨v, hv⟩ ⟨imgFun Ω v hv, ⟨⟨v, hv⟩, rfl⟩⟩ rfl
+  have h1 : f v = φE (imgFun Ω v hv) := by
+    rw [← hx]
+    exact (hφE ⟨imgFun Ω v hv, ⟨⟨v, hv⟩, rfl⟩⟩).symm
+  rw [h1, hdecomp]
+  simp only [Hneg1Rep.pairing]
+  have hL : ⟪y0, (imgFun Ω v hv).1⟫ = ∫ x, y0 x * v x ∂(volume.restrict Ω) :=
+    inner_toLp_eq_integral y0 (memLp_of_memWkp0On hv)
+  have hsum : (∑ i : Fin n, ⟪yi i, (imgFun Ω v hv).2 i⟫)
+      = ∑ i : Fin n, ∫ x in Ω, yi i x * weakDerivRep v i x :=
+    Finset.sum_congr rfl (fun i _ =>
+      inner_toLp_eq_integral (yi i) (memLp_weakDerivRep_of_memWkp0On hv i))
+  rw [hL, hsum]
+
+/-! ### 七、反向：表示给出 `H^{-1}` 泛函 -/
+
+/-- `wkpENorm` 的每个 `[i]` 项被弱导数代表的 `L²` 半范数控制。 -/
+theorem eLpNorm_weakDerivRep_le_wkpENorm {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn 2 1 Ω u) (i : Fin n) :
+    eLpNorm (weakDerivRep u i) 2 (volume.restrict Ω) ≤ wkpENorm 2 1 Ω u hu := by
+  classical
+  set g := Classical.choose (hu [i] (by simp : [i].length ≤ 1)) with hg
+  have hgd : HasWeakDerivMulti u [i] g :=
+    (Classical.choose_spec (hu [i] (by simp : [i].length ≤ 1))).1
+  have h1 : HasWeakDeriv u g i := by
+    obtain ⟨h', hh', hg'⟩ := hgd
+    rwa [show h' = u from hh'] at hg'
+  have hae : weakDerivRep u i =ᵐ[volume] g := weakDerivRep_ae_eq h1
+  rw [eLpNorm_congr_ae (ae_restrict_of_ae hae)]
+  rw [wkpENorm]
+  exact Finset.single_le_sum
+    (f := fun is : {l // l ∈ listsUpTo (n := n) 1} =>
+      eLpNorm (Classical.choose (hu is.1 (mem_listsUpTo.mp is.2))) 2 (volume.restrict Ω))
+    (fun _ _ => bot_le) (Finset.mem_attach _ ⟨[i], mem_listsUpTo.mpr (by simp)⟩)
+
+/-- 表示的配对对加法线性。 -/
+theorem Hneg1Rep.pairing_add {Ω : Set (EuclideanSpace ℝ (Fin n))} (F : Hneg1Rep n)
+    (hF0 : MemLp F.f0 2 (volume.restrict Ω))
+    (hFi : ∀ i, MemLp (F.fi i) 2 (volume.restrict Ω))
+    {u v : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkp0On 2 1 Ω u)
+    (hv : MemWkp0On 2 1 Ω v) :
+    F.pairing Ω (u + v) = F.pairing Ω u + F.pairing Ω v := by
+  have huLp := memLp_of_memWkp0On hu
+  have hvLp := memLp_of_memWkp0On hv
+  have h0 : (∫ x in Ω, F.f0 x * (u + v) x)
+      = (∫ x in Ω, F.f0 x * u x) + ∫ x in Ω, F.f0 x * v x := by
+    have h1 : Integrable (fun x => F.f0 x * u x) (volume.restrict Ω) :=
+      hF0.integrable_mul huLp
+    have h2 : Integrable (fun x => F.f0 x * v x) (volume.restrict Ω) :=
+      hF0.integrable_mul hvLp
+    calc (∫ x in Ω, F.f0 x * (u + v) x)
+        = ∫ x in Ω, (F.f0 x * u x + F.f0 x * v x) := by
+          apply integral_congr_ae
+          filter_upwards with x
+          simp only [Pi.add_apply, mul_add]
+      _ = (∫ x in Ω, F.f0 x * u x) + ∫ x in Ω, F.f0 x * v x := integral_add h1 h2
+  have hi : ∀ i : Fin n,
+      (∫ x in Ω, F.fi i x * weakDerivRep (u + v) i x)
+      = (∫ x in Ω, F.fi i x * weakDerivRep u i x)
+        + ∫ x in Ω, F.fi i x * weakDerivRep v i x := by
+    intro i
+    have hae := weakDerivRep_add (exists_hasWeakDeriv_of_memWkp0On hu i)
+      (exists_hasWeakDeriv_of_memWkp0On hv i)
+    have h1 : Integrable (fun x => F.fi i x * weakDerivRep u i x) (volume.restrict Ω) :=
+      (hFi i).integrable_mul (memLp_weakDerivRep_of_memWkp0On hu i)
+    have h2 : Integrable (fun x => F.fi i x * weakDerivRep v i x) (volume.restrict Ω) :=
+      (hFi i).integrable_mul (memLp_weakDerivRep_of_memWkp0On hv i)
+    calc (∫ x in Ω, F.fi i x * weakDerivRep (u + v) i x)
+        = ∫ x in Ω, (F.fi i x * weakDerivRep u i x + F.fi i x * weakDerivRep v i x) := by
+          apply integral_congr_ae
+          filter_upwards [ae_restrict_of_ae hae] with x hx
+          simp only [Pi.add_apply]
+          rw [hx]
+          ring
+      _ = (∫ x in Ω, F.fi i x * weakDerivRep u i x)
+            + ∫ x in Ω, F.fi i x * weakDerivRep v i x := integral_add h1 h2
+  have hsum : (∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep (u + v) i x))
+      = (∑ i : Fin n, ∫ x in Ω, F.fi i x * weakDerivRep u i x)
+        + ∑ i : Fin n, ∫ x in Ω, F.fi i x * weakDerivRep v i x := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl (fun i _ => hi i)
+  simp only [Hneg1Rep.pairing]
+  rw [h0, hsum]
+  ring
+
+/-- 表示的配对对数乘线性。 -/
+theorem Hneg1Rep.pairing_smul {Ω : Set (EuclideanSpace ℝ (Fin n))} (F : Hneg1Rep n)
+    (hF0 : MemLp F.f0 2 (volume.restrict Ω))
+    (hFi : ∀ i, MemLp (F.fi i) 2 (volume.restrict Ω))
+    (c : ℝ) {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkp0On 2 1 Ω u) :
+    F.pairing Ω (c • u) = c * F.pairing Ω u := by
+  have huLp := memLp_of_memWkp0On hu
+  have h0 : (∫ x in Ω, F.f0 x * (c • u) x) = c * ∫ x in Ω, F.f0 x * u x := by
+    calc (∫ x in Ω, F.f0 x * (c • u) x)
+        = ∫ x in Ω, c * (F.f0 x * u x) := by
+          apply integral_congr_ae
+          filter_upwards with x
+          simp only [Pi.smul_apply, smul_eq_mul]
+          ring
+      _ = c * ∫ x in Ω, F.f0 x * u x := integral_const_mul c _
+  have hi : ∀ i : Fin n,
+      (∫ x in Ω, F.fi i x * weakDerivRep (c • u) i x)
+      = c * ∫ x in Ω, F.fi i x * weakDerivRep u i x := by
+    intro i
+    have hae := weakDerivRep_const_mul c (exists_hasWeakDeriv_of_memWkp0On hu i)
+    calc (∫ x in Ω, F.fi i x * weakDerivRep (c • u) i x)
+        = ∫ x in Ω, c * (F.fi i x * weakDerivRep u i x) := by
+          apply integral_congr_ae
+          filter_upwards [ae_restrict_of_ae hae] with x hx
+          simp only [Pi.smul_apply, smul_eq_mul]
+          rw [hx]
+          ring
+      _ = c * ∫ x in Ω, F.fi i x * weakDerivRep u i x := integral_const_mul c _
+  simp only [Hneg1Rep.pairing]
+  rw [h0, ← Finset.mul_sum]
+  ring
+
+/-- 表示的配对的绝对值被「系数和 × `W^{1,2}` 半范数」控制。 -/
+theorem Hneg1Rep.abs_pairing_le {Ω : Set (EuclideanSpace ℝ (Fin n))} (F : Hneg1Rep n)
+    (hF0 : MemLp F.f0 2 (volume.restrict Ω))
+    (hFi : ∀ i, MemLp (F.fi i) 2 (volume.restrict Ω))
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkp0On 2 1 Ω u) :
+    |F.pairing Ω u| ≤
+      ((eLpNorm F.f0 2 (volume.restrict Ω)).toReal
+        + ∑ i : Fin n, (eLpNorm (F.fi i) 2 (volume.restrict Ω)).toReal)
+      * (wkpENorm 2 1 Ω u hu).toReal := by
+  have huLp := memLp_of_memWkp0On hu
+  have htri : |F.pairing Ω u|
+      ≤ |∫ x in Ω, F.f0 x * u x|
+        + ∑ i : Fin n, |∫ x in Ω, F.fi i x * weakDerivRep u i x| := by
+    simp only [Hneg1Rep.pairing]
+    refine (abs_add _ _).trans (add_le_add le_rfl ?_)
+    exact Finset.abs_sum_le_sum_abs (fun i => ∫ x in Ω, F.fi i x * weakDerivRep u i x) _
+  have hb0 : |∫ x in Ω, F.f0 x * u x|
+      ≤ (eLpNorm F.f0 2 (volume.restrict Ω)).toReal * (wkpENorm 2 1 Ω u hu).toReal := by
+    calc |∫ x in Ω, F.f0 x * u x|
+        = ‖∫ x, F.f0 x * u x ∂(volume.restrict Ω)‖ := by rw [Real.norm_eq_abs]
+      _ ≤ (eLpNorm F.f0 2 (volume.restrict Ω)).toReal
+            * (eLpNorm u 2 (volume.restrict Ω)).toReal :=
+          norm_integral_mul_le_l2 hF0 huLp
+      _ ≤ (eLpNorm F.f0 2 (volume.restrict Ω)).toReal
+            * (wkpENorm 2 1 Ω u hu).toReal := by
+          apply mul_le_mul_of_nonneg_left
+          · exact ENNReal.toReal_mono (ne_of_lt (wkpENorm_lt_top hu))
+              (eLpNorm_le_wkpENorm hu)
+          · exact ENNReal.toReal_nonneg
+  have hbi : ∀ i : Fin n,
+      |∫ x in Ω, F.fi i x * weakDerivRep u i x|
+      ≤ (eLpNorm (F.fi i) 2 (volume.restrict Ω)).toReal * (wkpENorm 2 1 Ω u hu).toReal := by
+    intro i
+    calc |∫ x in Ω, F.fi i x * weakDerivRep u i x|
+        = ‖∫ x, F.fi i x * weakDerivRep u i x ∂(volume.restrict Ω)‖ := by
+          rw [Real.norm_eq_abs]
+      _ ≤ (eLpNorm (F.fi i) 2 (volume.restrict Ω)).toReal
+            * (eLpNorm (weakDerivRep u i) 2 (volume.restrict Ω)).toReal :=
+          norm_integral_mul_le_l2 (hFi i) (memLp_weakDerivRep_of_memWkp0On hu i)
+      _ ≤ (eLpNorm (F.fi i) 2 (volume.restrict Ω)).toReal
+            * (wkpENorm 2 1 Ω u hu).toReal := by
+          apply mul_le_mul_of_nonneg_left
+          · exact ENNReal.toReal_mono (ne_of_lt (wkpENorm_lt_top hu))
+              (eLpNorm_weakDerivRep_le_wkpENorm hu i)
+          · exact ENNReal.toReal_nonneg
+  calc |F.pairing Ω u|
+      ≤ |∫ x in Ω, F.f0 x * u x|
+        + ∑ i : Fin n, |∫ x in Ω, F.fi i x * weakDerivRep u i x| := htri
+    _ ≤ (eLpNorm F.f0 2 (volume.restrict Ω)).toReal * (wkpENorm 2 1 Ω u hu).toReal
+        + ∑ i : Fin n, (eLpNorm (F.fi i) 2 (volume.restrict Ω)).toReal
+            * (wkpENorm 2 1 Ω u hu).toReal :=
+        add_le_add hb0 (Finset.sum_le_sum (fun i _ => hbi i))
+    _ = ((eLpNorm F.f0 2 (volume.restrict Ω)).toReal
+          + ∑ i : Fin n, (eLpNorm (F.fi i) 2 (volume.restrict Ω)).toReal)
+        * (wkpENorm 2 1 Ω u hu).toReal := by
+        rw [add_mul, Finset.sum_mul]
+
+/-- **反向**：若 `f` 有 `L²` 表示，则 `f ∈ H^{-1}(U)`。 -/
+theorem memHneg1_of_isRepresentation {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {F : Hneg1Rep n} {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ}
+    (hF : IsHneg1Representation F Ω f) : MemHneg1 Ω f := by
+  obtain ⟨hF0, hFi, hpair⟩ := hF
+  refine ⟨?_, ?_, (eLpNorm F.f0 2 (volume.restrict Ω)).toReal
+      + ∑ i : Fin n, (eLpNorm (F.fi i) 2 (volume.restrict Ω)).toReal, ?_, ?_⟩
+  · intro u v hu hv
+    rw [hpair (u + v) (MemWkp0On.add' hu hv), hpair u hu, hpair v hv]
+    exact Hneg1Rep.pairing_add F hF0 hFi hu hv
+  · intro c u hu
+    rw [hpair (c • u) (MemWkp0On.const_mul c hu), hpair u hu]
+    exact Hneg1Rep.pairing_smul F hF0 hFi c hu
+  · positivity
+  · intro u hu
+    exact Hneg1Rep.abs_pairing_le F hF0 hFi hu
+
+/-- **`H^{-1}` 的刻画**（`theorem:ch05-H-1刻画` (i)）：
+`f ∈ H^{-1}(U)` 当且仅当存在 `f₀,f₁,…,fₙ ∈ L²(U)` 使
+`⟨f,v⟩ = ∫_U f₀ v + Σ_i ∫_U f_i ∂_i v` 对一切 `v ∈ H^1_0(U)` 成立。
+
+正向（`⟹`）用 Riesz 表示定理：在 `H^1_0(U)` 的 `L²` 像上诱导出有界线性泛函，
+经 Hahn–Banach 扩张到 `L²(U) × (L²(U))^n`，再用 `L²` 的 Riesz 表示定理得到各分量。
+反向（`⟸`）用 Hölder 不等式与 `weakDerivRep` 的 a.e. 线性性。 -/
+theorem memHneg1_iff_exists_representation {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} :
+    MemHneg1 Ω f ↔ ∃ F : Hneg1Rep n, IsHneg1Representation F Ω f := by
+  constructor
+  · intro hf
+    exact MemHneg1.exists_representation_aux hf
+  · rintro ⟨F, hF⟩
+    exact memHneg1_of_isRepresentation hF
+
+/-- 刻画 (i) 的 `→` 方向：每个 `f ∈ H^{-1}(U)` 都有 `f₀,…,fₙ ∈ L²` 表示。 -/
+theorem MemHneg1.exists_representation {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f) :
+    ∃ F : Hneg1Rep n, IsHneg1Representation F Ω f :=
+  (memHneg1_iff_exists_representation (n := n)).mp hf

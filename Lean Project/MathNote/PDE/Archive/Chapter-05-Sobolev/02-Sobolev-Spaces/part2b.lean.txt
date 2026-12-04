@@ -1,0 +1,40 @@
+
+/-- **一阶 W^{1,p} 半范数的估计**：若  及其一阶弱导数都被 W 控制，
+则 wkpENorm p 1 f ≤ (n+1)W。 -/
+theorem wkpENorm_one_le_of_forall {n : ℕ} {p : ℝ≥0∞}
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : MemWkpOn p 1 Set.univ f) {W : ℝ≥0∞}
+    (h0 : ∀ (is' : MultiIndex n) (his' : is'.length ≤ 1) (g : EuclideanSpace ℝ (Fin n) → ℝ),
+      HasWeakDerivMulti f is' g → MemLp g p (volume.restrict Set.univ) →
+        eLpNorm g p (volume.restrict Set.univ) ≤ W) :
+    wkpENorm p 1 Set.univ f hf ≤ ((n : ℝ≥0∞) + 1) * W := by
+  have hcard : (listsUpTo (n := n) 1).card ≤ n + 1 := by
+    have hsub : listsUpTo (n := n) 1 ⊆ insert [] (Finset.univ.image (fun i : Fin n => [i])) := by
+      intro l hl
+      rw [mem_listsUpTo] at hl
+      rcases Nat.eq_zero_or_pos l.length with h0 | hpos
+      · rw [List.eq_nil_of_length_eq_zero h0]
+        exact Finset.mem_insert_self _ _
+      · rcases l with _ | ⟨i, l'⟩
+        · simp at hpos
+        · have hl' : l' = [] := by
+            rw [List.length_cons] at hl
+            exact List.eq_nil_of_length_eq_zero (by omega)
+          subst hl'
+          exact Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
+    calc (listsUpTo (n := n) 1).card
+        ≤ (insert [] (Finset.univ.image (fun i : Fin n => [i]))).card := Finset.card_le_card hsub
+      _ ≤ (Finset.univ.image (fun i : Fin n => [i])).card + 1 := Finset.card_insert_le _ _
+      _ ≤ n + 1 := by
+          have h1 : (Finset.univ.image (fun i : Fin n => [i])).card ≤
+              (Finset.univ : Finset (Fin n)).card := Finset.card_image_le
+          simp only [Finset.card_univ, Fintype.card_fin] at h1
+          omega
+  rw [wkpENorm]
+  refine le_trans (Finset.sum_le_sum (g := fun _ => W) ?_) ?_
+  · rintro ⟨is', his1'⟩ -
+    exact h0 is' (mem_listsUpTo.mp his1') _
+      (Classical.choose_spec (hf is' (mem_listsUpTo.mp his1'))).1
+      (Classical.choose_spec (hf is' (mem_listsUpTo.mp his1'))).2
+  · rw [Finset.sum_const, nsmul_eq_mul, Finset.card_attach]
+    gcongr
+    exact_mod_cast hcard

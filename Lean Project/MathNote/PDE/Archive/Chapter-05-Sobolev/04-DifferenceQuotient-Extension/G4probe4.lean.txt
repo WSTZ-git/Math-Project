@@ -1,0 +1,50 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Trace
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 一维坐标投影下，方向迭代导数等于一元迭代导数。 -/
+theorem iterDeriv_comp_coord' {h : ℝ → ℝ} (hh : Differentiable ℝ h) (x : traceRn 1) (i : Fin 1) :
+    fderiv ℝ (fun y : traceRn 1 => h (y 0)) x (EuclideanSpace.single i 1) = deriv h (x 0) := by
+  rw [show (fun y : traceRn 1 => h (y 0)) = (h ∘ fun y : traceRn 1 => y 0) from rfl]
+  have hfd : HasFDerivAt h (fderiv ℝ h (x 0)) ((fun y : traceRn 1 => y 0) x) :=
+    hh.differentiableAt.hasFDerivAt
+  have hin : HasFDerivAt (fun y : traceRn 1 => y 0)
+      (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) x :=
+    (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ).hasFDerivAt
+  have hcomp := hfd.comp x hin
+  rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
+  have h1 : (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) (EuclideanSpace.single i 1) = 1 := by
+    show (EuclideanSpace.single i (1:ℝ) : traceRn 1) 0 = 1
+    rw [show i = 0 from Subsingleton.elim i 0]
+    simp
+  rw [h1]
+  show (fderiv ℝ h (x 0)) 1 = deriv h (x 0)
+  rfl
+
+/-- 坐标投影下的迭代导数桥接。 -/
+theorem iterDeriv_comp_coord {g : ℝ → ℝ} (hg : ContDiff ℝ (↑(⊤ : ℕ∞)) g) :
+    ∀ is : MultiIndex 1,
+      iterDeriv (fun x : traceRn 1 => g (x 0)) is
+        = fun x => iteratedDeriv is.length g (x 0) := by
+  intro is
+  induction is with
+  | nil => simp
+  | cons i is ih =>
+      rw [iterDeriv_cons, ih]
+      funext x
+      have hdiff : Differentiable ℝ (iteratedDeriv is.length g) := by
+        have hc : ContDiff ℝ (↑(⊤ : ℕ∞)) (iteratedDeriv is.length g) := by
+          rw [iteratedDeriv_eq_iterate]
+          exact ContDiff.iterate_deriv is.length hg
+        exact hc.differentiable (by simp)
+      rw [iterDeriv_comp_coord' hdiff x i]
+      show deriv (iteratedDeriv is.length g) (x 0) = iteratedDeriv (i :: is).length g (x 0)
+      rw [List.length_cons, ← iteratedDeriv_succ]
+
+end LeanProject.PDE

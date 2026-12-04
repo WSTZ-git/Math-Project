@@ -1,0 +1,48 @@
+import Mathlib
+
+open MeasureTheory Function
+open scoped Topology ENNReal ContDiff Manifold
+
+namespace Probe
+
+variable {n : ℕ}
+
+example (ε : ℝ) (h2 : (0:ℝ) < ε/2) : ((⟨ε/2, h2.le⟩ : NNReal) : ℝ) < ε := by
+  have hcoe : ((⟨ε/2, h2.le⟩ : NNReal) : ℝ) = ε/2 := rfl
+  linarith
+
+theorem test_compact {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) (hKU : K ⊆ U) :
+    ∃ (V : Set (EuclideanSpace ℝ (Fin n))), IsOpen V ∧ K ⊆ V ∧ closure V ⊆ U ∧
+      ∃ ζ : EuclideanSpace ℝ (Fin n) → ℝ,
+        ContDiff ℝ (↑(⊤ : ℕ∞)) ζ ∧ HasCompactSupport ζ ∧ tsupport ζ ⊆ U ∧
+        (∀ x, 0 ≤ ζ x) ∧ (∀ x, ζ x ≤ 1) ∧ (∀ x ∈ V, ζ x = 1) := by
+  classical
+  obtain ⟨ε, hε, hεU⟩ := hK.exists_cthickening_subset_open hUo hKU
+  have h2 : (0:ℝ) < ε/2 := by linarith
+  have hlt : ((⟨ε/2, h2.le⟩ : NNReal) : ℝ) < ε := by
+    have hcoe : ((⟨ε/2, h2.le⟩ : NNReal) : ℝ) = ε/2 := rfl
+    linarith
+  obtain ⟨f, hfd, hfr, hfs, hf1⟩ :=
+    exists_contDiff_support_eq_eq_one_iff (n := ⊤) (s := Metric.thickening ε K)
+      (t := Metric.cthickening (ε/2) K) Metric.isOpen_thickening Metric.isClosed_cthickening
+      (Metric.cthickening_subset_thickening (δ₁ := ⟨ε/2, h2.le⟩) (δ₂ := ε) hlt K)
+  refine ⟨Metric.thickening (ε/2) K, Metric.isOpen_thickening, Metric.self_subset_thickening h2 K,
+    ?_, f, hfd, ?_, ?_, ?_, ?_, ?_⟩
+  · calc closure (Metric.thickening (ε/2) K) ⊆ Metric.cthickening (ε/2) K :=
+          Metric.closure_thickening_subset_cthickening _ _
+      _ ⊆ Metric.cthickening ε K := Metric.cthickening_mono (by linarith) K
+      _ ⊆ U := hεU
+  · show IsCompact (closure (support f))
+    rw [hfs]
+    exact (hK.cthickening (r := ε)).of_isClosed_subset isClosed_closure
+      (Metric.closure_thickening_subset_cthickening ε K)
+  · show closure (support f) ⊆ U
+    rw [hfs]
+    exact (Metric.closure_thickening_subset_cthickening ε K).trans hεU
+  · intro x; exact (hfr (Set.mem_range_self x)).1
+  · intro x; exact (hfr (Set.mem_range_self x)).2
+  · intro x hx
+    exact (hf1 x).mp (Metric.thickening_subset_cthickening (ε/2) K hx)
+
+end Probe

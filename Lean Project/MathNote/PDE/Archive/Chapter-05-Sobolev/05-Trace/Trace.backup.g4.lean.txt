@@ -1,0 +1,609 @@
+import Mathlib
+import LeanProject.MathNote.PDE.WeakDeriv
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.MultiIndex
+import LeanProject.MathNote.PDE.WkpNorm
+import LeanProject.MathNote.PDE.TraceBase
+import LeanProject.MathNote.PDE.BoundaryTools
+
+/-!
+# 迹（Trace）：Evans §5.5
+
+对应 LaTeX：`Chapter-05/section-05.tex`（`\section{迹}`，标签 `section:ch08-变分法`）。
+
+`W^{k,p}(U)` 的元素只是 `ℒⁿ` 等价类，而 `ℒⁿ(∂U) = 0`，所以"限制在 `∂U` 上"一般没有
+逐点意义。迹算子把"边值"重新定义为各阶弱导数在边界上留下的 `L^p(∂U; σ)` 函数
+（`σ = ℋ^{n-1}⌊∂U`）。本节形式化：`theorem:ch05-零迹函数`（一般 `k` 的迹定理）
+
+* 存在有界线性算子 `T_k : W^{k,p}(U) → ∏_{|α|≤k-1} L^p(∂U;σ)`；
+* 在 `u ∈ C^k(Ū)` 上 `T_k u = (D^α u|∂U)_{|α|≤k-1}`；
+* `1 ≤ p < ∞` 时 `ker T_k = W^{k,p}_0(U)`；
+* `p = ∞` 时最后一条失效（`remark:ch05-pinfty零迹反例`）。
+
+## 形式化策略
+
+* **迹算子**：`theorem:ch05-零迹函数` 的完整证明需要大量本项目中尚未形式化的工具
+  （边界拉直的有限覆盖、曲面测度的变量替换公式、`C^∞(Ū)` 在 `W^{k,p}(U)` 中的稠密性、
+  Gauss–Green 公式）。因此把该定理的结论 (1)(2)(3) 打包成一个**结构**
+  `traceOperatorData`，其存在性 `traceOperatorData_nonempty` 是唯一需要 `sorry` 的主定理；
+  随后用 `Classical.choice` 取出 `traceOperator`，其余所有性质
+  （`traceBounded`、`trace_eq_of_contDiff`、`memWkp0On_iff_zeroTrace` 等）
+  都是**已证明**的推论。这样做不引入任何公理，也不弱化命题。
+
+* **值域空间**：LaTeX 的值域是乘积空间 `∏_{|α|≤k-1} L^p(∂U;σ)`（`L^p` 等价类）。
+  这里用"函数元组" `MultiIndex n → (traceRn n → ℝ)` 表示，等价关系取 `σ`-a.e. 相等；
+  相应的范数用 `traceTupleENorm`（各分量的 `eLpNorm` 之和）表示。这与 `L^p` 商空间
+  只差一个 `a.e.` 等价，且完全避免了商空间的技术负担。
+
+* **`C^1` 边界**（`traceIsC1Boundary`）：逐点地，经过一次**旋转**（线性等距同构）之后
+  `U` 局部是某个 `C^1` 函数（只依赖切向坐标）的造形（epigraph），`∂U` 局部是该函数的图像。
+
+* **`C^k(Ū)`**（`traceMemCkUpTo`）：`u` 在 `closure U` 的一个**开邻域**上 `C^k`。
+  这样各阶导数在边界点上由 `iterDeriv` 给出通常意义下的值（避免 `fderiv` 的 junk 值）。
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 迹元组、乘积范数与"零迹" -/
+
+/-- 迹元组 `(f_α)_{|α| ≤ k-1}` 的乘积范数
+（`theorem:ch05-零迹函数-一般` 中的 `‖(f_α)_{|α|≤k-1}‖`）。
+
+用各分量 `L^p(∂U;σ)` 半范数之和表示：与 LaTeX 的 `ℓ^p` 范数（`p < ∞`）或
+`ℓ^∞` 范数（`p = ∞`）等价。 -/
+noncomputable def traceTupleENorm (p : ℝ≥0∞) (k : ℕ) (U : Set (traceRn n))
+    (f : MultiIndex n → traceRn n → ℝ) : ℝ≥0∞ :=
+  ∑ is ∈ (listsUpTo (n := n) (k - 1)).attach, eLpNorm (f is.1) p (traceSurfaceMeasure U)
+
+/-- 迹元组在边界上 `σ`-a.e. 为零（即 `T_k u = 0`）。 -/
+def traceVanishesOnBoundary (U : Set (traceRn n)) (f : MultiIndex n → traceRn n → ℝ) : Prop :=
+  ∀ is : MultiIndex n, f is =ᵐ[traceSurfaceMeasure U] 0
+
+/-- 零迹元组的乘积范数为零。 -/
+theorem traceTupleENorm_zero (p : ℝ≥0∞) (k : ℕ) (U : Set (traceRn n)) :
+    traceTupleENorm p k U (0 : MultiIndex n → traceRn n → ℝ) = 0 := by
+  simp [traceTupleENorm]
+
+/-- 零迹元组在边界上零迹。 -/
+theorem traceVanishesOnBoundary_zero (U : Set (traceRn n)) :
+    traceVanishesOnBoundary U (0 : MultiIndex n → traceRn n → ℝ) := by
+  intro is
+  simp
+
+/-- 若迹元组在边界上为零，则乘积范数为零（这是 `eq:ch05-一般零迹-核` 中
+`T_k u = 0` 与范数表述之间的桥梁）。 -/
+theorem traceTupleENorm_eq_zero_of_vanishes {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    {f : MultiIndex n → traceRn n → ℝ} (h : traceVanishesOnBoundary U f) :
+    traceTupleENorm p k U f = 0 := by
+  rw [traceTupleENorm]
+  refine Finset.sum_eq_zero fun is _ => ?_
+  rw [eLpNorm_congr_ae (h is.1)]
+  simp
+
+/-! ## 迹定理的假设组 -/
+
+/-- 迹定理 `theorem:ch05-零迹函数` 的假设组：`1 ≤ k`、`1 ≤ p`、`U` 有界开、`∂U` 是 `C¹` 的。
+
+结论 (3)（核刻画）还需要 `p ≠ ⊤`，这一条单独作为 `traceOperatorData.kernel` 的假设。 -/
+structure traceHyp (p : ℝ≥0∞) (k : ℕ) (U : Set (traceRn n)) : Prop where
+  /-- `k ≥ 1`。 -/
+  one_le_k : 1 ≤ k
+  /-- `U` 是开集。 -/
+  isOpen : IsOpen U
+  /-- `U` 有界。 -/
+  isBounded : Bornology.IsBounded U
+  /-- `∂U` 是 `C¹` 的。 -/
+  isC1Boundary : traceIsC1Boundary U
+  /-- `1 ≤ p`。 -/
+  one_le_p : 1 ≤ p
+
+/-- 假设组蕴含 `U` 是 `C¹` 有界区域。 -/
+theorem traceHyp.isC1Domain {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)} (h : traceHyp p k U) :
+    traceIsC1Domain U :=
+  ⟨h.isOpen, h.isBounded, h.isC1Boundary⟩
+
+/-! ## 迹算子：公理组与主定理 -/
+
+/-- 迹算子 `T_k` 及其公理组：`theorem:ch05-零迹函数-一般`（= `theorem:ch05-零迹函数`）
+的结论 (1)(2)(3)。
+
+* `toFun`：`T_k`。定义在**所有**函数 `traceRn n → ℝ` 上，但只在 `W^{k,p}(U)` 上受公理约束；
+* `congr_ae`：`T_k` 只依赖 `u` 在 `U` 上的 `ℒⁿ` 等价类（因此确实是 `W^{k,p}(U)` 上的算子）；
+* `map_add`, `map_smul`：线性性；
+* `bound`：(2)，即 `eq:ch05-一般零迹-迹估计`，`‖T_k u‖ ≤ C‖u‖_{W^{k,p}(U)}`；
+* `eq_of_memCkUpTo`：(1)，`u ∈ C^k(Ū)` 时 `T_k u = (D^α u|_{∂U})_{|α|≤k-1}`
+  （两边都理解为 `σ`-a.e. 相等）；
+* `kernel`：(3)，即 `eq:ch05-一般零迹-核`，`1 ≤ p < ∞` 时 `W^{k,p}_0(U) = ker T_k`。 -/
+structure traceOperatorData (p : ℝ≥0∞) (k : ℕ) (U : Set (traceRn n)) where
+  /-- 迹算子 `T_k`，输出各阶迹组成的元组。 -/
+  toFun : (traceRn n → ℝ) → MultiIndex n → traceRn n → ℝ
+  /-- `T_k` 只依赖 `u` 在 `U` 上的 `a.e.` 等价类。 -/
+  congr_ae : ∀ {u v : traceRn n → ℝ}, u =ᵐ[volume.restrict U] v → toFun u = toFun v
+  /-- 线性性（加法）。 -/
+  map_add : ∀ {u v : traceRn n → ℝ}, MemWkpOn p k U u → MemWkpOn p k U v →
+    toFun (u + v) = toFun u + toFun v
+  /-- 线性性（数乘）。 -/
+  map_smul : ∀ (c : ℝ) {u : traceRn n → ℝ}, MemWkpOn p k U u →
+    toFun (c • u) = c • toFun u
+  /-- (2) 迹估计（`eq:ch05-一般零迹-迹估计`）。 -/
+  bound : ∃ C : ℝ≥0∞, C < ⊤ ∧ ∀ (u : traceRn n → ℝ) (hu : MemWkpOn p k U u),
+    traceTupleENorm p k U (toFun u) ≤ C * wkpENorm p k U u hu
+  /-- (1) `C^k(Ū)` 上的迹就是经典边值（`eq:ch05-证明-Ck一致`）。 -/
+  eq_of_memCkUpTo : ∀ (u : traceRn n → ℝ), traceMemCkUpTo k U u →
+    ∀ is : MultiIndex n, is.length ≤ k - 1 →
+      toFun u is =ᵐ[traceSurfaceMeasure U] iterDeriv u is
+  /-- (3) 核刻画（`eq:ch05-一般零迹-核`），只对 `p < ∞`。 -/
+  kernel : p ≠ ⊤ → ∀ (u : traceRn n → ℝ), MemWkpOn p k U u →
+    (MemWkp0On p k U u ↔
+      ∀ is : MultiIndex n, is.length ≤ k - 1 → toFun u is =ᵐ[traceSurfaceMeasure U] 0)
+
+/-- **迹定理（存在性部分）**：`theorem:ch05-零迹函数`（Evans §5.5，`theorem:ch05-零迹函数-一般`）。
+
+设 `k ≥ 1`、`1 ≤ p`、`U ⊆ ℝⁿ` 有界开且 `∂U` 是 `C¹` 的，则在边界曲面测度
+`σ = ℋ^{n-1}⌊∂U` 下存在满足 (1)(2)(3) 的迹算子 `T_k`。
+
+TODO(proof): 完整证明（LaTeX 的 Step 1–9）需要以下工具，本项目尚未形式化：
+
+* Step 1：半空间上的基本迹估计——已单独陈述为 `traceHalfSpaceEstimate`；
+* Step 2：边界拉直覆盖（`lemma:ch05-边界拉直覆盖`）+ 单位分解 + `eq:ch05-证明-局部半空间`–
+  `eq:ch05-证明-局部复合` 的局部化，其中用到曲面测度的变量替换公式与
+  `proposition:ch05-复合Wkp`；
+* Step 3：`C^∞(Ū)` 在 `W^{k,p}(U)` 中稠密（`theorem:ch05-直到边界光滑的函数整体逼近定理`），
+  用稠密性把 `T_k` 从 `C^k(Ū)` 延拓到 `W^{k,p}(U)`；
+* Step 4–5：Gauss–Green 公式、半空间零延拓与 `W^{m,p}_0(ℝⁿ₊)` 的高阶零迹刻画；
+* Step 6–8：核刻画的两个包含（`eq:ch05-证明-包含1`、`eq:ch05-证明-包含2`）；
+* Step 9：`p = ∞` 时用 `theorem:ch05-扩张定理` 与 `theorem:ch05-W1infty刻画`
+  单独证明 (1)(2)。 -/
+theorem traceOperatorData_nonempty {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) : Nonempty (traceOperatorData p k U) := by
+  sorry
+
+/-- 由迹定理选出的迹算子数据（`traceOperatorData_nonempty` 的 `Classical.choice`）。 -/
+noncomputable def traceOperatorDataOf {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) : traceOperatorData p k U :=
+  Classical.choice (traceOperatorData_nonempty h)
+
+/-- **迹算子 `T_k`**（`theorem:ch05-零迹函数`）。
+
+`traceOperator h u is` 是 `u` 沿多指标 `is` 的弱导数在 `∂U` 上的迹（`σ = ℋ^{n-1}⌊∂U`）；
+作为 `∂U` 上的 `L^p(σ)` 函数它只在 `σ`-a.e. 意义下确定。按 Evans 的记法
+`T_k u = (T u, T(D^{e₁}u), …) = (D^α u|_{∂U})_{|α|≤k-1}`。 -/
+noncomputable def traceOperator {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) : (traceRn n → ℝ) → MultiIndex n → traceRn n → ℝ :=
+  (traceOperatorDataOf h).toFun
+
+/-! ## 迹算子的性质（全部由公理组推出） -/
+
+/-- 迹算子只依赖 `a.e.` 等价类（因此是 `W^{k,p}(U)` 上良定义的算子）。 -/
+theorem traceOperator_congr_ae {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) {u v : traceRn n → ℝ} (huv : u =ᵐ[volume.restrict U] v) :
+    traceOperator h u = traceOperator h v :=
+  (traceOperatorDataOf h).congr_ae huv
+
+/-- 迹算子只依赖 `a.e.` 等价类（逐分量版本）。 -/
+theorem traceOperator_congr_ae_apply {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) {u v : traceRn n → ℝ} (huv : u =ᵐ[volume.restrict U] v)
+    (is : MultiIndex n) :
+    traceOperator h u is =ᵐ[traceSurfaceMeasure U] traceOperator h v is := by
+  rw [traceOperator_congr_ae h huv]
+
+/-- 迹算子的线性性（加法）。 -/
+theorem traceOperator_add {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)} (h : traceHyp p k U)
+    {u v : traceRn n → ℝ} (hu : MemWkpOn p k U u) (hv : MemWkpOn p k U v) :
+    traceOperator h (u + v) = traceOperator h u + traceOperator h v :=
+  (traceOperatorDataOf h).map_add hu hv
+
+/-- 迹算子的线性性（数乘）。 -/
+theorem traceOperator_smul {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)} (h : traceHyp p k U)
+    (c : ℝ) {u : traceRn n → ℝ} (hu : MemWkpOn p k U u) :
+    traceOperator h (c • u) = c • traceOperator h u :=
+  (traceOperatorDataOf h).map_smul c hu
+
+/-- 零函数的迹为零。 -/
+theorem traceOperator_zero {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)} (h : traceHyp p k U) :
+    traceOperator h (0 : traceRn n → ℝ) = 0 := by
+  have h0 := traceOperator_smul h (0 : ℝ) (memWkpOn_zero p k U)
+  simpa using h0
+
+/-- **(2) 迹估计**（`eq:ch05-一般零迹-迹估计`）：
+
+存在只依赖于 `n, k, p, U` 的常数 `C`，使得对每个 `u ∈ W^{k,p}(U)`，
+`‖T_k u‖ ≤ C‖u‖_{W^{k,p}(U)}`。 -/
+theorem traceBounded {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)} (h : traceHyp p k U) :
+    ∃ C : ℝ≥0∞, C < ⊤ ∧ ∀ (u : traceRn n → ℝ) (hu : MemWkpOn p k U u),
+      traceTupleENorm p k U (traceOperator h u) ≤ C * wkpENorm p k U u hu :=
+  (traceOperatorDataOf h).bound
+
+/-- **(1)**：`u ∈ C^k(Ū)` 时，迹算子与经典的逐点边值一致
+（`theorem:ch05-零迹函数` (1)，`eq:ch05-证明-Ck一致`）：
+
+`T_k u = (D^α u|_{∂U})_{|α|≤k-1}`，两边都理解为 `∂U` 上 `σ`-a.e. 相等。 -/
+theorem trace_eq_of_contDiff {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)} (h : traceHyp p k U)
+    {u : traceRn n → ℝ} (hu : traceMemCkUpTo k U u) {is : MultiIndex n}
+    (his : is.length ≤ k - 1) :
+    traceOperator h u is =ᵐ[traceSurfaceMeasure U] iterDeriv u is :=
+  (traceOperatorDataOf h).eq_of_memCkUpTo u hu is his
+
+/-- **(3) 核刻画**（`theorem:ch05-零迹函数` (3)，`eq:ch05-一般零迹-核`）：
+
+`1 ≤ p < ∞` 时，`u ∈ W^{k,p}_0(U)` 当且仅当它的迹 `T_k u` 在 `∂U` 上 `σ`-a.e. 为零。 -/
+theorem memWkp0On_iff_zeroTrace {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) (hp : p ≠ ⊤) {u : traceRn n → ℝ} (hu : MemWkpOn p k U u) :
+    MemWkp0On p k U u ↔
+      ∀ is : MultiIndex n, is.length ≤ k - 1 →
+        traceOperator h u is =ᵐ[traceSurfaceMeasure U] 0 :=
+  (traceOperatorDataOf h).kernel hp u hu
+
+/-- `W^{k,p}_0(U) ⊆ ker T_k`（`eq:ch05-证明-包含1`，Step 6）。 -/
+theorem traceOperator_eq_zero_of_memWkp0On {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) (hp : p ≠ ⊤) {u : traceRn n → ℝ} (hu : MemWkp0On p k U u) :
+    ∀ is : MultiIndex n, is.length ≤ k - 1 →
+      traceOperator h u is =ᵐ[traceSurfaceMeasure U] 0 :=
+  (memWkp0On_iff_zeroTrace h hp hu.toMemWkpOn).mp hu
+
+/-- `ker T_k ⊆ W^{k,p}_0(U)`（`eq:ch05-证明-包含2`，Step 7）。 -/
+theorem trace_memWkp0On_of_zeroTrace {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
+    (h : traceHyp p k U) (hp : p ≠ ⊤) {u : traceRn n → ℝ} (hu : MemWkpOn p k U u)
+    (h0 : ∀ is : MultiIndex n, is.length ≤ k - 1 →
+      traceOperator h u is =ᵐ[traceSurfaceMeasure U] 0) :
+    MemWkp0On p k U u :=
+  (memWkp0On_iff_zeroTrace h hp hu).mpr h0
+
+/-! ## Step 1：半空间上的基本迹估计 -/
+
+/-- **Step 1**（`eq:ch05-证明-半空间估计`）：半空间上的基本迹估计。
+
+设 `1 ≤ p`，`i` 是坐标方向。存在常数 `C`，使得对一切紧支撑光滑函数 `g`，
+
+`‖g‖_{L^p({xᵢ=0}; ℋ^{n-1})} ≤ C‖g‖_{W^{1,p}({xᵢ>0})}`。
+
+LaTeX 中假设 `g ∈ C_c^1(ℝⁿ₊)`；这里取 `g ∈ C_c^∞`（充分，且不改变证明思路，
+因为证明需要接上现成的 `memWkpOn_of_contDiff_of_hasCompactSupport`）。
+
+证明：桥接到 `BoundaryTools.bnd_trace_inequality_halfSpace`（`n` 换成 `n-1`，
+半空间版本的超平面迹不等式），再用
+* `bndSurfMeasure_eq_smul_hausdorffMeasure`：`bndSurfMeasure = a • traceHyperplaneMeasure`，
+  其中 `a = addHaarScalarFactor volume μH[n-1] ≠ 0`，两边只差常数 `a⁻¹`；
+* `wkpENorm` 的桥接（弱导数代表 `Classical.choose` 与 `iterDeriv` 全局 `a.e.` 相等，
+  `HasWeakDerivMulti.ae_eq`）：`wkpENorm p 1` 控制半空间上的 `L^p` 范数与各方向导数。
+
+`p = ⊤` 情形单独处理：用 `bnd_enorm_le_eLpNorm_top_of_isOpen`（开集上的连续函数的逐点值
+被 `L^∞` 半范数控制）与一维微积分基本定理 `|g(0)| ≤ |g(1)| + ∫_0^1 |g'|`。 -/
+theorem traceHalfSpaceEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) (i : Fin n) :
+    ∃ C : ℝ≥0∞, C < ⊤ ∧
+      ∀ (g : traceRn n → ℝ) (hg : ContDiff ℝ (↑(⊤ : ℕ∞)) g) (hc : HasCompactSupport g),
+        eLpNorm g p (traceHyperplaneMeasure i) ≤
+          C * wkpENorm p 1 (traceHalfSpaceAt i) g
+            (memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i)) := by
+  have hlt : i.val < n := i.isLt
+  have hi : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) hlt
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp hi)
+  -- Haar 归一化常数
+  set a : ℝ≥0∞ := ((Measure.addHaarScalarFactor
+      (volume : Measure (EuclideanSpace ℝ (Fin m))) (Measure.hausdorffMeasure (m : ℝ)) : NNReal)
+        : ℝ≥0∞) with ha_def
+  have ha0 : a ≠ 0 := by
+    rw [ha_def]
+    simp only [ne_eq, ENNReal.coe_eq_zero]
+    exact Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero m
+  have hatop : a ≠ ⊤ := by
+    rw [ha_def]
+    exact ENNReal.coe_ne_top
+  -- `traceHyperplaneMeasure` 与 `bndSurfMeasure` 只差常数 `a`
+  have hsurf : traceHyperplaneMeasure i = a⁻¹ • bndSurfMeasure i 0 := by
+    have hbase : traceHyperplaneMeasure i
+        = (Measure.hausdorffMeasure (m : ℝ)).restrict (bndHyperplane i 0) := by
+      have hcast : ((m + 1 : ℕ) : ℝ) - 1 = (m : ℝ) := by push_cast; ring
+      simp only [traceHyperplaneMeasure, traceHyperplaneAt, bndHyperplane, hcast]
+    rw [hbase, bndSurfMeasure_eq_smul_hausdorffMeasure i 0, ENNReal.smul_def, ← smul_assoc]
+    rw [← ha_def, smul_eq_mul, ENNReal.inv_mul_cancel ha0 hatop, one_smul]
+  -- `wkpENorm` 桥：半空间上的 `L^p` 项被 `wkpENorm` 控制
+  have hbridge : ∀ (g : traceRn (m + 1) → ℝ) (hg : ContDiff ℝ (↑(⊤ : ℕ∞)) g)
+      (hc : HasCompactSupport g),
+      eLpNorm g p (volume.restrict (bndHalfSpace i))
+        + ∑ j : Fin (m + 1),
+            eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir j)) p
+              (volume.restrict (bndHalfSpace i))
+        ≤ (1 + ((m + 1 : ℕ) : ℝ≥0∞)) * wkpENorm p 1 (traceHalfSpaceAt i) g
+            (memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i)) := by
+    intro g hg hc
+    have hW : MemWkpOn p 1 (traceHalfSpaceAt i) g :=
+      memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i)
+    set S : ℝ≥0∞ := ∑ is ∈ (listsUpTo (n := m + 1) 1).attach,
+      eLpNorm (iterDeriv g is.1) p (volume.restrict (traceHalfSpaceAt i)) with hS
+    have hwkp_eq : wkpENorm p 1 (traceHalfSpaceAt i) g hW = S := by
+      rw [wkpENorm, hS]
+      refine Finset.sum_congr rfl (fun is _ => ?_)
+      exact eLpNorm_congr_ae (ae_restrict_of_ae
+        ((Classical.choose_spec (hW is.1 (mem_listsUpTo.mp is.2))).1.ae_eq
+          (hasWeakDerivMulti_iterDeriv hg is.1)))
+    have hterm : ∀ is ∈ (listsUpTo (n := m + 1) 1).attach,
+        eLpNorm (iterDeriv g is.1) p (volume.restrict (traceHalfSpaceAt i)) ≤ S :=
+      fun is _ => Finset.single_le_sum
+        (f := fun is : {l : MultiIndex (m + 1) // l ∈ listsUpTo (n := m + 1) 1} =>
+          eLpNorm (iterDeriv g is.1) p (volume.restrict (traceHalfSpaceAt i)))
+        (fun _ _ => by positivity) (Finset.mem_attach _ _)
+    have hnil : eLpNorm g p (volume.restrict (bndHalfSpace i)) ≤ S :=
+      hterm ⟨[], mem_listsUpTo.mpr (by simp)⟩ (Finset.mem_attach _ _)
+    have hsingle : ∀ j : Fin (m + 1),
+        eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir j)) p
+          (volume.restrict (bndHalfSpace i)) ≤ S := fun j =>
+      hterm ⟨[j], mem_listsUpTo.mpr (by simp)⟩ (Finset.mem_attach _ _)
+    have hWval : wkpENorm p 1 (traceHalfSpaceAt i) g
+        (memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i)) = S := by
+      rw [wkpENorm_congr
+        (memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i)) hW]
+      exact hwkp_eq
+    rw [hWval]
+    calc eLpNorm g p (volume.restrict (bndHalfSpace i))
+          + ∑ j : Fin (m + 1),
+              eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir j)) p
+                (volume.restrict (bndHalfSpace i))
+        ≤ S + ∑ j : Fin (m + 1), S :=
+          add_le_add hnil (Finset.sum_le_sum fun j _ => hsingle j)
+      _ = S + ((m + 1 : ℕ) : ℝ≥0∞) * S := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      _ = (1 + ((m + 1 : ℕ) : ℝ≥0∞)) * S := by ring
+  rcases eq_or_ne p ⊤ with rfl | hptop
+  · -- `p = ⊤` 情形：用 `L^∞` 半范数与点态微积分基本定理
+    refine ⟨1 + ((m + 1 : ℕ) : ℝ≥0∞), ?_, ?_⟩
+    · exact ENNReal.add_lt_top.mpr ⟨by norm_num, ENNReal.natCast_lt_top (m + 1)⟩
+    · intro g hg hc
+      have hW : MemWkpOn ⊤ 1 (traceHalfSpaceAt i) g :=
+        memWkpOn_of_contDiff_of_hasCompactSupport hg hc ⊤ 1 (traceHalfSpaceAt i)
+      have hWle := hbridge g hg hc
+      have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
+      have hu_cont : Continuous g := hg.continuous
+      have hD_cont : Continuous fun x : traceRn (m + 1) => (fderiv ℝ g x) (bndAxisDir i) :=
+        (hg1.continuous_fderiv (by simp)).clm_apply continuous_const
+      have hisOpen : IsOpen (bndHalfSpace i) := isOpen_bndHalfSpace i
+      have hpt : ∀ y : bndParam m,
+          ‖g (bndPoint i 0 y)‖ₑ
+            ≤ (1 + ((m + 1 : ℕ) : ℝ≥0∞)) * wkpENorm ⊤ 1 (traceHalfSpaceAt i) g hW := by
+        intro y
+        set h : ℝ → ℝ := fun t => g (bndPoint i t y) with hh
+        have hcd : ContDiff ℝ 1 h := contDiff_line i hg1 y
+        have hderiv_cont : Continuous (deriv h) := hcd.continuous_deriv_one
+        -- 微积分基本定理：`h 0 = h 1 - ∫_0^1 h'`
+        have hFTC : ∫ s in (0:ℝ)..1, deriv h s = h 1 - h 0 :=
+          intervalIntegral.integral_eq_sub_of_hasDerivAt
+            (fun x _ => ((hcd.differentiable (by simp)).differentiableAt).hasDerivAt)
+            (hderiv_cont.intervalIntegrable 0 1)
+        have h0eq : h 0 = h 1 - ∫ s in (0:ℝ)..1, deriv h s := by rw [hFTC]; ring
+        have hchain : |h 0| ≤ |h 1| + ∫ s in (0:ℝ)..1, |deriv h s| := by
+          have htri : |h 1 - ∫ s in (0:ℝ)..1, deriv h s|
+              ≤ |h 1| + |∫ s in (0:ℝ)..1, deriv h s| := by
+            have h2 := neg_abs_le (h 1)
+            have h3 := neg_abs_le (∫ s in (0:ℝ)..1, deriv h s)
+            have h4 := le_abs_self (h 1)
+            have h5 := le_abs_self (∫ s in (0:ℝ)..1, deriv h s)
+            exact abs_le.mpr ⟨by linarith, by linarith⟩
+          have hmono : |∫ s in (0:ℝ)..1, deriv h s| ≤ ∫ s in (0:ℝ)..1, |deriv h s| := by
+            rw [intervalIntegral.abs_integral_eq_abs_integral_uIoc]
+            refine abs_integral_le_integral_abs.trans ?_
+            rw [show Set.uIoc (0:ℝ) 1 = Set.Ioc (min 0 1) (max 0 1) from rfl,
+              ← intervalIntegral.integral_of_le (min_le_max)]
+            exact le_refl _
+          rw [h0eq]
+          linarith [htri, hmono]
+        have hof : ‖g (bndPoint i 0 y)‖ₑ
+            ≤ ‖g (bndPoint i 1 y)‖ₑ
+              + ENNReal.ofReal (∫ s in (0:ℝ)..1, |deriv h s|) := by
+          rw [Real.eNorm_eq_ofReal_abs]
+          calc ENNReal.ofReal |h 0|
+              ≤ ENNReal.ofReal (|h 1| + ∫ s in (0:ℝ)..1, |deriv h s|) :=
+                ENNReal.ofReal_le_ofReal hchain
+            _ = ENNReal.ofReal |h 1| + ENNReal.ofReal (∫ s in (0:ℝ)..1, |deriv h s|) :=
+                ENNReal.ofReal_add (abs_nonneg _)
+                  (intervalIntegral.integral_nonneg (by norm_num) (fun s _ => abs_nonneg _))
+            _ = ‖g (bndPoint i 1 y)‖ₑ
+                  + ENNReal.ofReal (∫ s in (0:ℝ)..1, |deriv h s|) := by
+                rw [Real.eNorm_eq_ofReal_abs]
+        have hEg : ‖g (bndPoint i 1 y)‖ₑ
+            ≤ eLpNorm g ⊤ (volume.restrict (bndHalfSpace i)) :=
+          bnd_enorm_le_eLpNorm_top_of_isOpen hisOpen hu_cont (by
+            show bndPoint i 1 y ∈ bndHalfSpace i
+            rw [bndHalfSpace, Set.mem_ofPred_eq, bndPoint_apply_same]
+            norm_num)
+        have hEi : ENNReal.ofReal (∫ s in (0:ℝ)..1, |deriv h s|)
+            ≤ eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir i)) ⊤
+                (volume.restrict (bndHalfSpace i)) := by
+          have hInt : IntegrableOn (fun s : ℝ => |deriv h s|) (Set.Ioc (0:ℝ) 1) volume :=
+            hderiv_cont.abs.continuousOn.integrableOn_compact isCompact_Icc |>.mono_set
+              Set.Ioc_subset_Icc_self
+          rw [intervalIntegral.integral_of_le (by norm_num)]
+          rw [ofReal_integral_eq_lintegral_ofReal hInt (ae_of_all _ fun s => abs_nonneg _)]
+          rw [← bnd_lintegral_Ioo_eq_Ioc (a := (0:ℝ)) (b := 1) (by norm_num)
+            (fun s => ENNReal.ofReal |deriv h s|)]
+          calc ∫⁻ s in Set.Ioo (0:ℝ) 1, ENNReal.ofReal |deriv h s|
+              = ∫⁻ s in Set.Ioo (0:ℝ) 1,
+                  ENNReal.ofReal |(fderiv ℝ g (bndPoint i s y)) (bndAxisDir i)| := by
+                refine lintegral_congr fun s => ?_
+                rw [deriv_line i hg1 y s]
+            _ ≤ ∫⁻ _s in Set.Ioo (0:ℝ) 1,
+                  eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir i)) ⊤
+                    (volume.restrict (bndHalfSpace i)) := by
+                refine lintegral_mono_ae ?_
+                filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
+                have hmem : bndPoint i s y ∈ bndHalfSpace i := by
+                  rw [bndHalfSpace, Set.mem_ofPred_eq, bndPoint_apply_same]
+                  exact hs.1
+                simpa only [Real.eNorm_eq_ofReal_abs] using
+                  bnd_enorm_le_eLpNorm_top_of_isOpen hisOpen hD_cont hmem
+            _ = eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir i)) ⊤
+                  (volume.restrict (bndHalfSpace i)) := by
+                rw [lintegral_const, Measure.restrict_apply_univ, Real.volume_Ioo]
+                norm_num
+        calc ‖g (bndPoint i 0 y)‖ₑ
+            ≤ eLpNorm g ⊤ (volume.restrict (bndHalfSpace i))
+                + eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir i)) ⊤
+                    (volume.restrict (bndHalfSpace i)) :=
+              hof.trans (add_le_add hEg hEi)
+          _ ≤ eLpNorm g ⊤ (volume.restrict (bndHalfSpace i))
+                + ∑ j : Fin (m + 1),
+                    eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir j)) ⊤
+                      (volume.restrict (bndHalfSpace i)) := by
+              refine add_le_add (le_refl _) ?_
+              exact Finset.single_le_sum
+                (f := fun j : Fin (m + 1) =>
+                  eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir j)) ⊤
+                    (volume.restrict (bndHalfSpace i)))
+                (fun j _ => by positivity) (Finset.mem_univ i)
+          _ ≤ (1 + ((m + 1 : ℕ) : ℝ≥0∞)) * wkpENorm ⊤ 1 (traceHalfSpaceAt i) g hW := by
+              rw [wkpENorm_congr hW
+                (memWkpOn_of_contDiff_of_hasCompactSupport hg hc ⊤ 1 (traceHalfSpaceAt i))]
+              exact hWle
+      have hae : ∀ᵐ x ∂(traceHyperplaneMeasure i),
+          ‖g x‖ₑ ≤ (1 + ((m + 1 : ℕ) : ℝ≥0∞)) * wkpENorm ⊤ 1 (traceHalfSpaceAt i) g hW := by
+        filter_upwards [ae_restrict_mem (measurableSet_bndHyperplane (n := m) i 0)] with x hx
+        have hx' : x.ofLp i = 0 := hx
+        obtain ⟨y, hy⟩ : ∃ y, bndPoint i 0 y = x :=
+          ⟨i.removeNth x.ofLp, by rw [bndPoint, ← hx', Fin.insertNth_self_removeNth]⟩
+        rw [← hy]
+        exact hpt y
+      rw [eLpNorm_exponent_top hu_cont.aestronglyMeasurable]
+      exact eLpNormEssSup_le_of_ae_eNorm_bound hae
+  · -- `p ≠ ⊤` 情形
+    obtain ⟨Cb, hCbtop, hCb⟩ := bnd_trace_inequality_halfSpace i hp hptop
+    refine ⟨a⁻¹ ^ (1 / p).toReal * (Cb * (1 + ((m + 1 : ℕ) : ℝ≥0∞))), ?_, ?_⟩
+    · refine ENNReal.mul_lt_top ?_ ?_
+      · exact ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg (ENNReal.inv_ne_top.mpr ha0)
+      · exact ENNReal.mul_lt_top hCbtop
+          (ENNReal.add_lt_top.mpr ⟨by norm_num, ENNReal.natCast_lt_top (m + 1)⟩)
+    · intro g hg hc
+      have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
+      have hsm : eLpNorm g p (traceHyperplaneMeasure i)
+          = a⁻¹ ^ (1 / p).toReal * eLpNorm g p (bndSurfMeasure i 0) := by
+        rw [hsurf, eLpNorm_smul_measure_of_ne_zero (c := a⁻¹) (ENNReal.inv_ne_zero.mpr hatop),
+          smul_eq_mul]
+      rw [hsm]
+      have hW : MemWkpOn p 1 (traceHalfSpaceAt i) g :=
+        memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i)
+      calc a⁻¹ ^ (1 / p).toReal * eLpNorm g p (bndSurfMeasure i 0)
+          ≤ a⁻¹ ^ (1 / p).toReal * (Cb * (eLpNorm g p (volume.restrict (bndHalfSpace i))
+              + ∑ j : Fin (m + 1),
+                  eLpNorm (fun x => (fderiv ℝ g x) (bndAxisDir j)) p
+                    (volume.restrict (bndHalfSpace i)))) :=
+            mul_le_mul_right (hCb g hg1 hc) _
+        _ ≤ a⁻¹ ^ (1 / p).toReal * (Cb * ((1 + ((m + 1 : ℕ) : ℝ≥0∞))
+              * wkpENorm p 1 (traceHalfSpaceAt i) g hW)) := by
+            refine mul_le_mul_right ?_ _
+            refine mul_le_mul_right ?_ Cb
+            exact hbridge g hg hc
+        _ = (a⁻¹ ^ (1 / p).toReal * (Cb * (1 + ((m + 1 : ℕ) : ℝ≥0∞))))
+              * wkpENorm p 1 (traceHalfSpaceAt i) g hW := by ring
+        _ = (a⁻¹ ^ (1 / p).toReal * (Cb * (1 + ((m + 1 : ℕ) : ℝ≥0∞))))
+              * wkpENorm p 1 (traceHalfSpaceAt i) g
+                (memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i)) := by
+            rw [wkpENorm_congr hW
+              (memWkpOn_of_contDiff_of_hasCompactSupport hg hc p 1 (traceHalfSpaceAt i))]
+
+/-! ## `p = ∞`：零迹刻画失效（`remark:ch05-pinfty零迹反例`） -/
+
+/-- 一维单位区间 `(0,1) ⊂ ℝ¹`（`remark:ch05-pinfty零迹反例` 中的 `U = (0,1)`）。 -/
+def traceUnitInterval : Set (traceRn 1) := {x | 0 < x 0 ∧ x 0 < 1}
+
+/-- `remark:ch05-pinfty零迹反例` 中的函数 `u(x) = x^k (1-x)^k`（`n = 1`，`U = (0,1)`）。 -/
+noncomputable def tracePowerBump (k : ℕ) : traceRn 1 → ℝ := fun x => (x 0) ^ k * (1 - x 0) ^ k
+
+/-- **`remark:ch05-pinfty零迹反例`**：`p = ∞` 时 `eq:ch05-一般零迹-核` 失效。
+
+取 `n = 1`、`U = (0,1)`、`u(x) = x^k(1-x)^k`。则 `u ∈ C^∞([0,1]) ⊆ W^{k,∞}(0,1)`，
+且 `u^{(j)}(0) = u^{(j)}(1) = 0`（`j ≤ k-1`），所以用连续代表元定义的迹 `T_k u = 0`；
+但 `u ∉ W^{k,∞}_0(0,1)`（若 `u_m ∈ C_c^∞(0,1)` 在 `W^{k,∞}` 中逼近 `u`，则
+`u_m^{(k)}` 在 `(0, a_m)` 上为零，取 `x_m → 0⁺` 得 `u^{(k)}(x_m) → 0`，
+与 `u^{(k)}(0) = k! ≠ 0` 矛盾）。
+
+因此 `p = ∞` 时迹算子的核**严格大于** `W^{k,∞}_0(U)`。
+
+TODO(proof): 需要 (a) 多项式 `x ↦ x^k(1-x)^k` 的各阶导数在端点为零的计算；
+(b) `u ∉ W^{k,∞}_0(0,1)` 的论证（用 `MemWkp0On` 的逼近序列定义与 `C_c^∞(0,1)` 的
+紧支撑性），以及一维区间上 `W^{k,∞}` 与 `C^{k-1,1}` 的关系。 -/
+theorem trace_linfty_kernel_strict (k : ℕ) (_hk : 1 ≤ k) :
+    MemWkpOn ⊤ k traceUnitInterval (tracePowerBump k) ∧
+      (∀ is : MultiIndex 1, is.length ≤ k - 1 →
+        iterDeriv (tracePowerBump k) is =ᵐ[traceSurfaceMeasure traceUnitInterval] 0) ∧
+      ¬ MemWkp0On ⊤ k traceUnitInterval (tracePowerBump k) := by
+  sorry
+
+/-- **`remark:ch05-pinfty零迹反例`** 的推论形式：`p = ∞` 时 `ker T_k ⊆ W^{k,∞}_0`
+这一包含不成立，因此 `eq:ch05-一般零迹-核` 不能原样推广到 `p = ∞`。 -/
+theorem trace_linfty_kernel_not_subset (k : ℕ) (hk : 1 ≤ k) :
+    ¬ ∀ (u : traceRn 1 → ℝ), MemWkpOn ⊤ k traceUnitInterval u →
+      (∀ is : MultiIndex 1, is.length ≤ k - 1 →
+        iterDeriv u is =ᵐ[traceSurfaceMeasure traceUnitInterval] 0) →
+      MemWkp0On ⊤ k traceUnitInterval u := by
+  intro H
+  obtain ⟨hmem, hvanish, hnot⟩ := trace_linfty_kernel_strict k hk
+  exact hnot (H _ hmem hvanish)
+
+/-! ## 声明汇总（✓ = 已证明，✗ = `sorry`）
+
+**定义与结构**
+
+| 声明 | 内容 | 状态 |
+|---|---|---|
+| `traceRn` | 环境空间 `EuclideanSpace ℝ (Fin n)` 的缩写 | ✓ |
+| `traceHalfSpaceAt` | 坐标半空间 `{x \| 0 < x i}` | ✓ |
+| `traceHyperplaneAt` | 坐标超平面 `{x \| x i = 0}` | ✓ |
+| `traceIsC1Boundary` | `∂U` 是 `C¹` 的（局部 epigraph，精确到旋转） | ✓ |
+| `traceIsC1Domain` | `U` 开、有界、`∂U` 是 `C¹` 的 | ✓ |
+| `traceMemCkUpTo` | `u ∈ C^k(Ū)`（在闭包的开邻域上 `C^k`） | ✓ |
+| `traceSurfaceMeasure` | `σ = ℋ^{n-1}⌊∂U` | ✓ |
+| `traceHyperplaneMeasure` | `ℋ^{n-1}⌊{x i = 0}` | ✓ |
+| `traceTupleENorm` | 迹元组的乘积（半）范数 | ✓ |
+| `traceVanishesOnBoundary` | 迹元组 `σ`-a.e. 为零 | ✓ |
+| `traceHyp` | 迹定理的假设组（`1≤k`, `1≤p`, 有界开, `C¹` 边界） | ✓ |
+| `traceOperatorData` | 迹算子 + 公理 (1)(2)(3) 的结构 | ✓ |
+| `traceOperatorDataOf` | 由主定理取出的数据 | ✓ |
+| `traceOperator` | 迹算子 `T_k` | ✓ |
+| `traceUnitInterval` | `(0,1) ⊂ ℝ¹` | ✓ |
+| `tracePowerBump` | `x ↦ x^k(1-x)^k` | ✓ |
+
+**定理与引理**
+
+| 声明 | 对应 LaTeX | 状态 |
+|---|---|---|
+| `traceIsC1Domain.isOpen/.isBounded/.isC1Boundary` | 定义展开 | ✓ |
+| `traceMemCkUpTo.mono` | `C^k(Ū) ⊆ C^{k'}(Ū)` | ✓ |
+| `traceMemCkUpTo_of_contDiff` | `C^k(ℝⁿ) ⊆ C^k(Ū)` | ✓ |
+| `traceTupleENorm_zero` | 零元组的范数为零 | ✓ |
+| `traceVanishesOnBoundary_zero` | 零元组零迹 | ✓ |
+| `traceTupleENorm_eq_zero_of_vanishes` | 零迹 ⟹ 范数为零 | ✓ |
+| `traceHyp.isC1Domain` | 假设组展开 | ✓ |
+| `traceOperatorData_nonempty` | `theorem:ch05-零迹函数` 的 (1)(2)(3) | ✗ |
+| `traceOperator_congr_ae` | `T_k` 只依赖 `a.e.` 类 | ✓ |
+| `traceOperator_congr_ae_apply` | 同上，逐分量 | ✓ |
+| `traceOperator_add` | 线性性（加法） | ✓ |
+| `traceOperator_smul` | 线性性（数乘） | ✓ |
+| `traceOperator_zero` | `T_k 0 = 0` | ✓ |
+| `traceBounded` | (2)，`eq:ch05-一般零迹-迹估计` | ✓ |
+| `trace_eq_of_contDiff` | (1)，`eq:ch05-证明-Ck一致` | ✓ |
+| `memWkp0On_iff_zeroTrace` | (3)，`eq:ch05-一般零迹-核` | ✓ |
+| `traceOperator_eq_zero_of_memWkp0On` | `eq:ch05-证明-包含1`（Step 6） | ✓ |
+| `trace_memWkp0On_of_zeroTrace` | `eq:ch05-证明-包含2`（Step 7） | ✓ |
+| `traceHalfSpaceEstimate` | `eq:ch05-证明-半空间估计`（Step 1） | ✓（由 `BoundaryTools.bnd_trace_inequality_halfSpace` 桥接） |
+| `trace_linfty_kernel_strict` | `remark:ch05-pinfty零迹反例` | ✗ |
+| `trace_linfty_kernel_not_subset` | `remark:ch05-pinfty零迹反例` 的推论 | ✓ |
+
+合计 2 个 `sorry`（`traceOperatorData_nonempty`、`trace_linfty_kernel_strict`），
+其余全部已证明。
+
+**Step 1 的证明路线**（`traceHalfSpaceEstimate`）：本文件的 `Fin n` 约定与
+`BoundaryTools.lean` 的 `Fin (n+1)` 约定通过把 `n` 写成 `m + 1` 对接（`i : Fin n` 给出 `n > 0`）。
+在此对应下：
+* `BoundaryTools.bnd_trace_inequality_halfSpace` 给出半空间版本的超平面迹不等式；
+* `bndSurfMeasure_eq_smul_hausdorffMeasure` 把 `bndSurfMeasure` 与
+  `traceHyperplaneMeasure` 的差别归结为常数 `a = addHaarScalarFactor volume μH[m] ≠ 0`；
+* `wkpENorm` 与"半空间上的 `L^p` 范数 + 各方向导数 `L^p` 范数"通过弱导数代表的
+  `a.e.` 唯一性 `HasWeakDerivMulti.ae_eq` 比较（`Classical.choose` 的取法无关）；
+* `p = ⊤` 情形单独用 `bnd_enorm_le_eLpNorm_top_of_isOpen` 与一元 FTC 处理。
+-/
+
+end LeanProject.PDE

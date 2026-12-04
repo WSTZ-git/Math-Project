@@ -182,7 +182,7 @@ von Neumann 分析是研究常系数线性差分格式稳定性的经典工具�
 \begin{equation}
   R=1-2r(1-\cos\theta),
 \end{equation}
-稳定条件为 $0\le r\le1/2$。隐式 Euler 的放大因子为
+稳定条件为 $0\le r\le\frac{1}{2}$。隐式 Euler 的放大因子为
 \begin{equation}
   R=\frac{1}{1+2r(1-\cos\theta)},
 \end{equation}
@@ -207,37 +207,37 @@ von Neumann 分析是研究常系数线性差分格式稳定性的经典工具�
   u_t+f(u)_x=0
   \label{eq:conservation-law}
 \end{equation}
-在单元 $I_j=[x_{j-1/2},x_{j+1/2}]$ 上积分，得
+在单元 $I_j=[x_{j-\frac{1}{2}},x_{j+\frac{1}{2}}]$ 上积分，得
 \begin{equation}
   \frac{\dd \bar u_j}{\dd t}
-  =-\frac{1}{\Delta x}\bigl(F_{j+1/2}-F_{j-1/2}\bigr),
+  =-\frac{1}{\Delta x}\bigl(F_{j+\frac{1}{2}}-F_{j-\frac{1}{2}}\bigr),
   \label{eq:fv-semi}
 \end{equation}
-其中 $\bar u_j$ 为单元平均，$F_{j+1/2}$ 为界面数值通量。式 \eqref{eq:fv-semi} 是有限体积方法的出发点：它只依赖于界面通量，因而天然保持离散守恒性。
+其中 $\bar u_j$ 为单元平均，$F_{j+\frac{1}{2}}$ 为界面数值通量。式 \eqref{eq:fv-semi} 是有限体积方法的出发点：它只依赖于界面通量，因而天然保持离散守恒性。
 
 对粘性 Burgers 方程，扩散项也写成通量形式。令 $F^{c}(u)=u^2/2$，$F^{v}(u)=\nu u_x$，则
 \begin{equation}
   \frac{\dd \bar u_j}{\dd t}
-  =-\frac{1}{\Delta x}\bigl(F^{c}_{j+1/2}-F^{c}_{j-1/2}\bigr)
-  +\frac{1}{\Delta x}\bigl(F^{v}_{j+1/2}-F^{v}_{j-1/2}\bigr),
+  =-\frac{1}{\Delta x}\bigl(F^{c}_{j+\frac{1}{2}}-F^{c}_{j-\frac{1}{2}}\bigr)
+  +\frac{1}{\Delta x}\bigl(F^{v}_{j+\frac{1}{2}}-F^{v}_{j-\frac{1}{2}}\bigr),
   \label{eq:fv-burgers}
 \end{equation}
-其中 $F^{v}_{j+1/2}=\nu(\bar u_{j+1}-\bar u_j)/\Delta x$。代入后即得标准的三点 Laplacian。
+其中 $F^{v}_{j+\frac{1}{2}}=\nu(\bar u_{j+1}-\bar u_j)/\Delta x$。代入后即得标准的三点 Laplacian。
 
 \subsection{Rusanov 通量与 MUSCL 重构}
 
 本文采用局部 Lax--Friedrichs（Rusanov）通量
 \begin{equation}
-  F_{j+1/2}=\frac12\bigl(f(u^-_{j+1/2})+f(u^+_{j+1/2})\bigr)
-  -\frac{\alpha_{j+1/2}}{2}\bigl(u^+_{j+1/2}-u^-_{j+1/2}\bigr),
+  F_{j+\frac{1}{2}}=\frac12\bigl(f(u^-_{j+\frac{1}{2}})+f(u^+_{j+\frac{1}{2}})\bigr)
+  -\frac{\alpha_{j+\frac{1}{2}}}{2}\bigl(u^+_{j+\frac{1}{2}}-u^-_{j+\frac{1}{2}}\bigr),
   \label{eq:rusanov}
 \end{equation}
-其中 $u^\mp_{j+1/2}$ 为界面左右状态，$\alpha_{j+1/2}=\max(|u^-|,|u^+|)$ 为局部波速。Rusanov 通量可以看作中心通量加一项数值耗散，其数值粘性系数约为 $\alpha\Delta x/2$。这一项对稳定性有利，但会降低激波的分辨率。
+其中 $u^\mp_{j+\frac{1}{2}}$ 为界面左右状态，$\alpha_{j+\frac{1}{2}}=\max(|u^-|,|u^+|)$ 为局部波速。Rusanov 通量可以看作中心通量加一项数值耗散，其数值粘性系数约为 $\alpha\Delta x/2$。这一项对稳定性有利，但会降低激波的分辨率。
 
-一阶格式直接取 $u^-_{j+1/2}=\bar u_j$，$u^+_{j+1/2}=\bar u_{j+1}$。为提高精度，采用 MUSCL 重构
+一阶格式直接取 $u^-_{j+\frac{1}{2}}=\bar u_j$，$u^+_{j+\frac{1}{2}}=\bar u_{j+1}$。为提高精度，采用 MUSCL 重构
 \begin{equation}
-  u^-_{j+1/2}=\bar u_j+\frac12\sigma_j\Delta x,\qquad
-  u^+_{j+1/2}=\bar u_{j+1}-\frac12\sigma_{j+1}\Delta x,
+  u^-_{j+\frac{1}{2}}=\bar u_j+\frac12\sigma_j\Delta x,\qquad
+  u^+_{j+\frac{1}{2}}=\bar u_{j+1}-\frac12\sigma_{j+1}\Delta x,
   \label{eq:muscl}
 \end{equation}
 其中斜率 $\sigma_j$ 由 minmod 限制器给出：
@@ -303,7 +303,7 @@ $\bD$ 的符号为
 \begin{equation}
   R(z_E,z_I)=\frac{1+z_E}{1-z_I}.
 \end{equation}
-对本文的参数化分裂，$\lambda_E=\lambda_C+\theta\nu\lambda_D$，$\lambda_I=(1-\theta)\nu\lambda_D$。当 $\theta=0$ 时，全部耗散隐式，$R=1/(1-z_I)$ 具有 L-稳定结构；当 $\theta=1$ 时，全部耗散显式，$R=1+z_E$，退化为显式 Euler；当 $0<\theta<1$ 时，格式在两者之间连续过渡。第四章将证明：这一连续过渡并不是“越接近隐式越稳定”的单调过程，而是存在一个尖锐的阈值 $\theta=1/2$。
+对本文的参数化分裂，$\lambda_E=\lambda_C+\theta\nu\lambda_D$，$\lambda_I=(1-\theta)\nu\lambda_D$。当 $\theta=0$ 时，全部耗散隐式，$R=1/(1-z_I)$ 具有 L-稳定结构；当 $\theta=1$ 时，全部耗散显式，$R=1+z_E$，退化为显式 Euler；当 $0<\theta<1$ 时，格式在两者之间连续过渡。第四章将证明：这一连续过渡并不是“越接近隐式越稳定”的单调过程，而是存在一个尖锐的阈值 $\theta=\frac{1}{2}$。
 
 IMEX-Euler 的局部截断误差为 $O(\Delta t^2)$，整体误差为 $O(\Delta t)$。它对显式部分与隐式部分分别作一阶处理，因此是一阶格式。若需要更高阶，可以构造 IMEX Runge--Kutta 或 IMEX 线性多步格式，但稳定性分析的基本结构——双变量稳定性函数与刚性射线——保持不变。本文选择 IMEX-Euler，是因为它结构最简单、稳定性机制最清晰，适合作为系统分析的起点。
 

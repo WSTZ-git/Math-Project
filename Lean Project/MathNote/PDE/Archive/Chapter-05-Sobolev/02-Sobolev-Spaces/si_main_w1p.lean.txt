@@ -1,0 +1,268 @@
+  obtain ⟨C₁, hC₁, hext⟩ := hU
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := lt_trans hn0 hnp
+  have hp1 : (1 : ℝ) ≤ p := by
+    have h1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hpe1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal hp1
+  have hpetop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hγ : 0 < sobolevIneq.morreyExponent n p := sobolevIneq.morreyExponent_pos hn0 hnp
+  have hmc : 0 ≤ gns.morreyConst n p := (gns.morreyConst_pos hp0 hnp).le
+  have hhc : 0 ≤ gns.holderConst n p := (gns.holderConst_pos hp0 hnp).le
+  set K : ℝ := ((n : ℝ) + 1) * C₁ with hKdef
+  have hKnn : 0 ≤ K := by
+    rw [hKdef]
+    have hn1 : (0 : ℝ) ≤ (n : ℝ) + 1 := by positivity
+    exact mul_nonneg hn1 hC₁
+  refine ⟨(gns.holderConst n p + 2 * gns.morreyConst n p) * K, by positivity, ?_⟩
+  intro u hu
+  obtain ⟨u₁, hu₁, hagree, hcs, hnorm⟩ := hext u hu
+  -- `u₁` 的 `Lᵖ` 成员性
+  have hMemu : MemLp u₁ (ENNReal.ofReal p) volume := by
+    obtain ⟨g, hg, hgm⟩ := hu₁ [] (by simp)
+    rw [show g = u₁ from hg] at hgm
+    exact hgm
+  -- 弱导数代表
+  set G : Fin n → EuclideanSpace ℝ (Fin n) → ℝ :=
+    fun i => Classical.choose (hu₁ [i] (by simp)) with hGdef
+  have hGspec : ∀ i : Fin n, HasWeakDerivMulti u₁ [i] (G i) := fun i =>
+    (Classical.choose_spec (hu₁ [i] (by simp))).1
+  have hGmem : ∀ i : Fin n, MemLp (G i) (ENNReal.ofReal p) volume := fun i =>
+    (Classical.choose_spec (hu₁ [i] (by simp))).2
+  have hGwd : ∀ i : Fin n, HasWeakDeriv u₁ (G i) i := by
+    intro i
+    obtain ⟨h, hh, hw⟩ := hGspec i
+    rw [show h = u₁ from hh] at hw
+    exact hw
+  have hLI : LocallyIntegrable u₁ volume := (hGwd (Classical.arbitrary (Fin n))).1
+  -- 范数记号
+  set W : ℝ≥0∞ := wkpENorm (ENNReal.ofReal p) 1 U u hu with hWdef
+  have hWtop : W ≠ ⊤ := (wkpENorm_lt_top hu).ne
+  have hule : eLpNorm u₁ (ENNReal.ofReal p) volume ≤ ENNReal.ofReal C₁ * W := by
+    have heq : Classical.choose (hu₁ [] (by simp)) = u₁ :=
+      (Classical.choose_spec (hu₁ [] (by simp))).1
+    have h1 := wkpENorm_ge_choose hu₁ [] (by simp)
+    calc eLpNorm u₁ (ENNReal.ofReal p) volume
+        = eLpNorm (Classical.choose (hu₁ [] (by simp))) (ENNReal.ofReal p) volume := by rw [heq]
+      _ ≤ wkpENorm (ENNReal.ofReal p) 1 Set.univ u₁ hu₁ := h1
+      _ ≤ ENNReal.ofReal C₁ * W := by
+          rw [hWdef]
+          exact hnorm hu₁
+  have hGle : ∀ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume ≤ ENNReal.ofReal C₁ * W := by
+    intro i
+    have h1 := wkpENorm_ge_choose hu₁ [i] (by simp)
+    calc eLpNorm (G i) (ENNReal.ofReal p) volume
+        ≤ wkpENorm (ENNReal.ofReal p) 1 Set.univ u₁ hu₁ := h1
+      _ ≤ ENNReal.ofReal C₁ * W := by
+          rw [hWdef]
+          exact hnorm hu₁
+  -- 梯度范数之和
+  set Msum : ℝ≥0∞ := ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume with hMsumdef
+  have hMsumle : Msum ≤ ENNReal.ofReal ((n : ℝ) * C₁) * W := by
+    calc Msum = ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume := rfl
+      _ ≤ ∑ _i : Fin n, (ENNReal.ofReal C₁ * W) := Finset.sum_le_sum fun i _ => hGle i
+      _ = (n : ℝ≥0∞) * (ENNReal.ofReal C₁ * W) := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      _ = ENNReal.ofReal ((n : ℝ) * C₁) * W := by
+          rw [← ENNReal.ofReal_natCast (n := n), mul_assoc,
+            ← ENNReal.ofReal_mul (by positivity)]
+  have hMsumtop : Msum ≠ ⊤ :=
+    ne_top_of_le_ne_top
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWtop) hMsumle
+  -- 磨光
+  set e : ℕ → ℝ := fun k => 1 / ((k : ℝ) + 1) with hedef
+  have hepos : ∀ k : ℕ, 0 < e k := by
+    intro k
+    simp only [hedef]
+    positivity
+  have he0 : Filter.Tendsto e Filter.atTop (𝓝 0) := by
+    rw [hedef]
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  set v : ℕ → EuclideanSpace ℝ (Fin n) → ℝ :=
+    fun k => mollify (n := n) (e k) (hepos k) u₁ with hvdef
+  have hvcd : ∀ k : ℕ, ContDiff ℝ (↑(⊤ : ℕ∞)) (v k) := by
+    intro k
+    rw [hvdef]
+    exact mollify_contDiff hLI (e k) (hepos k)
+  have hvcd1 : ∀ k : ℕ, ContDiff ℝ 1 (v k) := fun k => (hvcd k).of_le (by simp)
+  -- 梯度半范数的一致界
+  have hgradk : ∀ k : ℕ, eLpNorm (fun x => ‖fderiv ℝ (v k) x‖) (ENNReal.ofReal p) volume
+      ≤ Msum := by
+    intro k
+    have h1 := sobolevIneq.eLpNorm_gradNorm_le_sum_iterDeriv (μ := volume)
+      (p := ENNReal.ofReal p) hpe1 (hvcd k)
+    calc eLpNorm (sobolevIneq.gradNorm (v k)) (ENNReal.ofReal p) volume
+        ≤ ∑ i : Fin n, eLpNorm (iterDeriv (v k) [i]) (ENNReal.ofReal p) volume := h1
+      _ ≤ ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume := by
+          refine Finset.sum_le_sum fun i _ => ?_
+          rw [hvdef]
+          rw [approx_iterDeriv_mollify [i] (hGspec i) (e k) (hepos k)]
+          exact lpTools_eLpNorm_mollify_le (e k) (hepos k) hpe1 hpetop (hGmem i)
+  have hgradktop : ∀ k : ℕ,
+      eLpNorm (fun x => ‖fderiv ℝ (v k) x‖) (ENNReal.ofReal p) volume ≠ ⊤ :=
+    fun k => ne_top_of_le_ne_top hMsumtop (hgradk k)
+  -- 总的一致界
+  set Sbound : ℝ := (gns.holderConst n p + 2 * gns.morreyConst n p) * K * W.toReal with hSdef
+  have hSnn : 0 ≤ Sbound := by
+    rw [hSdef]
+    have := ENNReal.toReal_nonneg (a := W)
+    positivity
+  have hPW : ∀ k : ℕ, eLpNorm (v k) (ENNReal.ofReal p) volume +
+      eLpNorm (fun x => ‖fderiv ℝ (v k) x‖) (ENNReal.ofReal p) volume ≤
+      ENNReal.ofReal K * W := by
+    intro k
+    have h1 : eLpNorm (v k) (ENNReal.ofReal p) volume ≤ ENNReal.ofReal C₁ * W := by
+      rw [hvdef]
+      exact (lpTools_eLpNorm_mollify_le (e k) (hepos k) hpe1 hpetop hMemu).trans hule
+    calc eLpNorm (v k) (ENNReal.ofReal p) volume +
+          eLpNorm (fun x => ‖fderiv ℝ (v k) x‖) (ENNReal.ofReal p) volume
+        ≤ ENNReal.ofReal C₁ * W + ENNReal.ofReal ((n : ℝ) * C₁) * W :=
+          add_le_add h1 ((hgradk k).trans hMsumle)
+      _ = ENNReal.ofReal K * W := by
+          rw [hKdef, ← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+          congr 2
+          ring
+  -- 逐点一致界
+  have hbdd : ∀ (k : ℕ) (x : EuclideanSpace ℝ (Fin n)), |v k x| ≤ Sbound := by
+    intro k x
+    have h1 := gns.supNorm_le hn hnp (hvcd1 k) x
+    have h2 : ENNReal.ofReal |v k x| ≤ ENNReal.ofReal (2 * gns.morreyConst n p) *
+        (ENNReal.ofReal K * W) := h1.trans (mul_le_mul_left' (hPW k) _)
+    have h2' : ENNReal.ofReal |v k x| ≤
+        ENNReal.ofReal (2 * gns.morreyConst n p * K) * W := by
+      calc ENNReal.ofReal |v k x|
+          ≤ ENNReal.ofReal (2 * gns.morreyConst n p) * (ENNReal.ofReal K * W) := h2
+        _ = ENNReal.ofReal (2 * gns.morreyConst n p * K) * W := by
+            rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+    have h3 : |v k x| ≤ (ENNReal.ofReal (2 * gns.morreyConst n p * K) * W).toReal :=
+      (ENNReal.ofReal_le_iff_le_toReal
+        (ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWtop) h2')).mp h2'
+    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at h3
+    have h4 : 2 * gns.morreyConst n p * K * W.toReal ≤ Sbound := by
+      rw [hSdef]
+      have hWr : 0 ≤ W.toReal := ENNReal.toReal_nonneg
+      nlinarith [hhc, hmc, hKnn, hWr, mul_nonneg (mul_nonneg hKnn hWr) hhc]
+    nlinarith [h3, h4]
+  -- 两两一致界
+  have hhold : ∀ (k : ℕ) (x y : EuclideanSpace ℝ (Fin n)),
+      |v k x - v k y| ≤ Sbound * ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by
+    intro k x y
+    rcases eq_or_ne x y with rfl | hxy
+    · rw [sub_self, abs_zero, sub_self, norm_zero,
+        Real.zero_rpow hγ.ne', mul_zero]
+    · have h1 := gns.abs_sub_le_holderConst hn hnp (hvcd1 k) (hgradktop k) x y
+      have hMle : (eLpNorm (fun z => ‖fderiv ℝ (v k) z‖) (ENNReal.ofReal p) volume).toReal
+          ≤ ((n : ℝ) * C₁) * W.toReal := by
+        have h2 := ENNReal.toReal_mono hMsumtop (hgradk k)
+        rwa [show (Msum).toReal = ((n : ℝ) * C₁) * W.toReal from by
+          rw [hMsumle]
+          rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]] at h2
+      have h3 : gns.holderConst n p * ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+            (eLpNorm (fun z => ‖fderiv ℝ (v k) z‖) (ENNReal.ofReal p) volume).toReal
+          ≤ gns.holderConst n p * ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+            (((n : ℝ) * C₁) * W.toReal) := by
+        gcongr
+      have h4 : gns.holderConst n p * ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+            (((n : ℝ) * C₁) * W.toReal)
+          ≤ Sbound * ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by
+        rw [hSdef]
+        have hWr : 0 ≤ W.toReal := ENNReal.toReal_nonneg
+        have hxyn : 0 ≤ ‖x - y‖ ^ sobolevIneq.morreyExponent n p :=
+          Real.rpow_nonneg (norm_nonneg _) _
+        have hcoef : gns.holderConst n p * ((n : ℝ) * C₁) * W.toReal
+            ≤ (gns.holderConst n p + 2 * gns.morreyConst n p) * K * W.toReal := by
+          have h1 : gns.holderConst n p ≤ gns.holderConst n p + 2 * gns.morreyConst n p := by
+            linarith [mul_nonneg hmc (show (0:ℝ) ≤ 2 by norm_num)]
+          have h2 : (n : ℝ) * C₁ ≤ K := by
+            rw [hKdef]; nlinarith [hC₁, Nat.cast_nonneg (α := ℝ) n]
+          have h3 : gns.holderConst n p * ((n : ℝ) * C₁) * W.toReal
+              ≤ (gns.holderConst n p + 2 * gns.morreyConst n p) * K * W.toReal := by
+            have h4 : gns.holderConst n p * ((n : ℝ) * C₁) ≤
+                (gns.holderConst n p + 2 * gns.morreyConst n p) * K := by
+              nlinarith [h1, h2, hhc, hmc, hC₁, hKnn,
+                Nat.cast_nonneg (α := ℝ) n, mul_nonneg hhc hKnn]
+            calc gns.holderConst n p * ((n : ℝ) * C₁) * W.toReal
+                ≤ ((gns.holderConst n p + 2 * gns.morreyConst n p) * K) * W.toReal := by
+                  exact mul_le_mul_of_nonneg_right h4 hWr
+              _ = (gns.holderConst n p + 2 * gns.morreyConst n p) * K * W.toReal := by ring
+          exact h3
+        calc gns.holderConst n p * ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+              (((n : ℝ) * C₁) * W.toReal)
+            = (gns.holderConst n p * ((n : ℝ) * C₁) * W.toReal) *
+              ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by ring
+          _ ≤ ((gns.holderConst n p + 2 * gns.morreyConst n p) * K * W.toReal) *
+              ‖x - y‖ ^ sobolevIneq.morreyExponent n p :=
+              mul_le_mul_of_nonneg_right hcoef hxyn
+          _ = (gns.holderConst n p + 2 * gns.morreyConst n p) * K * W.toReal *
+              ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by ring
+      calc |v k x - v k y|
+          ≤ gns.holderConst n p * ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+            (eLpNorm (fun z => ‖fderiv ℝ (v k) z‖) (ENNReal.ofReal p) volume).toReal := h1
+        _ ≤ gns.holderConst n p * ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+            (((n : ℝ) * C₁) * W.toReal) := h3
+        _ ≤ Sbound * ‖x - y‖ ^ sobolevIneq.morreyExponent n p := h4
+  -- 用 `limsup` 构造代表
+  set u' : EuclideanSpace ℝ (Fin n) → ℝ :=
+    fun x => Filter.limsup (fun k => v k x) Filter.atTop with hu'def
+  have hu'bdd : ∀ x : EuclideanSpace ℝ (Fin n), |u' x| ≤ Sbound := by
+    intro x
+    rw [hu'def]
+    exact abs_limsup_le (fun k => hbdd k x)
+  have hu'hold : ∀ x y : EuclideanSpace ℝ (Fin n),
+      |u' x - u' y| ≤ Sbound * ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by
+    intro x y
+    rw [hu'def]
+    refine abs_limsup_sub_le ?_ ?_ ?_ ?_ (fun k => hhold k x y)
+    · exact Filter.isBoundedUnder_of ⟨Sbound, fun k => (abs_le.mp (hbdd k x)).2⟩
+    · refine ⟨-Sbound, fun a ha => ?_⟩
+      have h1 : ∀ᶠ k in (Filter.atTop : Filter ℕ), v k x ≤ a := Filter.eventually_map.mp ha
+      obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp h1
+      exact le_trans (abs_le.mp (hbdd N x)).1 (hN N le_rfl)
+    · exact Filter.isBoundedUnder_of ⟨Sbound, fun k => (abs_le.mp (hbdd k y)).2⟩
+    · refine ⟨-Sbound, fun a ha => ?_⟩
+      have h1 : ∀ᶠ k in (Filter.atTop : Filter ℕ), v k y ≤ a := Filter.eventually_map.mp ha
+      obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp h1
+      exact le_trans (abs_le.mp (hbdd N y)).1 (hN N le_rfl)
+  have hu'ae : u' =ᵐ[volume] u₁ := by
+    have h := mollify_ae_tendsto hLI hepos he0
+    filter_upwards [h] with x hx
+    rw [hu'def]
+    exact hx.limsup_eq
+  refine ⟨u', ?_, ?_, ?_, ?_⟩
+  · -- `u' = u` a.e. on `U`
+    have h1 : u' =ᵐ[volume.restrict U] u₁ := ae_mono Measure.restrict_le_self hu'ae
+    have h2 : u₁ =ᵐ[volume.restrict U] u := by
+      refine ae_eq_restrict_of_forall_mem ?_ ?_ (fun x hx => hagree x hx)
+      · exact hMemu.aestronglyMeasurable.restrict
+      · obtain ⟨g, hg, hgm⟩ := hu [] (by simp)
+        rw [show g = u from hg] at hgm
+        exact hgm.aestronglyMeasurable
+    exact h1.trans h2
+  · -- H"older 连续
+    refine ⟨Sbound, hSnn, fun x _ y _ => hu'hold x y⟩
+  · -- 一致范数估计
+    have hcoef : ENNReal.ofReal ((gns.holderConst n p + 2 * gns.morreyConst n p) * K) * W
+        = ENNReal.ofReal Sbound := by
+      rw [hSdef, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hWtop]
+    rw [supNormOn]
+    refine iSup_le (fun x => ?_)
+    calc ENNReal.ofReal |u' x.1| ≤ ENNReal.ofReal Sbound := ENNReal.ofReal_le_ofReal (hu'bdd x.1)
+      _ = ENNReal.ofReal ((gns.holderConst n p + 2 * gns.morreyConst n p) * K) * W := hcoef.symm
+  · -- H"older 半范数估计
+    have hcoef : ENNReal.ofReal ((gns.holderConst n p + 2 * gns.morreyConst n p) * K) * W
+        = ENNReal.ofReal Sbound := by
+      rw [hSdef, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hWtop]
+    rw [holderSeminorm]
+    refine sSup_le (fun a ha => ?_)
+    obtain ⟨r, hr, rfl⟩ := ha
+    obtain ⟨x, -, y, -, hxy, rfl⟩ := hr
+    have hd : 0 < ‖x - y‖ ^ sobolevIneq.morreyExponent n p :=
+      Real.rpow_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hxy)) _
+    have h1 : |u' x - u' y| / ‖x - y‖ ^ sobolevIneq.morreyExponent n p ≤ Sbound := by
+      rw [div_le_iff₀ hd]
+      exact hu'hold x y
+    calc ENNReal.ofReal (|u' x - u' y| / ‖x - y‖ ^ sobolevIneq.morreyExponent n p)
+        ≤ ENNReal.ofReal Sbound := ENNReal.ofReal_le_ofReal h1
+      _ = ENNReal.ofReal ((gns.holderConst n p + 2 * gns.morreyConst n p) * K) * W := hcoef.symm

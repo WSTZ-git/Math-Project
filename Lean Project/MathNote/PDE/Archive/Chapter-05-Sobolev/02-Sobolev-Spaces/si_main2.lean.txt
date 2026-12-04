@@ -1,0 +1,207 @@
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := lt_trans hn0 hnp
+  have hp1 : (1 : ℝ) ≤ p := by
+    have h1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hpe1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal hp1
+  have hpetop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hγ : 0 < sobolevIneq.morreyExponent n p := sobolevIneq.morreyExponent_pos hn0 hnp
+  have hcpos : 0 ≤ gns.holderConst n p := le_of_lt (gns.holderConst_pos hp0 hnp)
+  refine ⟨8 * gns.holderConst n p, by positivity, ?_⟩
+  intro x r hr u hu hcont
+  classical
+  rcases isEmpty_or_nonempty (Fin n) with hem | hne
+  · have hnzero : n = 0 := by
+      have hc : Fintype.card (Fin n) = 0 := Fintype.card_eq_zero_iff.mpr hem
+      rw [Fintype.card_fin] at hc
+      exact hc
+    subst hnzero
+    haveI : Subsingleton (EuclideanSpace ℝ (Fin 0)) := by infer_instance
+    filter_upwards with y
+    rw [Subsingleton.elim y x, sub_self, abs_zero, ENNReal.ofReal_zero]
+    exact zero_le
+  haveI := hne
+  -- ### 弱导数代表
+  set G : Fin n → EuclideanSpace ℝ (Fin n) → ℝ :=
+    fun i => Classical.choose (hu [i] (by simp)) with hGdef
+  have hGspec : ∀ i : Fin n, HasWeakDerivMulti u [i] (G i) := fun i =>
+    (Classical.choose_spec (hu [i] (by simp))).1
+  have hGmem : ∀ i : Fin n,
+      MemLp (G i) (ENNReal.ofReal p) (volume.restrict (Metric.ball x (2 * r))) := fun i =>
+    (Classical.choose_spec (hu [i] (by simp))).2
+  have hGwd : ∀ i : Fin n, HasWeakDeriv u (G i) i := by
+    intro i
+    obtain ⟨h, hh, hw⟩ := hGspec i
+    rw [show h = u from hh] at hw
+    exact hw
+  have hLI : LocallyIntegrable u volume := (hGwd (Classical.arbitrary (Fin n))).1
+  -- ### 梯度半范数 `M`
+  set M : ℝ≥0∞ := ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p)
+    (volume.restrict (Metric.ball x (2 * r))) with hMdef
+  have hMlt : M < ⊤ := by
+    rw [hMdef, ENNReal.sum_lt_top]
+    intro i _
+    exact (hGmem i).eLpNorm_lt_top
+  have hMtop : M ≠ ⊤ := hMlt.ne
+  -- ### 磨光参数
+  set e : ℕ → ℝ := fun k => 1 / ((k : ℝ) + 1) with hedef
+  have hepos : ∀ k : ℕ, 0 < e k := by
+    intro k
+    simp only [hedef]
+    positivity
+  have he0 : Filter.Tendsto e Filter.atTop (𝓝 0) := by
+    rw [hedef]
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hev : ∀ᶠ k : ℕ in Filter.atTop, e k ≤ r / 4 :=
+    he0.eventually (Iic_mem_nhds (by linarith : (0 : ℝ) < r / 4))
+  -- ### 截断到 `B(x,2r)` 的弱导数
+  set Gt : Fin n → EuclideanSpace ℝ (Fin n) → ℝ :=
+    fun i y => if y ∈ Metric.ball x (2 * r) then G i y else 0 with hGtdef
+  have hGtmem : ∀ i : Fin n, MemLp (Gt i) (ENNReal.ofReal p) volume := by
+    intro i
+    refine ⟨?_, ?_⟩
+    · exact (hGwd i).2.1.aestronglyMeasurable.indicator measurableSet_ball
+    · have hind : (fun y => ‖Gt i y‖ₑ ^ (ENNReal.ofReal p).toReal)
+          = (Metric.ball x (2 * r)).indicator (fun y => ‖G i y‖ₑ ^ (ENNReal.ofReal p).toReal) := by
+        funext y
+        by_cases hy : y ∈ Metric.ball x (2 * r)
+        · rw [Set.indicator_of_mem hy]
+          simp only [Gt]
+          rw [if_pos hy]
+        · rw [Set.indicator_of_notMem hy]
+          simp only [Gt]
+          rw [if_neg hy]
+          simp
+      rw [hind, lintegral_indicator measurableSet_ball]
+      exact lt_top_iff_ne_top.mpr (hGmem i).2
+  have hGtle : ∀ (i : Fin n) {d : ℝ}, d ≤ 2 * r →
+      eLpNorm (Gt i) (ENNReal.ofReal p) (volume.restrict (Metric.ball x d)) ≤
+        eLpNorm (G i) (ENNReal.ofReal p) (volume.restrict (Metric.ball x (2 * r))) := by
+    intro i d hd
+    have h1 : eLpNorm (Gt i) (ENNReal.ofReal p) (volume.restrict (Metric.ball x d))
+        = eLpNorm (G i) (ENNReal.ofReal p) (volume.restrict (Metric.ball x d)) := by
+      refine eLpNorm_congr_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_ball] with y hy
+      simp only [Gt]
+      rw [if_pos (Metric.ball_subset_ball hd hy)]
+    rw [h1]
+    exact eLpNorm_mono_measure _ (Measure.restrict_mono_set volume (Metric.ball_subset_ball hd))
+  -- ### 磨光与截断在 `B(x,3r/2)` 上一致
+  have hagree : ∀ (i : Fin n) (k : ℕ), e k ≤ r / 4 →
+      ∀ z ∈ Metric.ball x (3 * r / 2),
+        mollify (n := n) (e k) (hepos k) (G i) z
+          = mollify (n := n) (e k) (hepos k) (Gt i) z := by
+    intro i k hk z hz
+    refine mollify_congr_of_eq_on_ball (hepos k) (fun y hy => ?_)
+    have hzb : ‖z - x‖ < 3 * r / 2 := by
+      rw [← dist_eq_norm]
+      exact hz
+    have htri : ‖y - x‖ ≤ ‖y - z‖ + ‖z - x‖ := by
+      rw [← dist_eq_norm, ← dist_eq_norm, ← dist_eq_norm]
+      exact dist_triangle y z x
+    have hzy : ‖y - z‖ = ‖z - y‖ := norm_sub_rev ..
+    have hy2 : y ∈ Metric.ball x (2 * r) := by
+      rw [Metric.mem_ball, dist_eq_norm]
+      rw [hzy] at htri
+      linarith
+    simp only [Gt]
+    rw [if_pos hy2]
+  -- ### 磨光后梯度在 `B(x,3r/2)` 上的 `L^p` 半范数被 `M` 控制
+  have hDnorm : ∀ (k : ℕ), e k ≤ r / 4 →
+      eLpNorm (sobolevIneq.gradNorm (mollify (n := n) (e k) (hepos k) u))
+        (ENNReal.ofReal p) (volume.restrict (Metric.ball x (3 * r / 2))) ≤ M := by
+    intro k hk
+    have hcd : ContDiff ℝ (↑(⊤ : ℕ∞)) (mollify (n := n) (e k) (hepos k) u) :=
+      mollify_contDiff hLI (e k) (hepos k)
+    rw [hMdef]
+    calc eLpNorm (sobolevIneq.gradNorm (mollify (n := n) (e k) (hepos k) u))
+          (ENNReal.ofReal p) (volume.restrict (Metric.ball x (3 * r / 2)))
+        ≤ ∑ i : Fin n, eLpNorm (iterDeriv (mollify (n := n) (e k) (hepos k) u) [i])
+            (ENNReal.ofReal p) (volume.restrict (Metric.ball x (3 * r / 2))) :=
+          sobolevIneq.eLpNorm_gradNorm_le_sum_iterDeriv hpe1 hcd
+      _ = ∑ i : Fin n, eLpNorm (mollify (n := n) (e k) (hepos k) (G i))
+            (ENNReal.ofReal p) (volume.restrict (Metric.ball x (3 * r / 2))) := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [approx_iterDeriv_mollify [i] (hGspec i) (e k) (hepos k)]
+      _ = ∑ i : Fin n, eLpNorm (mollify (n := n) (e k) (hepos k) (Gt i))
+            (ENNReal.ofReal p) (volume.restrict (Metric.ball x (3 * r / 2))) := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          refine eLpNorm_congr_ae ?_
+          filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
+          exact hagree i k hk z hz
+      _ ≤ ∑ i : Fin n, eLpNorm (Gt i) (ENNReal.ofReal p)
+            (volume.restrict (Metric.ball x (3 * r / 2 + 2 * e k))) := by
+          refine Finset.sum_le_sum fun i _ => ?_
+          exact localMollifyContraction hpe1 hpetop (hGtmem i) (hepos k) x (by linarith)
+      _ ≤ ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p)
+            (volume.restrict (Metric.ball x (2 * r))) := by
+          refine Finset.sum_le_sum fun i _ => hGtle i (by linarith)
+  -- ### 每段磨光的球内两两振荡估计
+  have hpair : ∀ (k : ℕ), e k ≤ r / 4 → ∀ y z : EuclideanSpace ℝ (Fin n),
+      y ∈ Metric.ball x r → z ∈ Metric.ball x r →
+      |mollify (n := n) (e k) (hepos k) u y - mollify (n := n) (e k) (hepos k) u z|
+        ≤ 8 * gns.holderConst n p *
+            ‖y - z‖ ^ sobolevIneq.morreyExponent n p * M.toReal := by
+    intro k hk y z hy hz
+    have hcd : ContDiff ℝ 1 (mollify (n := n) (e k) (hepos k) u) :=
+      (mollify_contDiff hLI (e k) (hepos k)).of_le (by simp)
+    have hne : eLpNorm (fun w => ‖fderiv ℝ (mollify (n := n) (e k) (hepos k) u) w‖)
+        (ENNReal.ofReal p) (volume.restrict (Metric.ball x (3 * r / 2))) ≠ ⊤ :=
+      ne_top_of_le_ne_top hMtop (hDnorm k hk)
+    have h := holderPairEstimateRestrict hn hnp hcd x hr hne hy hz
+    refine h.trans ?_
+    exact mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hMtop (hDnorm k hk)) (by positivity)
+  -- ### 取极限
+  have hae : ∀ᵐ y ∂(volume.restrict (Metric.ball x r)),
+      Filter.Tendsto (fun k : ℕ => mollify (n := n) (e k) (hepos k) u y)
+        Filter.atTop (𝓝 (u y)) :=
+    ae_mono Measure.restrict_le_self (mollify_ae_tendsto hLI hepos he0)
+  have hxconv : Filter.Tendsto (fun k : ℕ => mollify (n := n) (e k) (hepos k) u x)
+      Filter.atTop (𝓝 (u x)) :=
+    mollify_tendsto_of_continuousAt hLI hcont hepos he0
+  have hMweak : sobolevIneq.weakGradENorm (ENNReal.ofReal p) (Metric.ball x (2 * r)) u hu
+      = M := rfl
+  filter_upwards [hae, ae_restrict_mem measurableSet_ball] with y hy hyr
+  have hbound : ∀ᶠ k : ℕ in Filter.atTop,
+      ENNReal.ofReal |mollify (n := n) (e k) (hepos k) u y -
+          mollify (n := n) (e k) (hepos k) u x| ≤
+        ENNReal.ofReal (8 * gns.holderConst n p * r ^ sobolevIneq.morreyExponent n p) * M := by
+    filter_upwards [hev] with k hk
+    have h1 : |mollify (n := n) (e k) (hepos k) u y - mollify (n := n) (e k) (hepos k) u x|
+        ≤ 8 * gns.holderConst n p *
+            ‖y - x‖ ^ sobolevIneq.morreyExponent n p * M.toReal :=
+      hpair k hk y x hyr (Metric.mem_ball_self hr)
+    have hyx : ‖y - x‖ ≤ r := by
+      rw [← dist_eq_norm]
+      exact le_of_lt hyr
+    have h2 : ‖y - x‖ ^ sobolevIneq.morreyExponent n p
+        ≤ r ^ sobolevIneq.morreyExponent n p :=
+      Real.rpow_le_rpow (norm_nonneg _) hyx hγ.le
+    calc ENNReal.ofReal |mollify (n := n) (e k) (hepos k) u y -
+            mollify (n := n) (e k) (hepos k) u x|
+        ≤ ENNReal.ofReal (8 * gns.holderConst n p *
+            ‖y - x‖ ^ sobolevIneq.morreyExponent n p * M.toReal) :=
+          ENNReal.ofReal_le_ofReal h1
+      _ = ENNReal.ofReal (8 * gns.holderConst n p *
+            ‖y - x‖ ^ sobolevIneq.morreyExponent n p) * M := by
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hMtop]
+      _ ≤ ENNReal.ofReal (8 * gns.holderConst n p *
+            r ^ sobolevIneq.morreyExponent n p) * M := by
+          gcongr
+  have hlim : Filter.Tendsto
+      (fun k : ℕ => ENNReal.ofReal |mollify (n := n) (e k) (hepos k) u y -
+          mollify (n := n) (e k) (hepos k) u x|)
+      Filter.atTop (𝓝 (ENNReal.ofReal |u y - u x|)) := by
+    have h1 : Filter.Tendsto
+        (fun k : ℕ => mollify (n := n) (e k) (hepos k) u y -
+          mollify (n := n) (e k) (hepos k) u x) Filter.atTop (𝓝 (u y - u x)) :=
+      hy.sub hxconv
+    have h2 : Filter.Tendsto
+        (fun k : ℕ => |mollify (n := n) (e k) (hepos k) u y -
+          mollify (n := n) (e k) (hepos k) u x|) Filter.atTop (𝓝 |u y - u x|) :=
+      (continuous_abs.tendsto _).comp h1
+    exact (ENNReal.continuous_ofReal.tendsto _).comp h2
+  have hfin := le_of_tendsto hlim hbound
+  rwa [hMweak] at hfin

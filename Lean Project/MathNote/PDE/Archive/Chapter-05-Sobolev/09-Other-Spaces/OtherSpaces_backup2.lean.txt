@@ -1,0 +1,988 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.WkpNorm
+import LeanProject.MathNote.PDE.SobolevBasic
+
+/-!
+# 其他函数空间（Evans §5.9）
+
+对应 LaTeX：`Chapter-05/section-09.tex`（`section:ch05-其他函数空间`）。
+
+本文形式化 Evans《Partial Differential Equations》§5.9「其他函数空间」：
+
+* `H^{-1}(U)`：`H^1_0(U)` 的对偶空间（`definition:ch05-H-1`）、其范数
+  （`definition:ch05-H-1范数`）与刻画定理（`theorem:ch05-H-1刻画`）；
+* 含时间的空间 `L^p(0,T;X)`、`C([0,T];X)`、时间弱导数、`W^{1,p}(0,T;X)`
+  （`definition:ch05-Lp时间`、`definition:ch05-C时间`、`definition:ch05-时间弱导数`、
+  `definition:ch05-W1p时间`）；
+* 抽象微积分（`theorem:ch05-抽象微积分`）、更多微积分（`theorem:ch05-更多微积分`）、
+  映入更好空间的映射（`theorem:ch05-更好空间映射`）。
+
+## 表示选择（务必先读）
+
+### 1. `H^{-1}(U)`：为什么不用 `WeakDual`
+
+LaTeX 把 `H^{-1}(U)` 定义为 `H^1_0(U)` 的对偶空间。本项目中 `H^1_0(U)` 只是
+谓词 `MemWkp0On 2 1 Ω u`（`SobolevBasic.lean`），它**不是**一个
+`NormedAddCommGroup` 的载体，因此无法直接写
+`WeakDual ℝ {u // MemWkp0On 2 1 Ω u}`（`WeakDual` 需要拓扑向量空间结构）。
+本文改用如下的**真实对偶刻画**：
+
+`MemHneg1 Ω f` 表示 `f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ` 是 `H^1_0(U)`
+上的连续线性泛函，即
+
+* (a) 在 `H^1_0(U)` 上可加：`u, v ∈ H^1_0(U) ⟹ f (u+v) = f u + f v`；
+* (b) 在 `H^1_0(U)` 上齐次：`u ∈ H^1_0(U) ⟹ f (c • u) = c * f u`；
+* (c) 关于 `H^1_0` 半范数 `wkpENorm 2 1 Ω` 有界。
+
+配对就是求值 `⟨f,u⟩ = f u`。
+
+细节说明：
+
+* `f` 取**总函数** `(EuclideanSpace ℝ (Fin n) → ℝ) → ℝ`，而线性性只在
+  `H^1_0(U)` 上要求。这样不必为子类型 `{u // MemWkp0On 2 1 Ω u}` 构造
+  `AddCommGroup`/`Module` 结构（其封闭性在 `MemWkp0On` 层已有，但没有
+  bundled 空间）。这与「`f` 是 `H^1_0` 上的线性泛函」是同一件事。
+* `H^{-1}` 范数 `hneg1ENorm` 取 `definition:ch05-H-1范数` 的原始形式：
+  单位球 `{u ∈ H^1_0 : ‖u‖_{H^1_0} ≤ 1}` 上的上确界 `sup |⟨f,u⟩|`。
+  值域取 `ℝ≥0∞`，以免为上确界的存在性加额外假设。
+* `L²(U) ⊆ H^{-1}(U)` 的嵌入是 `ofL2 Ω f = fun v => ∫_Ω f v`
+  （`memHneg1_of_memLp`）；此时配对 `⟨f,u⟩` 就是 `L²` 内积
+  `(f,u)_{L²(U)} = ∫_U f u`（定理 `theorem:ch05-H-1刻画` (iii)，
+  即 `(eq::jioj382u82ur888238jjjj)`）。
+* （LaTeX 明确声明**不**把 `H^1_0` 与其对偶等同，而是
+  `H^1_0(U) ⊂ L²(U) ⊂ H^{-1}(U)`；上述表示正好保留了这条链：
+  三个空间都是同一底层函数类型上的谓词。）
+
+### 2. 含时间的空间
+
+* `L^p(0,T;X)` 直接用 Mathlib 的 Bochner 空间：
+  `MemLpTime p T u := MemLp u p (volume.restrict (Set.Ioo 0 T))`，
+  其中 `X` 是任意实 Banach 空间（`[NormedAddCommGroup X] [NormedSpace ℝ X]`）。
+  区间按 Evans 取开区间 `(0,T)`。
+* `C([0,T];X)` 用 `ContinuousOn u (Set.Icc 0 T)`（`MemCTime`），
+  范数 `max_{0≤t≤T} ‖u(t)‖` 用 `iSup` 表示（`cTimeENorm`）。
+* 时间弱导数 `HasWeakDerivTime T u v`：对一切实值检验函数
+  `φ ∈ C_c^∞(0,T)`，有 `∫₀^T φ' u = -∫₀^T φ v`（Bochner 积分，取值于 `X`）。
+* `W^{1,p}(0,T;X)`（`MemW1pTime`）：`u ∈ L^p` 且弱导数 `u' ∈ L^p`；
+  范数 `w1pTimeNorm`（`1 ≤ p < ∞`）与 `w1pTimeESSupNorm`（`p = ∞`）
+  分别是 `definition:ch05-W1p时间` 中的两个公式。
+* `theorem:ch05-更多微积分` 中 `u'` 取值于 `H^{-1}(U)`：此时 `u'` 是
+  泛函值函数，弱导数恒等式按族 `⟨u'(t), w⟩`（`w ∈ H^1_0(U)`）陈述，
+  见 `HasWeakDerivTimeHneg1`。
+
+### 3. 有界区域与 `∂U` 光滑
+
+`theorem:ch05-更好空间映射` 在 Evans 中要求 `∂U` 光滑，其证明用扩张定理
+把 `u` 扩张到更大的开集。本项目没有发展边界正则性/扩张定理，因此
+`betterSpaceMap` 只假设 `Ω` 开、有界（`IsOpen`、`Bornology.IsBounded`）。
+这一点使陈述**强于** LaTeX（少了一个假设），在 `betterSpaceMap` 的
+docstring 中已标注。
+
+### 4. 其他弱化
+
+* `C([0,T];L²(U))`、`C([0,T];H^m(U))` 用「`L²`/`H^m` 半范数下的连续代表元」
+  陈述（`MemCTimeL2`、`MemCTimeHm`），不做 `L²` 的商空间构造。
+* `H^{-1}` 范数与所有时间范数都取 `ℝ≥0∞`（或 `ℝ`，如 `w1pTimeNorm`）值，
+  没有构造 bundled 的赋范空间。
+* `H^{-1}` 范数有两个版本，区别只在单位球所用的 `H^1_0` 范数：
+  `hneg1ENorm` 用 `WkpNorm.lean` 的求和半范数 `wkpENorm`（服务 `MemL2Hneg1Time`
+  与 `moreCalculus` 的估计），`hneg1HilbertENorm` 用 Evans 的内积范数
+  `(Σ_{|α|≤1}‖D^αu‖²_{L²})^{\frac{1}{2}}`。两者是等价范数但不相等，所以
+  `theorem:ch05-H-1刻画` (ii) 的范数公式只对 `hneg1HilbertENorm` 陈述。
+* `H^{-1}` 表示的配对 `Hneg1Rep.pairing` 中的 `∂_i v` 取**弱导数**代表
+  `weakDerivRep`（Evans 的 `v_{x_i}`），不用经典微分 `fderiv`（理由见该定义的
+  docstring：`fderiv` 对一般的 `L²` 函数是 junk 值且在不可微点不可加）。
+* `theorem:ch05-抽象微积分` 需要 `[CompleteSpace X]`（Evans 要求 `X` 是 Banach 空间；
+  不完备时 Mathlib 的 Bochner 积分恒为 `0`，微积分基本定理不成立）。
+
+## 记号
+
+* `Ω`（也写作 `U`）是 `EuclideanSpace ℝ (Fin n)` 中的集合，`T : ℝ` 是时间上界；
+* `wkpENorm 2 k Ω u h` 是 `W^{k,2}(Ω)` 半范数（`WkpNorm.lean`）；
+* `l2ENorm Ω w = ‖w‖_{L²(Ω)}`，定义为 `eLpNorm w 2 (volume.restrict Ω)`。
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal Interval
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+namespace otherSpaces
+
+/-! ## 一、空间 `H^{-1}(U)` -/
+
+/-! ### `H^1_0(U)` 的载体与范数 -/
+
+/-- `H^1_0(U)` 作为函数集合（`definition:ch05-H-1` 中对偶的底空间）。
+
+`H^1_0(U)` 在本项目中是谓词 `MemWkp0On 2 1 Ω`；这里把它收集成集合，
+以便陈述「`f` 是 `H^1_0(U)` 上的泛函」。 -/
+def H1Zero (Ω : Set (EuclideanSpace ℝ (Fin n))) : Set (EuclideanSpace ℝ (Fin n) → ℝ) :=
+  {u | MemWkp0On 2 1 Ω u}
+
+/-- `u ∈ H^1_0(U)` 的展开。 -/
+theorem memH1Zero_iff {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} :
+    u ∈ H1Zero Ω ↔ MemWkp0On 2 1 Ω u := Iff.rfl
+
+/-- `H^1_0(U)` 的范数 `‖u‖_{H^1_0(U)} = (∫_U |u|² + Σ_i |∂_i u|²)^{\frac{1}{2}}` 的
+半范数版本（即 `wkpENorm 2 1`）。
+
+对不属 `H^1_0(U)` 的函数取 `0`（由下面的 `h1ZeroENorm_eq`：定义是
+「所有成员性证明对应的 `wkpENorm` 的上确界」，非成员时集合为空）。 -/
+noncomputable def h1ZeroENorm (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) : ℝ≥0∞ :=
+  sSup {r : ℝ≥0∞ | ∃ (hu : MemWkp0On 2 1 Ω u), r = wkpENorm 2 1 Ω u hu.toMemWkpOn}
+
+/-- 属 `H^1_0(U)` 时，`h1ZeroENorm` 就是 `W^{1,2}` 半范数。 -/
+theorem h1ZeroENorm_eq {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkp0On 2 1 Ω u) :
+    h1ZeroENorm Ω u = wkpENorm 2 1 Ω u hu.toMemWkpOn := by
+  apply le_antisymm
+  · apply sSup_le
+    rintro r ⟨hu', rfl⟩
+    exact le_of_eq (wkpENorm_congr _ _)
+  · exact le_sSup ⟨hu, rfl⟩
+
+/-! ### 对偶空间的定义与范数 -/
+
+/-- **`H^{-1}(U)`**（`definition:ch05-H-1`）：`H^1_0(U)` 的对偶空间。
+
+`MemHneg1 Ω f` 表示 `f` 是 `H^1_0(U)` 上的连续线性泛函：在 `H^1_0(U)` 上可加、
+齐次，且关于 `H^1_0(U)` 半范数有界。配对为求值 `⟨f,u⟩ = f u`。
+
+（选择这个「总函数 + 条件线性」表示而不是 `WeakDual`，原因见模块 docstring。） -/
+def MemHneg1 (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) : Prop :=
+  (∀ u v : EuclideanSpace ℝ (Fin n) → ℝ,
+      MemWkp0On 2 1 Ω u → MemWkp0On 2 1 Ω v → f (u + v) = f u + f v) ∧
+    (∀ (c : ℝ) (u : EuclideanSpace ℝ (Fin n) → ℝ),
+      MemWkp0On 2 1 Ω u → f (c • u) = c * f u) ∧
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : MemWkp0On 2 1 Ω u),
+      |f u| ≤ C * (wkpENorm 2 1 Ω u hu.toMemWkpOn).toReal
+
+/-- **`H^{-1}` 范数**（`definition:ch05-H-1范数`）：
+
+`‖f‖_{H^{-1}(U)} = sup { |⟨f,u⟩| : u ∈ H^1_0(U), ‖u‖_{H^1_0(U)} ≤ 1 }`。
+
+单位球用求和半范数 `wkpENorm 2 1`（与 `MemHneg1` 有界性条件中的半范数一致）。
+值域为 `ℝ≥0∞`：上确界总是有定义。
+
+注：Evans 的 `‖u‖_{H^1_0}` 是内积范数 `(∫_U |u|² + Σ_i|∂_iu|²)^{\frac{1}{2}}`；由于两者
+只是等价而非相等，对应的对偶范数也不同。内积范数版本见 `hneg1HilbertENorm`
+（定理 (ii) 的范数公式必须用它陈述，见 `hneg1HilbertENorm_eq_iInf_representation`）。 -/
+noncomputable def hneg1ENorm (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) : ℝ≥0∞ :=
+  sSup {r : ℝ≥0∞ |
+    ∃ (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : MemWkp0On 2 1 Ω u),
+      (wkpENorm 2 1 Ω u hu.toMemWkpOn).toReal ≤ 1 ∧ r = ENNReal.ofReal |f u|}
+
+/-- 零泛函的 `H^{-1}` 范数为零。 -/
+theorem hneg1ENorm_zero (Ω : Set (EuclideanSpace ℝ (Fin n))) :
+    hneg1ENorm Ω (fun _ => 0) = 0 := by
+  apply le_antisymm
+  · apply sSup_le
+    rintro r ⟨u, hu, -, rfl⟩
+    simp
+  · exact zero_le
+
+/-- 零泛函属于 `H^{-1}(U)`。 -/
+theorem memHneg1_zero (Ω : Set (EuclideanSpace ℝ (Fin n))) :
+    MemHneg1 Ω (fun _ => 0) := by
+  refine ⟨fun u v _ _ => by simp, fun c u _ => by simp, 0, le_refl 0, ?_⟩
+  intro u hu
+  simp
+
+/-- `H^{-1}(U)` 对加法封闭（对偶空间是向量空间）。 -/
+theorem MemHneg1.add {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f g : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ}
+    (hf : MemHneg1 Ω f) (hg : MemHneg1 Ω g) : MemHneg1 Ω (fun u => f u + g u) := by
+  obtain ⟨hf1, hf2, Cf, hCf, hbf⟩ := hf
+  obtain ⟨hg1, hg2, Cg, hCg, hbg⟩ := hg
+  refine ⟨?_, ?_, Cf + Cg, add_nonneg hCf hCg, ?_⟩
+  · intro u v hu hv
+    show f (u + v) + g (u + v) = (f u + g u) + (f v + g v)
+    rw [hf1 u v hu hv, hg1 u v hu hv]
+    ring
+  · intro c u hu
+    show f (c • u) + g (c • u) = c * (f u + g u)
+    rw [hf2 c u hu, hg2 c u hu]
+    ring
+  · intro u hu
+    set N : ℝ := (wkpENorm 2 1 Ω u hu.toMemWkpOn).toReal with hN
+    calc |(f u + g u)| ≤ |f u| + |g u| := abs_add_le _ _
+      _ ≤ Cf * N + Cg * N := add_le_add (hbf u hu) (hbg u hu)
+      _ = (Cf + Cg) * N := by ring
+
+/-- `H^{-1}(U)` 对取负封闭。 -/
+theorem MemHneg1.neg {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f) :
+    MemHneg1 Ω (fun u => -f u) := by
+  obtain ⟨hf1, hf2, C, hC, hb⟩ := hf
+  refine ⟨?_, ?_, C, hC, ?_⟩
+  · intro u v hu hv
+    show -(f (u + v)) = -f u + -f v
+    rw [hf1 u v hu hv]
+    ring
+  · intro c u hu
+    show -(f (c • u)) = c * -f u
+    rw [hf2 c u hu]
+    ring
+  · intro u hu
+    simpa only [abs_neg] using hb u hu
+
+/-- `H^{-1}(U)` 对数乘封闭（`H^{-1}` 是向量空间）。 -/
+theorem MemHneg1.smul {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f) (a : ℝ) :
+    MemHneg1 Ω (fun u => a * f u) := by
+  obtain ⟨hf1, hf2, C, hC, hb⟩ := hf
+  refine ⟨?_, ?_, |a| * C, mul_nonneg (abs_nonneg a) hC, ?_⟩
+  · intro u v hu hv
+    show a * f (u + v) = a * f u + a * f v
+    rw [hf1 u v hu hv]
+    ring
+  · intro c u hu
+    show a * f (c • u) = c * (a * f u)
+    rw [hf2 c u hu]
+    ring
+  · intro u hu
+    set N : ℝ := (wkpENorm 2 1 Ω u hu.toMemWkpOn).toReal with hN
+    calc |a * f u| = |a| * |f u| := abs_mul a (f u)
+      _ ≤ |a| * (C * N) := mul_le_mul_of_nonneg_left (hb u hu) (abs_nonneg a)
+      _ = (|a| * C) * N := by ring
+
+/-- `H^{-1}(U)` 对减法封闭。 -/
+theorem MemHneg1.sub {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f g : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ}
+    (hf : MemHneg1 Ω f) (hg : MemHneg1 Ω g) : MemHneg1 Ω (fun u => f u - g u) := by
+  have h := hf.add hg.neg
+  simpa only [Pi.sub_apply, Pi.neg_apply, sub_eq_add_neg] using h
+
+/-! ### 刻画：`f = f₀ - Σ_i ∂_i f_i` -/
+
+/-- 一个表示 `(f₀,f₁,…,fₙ)`：`theorem:ch05-H-1刻画` 中的 `n+1` 个 `L²` 函数。 -/
+structure Hneg1Rep (n : ℕ) where
+  /-- `f₀ ∈ L²(U)` -/
+  f0 : EuclideanSpace ℝ (Fin n) → ℝ
+  /-- `f₁,…,fₙ ∈ L²(U)` -/
+  fi : Fin n → EuclideanSpace ℝ (Fin n) → ℝ
+
+/-- `v` 沿第 `i` 方向的**弱导数代表**：若 `v` 有该方向的弱导数则任取其一，
+否则取 `0`。
+
+`H^{-1}` 表示中的配对必须用**弱导数**（Evans §5.9.1 的 `v_{x_i}`），而不能用经典微分
+`fderiv ℝ v`：对一般的 `L²` 函数 `v`（`MemWkpOn` 只要求弱可微）`fderiv ℝ v` 是
+处处取值任意的 junk 值，只有在「`W^{1,2}` 函数 a.e. 可微且经典微分 a.e. 等于弱导数」
+这一本项目尚未建立的定理下才与弱导数一致；而配对必须是 `H^1_0` 上良定义、
+可加、齐次的（见 `weakDerivRep_add`、`weakDerivRep_const_mul`）。
+对 `v ∈ W^{1,2}` 弱导数 a.e. 唯一（`HasWeakDeriv.ae_eq`），故任取不影响积分。 -/
+noncomputable def weakDerivRep {n : ℕ} (v : EuclideanSpace ℝ (Fin n) → ℝ) (i : Fin n) :
+    EuclideanSpace ℝ (Fin n) → ℝ := by
+  classical
+  exact if h : ∃ g, HasWeakDeriv v g i then Classical.choose h else 0
+
+/-- 若弱导数存在，则 `weakDerivRep` 就是一个弱导数。 -/
+theorem hasWeakDeriv_weakDerivRep {n : ℕ} {v : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (h : ∃ g, HasWeakDeriv v g i) : HasWeakDeriv v (weakDerivRep v i) i := by
+  classical
+  simp only [weakDerivRep]
+  rw [dite_eq_left h]
+  exact Classical.choose_spec h
+
+/-- 任意弱导数都 a.e. 等于 `weakDerivRep`。 -/
+theorem weakDerivRep_ae_eq {n : ℕ} {v g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (h : HasWeakDeriv v g i) : weakDerivRep v i =ᵐ[volume] g :=
+  (hasWeakDeriv_weakDerivRep ⟨g, h⟩).ae_eq h
+
+/-- `weakDerivRep` 属于 `L²(Ω)`（当 `v ∈ W^{1,2}(Ω)` 时）。 -/
+theorem memLp_weakDerivRep {n : ℕ} {v : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (h : ∃ g, HasWeakDeriv v g i ∧ MemLp g 2 (volume.restrict Ω)) :
+    MemLp (weakDerivRep v i) 2 (volume.restrict Ω) := by
+  obtain ⟨g, hg, hgLp⟩ := h
+  exact MemLp.ae_eq (ae_restrict_of_ae (weakDerivRep_ae_eq hg).symm) hgLp
+
+/-- `weakDerivRep` 对加法 a.e. 可加。 -/
+theorem weakDerivRep_add {n : ℕ} {u v : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (hu : ∃ g, HasWeakDeriv u g i) (hv : ∃ g, HasWeakDeriv v g i) :
+    weakDerivRep (u + v) i =ᵐ[volume] weakDerivRep u i + weakDerivRep v i := by
+  have hsum : HasWeakDeriv (u + v) (weakDerivRep u i + weakDerivRep v i) i :=
+    (hasWeakDeriv_weakDerivRep hu).add (hasWeakDeriv_weakDerivRep hv)
+  exact (hasWeakDeriv_weakDerivRep ⟨_, hsum⟩).ae_eq hsum
+
+/-- `weakDerivRep` 对数乘 a.e. 齐次。 -/
+theorem weakDerivRep_const_mul {n : ℕ} (c : ℝ) {v : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (hv : ∃ g, HasWeakDeriv v g i) :
+    weakDerivRep (c • v) i =ᵐ[volume] c • weakDerivRep v i := by
+  have hc : HasWeakDeriv (c • v) (c • weakDerivRep v i) i :=
+    (hasWeakDeriv_weakDerivRep hv).const_mul c
+  exact (hasWeakDeriv_weakDerivRep ⟨_, hc⟩).ae_eq hc
+
+/-- `W^{1,2}(Ω)` 成员的一阶弱导数存在且属于 `L²(Ω)`。 -/
+theorem exists_hasWeakDeriv_of_memWkpOn {n : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {v : EuclideanSpace ℝ (Fin n) → ℝ} (h : MemWkpOn 2 1 Ω v) (i : Fin n) :
+    ∃ g, HasWeakDeriv v g i ∧ MemLp g 2 (volume.restrict Ω) :=
+  (memWkpOn_one_iff.mp h).2 i
+
+/-- 表示 `(f₀,f₁,…,fₙ)` 给出的配对 `∫_U f₀ v + Σ_i ∫_U f_i ∂_i v`
+（`theorem:ch05-H-1刻画` 的 `(eq::jiwjio3398939erJFIOEJIE)`）。
+
+`∂_i v` 取的是**弱导数**（`weakDerivRep`），与 Evans 一致；不能换成经典微分
+`fderiv`，理由见 `weakDerivRep` 的说明。 -/
+noncomputable def Hneg1Rep.pairing {n : ℕ} (F : Hneg1Rep n)
+    (Ω : Set (EuclideanSpace ℝ (Fin n))) (v : EuclideanSpace ℝ (Fin n) → ℝ) : ℝ :=
+  (∫ x in Ω, F.f0 x * v x) +
+    ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep v i x)
+
+/-- 表示的「大小」`(∫_U Σ_{i=0}^n |f_i|²)^{\frac{1}{2}}`
+（`theorem:ch05-H-1刻画` (ii) 中取inf 的量）。 -/
+noncomputable def Hneg1Rep.eNorm {n : ℕ} (F : Hneg1Rep n)
+    (Ω : Set (EuclideanSpace ℝ (Fin n))) : ℝ≥0∞ :=
+  ENNReal.ofReal (Real.sqrt (∫ x in Ω, ((F.f0 x) ^ 2 + ∑ i : Fin n, (F.fi i x) ^ 2)))
+
+/-- `F` 是 `f` 的一个表示：`f₀,f_i ∈ L²(U)`，且
+`⟨f,v⟩ = ∫_U f₀ v + Σ_i ∫_U f_i ∂_i v` 对一切 `v ∈ H^1_0(U)` 成立。 -/
+def IsHneg1Representation {n : ℕ} (F : Hneg1Rep n)
+    (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) : Prop :=
+  MemLp F.f0 2 (volume.restrict Ω) ∧
+    (∀ i : Fin n, MemLp (F.fi i) 2 (volume.restrict Ω)) ∧
+    ∀ v : EuclideanSpace ℝ (Fin n) → ℝ, MemWkp0On 2 1 Ω v → f v = F.pairing Ω v
+
+/-- **`H^{-1}` 的刻画**（`theorem:ch05-H-1刻画` (i)）：
+
+`f ∈ H^{-1}(U)` 当且仅当存在 `f₀,f₁,…,fₙ ∈ L²(U)` 使
+`⟨f,v⟩ = ∫_U f₀ v + Σ_i ∫_U f_i ∂_i v` 对一切 `v ∈ H^1_0(U)` 成立，
+即（形式上）`f = f₀ - Σ_i ∂_i f_i`。
+
+正向用 Riesz 表示定理：`(u,v)_{H^1_0} = ∫ Du·Dv + uv` 是 `H^1_0` 上的内积，
+故存在 `u ∈ H^1_0` 使 `⟨f,v⟩ = (u,v)_{H^1_0}`，取 `f₀ = u`、`f_i = u_{x_i}`
+即得。反向是 Cauchy–Schwarz。
+
+反向 (⟸) 的证明路线（尚未形式化）：用 `weakDerivRep` 的 a.e. 可加性/齐次性
+（`weakDerivRep_add`、`weakDerivRep_const_mul`）、乘积可积性
+（`MemLp.integrable_mul`，由 Hölder 得）与 Hölder 估计（`norm_integral_mul_le_l2`）
+逐条验证 `MemHneg1` 的三条要求。
+
+TODO(proof): 正向 (⟹) 需要 Riesz 表示定理：先构造 `L²` 的内积/Hilbert 空间结构，
+并证明 `H^1_0` 在内积 `(u,v)_{H^1_0} = ∫_Ω (uv + Σ_i ∂_iu ∂_iv)` 下完备
+（`MemWkpOn.completeSpace` 尚未完成），再用 Riesz 表示定理取 `u₀`，
+令 `f₀ = u₀`、`f_i = weakDerivRep u₀ i`。
+
+TODO(statement fixed): 配对中的 `∂_i v` 原先写作经典微分
+`(fderiv ℝ v) (EuclideanSpace.single i 1)`。但 `MemWkp0On` 只保证弱可微，
+`fderiv ℝ v` 对一般的 `L²` 函数是 junk 值（不可微点取 `0`），并且 `fderiv` 在
+不可微点处**不可加**，所以要证明反向蕴含式，就必须先建立「`W^{1,2}` 函数 a.e. 可微且
+其经典微分 a.e. 等于弱导数」这一 Evans–Gariepy 型定理——本项目没有。原陈述因此
+无法保证成立。现改为弱导数代表 `weakDerivRep v i`（即 Evans 的 `v_{x_i}`；
+对 `v ∈ W^{1,2}` 由 `HasWeakDeriv.ae_eq` 知其与取法无关）。 -/
+theorem memHneg1_iff_exists_representation {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} :
+    MemHneg1 Ω f ↔ ∃ F : Hneg1Rep n, IsHneg1Representation F Ω f := by
+  sorry
+
+/-- 刻画 (i) 的 `→` 方向：每个 `f ∈ H^{-1}(U)` 都有 `f₀,…,fₙ ∈ L²` 表示。 -/
+theorem MemHneg1.exists_representation {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f) :
+    ∃ F : Hneg1Rep n, IsHneg1Representation F Ω f :=
+  (memHneg1_iff_exists_representation (n := n)).mp hf
+
+/-- `H^1_0(U)` 的**内积范数**的 `ℝ≥0∞` 版本：`(Σ_{|α|≤1} ‖D^α u‖²_{L²})^{\frac{1}{2}}`
+（即 `(∫_U |u|² + Σ_i |∂_i u|²)^{\frac{1}{2}}`）；非成员取 `0`。
+
+这是 Evans `definition:ch05-H-1范数` 中单位球所用的范数。它与 `wkpENorm`（求和形式
+`Σ_{|α|≤1}‖D^αu‖`）等价但**不相等**，两者诱导的对偶范数也不同——这正是
+`hneg1HilbertENorm_eq_iInf_representation` 必须用本范数陈述的原因。 -/
+noncomputable def h1HilbertENorm (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) : ℝ≥0∞ :=
+  sSup {r : ℝ≥0∞ |
+    ∃ (hu : MemWkp0On 2 1 Ω u),
+      r = (∑ is ∈ (listsUpTo (n := n) 1).attach,
+            (eLpNorm (Classical.choose (hu.toMemWkpOn is.1 (mem_listsUpTo.mp is.2))) 2
+              (volume.restrict Ω)) ^ (2 : ℕ)) ^ (1 / 2 : ℝ)}
+
+/-- **`H^{-1}` 范数（内积范数版本）**：内积范数 `h1HilbertENorm` 的单位球上的上确界
+`sup { |⟨f,u⟩| : u ∈ H^1_0(U), (Σ_{|α|≤1}‖D^αu‖²_{L²})^{\frac{1}{2}} ≤ 1 }`。
+
+与 `hneg1ENorm` 的区别只在单位球所用的范数：`hneg1ENorm` 用求和半范数 `wkpENorm`
+（服务于 `MemL2Hneg1Time`、`moreCalculus` 的估计），本定义用 Evans 的内积范数，
+故定理 (ii) 的范数公式对本定义成立。 -/
+noncomputable def hneg1HilbertENorm (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) : ℝ≥0∞ :=
+  sSup {r : ℝ≥0∞ |
+    ∃ (u : EuclideanSpace ℝ (Fin n) → ℝ),
+      MemWkp0On 2 1 Ω u ∧ (h1HilbertENorm Ω u).toReal ≤ 1 ∧ r = ENNReal.ofReal |f u|}
+
+/-! **旧定义有缺陷（`TODO(statement fixed)`）**。
+
+旧版 `hneg1HilbertENorm` 的单位球条件漏掉了成员性 `u ∈ H^1_0(Ω)`：
+
+`sSup {r | ∃ u, (h1HilbertENorm Ω u).toReal ≤ 1 ∧ r = ofReal |f u|}`
+
+但 `h1HilbertENorm Ω u` 对**非成员** `u ∉ H^1_0(Ω)` 取空集的上确界，即 `0`，
+于是每个非成员都落进单位球，`|f u|` 可以任意大。取 `f = ofL2 g`（`0 < ‖g‖_{L²} < ∞`）
+与 `u = c • g`（`g ∉ H^1_0` 时 `c • g ∉ H^1_0`），则 `f u = c ∫ g² → ∞`，
+故旧版范数为 `⊤`；而定理 (ii) 右端（表示的下确界）有限（取表示 `(g,0,…,0)`），
+等式不成立。这说明旧定义不是对偶范数，只是取值的 junk。
+
+现在把「`u ∈ H^1_0(Ω)`」补回单位球条件（与 `definition:ch05-H-1范数` 及本定义的
+docstring 一致），这是唯一的改动；对成员 `u`，`h1HilbertENorm` 本来就是
+`(Σ_{|α|≤1}‖D^αu‖²_{L²})^{\frac{1}{2}}`。 -/
+
+/-- **刻画的范数公式**（`theorem:ch05-H-1刻画` (ii)）：
+
+`‖f‖_{H^{-1}(U)} = inf { (∫_U Σ_{i=0}^n |f_i|²)^{\frac{1}{2}} :
+ f = f₀ - Σ_i ∂_i f_i, f₀,…,fₙ ∈ L²(U) }`。
+
+即 `H^{-1}` 范数是所有表示中 `(∫ Σ|f_i|²)^{\frac{1}{2}}` 的下确界；Riesz 表示给出的
+那一组达到最小值。
+
+TODO(statement fixed): 原陈述左边写的是 `hneg1ENorm`，它用求和半范数
+`wkpENorm 2 1 = Σ_{|α|≤1}‖D^αu‖_{L²}` 的单位球，而右边 `eNorm` 是 Hilbert 范数
+`(Σ‖f_i‖²_{L²})^{\frac{1}{2}}`。求和半范数与内积范数 `(Σ‖D^αu‖²_{L²})^{\frac{1}{2}}` 是两个不同的
+（仅等价的）范数，故其单位球不同、对偶范数也不同（范数由对偶范数决定），
+因此等式对 `hneg1ENorm` 不成立（存在 `f` 使两边不等）。现改用与 Evans
+`definition:ch05-H-1范数` 一致的内积范数版本 `hneg1HilbertENorm` 陈述本公式；
+`hneg1ENorm` 保留给时间依赖空间 `MemL2Hneg1Time`/`moreCalculus` 使用。
+
+TODO(proof): 由 Riesz 表示的唯一性（`memHneg1_iff_exists_representation` 正向）
+证明该组表示的两个不等式（`(eq::ch05-H-1-范数上界)` 与 `(eq::ch05-H-1-范数下界)`）：
+对任一表示用 Cauchy–Schwarz 得 `hneg1HilbertENorm Ω f ≤ F.eNorm Ω`，
+而 Riesz 表示给出等号。 -/
+theorem hneg1HilbertENorm_eq_iInf_representation {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f) :
+    hneg1HilbertENorm Ω f =
+      ⨅ (F : {F : Hneg1Rep n // IsHneg1Representation F Ω f}), F.1.eNorm Ω := by
+  sorry
+
+/-! ### `L²(U) ⊆ H^{-1}(U)` -/
+
+/-- `L²(U)` 到 `H^{-1}(U)` 的嵌入：`f ↦ (v ↦ ∫_U f v)`。 -/
+noncomputable def ofL2 (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : EuclideanSpace ℝ (Fin n) → ℝ) :
+    (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ :=
+  fun v => ∫ x in Ω, f x * v x
+
+/-- 嵌入后的配对就是 `L²` 内积（`(eq::jioj382u82ur888238jjjj)`）：
+
+`⟨f,u⟩ = ∫_U f u = (f,u)_{L²(U)}`。 -/
+theorem ofL2_apply (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f v : EuclideanSpace ℝ (Fin n) → ℝ) :
+    ofL2 Ω f v = ∫ x in Ω, f x * v x := rfl
+
+/-! ### 辅助估计：Hölder 不等式与 `L²` 半范数 -/
+
+/-- `W^{k,p}(Ω)` 的成员属于 `Lᵖ(Ω)`（零阶弱导数就是函数本身）。 -/
+theorem MemWkpOn.memLp {p : ℝ≥0∞} {k : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : MemWkpOn p k Ω u) :
+    MemLp u p (volume.restrict Ω) := by
+  obtain ⟨g, hg, hl⟩ := h [] (Nat.zero_le k)
+  rwa [show g = u from hg] at hl
+
+/-- `Lᵖ` 半范数不超过 `W^{k,p}` 半范数：`wkpENorm` 是各项 `eLpNorm` 之和，
+而 `[]`-项（零阶弱导数）恰好就是 `‖u‖_{Lᵖ}`。 -/
+theorem eLpNorm_le_wkpENorm {p : ℝ≥0∞} {k : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : MemWkpOn p k Ω u) :
+    eLpNorm u p (volume.restrict Ω) ≤ wkpENorm p k Ω u h := by
+  classical
+  have hnil : eLpNorm u p (volume.restrict Ω) =
+      eLpNorm (Classical.choose (h ([] : List (Fin n)) (mem_listsUpTo.mp
+        (show ([] : List (Fin n)) ∈ listsUpTo (n := n) k from
+          mem_listsUpTo.mpr (Nat.zero_le k))))) p (volume.restrict Ω) := by
+    congr 1
+    exact (Classical.choose_spec (h [] (Nat.zero_le k))).1.symm
+  rw [wkpENorm, hnil]
+  exact Finset.single_le_sum
+    (f := fun is : ↥(listsUpTo (n := n) k) =>
+      eLpNorm (Classical.choose (h is.1 (mem_listsUpTo.mp is.2))) p (volume.restrict Ω))
+    (fun _ _ => bot_le) (Finset.mem_attach _ ⟨[], mem_listsUpTo.mpr (Nat.zero_le k)⟩)
+
+/-- **Hölder 不等式**（`L²` 情形）：`‖∫ f g‖ ≤ ‖f‖_{L²} · ‖g‖_{L²}`。
+
+由 `eLpNorm_smul_le_mul_eLpNorm`（`ℒ¹` 中乘积的 Hölder 不等式，指数取 `2,2,1`）
+与 `‖∫ h‖ ≤ ∫ ‖h‖`、`∫ ‖h‖ = ‖h‖_{ℒ¹}` 得到。 -/
+theorem norm_integral_mul_le_l2 {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ‖∫ x, f x * g x ∂μ‖ ≤ (eLpNorm f 2 μ).toReal * (eLpNorm g 2 μ).toReal := by
+  have hmul : MemLp (fun x => f x * g x) 1 μ := hf.mul hg
+  have h1 : ‖∫ x, f x * g x ∂μ‖ ≤ ∫ x, ‖f x * g x‖ ∂μ := norm_integral_le_integral_norm _
+  have h2 : ∫ x, ‖f x * g x‖ ∂μ = (eLpNorm (f * g) 1 μ).toReal := by
+    rw [MeasureTheory.toReal_eLpNorm,
+      MeasureTheory.lpNorm_one_eq_integral_norm (f := f * g) (MemLp.aestronglyMeasurable hmul)]
+    simp only [Pi.mul_apply]
+  have h3 : eLpNorm (f * g) 1 μ ≤ eLpNorm f 2 μ * eLpNorm g 2 μ := by
+    have h := eLpNorm_smul_le_mul_eLpNorm (μ := μ) (φ := f) (f := g) (p := 2) (q := 2) (r := 1)
+      (MemLp.aestronglyMeasurable hf) (MemLp.aestronglyMeasurable hg)
+    simpa only [smul_eq_mul] using h
+  have h4 : (eLpNorm (f * g) 1 μ).toReal ≤ (eLpNorm f 2 μ * eLpNorm g 2 μ).toReal :=
+    ENNReal.toReal_mono
+      (ENNReal.mul_ne_top (MemLp.eLpNorm_ne_top hf) (MemLp.eLpNorm_ne_top hg)) h3
+  calc ‖∫ x, f x * g x ∂μ‖ ≤ (eLpNorm (f * g) 1 μ).toReal := by
+        rw [← h2]
+        exact h1
+    _ ≤ (eLpNorm f 2 μ * eLpNorm g 2 μ).toReal := h4
+    _ = (eLpNorm f 2 μ).toReal * (eLpNorm g 2 μ).toReal := ENNReal.toReal_mul
+
+/-- **`L²(U) ⊆ H^{-1}(U)`**（`theorem:ch05-H-1刻画` (iii)）：
+
+Hölder 不等式给出 `|T_f(v)| ≤ ‖f‖_{L²} ‖v‖_{L²} ≤ ‖f‖_{L²} ‖v‖_{H^1_0}`，
+故 `T_f = ofL2 Ω f` 是 `H^1_0(U)` 上的连续线性泛函。
+
+线性性 (a)(b) 由 `integral_add`、`integral_const_mul` 与
+`MemLp.integrable_mul`（Hölder 保证乘积可积）得到；连续性 (c) 由 Hölder 不等式
+`|T_f(v)| ≤ ‖f‖_{L²} ‖v‖_{L²}` 与 `eLpNorm_le_wkpENorm`
+（`‖v‖_{L²} ≤ ‖v‖_{H^1_0}`）得到，取 `C = ‖f‖_{L²}`。 -/
+theorem memHneg1_of_memLp {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : MemLp f 2 (volume.restrict Ω)) :
+    MemHneg1 Ω (ofL2 Ω f) := by
+  classical
+  refine ⟨?_, ?_, (eLpNorm f 2 (volume.restrict Ω)).toReal, ENNReal.toReal_nonneg, ?_⟩
+  · -- (a) 可加性
+    intro u v hu hv
+    have huLp : MemLp u 2 (volume.restrict Ω) := MemWkpOn.memLp hu.toMemWkpOn
+    have hvLp : MemLp v 2 (volume.restrict Ω) := MemWkpOn.memLp hv.toMemWkpOn
+    have hi1 : Integrable (fun x => f x * u x) (volume.restrict Ω) := hf.integrable_mul huLp
+    have hi2 : Integrable (fun x => f x * v x) (volume.restrict Ω) := hf.integrable_mul hvLp
+    show (∫ x, f x * (u + v) x ∂(volume.restrict Ω))
+        = (∫ x, f x * u x ∂(volume.restrict Ω)) + ∫ x, f x * v x ∂(volume.restrict Ω)
+    rw [← integral_add hi1 hi2]
+    congr 1
+    funext x
+    simp only [Pi.add_apply, mul_add]
+  · -- (b) 齐次性
+    intro c u hu
+    show (∫ x, f x * (c • u) x ∂(volume.restrict Ω))
+        = c * ∫ x, f x * u x ∂(volume.restrict Ω)
+    rw [← integral_const_mul]
+    congr 1
+    funext x
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+  · -- (c) 有界性（Hölder）
+    intro u hu
+    have huLp : MemLp u 2 (volume.restrict Ω) := MemWkpOn.memLp hu.toMemWkpOn
+    have hH := norm_integral_mul_le_l2 hf huLp
+    have hval : ofL2 Ω f u = ∫ x, f x * u x ∂(volume.restrict Ω) := rfl
+    have hN : (eLpNorm u 2 (volume.restrict Ω)).toReal
+        ≤ (wkpENorm 2 1 Ω u hu.toMemWkpOn).toReal :=
+      ENNReal.toReal_mono (ne_of_lt (wkpENorm_lt_top hu.toMemWkpOn))
+        (eLpNorm_le_wkpENorm hu.toMemWkpOn)
+    calc |ofL2 Ω f u| = ‖∫ x, f x * u x ∂(volume.restrict Ω)‖ := by
+          rw [hval, Real.norm_eq_abs]
+      _ ≤ (eLpNorm f 2 (volume.restrict Ω)).toReal
+            * (eLpNorm u 2 (volume.restrict Ω)).toReal := hH
+      _ ≤ (eLpNorm f 2 (volume.restrict Ω)).toReal
+            * (wkpENorm 2 1 Ω u hu.toMemWkpOn).toReal :=
+          mul_le_mul_of_nonneg_left hN ENNReal.toReal_nonneg
+
+/-- 嵌入 `L²(U) ↪ H^{-1}(U)` 是压缩的：`‖f‖_{H^{-1}} ≤ ‖f‖_{L²}`。
+
+对单位球中的 `u`，Hölder 给 `|∫_U f u| ≤ ‖f‖_{L²}‖u‖_{L²} ≤ ‖f‖_{L²}‖u‖_{H^1_0} ≤ ‖f‖_{L²}`；
+对 `hneg1ENorm` 的定义集取上确界（`sSup_le`），最后用 `ENNReal.ofReal_toReal`
+（由 `hf : MemLp f 2` 得 `‖f‖_{L²} ≠ ⊤`）把 `ℝ` 值放回 `ℝ≥0∞`。 -/
+theorem hneg1ENorm_ofL2_le {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : MemLp f 2 (volume.restrict Ω)) :
+    hneg1ENorm Ω (ofL2 Ω f) ≤ eLpNorm f 2 (volume.restrict Ω) := by
+  refine sSup_le ?_
+  rintro r ⟨u, hu, hN, rfl⟩
+  have huLp : MemLp u 2 (volume.restrict Ω) := MemWkpOn.memLp hu.toMemWkpOn
+  have hH := norm_integral_mul_le_l2 hf huLp
+  have hN' : (eLpNorm u 2 (volume.restrict Ω)).toReal ≤ 1 :=
+    (ENNReal.toReal_mono (ne_of_lt (wkpENorm_lt_top hu.toMemWkpOn))
+      (eLpNorm_le_wkpENorm hu.toMemWkpOn)).trans hN
+  have hval : ofL2 Ω f u = ∫ x, f x * u x ∂(volume.restrict Ω) := rfl
+  have hbound : |ofL2 Ω f u| ≤ (eLpNorm f 2 (volume.restrict Ω)).toReal := by
+    calc |ofL2 Ω f u| = ‖∫ x, f x * u x ∂(volume.restrict Ω)‖ := by
+          rw [hval, Real.norm_eq_abs]
+      _ ≤ (eLpNorm f 2 (volume.restrict Ω)).toReal
+            * (eLpNorm u 2 (volume.restrict Ω)).toReal := hH
+      _ ≤ (eLpNorm f 2 (volume.restrict Ω)).toReal * 1 :=
+          mul_le_mul_of_nonneg_left hN' ENNReal.toReal_nonneg
+      _ = (eLpNorm f 2 (volume.restrict Ω)).toReal := mul_one _
+  calc ENNReal.ofReal |ofL2 Ω f u|
+      ≤ ENNReal.ofReal (eLpNorm f 2 (volume.restrict Ω)).toReal :=
+        ENNReal.ofReal_le_ofReal hbound
+    _ = eLpNorm f 2 (volume.restrict Ω) := ENNReal.ofReal_toReal hf.ne
+
+/-! ## 二、含时间的空间 `L^p(0,T;X)`、`C([0,T];X)`、`W^{1,p}(0,T;X)` -/
+
+section Time
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- **`L^p(0,T;X)`**（`definition:ch05-Lp时间`）：
+
+强可测且 `(∫_0^T ‖u(t)‖^p)^{1/p} < ∞`（`p = ∞` 时为 `ess sup`）的函数全体。
+这里直接用 Bochner 空间 `MemLp`，区间取开区间 `(0,T)`。 -/
+def MemLpTime (p : ℝ≥0∞) (T : ℝ) (u : ℝ → X) : Prop :=
+  MemLp u p (volume.restrict (Set.Ioo 0 T))
+
+/-- **`C([0,T];X)`**（`definition:ch05-C时间`）：`[0,T]` 上连续的 `X` 值函数。 -/
+def MemCTime (T : ℝ) (u : ℝ → X) : Prop :=
+  ContinuousOn u (Set.Icc 0 T)
+
+/-- `C([0,T];X)` 的范数 `max_{0≤t≤T} ‖u(t)‖`（`definition:ch05-C时间`）。 -/
+noncomputable def cTimeENorm (T : ℝ) (u : ℝ → X) : ℝ≥0∞ :=
+  ⨆ (t : Set.Icc (0 : ℝ) T), ENNReal.ofReal ‖u t.1‖
+
+/-- **时间弱导数**（`definition:ch05-时间弱导数`）：
+
+`v` 是 `u` 的弱导数，若对一切实值检验函数 `φ ∈ C_c^∞(0,T)`，
+`∫_0^T φ'(t) u(t) dt = -∫_0^T φ(t) v(t) dt`。 -/
+def HasWeakDerivTime (T : ℝ) (u v : ℝ → X) : Prop :=
+  ∀ φ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) φ → HasCompactSupport φ →
+    (∫ t in Set.Ioo 0 T, (deriv φ t) • u t) = -(∫ t in Set.Ioo 0 T, φ t • v t)
+
+/-- 弱导数定义中的分部积分式（单独取出使用）。 -/
+theorem HasWeakDerivTime.integral_eq_neg {T : ℝ} {u v : ℝ → X}
+    (h : HasWeakDerivTime T u v) {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ (↑(⊤ : ℕ∞)) φ) (hc : HasCompactSupport φ) :
+    (∫ t in Set.Ioo 0 T, (deriv φ t) • u t) = -(∫ t in Set.Ioo 0 T, φ t • v t) :=
+  h φ hφ hc
+
+/-- **`W^{1,p}(0,T;X)`**（`definition:ch05-W1p时间`）：`u ∈ L^p(0,T;X)`，
+且其弱导数存在并属于 `L^p(0,T;X)`。 -/
+def MemW1pTime (p : ℝ≥0∞) (T : ℝ) (u : ℝ → X) : Prop :=
+  MemLpTime p T u ∧ ∃ v : ℝ → X, HasWeakDerivTime T u v ∧ MemLpTime p T v
+
+/-- `W^{1,p}(0,T;X) ⊆ L^p(0,T;X)`。 -/
+theorem MemW1pTime.toMemLpTime {p : ℝ≥0∞} {T : ℝ} {u : ℝ → X}
+    (h : MemW1pTime p T u) : MemLpTime p T u :=
+  h.1
+
+/-- `W^{1,p}(0,T;X)` 的元素有属于 `L^p` 的弱导数。 -/
+theorem MemW1pTime.exists_weakDeriv {p : ℝ≥0∞} {T : ℝ} {u : ℝ → X}
+    (h : MemW1pTime p T u) :
+    ∃ v : ℝ → X, HasWeakDerivTime T u v ∧ MemLpTime p T v :=
+  h.2
+
+/-- `W^{1,p}(0,T;X)` 的范数，`1 ≤ p < ∞` 情形（`definition:ch05-W1p时间` (i)）：
+
+`‖u‖_{W^{1,p}} = (∫_0^T ‖u(t)‖^p + ‖u'(t)‖^p dt)^{1/p}`。 -/
+noncomputable def w1pTimeNorm (p : ℝ) (T : ℝ) (u v : ℝ → X) : ℝ :=
+  (∫ t in Set.Ioo 0 T, ((‖u t‖ : ℝ) ^ p + (‖v t‖ : ℝ) ^ p)) ^ (1 / p)
+
+omit [NormedSpace ℝ X] in
+/-- `W^{1,p}(0,T;X)` 的范数非负。 -/
+theorem w1pTimeNorm_nonneg (p : ℝ) (T : ℝ) (u v : ℝ → X) :
+    0 ≤ w1pTimeNorm p T u v := by
+  have h : (0 : ℝ) ≤ ∫ t in Set.Ioo 0 T, ((‖u t‖ : ℝ) ^ p + (‖v t‖ : ℝ) ^ p) := by
+    apply integral_nonneg
+    intro t
+    exact add_nonneg (Real.rpow_nonneg (norm_nonneg _) p) (Real.rpow_nonneg (norm_nonneg _) p)
+  exact Real.rpow_nonneg h (1 / p)
+
+/-- `W^{1,p}(0,T;X)` 在 `p = ∞` 时的范数（`definition:ch05-W1p时间` (i)）：
+
+`‖u‖_{W^{1,∞}} = ess sup_{0≤t≤T} (‖u(t)‖ + ‖u'(t)‖)`。 -/
+noncomputable def w1pTimeESSupNorm (T : ℝ) (u v : ℝ → X) : ℝ≥0∞ :=
+  eLpNorm (fun t => (‖u t‖ : ℝ) + (‖v t‖ : ℝ)) ∞ (volume.restrict (Set.Ioo 0 T))
+
+/-- `H^1(0,T;X) = W^{1,2}(0,T;X)`（`definition:ch05-W1p时间` (ii)）。 -/
+def MemH1Time (T : ℝ) (u : ℝ → X) : Prop :=
+  MemW1pTime 2 T u
+
+/-- **抽象空间中的微积分**（`theorem:ch05-抽象微积分`）。
+
+设 `u ∈ W^{1,p}(0,T;X)`，`1 ≤ p < ∞`，`v = u'`。则
+
+(i) 在一个零测集上重新定义后 `u ∈ C([0,T];X)`；
+(ii) 对一切 `0 ≤ s ≤ t ≤ T`，`u(t) = u(s) + ∫_s^t u'(τ) dτ`；
+(iii) `max_{0≤t≤T} ‖u(t)‖ ≤ C ‖u‖_{W^{1,p}(0,T;X)}`，`C` 只依赖于 `T`。
+
+结论写成「存在连续代表元 `ut`」的形式，`ut` 同时满足 (ii)(iii)。
+`p = ∞` 的情形把 (iii) 中的范数换成 `w1pTimeESSupNorm`，其余相同。
+
+**关于假设**（`TODO(statement fixed)`）：原陈述只假设 `[NormedAddCommGroup X] [NormedSpace ℝ X]`。
+但 `X` 不完备时 Mathlib 的 Bochner 积分恒为 `0`（`integral_of_not_completeSpace`），
+于是 (ii) 退化为「`ut` 在 `[0,T]` 上为常值」，对非平凡的 `u ∈ W^{1,p}(0,T;X)`
+不成立。Evans 也要求 `X` 是 Banach 空间，故此处补上 `[CompleteSpace X]`
+（加强假设，不弱化任何结论）。
+
+TODO(proof): 磨光 `u_ε = η_ε * u`（在 `(-∞,0)`、`(T,∞)` 上零延拓），
+证明 `(u_ε)' = η_ε * u'`，用 `L^p` 收敛性取极限，得 `u` 有连续代表元并满足
+微积分基本定理；估计 (iii) 由 (ii) 与 Hölder 得到。 -/
+theorem abstractCalculus {T : ℝ} (hT : 0 < T) [CompleteSpace X] {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hptop : p ≠ ∞) {u v : ℝ → X} (hu : MemW1pTime p T u) (hv : HasWeakDerivTime T u v)
+    (hvLp : MemLpTime p T v) :
+    ∃ ut : ℝ → X, MemCTime T ut ∧ u =ᵐ[volume.restrict (Set.Ioo 0 T)] ut ∧
+      (∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T → ut t = ut s + ∫ τ in s..t, v τ) ∧
+      ∃ C : ℝ, 0 < C ∧ ∀ t ∈ Set.Icc 0 T, ‖ut t‖ ≤ C * w1pTimeNorm p.toReal T u v := by
+  sorry
+
+end Time
+
+/-- 常函数属于 `C([0,T];X)`。 -/
+theorem MemCTime_const {X : Type*} [NormedAddCommGroup X] (T : ℝ) (c : X) :
+    MemCTime T (fun _ => c) :=
+  continuous_const.continuousOn
+
+/-! ## 三、`L²(0,T;H^1_0(U))`、`L²(0,T;H^{-1}(U))` 与正则性 -/
+
+/-- `‖w‖_{L²(Ω)}`，定义为 `eLpNorm w 2 (volume.restrict Ω)`。 -/
+noncomputable def l2ENorm (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (w : EuclideanSpace ℝ (Fin n) → ℝ) : ℝ≥0∞ :=
+  eLpNorm w 2 (volume.restrict Ω)
+
+/-- **`L²(0,T;H^1_0(U))`**：对 a.e. `t` 有 `u(t) ∈ H^1_0(U)`，
+且 `t ↦ ‖u(t)‖_{H^1_0(U)}` 属于 `L²(0,T)`。 -/
+def MemL2H1ZeroTime (Ω : Set (EuclideanSpace ℝ (Fin n))) (T : ℝ)
+    (u : ℝ → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  (∀ᵐ t ∂(volume.restrict (Set.Ioo 0 T)), MemWkp0On 2 1 Ω (u t)) ∧
+    MemLp (fun t => (h1ZeroENorm Ω (u t)).toReal) 2 (volume.restrict (Set.Ioo 0 T))
+
+/-- **`L²(0,T;H^{-1}(U))`**：对 a.e. `t` 有 `u'(t) ∈ H^{-1}(U)`，
+且 `t ↦ ‖u'(t)‖_{H^{-1}(U)}` 属于 `L²(0,T)`。 -/
+def MemL2Hneg1Time (Ω : Set (EuclideanSpace ℝ (Fin n))) (T : ℝ)
+    (v : ℝ → (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) : Prop :=
+  (∀ᵐ t ∂(volume.restrict (Set.Ioo 0 T)), MemHneg1 Ω (v t)) ∧
+    MemLp (fun t => (hneg1ENorm Ω (v t)).toReal) 2 (volume.restrict (Set.Ioo 0 T))
+
+/-- **`C([0,T];L²(U))`**：在 `L²(U)` 半范数下连续（且每个时刻属于 `L²(U)`）。
+
+Evans 中 `C([0,T];L²(U))` 的元素是 `L²` 的等价类；这里不做商空间，
+而用「`L²` 半范数下的连续代表元」陈述。 -/
+def MemCTimeL2 (Ω : Set (EuclideanSpace ℝ (Fin n))) (T : ℝ)
+    (ut : ℝ → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  (∀ t ∈ Set.Icc 0 T, MemLp (ut t) 2 (volume.restrict Ω)) ∧
+    ∀ t₀ ∈ Set.Icc 0 T, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+      ∀ t ∈ Set.Icc 0 T, |t - t₀| < δ →
+        (l2ENorm Ω (fun x => ut t x - ut t₀ x)).toReal < ε
+
+/-- 取值于 `H^{-1}(U)` 的时间弱导数（`theorem:ch05-更多微积分` 的假设）：
+
+对一切 `φ ∈ C_c^∞(0,T)` 与 `w ∈ H^1_0(U)`，
+`∫₀^T φ'(t) · (u(t), w)_{L²} dt = -∫₀^T φ(t) · ⟨u'(t), w⟩ dt`。
+
+这是 `H^{-1}` 值分布的弱导数恒等式「检验」在 `w ∈ H^1_0(U)` 上得到的标量等式；
+取 `w` 遍历 `H^1_0(U)` 即得 `H^{-1}` 中的等式 `∫ φ' u = -∫ φ u'`。 -/
+def HasWeakDerivTimeHneg1 (Ω : Set (EuclideanSpace ℝ (Fin n))) (T : ℝ)
+    (u : ℝ → EuclideanSpace ℝ (Fin n) → ℝ)
+    (v : ℝ → (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) : Prop :=
+  ∀ φ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) φ → HasCompactSupport φ →
+    ∀ w : EuclideanSpace ℝ (Fin n) → ℝ, MemWkp0On 2 1 Ω w →
+      (∫ t in Set.Ioo 0 T, deriv φ t * (∫ x in Ω, u t x * w x)) =
+        -(∫ t in Set.Ioo 0 T, φ t * (v t w))
+
+/-- **更多微积分**（`theorem:ch05-更多微积分`）。
+
+设 `u ∈ L²(0,T;H^1_0(U))` 且 `u' ∈ L²(0,T;H^{-1}(U))`（`v = u'`）。则
+
+(i) 在一个零测集上重新定义后 `u ∈ C([0,T];L²(U))`；
+(ii) `t ↦ ‖u(t)‖²_{L²(U)}` 在 `[0,T]` 上绝对连续，且对 a.e. `t`
+   `d/dt ‖u(t)‖²_{L²(U)} = 2⟨u'(t), u(t)⟩`；
+(iii) `max_{0≤t≤T} ‖u(t)‖_{L²(U)} ≤ C (‖u‖_{L²(0,T;H^1_0(U))} + ‖u'‖_{L²(0,T;H^{-1}(U))})`，
+   `C` 只依赖于 `T`。
+
+结论写成「存在连续代表元 `ut`」的形式，(i)(ii)(iii) 都对 `ut` 陈述。
+条件 (ii) 中的绝对连续性用 `AbsolutelyContinuousOnInterval`（`[0,T]` 上），
+`L²` 内积 `⟨u'(t),u(t)⟩` 即 `v t (ut t)`（`v t` 是 `H^{-1}` 泛函）。
+
+TODO(proof): 反射 + 截断把 `u` 扩张到 `[-σ,T+σ]`，磨光 `u_ε = η_ε * u`，
+对 `‖u_ε - u_δ‖²_{L²}` 求导并积分得一致 Cauchy 估计；再取极限并对 `s` 积分
+（用 `|⟨u',u⟩| ≤ ‖u'‖_{H^{-1}} ‖u‖_{H^1_0}`）得 (iii)。 -/
+theorem moreCalculus {Ω : Set (EuclideanSpace ℝ (Fin n))} {T : ℝ} (hT : 0 < T)
+    {u : ℝ → EuclideanSpace ℝ (Fin n) → ℝ}
+    {v : ℝ → (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ}
+    (hu : MemL2H1ZeroTime Ω T u) (hv : MemL2Hneg1Time Ω T v)
+    (hderiv : HasWeakDerivTimeHneg1 Ω T u v) :
+    ∃ ut : ℝ → EuclideanSpace ℝ (Fin n) → ℝ,
+      MemCTimeL2 Ω T ut ∧ u =ᵐ[volume.restrict (Set.Ioo 0 T)] ut ∧
+        AbsolutelyContinuousOnInterval (fun t => ((l2ENorm Ω (ut t)).toReal) ^ 2) 0 T ∧
+        (∀ᵐ t ∂(volume.restrict (Set.Ioo 0 T)),
+          HasDerivAt (fun τ => ((l2ENorm Ω (ut τ)).toReal) ^ 2) (2 * v t (ut t)) t) ∧
+        ∃ C : ℝ, 0 < C ∧ ∀ t ∈ Set.Icc 0 T,
+          (l2ENorm Ω (ut t)).toReal ≤
+            C * ((eLpNorm (fun τ => (h1ZeroENorm Ω (u τ)).toReal) 2
+                  (volume.restrict (Set.Ioo 0 T))).toReal +
+                 (eLpNorm (fun τ => (hneg1ENorm Ω (v τ)).toReal) 2
+                  (volume.restrict (Set.Ioo 0 T))).toReal) := by
+  sorry
+
+/-! ### 映入更好空间的映射 -/
+
+/-- `H^m(Ω)` 的半范数 `‖w‖_{H^m}`（即 `wkpENorm 2 m`）；非成员取 `0`。 -/
+noncomputable def hmENorm (Ω : Set (EuclideanSpace ℝ (Fin n))) (m : ℕ)
+    (w : EuclideanSpace ℝ (Fin n) → ℝ) : ℝ≥0∞ :=
+  sSup {r : ℝ≥0∞ | ∃ (h : MemHkOn m Ω w), r = wkpENorm 2 m Ω w h.toMemWkpOn}
+
+/-- **`L²(0,T;H^m(U))`**：对 a.e. `t` 有 `u(t) ∈ H^m(U)`，
+且 `t ↦ ‖u(t)‖_{H^m(U)}` 属于 `L²(0,T)`。 -/
+def MemL2HmTime (Ω : Set (EuclideanSpace ℝ (Fin n))) (T : ℝ) (m : ℕ)
+    (u : ℝ → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  (∀ᵐ t ∂(volume.restrict (Set.Ioo 0 T)), MemHkOn m Ω (u t)) ∧
+    MemLp (fun t => (hmENorm Ω m (u t)).toReal) 2 (volume.restrict (Set.Ioo 0 T))
+
+/-- **`C([0,T];H^m(U))`**：每个时刻属于 `H^m(U)`，且在 `H^m` 半范数下连续。 -/
+def MemCTimeHm (Ω : Set (EuclideanSpace ℝ (Fin n))) (T : ℝ) (m : ℕ)
+    (ut : ℝ → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  (∀ t ∈ Set.Icc 0 T, MemHkOn m Ω (ut t)) ∧
+    ∀ t₀ ∈ Set.Icc 0 T, ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+      ∀ t ∈ Set.Icc 0 T, |t - t₀| < δ →
+        (hmENorm Ω m (fun x => ut t x - ut t₀ x)).toReal < ε
+
+/-- 取值于 `H^m(U)` 的时间弱导数，对 `C_c^∞(U)` 检验：
+
+`∫₀^T φ'(t) (u(t), w)_{L²} dt = -∫₀^T φ(t) (u'(t), w)_{L²} dt`，
+对一切 `φ ∈ C_c^∞(0,T)`、`w ∈ C_c^∞(U)`。 -/
+def HasWeakDerivTimeAgainst (Ω : Set (EuclideanSpace ℝ (Fin n))) (T : ℝ)
+    (u v : ℝ → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∀ φ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) φ → HasCompactSupport φ →
+    ∀ w : EuclideanSpace ℝ (Fin n) → ℝ, TestFunction Ω w →
+      (∫ t in Set.Ioo 0 T, deriv φ t * (∫ x in Ω, u t x * w x)) =
+        -(∫ t in Set.Ioo 0 T, φ t * (∫ x in Ω, v t x * w x))
+
+/-- **映入更好空间的映射**（`theorem:ch05-更好空间映射`）。
+
+设 `U` 开、有界，`m ≥ 0`，`u ∈ L²(0,T;H^{m+2}(U))`，`u' ∈ L²(0,T;H^m(U))`。则
+
+(i) 在一个零测集上重新定义后 `u ∈ C([0,T];H^{m+1}(U))`；
+(ii) `max_{0≤t≤T} ‖u(t)‖_{H^{m+1}(U)} ≤ C(‖u‖_{L²(0,T;H^{m+2}(U))} + ‖u'‖_{L²(0,T;H^m(U))})`，
+   `C` 只依赖于 `T`、`U`、`m`。
+
+**关于假设**：Evans 还要求 `∂U` 光滑（用于扩张定理 `theorem:ch05-扩张定理`）。
+本项目没有发展边界正则性，故此处只假设 `Ω` 开、有界；陈述因此**强于** LaTeX。
+
+**AUDIT（假设不足，未能修正）**：`∂U` 光滑在本证明路线中不可省。估计
+`d/dt ‖D^{m+1}u‖²_{L²}` 需要把内积 `(D^{m+1}u, D^{m+1}u_t)` 中的导数从 `u_t`
+分部积分搬到 `u`（从而得到 `D^{m+2}u`），这一步产生边界项；Evans 正是靠 `∂U`
+光滑 + 扩张定理把 `u` 搬到无边界的更大开集上以消去边界项。对一般开集 `Ω`，
+本陈述不能由此路线得到，而且 `H^{m+1}` 的插值估计 `‖·‖_{H^{m+1}} ≲ ‖·‖_{H^{m+2}}
++ ‖·‖_{H^m}` 本身也需要区域正则性。因此本条**不能**视为"仅少了 `∂U` 光滑、结论仍真"，
+而应视为未验证且可能为假的陈述；修正需要形式化边界正则性/扩张定理（本文件未做）。
+
+TODO(proof): `m = 0` 时取有界开集 `V ⊃ U` 与扩张 `ū = Eu`，对
+`∫_V |Dū|²` 求导并用分部积分（无边界项，因 `ū` 在 `V` 中紧支撑）得估计；
+一般 `m` 对 `v = D^α u`（`|α| ≤ m`）用 `m = 0` 的结果并求和。 -/
+theorem betterSpaceMap {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) {T : ℝ} (hT : 0 < T) {m : ℕ}
+    {u v : ℝ → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemL2HmTime Ω T (m + 2) u) (hv : MemL2HmTime Ω T m v)
+    (hderiv : HasWeakDerivTimeAgainst Ω T u v) :
+    ∃ ut : ℝ → EuclideanSpace ℝ (Fin n) → ℝ,
+      MemCTimeHm Ω T (m + 1) ut ∧ u =ᵐ[volume.restrict (Set.Ioo 0 T)] ut ∧
+        ∃ C : ℝ, 0 < C ∧ ∀ t ∈ Set.Icc 0 T,
+          (hmENorm Ω (m + 1) (ut t)).toReal ≤
+            C * ((eLpNorm (fun τ => (hmENorm Ω (m + 2) (u τ)).toReal) 2
+                  (volume.restrict (Set.Ioo 0 T))).toReal +
+                 (eLpNorm (fun τ => (hmENorm Ω m (v τ)).toReal) 2
+                  (volume.restrict (Set.Ioo 0 T))).toReal) := by
+  sorry
+
+end otherSpaces
+
+end LeanProject.PDE
+
+/-!
+## 声明清单与证明状态
+
+### `H^{-1}(U)`（`definition:ch05-H-1`、`definition:ch05-H-1范数`、`theorem:ch05-H-1刻画`）
+
+| 声明 | 状态 |
+|---|---|
+| `otherSpaces.H1Zero` | 定义（`H^1_0(U)` 作为集合） |
+| `otherSpaces.memH1Zero_iff` | ✅ 已证 |
+| `otherSpaces.h1ZeroENorm` | 定义（`H^1_0` 半范数，求和形式 `wkpENorm`） |
+| `otherSpaces.h1ZeroENorm_eq` | ✅ 已证 |
+| `otherSpaces.MemHneg1` | 定义（`H^{-1}(U)` = `H^1_0(U)` 的对偶） |
+| `otherSpaces.hneg1ENorm` | 定义（`H^{-1}` 范数，求和半范数 `wkpENorm` 的单位球） |
+| `otherSpaces.h1HilbertENorm` | 定义（内积范数 `(Σ_{|α|≤1}‖D^αu‖²_{L²})^{\frac{1}{2}}`） |
+| `otherSpaces.hneg1HilbertENorm` | 定义（`H^{-1}` 范数，内积范数的单位球；**已修复**：单位球补上成员性 `u ∈ H^1_0`，见 `TODO(statement fixed)`） |
+| `otherSpaces.hneg1ENorm_zero` | ✅ 已证 |
+| `otherSpaces.memHneg1_zero` | ✅ 已证 |
+| `otherSpaces.MemHneg1.add` | ✅ 已证 |
+| `otherSpaces.MemHneg1.neg` | ✅ 已证 |
+| `otherSpaces.MemHneg1.smul` | ✅ 已证 |
+| `otherSpaces.MemHneg1.sub` | ✅ 已证 |
+| `otherSpaces.Hneg1Rep` | 结构（表示 `(f₀,f₁,…,fₙ)`） |
+| `otherSpaces.weakDerivRep` | 定义（弱导数代表，配对用；`TODO(statement fixed)`） |
+| `otherSpaces.hasWeakDeriv_weakDerivRep` | ✅ 已证 |
+| `otherSpaces.weakDerivRep_ae_eq` | ✅ 已证 |
+| `otherSpaces.memLp_weakDerivRep` | ✅ 已证 |
+| `otherSpaces.weakDerivRep_add` | ✅ 已证（a.e. 可加） |
+| `otherSpaces.weakDerivRep_const_mul` | ✅ 已证（a.e. 齐次） |
+| `otherSpaces.exists_hasWeakDeriv_of_memWkpOn` | ✅ 已证 |
+| `otherSpaces.Hneg1Rep.pairing` | 定义（配对 `∫ f₀v + Σ ∫ f_i ∂_i v`，`∂_i` 取弱导数） |
+| `otherSpaces.Hneg1Rep.eNorm` | 定义（`(∫ Σ|f_i|²)^{\frac{1}{2}}`） |
+| `otherSpaces.IsHneg1Representation` | 定义（表示关系） |
+| `otherSpaces.memHneg1_iff_exists_representation` | ⏳ sorry（定理 (i)；正向需 Riesz 表示，反向路线见 docstring） |
+| `otherSpaces.MemHneg1.exists_representation` | ✅ 已证（由上一行） |
+| `otherSpaces.hneg1HilbertENorm_eq_iInf_representation` | ⏳ sorry（定理 (ii) 范数公式；`TODO(statement fixed)`） |
+| `otherSpaces.ofL2` | 定义（`L² ↪ H^{-1}`，`v ↦ ∫ f v`） |
+| `otherSpaces.ofL2_apply` | ✅ 已证（`rfl`，`(eq::jioj382u82ur888238jjjj)`） |
+| `otherSpaces.MemWkpOn.memLp` | ✅ 已证（`W^{k,p}` 成员属于 `Lᵖ`） |
+| `otherSpaces.eLpNorm_le_wkpENorm` | ✅ 已证（`‖u‖_{Lᵖ} ≤ wkpENorm`） |
+| `otherSpaces.norm_integral_mul_le_l2` | ✅ 已证（`L²` 的 Hölder 不等式） |
+| `otherSpaces.memHneg1_of_memLp` | ✅ 已证（定理 (iii)，`L² ⊆ H^{-1}`） |
+| `otherSpaces.hneg1ENorm_ofL2_le` | ✅ 已证（嵌入是压缩的） |
+
+### 含时间的空间（`definition:ch05-Lp时间` … `definition:ch05-W1p时间`）
+
+| 声明 | 状态 |
+|---|---|
+| `otherSpaces.MemLpTime` | 定义（`L^p(0,T;X)`，Bochner `MemLp`） |
+| `otherSpaces.MemCTime` | 定义（`C([0,T];X)`） |
+| `otherSpaces.cTimeENorm` | 定义（`max‖u(t)‖`） |
+| `otherSpaces.MemCTime_const` | ✅ 已证 |
+| `otherSpaces.HasWeakDerivTime` | 定义（时间弱导数） |
+| `otherSpaces.HasWeakDerivTime.integral_eq_neg` | ✅ 已证 |
+| `otherSpaces.MemW1pTime` | 定义（`W^{1,p}(0,T;X)`） |
+| `otherSpaces.MemW1pTime.toMemLpTime` | ✅ 已证 |
+| `otherSpaces.MemW1pTime.exists_weakDeriv` | ✅ 已证 |
+| `otherSpaces.w1pTimeNorm` | 定义（`1 ≤ p < ∞` 的范数） |
+| `otherSpaces.w1pTimeNorm_nonneg` | ✅ 已证 |
+| `otherSpaces.w1pTimeESSupNorm` | 定义（`p = ∞` 的范数） |
+| `otherSpaces.MemH1Time` | 定义（`H^1(0,T;X) = W^{1,2}`） |
+| `otherSpaces.abstractCalculus` | ⏳ sorry（`theorem:ch05-抽象微积分`；已补 `[CompleteSpace X]`） |
+
+### 更多微积分与正则性（`theorem:ch05-更多微积分`、`theorem:ch05-更好空间映射`）
+
+| 声明 | 状态 |
+|---|---|
+| `otherSpaces.l2ENorm` | 定义（`‖·‖_{L²}`） |
+| `otherSpaces.MemL2H1ZeroTime` | 定义（`L²(0,T;H^1_0(U))`） |
+| `otherSpaces.MemL2Hneg1Time` | 定义（`L²(0,T;H^{-1}(U))`） |
+| `otherSpaces.MemCTimeL2` | 定义（`C([0,T];L²(U))`） |
+| `otherSpaces.HasWeakDerivTimeHneg1` | 定义（`H^{-1}` 值弱导数） |
+| `otherSpaces.moreCalculus` | ⏳ sorry（`theorem:ch05-更多微积分`） |
+| `otherSpaces.hmENorm` | 定义（`‖·‖_{H^m}`） |
+| `otherSpaces.MemL2HmTime` | 定义（`L²(0,T;H^m(U))`） |
+| `otherSpaces.MemCTimeHm` | 定义（`C([0,T];H^m(U))`） |
+| `otherSpaces.HasWeakDerivTimeAgainst` | 定义（`H^m` 值弱导数，对试验函数检验） |
+| `otherSpaces.betterSpaceMap` | ⏳ sorry（`theorem:ch05-更好空间映射`；见下方审计结论） |
+
+共 **5 个 `sorry`**：
+
+1. `memHneg1_iff_exists_representation`（`theorem:ch05-H-1刻画` (i)）— 1 个
+   （正向 Riesz 表示，反向的证明路线已写在 docstring 中）；
+2. `hneg1HilbertENorm_eq_iInf_representation`（定理 (ii) 范数公式）— 1 个；
+3. `abstractCalculus`（`theorem:ch05-抽象微积分`）— 1 个；
+4. `moreCalculus`（`theorem:ch05-更多微积分`）— 1 个；
+5. `betterSpaceMap`（`theorem:ch05-更好空间映射`）— 1 个。
+
+本次修复记录（相对上一版 7 个 `sorry`）：
+
+* **定义修复（`TODO(statement fixed)`）**：`hneg1HilbertENorm` 的单位球原先漏掉成员性
+  `u ∈ H^1_0(Ω)`。由于 `h1HilbertENorm Ω u = 0` 对非成员成立，旧定义把所有非成员都算进
+  单位球，使该「范数」对 `f = ofL2 g` 之类的 `f ∈ H^{-1}` 取 `⊤`，与定理 (ii) 的有限
+  下确界矛盾，故旧陈述为假。现补回成员性条件（详见该定义后的说明）。
+
+* **已证**：`memHneg1_of_memLp`（定理 (iii)）与 `hneg1ENorm_ofL2_le`（压缩嵌入），
+  依赖新引理 `MemWkpOn.memLp`、`eLpNorm_le_wkpENorm`、`norm_integral_mul_le_l2`；
+* **陈述修复**：`Hneg1Rep.pairing` 中的 `∂_i v` 由经典微分 `fderiv` 改为弱导数代表
+  `weakDerivRep`（`TODO(statement fixed)`；理由见 `weakDerivRep` 与
+  `memHneg1_iff_exists_representation` 的 docstring）；
+* **陈述修复**：`abstractCalculus` 补上 `[CompleteSpace X]`
+  （`TODO(statement fixed)`；不完备空间里 Bochner 积分恒为 `0`，原陈述为假）；
+* **陈述修复**：范数公式改用内积范数版本 `hneg1HilbertENorm`
+  （`TODO(statement fixed)`；原 `hneg1ENorm` 用求和半范数的单位球，与 `eNorm` 的
+  Hilbert 范数不匹配，等式一般不成立）；
+* **审计结论（未修正）**：`betterSpaceMap` 缺少 Evans 的 `∂U` 光滑假设，且该假设在
+  证明中不可省（分部积分产生边界项），故本陈述属于"未验证、可能为假"，
+  不能视为单纯的假设加强（详见其 docstring 的 AUDIT 段）。
+
+每个 `sorry` 之前都有 `TODO(proof):` 说明证明路线。
+-/

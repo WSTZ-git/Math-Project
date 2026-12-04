@@ -6,192 +6,191 @@
 
 \section{图像分割}\label{section:ch10-图像分割}
 
-在图像分类问题中，整个图像被分配了单一类别标签。我们已经看到，如果检测多个对象并使用边界框记录它们的位置，则可以提供更详细的信息（参见\cref{section:ch10-目标检测}）。语义分割（semantic segmentation）可以让我们获得更详细的分析，其中图像的每个像素被分配给预设的类别之一。这意味着输出空间的维度与输入图像的维度相同，因此可以方便地表示为具有相同像素数量的图像。尽管输入图像通常具有 R、G、B 三个通道，但输出数组具有 $C$ 个通道（假设有 $C$ 个类别）以表示每个类别的概率。如果我们将每个类别与不同的（任意选择的）颜色关联起来，那么分割网络的预测可以表示为一幅图像，其中每个像素根据具有最高概率的类别着色，如\cref{figure:ch10-语义分割}所示。
+语义分割对每个像素赋予一个类别，输出与输入同尺寸；这与整幅图像取单一标签的分类、或用边界框记录对象位置的检测不同（\cref{section:ch10-目标检测}）。
 
 \begin{definition}[语义分割]\label{definition:ch10-语义分割}
-设输入图像为 $I\in\mathbb{R}^{J\times K\times 3}$，$J,K\geqslant1$，预设类别集合为
-$\{1,\cdots,C\}$，$C\geqslant2$。若分割网络对每个像素 $(j,k)$ 输出概率向量
-$\mathbf{p}(j,k)=(p_1(j,k),\cdots,p_C(j,k))\in[0,1]^{C}$，满足
-$\sum_{c=1}^{C}p_c(j,k)=1$，并按
-$\hat{c}(j,k)=\arg\max_{c}p_c(j,k)$（并列时取最小的 $c$）给该像素赋予类别，则这一任务
-称为\textbf{语义分割}（semantic segmentation）。此时网络输出为 $J\times K\times C$ 的
-数组，其空间尺寸与输入相同，通道数为类别数 $C$。
+设 $J,K,L\in\mathbb{N}$，$L\geqslant2$，图像 $I:\Omega_{J,K}\to\mathbb{R}^{3}$（\cref{definition:ch10-数字图像}），类别集 $\mathcal{L}:=\{1,\cdots,L\}$。\textbf{语义分割}是映射
+\begin{align}
+S:\Omega_{J,K}\to\mathcal{L},\qquad (j,k)\mapsto S(j,k),
+\label{align:ch10-语义分割}
+\end{align}
+$S(j,k)$ 称像素 $(j,k)$ 的类别。\textbf{分割网络}是映射
+\begin{align}
+\Phi:\mathbb{R}^{J\times K\times3}\to\bigl(\Delta^{L-1}\bigr)^{\Omega_{J,K}},\qquad I\mapsto\bm{p}(I),
+\label{align:ch10-分割网络}
+\end{align}
+其中 $\bm{p}(I)_{jk}\in\Delta^{L-1}$ 是像素 $(j,k)$ 属于各类的概率向量；其预测分割为 $\hat{S}(j,k):=\arg\max_{c}p_{jk,c}$（并列取最小 $c$）。$L=2$ 时为二值分割。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch10-语义分割; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-语义分割与目标检测的根本差别在于输出空间的形状：检测输出的是“少量框 + 类别”，分割输出的是“与输入同尺寸的逐像素标签”。因此分割网络的最后一层必须有 $C$ 个通道而不是 $C$ 个单元，且空间尺寸必须恢复——这正是后文所有上采样技术（\cref{definition:ch10-上采样}）存在的理由。定义要求概率向量归一化，是为了让“取最大”有明确含义；若某像素的分布接近均匀，则该像素的分类本质上是不确定的，实际系统常用置信度阈值把这部分像素标为“忽略”。注意定义是逐像素独立的，因此它不区分同一类别的不同实例（两只狗会得到同一个标签），这是“语义”分割与“实例”分割的分界。
+\begin{remark}\label{remark:ch10-语义分割}
+若把每个类别与一种颜色关联，则 $S$ 可表示为按预测类别着色的图像。分割网络的输出张量有 $L$ 个通道而非输入的 $3$ 个通道，这是\eqref{align:ch10-分割网络}与普通图像的区别；\cref{figure:ch10-语义分割}用颜色显示 $S$。
 \end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.9\textwidth]{ch10-fig10-26-语义分割.png}
-  \caption{图像及相应语义分割的示例，其中每个像素根据具有最高概率的类别着色。例如，蓝色像素对应“汽车”类别，红色像素对应“行人”类别，橙色像素对应“交通信号灯”类别［由 Wayve Technologies Ltd.\ 提供］。}
+  \caption{图像及其语义分割：每个像素按概率最大的类别着色。}
   \label{figure:ch10-语义分割}
 \end{figure}
 
 \subsection{卷积分割}\label{subsection:ch10-卷积分割}
 
-一种解决语义分割问题的简单方法是构建一个卷积网络，该网络将图像上以某个像素为中心的矩形部分作为输入，并借助单一 softmax 输出对该像素进行分类。通过将这样的网络轮流应用于每个像素，便可以分割整个图像（这需要根据输入窗口的大小在图像周围进行边缘填充）。然而重叠部分会导致冗余计算，使得这种方法十分低效（参见\cref{figure:ch10-滑动窗口冗余}）。我们可以通过将不同输入位置的前向传播计算组合输入单一网络来消除这种低效性，得到一个最终的全连接层也是卷积层的模型（参见\cref{figure:ch10-扩展网络}）。因此，我们可以构建一个在每层都使用步幅为 1、做了等大填充且没有池化的 CNN，从而使得每一层的维度都与输入图像的维度相同。每个输出单元都具有 softmax 激活函数，权重在所有输出之间共享。虽然可能有效，但这样的网络仍然需要许多层，且每层中有多个通道，以学习实现高精度所需的复杂内部表示。如果这样做，即使对于常规分辨率的图像，计算成本也是难以承受的。
+一种直接做法是用以某像素为中心的矩形窗口作为输入、以单一 softmax 输出该像素类别的分类器，对每个像素轮流应用。相邻像素的窗口大量重叠，逐像素前向传播会重复计算同一卷积响应；把不同位置的前向传播合并为一次卷积计算即可消除该冗余，其代价是网络末端的全连接层必须写成卷积形式（\cref{figure:ch10-扩展网络}）。若每层都使用步幅 $1$、等大填充且不含池化，则每层空间尺寸不变，每个输出单元都可带 softmax 且权重在所有位置共享。
+
+\begin{remark}\label{remark:ch10-卷积分割}
+逐像素独立分类需 $|\Omega_{J,K}|=JK$ 次前向传播，每次代价与窗口大小成正比；合并为全卷积计算后，共享部分的计算只做一次。原书指出，为达到高精度仍需许多层与多个通道，即使常规分辨率图像的计算成本也可能过高。
+\end{remark}
 
 \subsection{上采样}\label{subsection:ch10-上采样}
 
-大多数卷积网络使用多层下采样，从而在通道数量增加的同时，使特征图的大小减小，以及在确保网络整体大小和计算成本可控的同时，允许网络从图像中提取高阶语义特征。我们可以利用这个概念来创建一个更高效的语义分割架构。该架构采用标准的深度卷积网络，并添加了一些额外的可学习层，这些额外的可学习层用于将低维的内部表示转换回原始图像分辨率（Long, Shelhamer, and Darrell, 2014; Noh, Hong, and Han, 2015; Badrinarayanan, Kendall, and Cipolla, 2015），如\cref{figure:ch10-分割网络}所示。
+多数卷积网络通过跨步卷积与池化逐层降低空间分辨率、增加通道数；语义分割需要把低维内部表示还原到原图分辨率（\cref{figure:ch10-分割网络}）。
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.85\textwidth]{ch10-fig10-27-分割网络.png}
-  \caption{用于图像语义分割的卷积神经网络的示意图。这里首先通过一系列跨步卷积和/或池化操作降低特征图的维度，紧接着通过一系列转置卷积和/或上采样操作，将维度还原为原始图像的维度。}
+  \caption{分割网络：先用跨步卷积与池化降低分辨率，再用转置卷积与上采样还原。}
   \label{figure:ch10-分割网络}
 \end{figure}
 
-为了做到这一点，我们需要一种方法来逆转跨步卷积和池化操作的下采样效果。首先考虑类比于池化的上采样操作，其中输出层的单元数比输入层的单元数多，例如，每个输入单元对应一个 $2\times 2$ 的输出单元块。接下来的问题是输出应该使用什么值。为了找到类比于平均池化的上采样操作，我们可以简单地将每个输入值复制到所有对应的输出单元中，如\cref{figure:ch10-上采样}(a) 所示。可以看到，对这个操作的输出应用平均池化即可重新生成输入。
-
-对于最大池化，我们可以考虑\cref{figure:ch10-上采样}(b) 中的操作，其中将每个输入值复制到相应输出块的第一个单元中，并将每个输出块中的其余值置零。同样，我们看到对输出层应用最大池化操作会重新得到输入层。这有时称为最大上采样（max-unpooling）。将非零值分配给输出块的第一个单元似乎是任意的，因此可以使用一种保留了更多来自下采样层的空间信息的改进方法（Badrinarayanan, Kendall, and Cipolla, 2015）。这是通过设计一种网络架构来实现的，该架构在每个最大池化下采样层之后都有一个相应的上采样层。在下采样过程中，记录每个输出块中的哪个单元具有最大值，接着在相应的上采样层中，将非零元素设置到相同的位置，如\cref{figure:ch10-最大上采样}中的 $2\times 2$ 最大池化所示。
-
-
-\begin{definition}[上采样与最大上采样]\label{definition:ch10-上采样}
-设输入特征图为 $A\in\mathbb{R}^{J\times K\times C}$，上采样因子为
-$R\in\mathbb{Z}_{\geqslant1}$。把 $A$ 的每个元素映射为输出特征图中的一个
-$R\times R$ 单元块，使输出特征图的空间尺寸为 $RJ\times RK$、通道数仍为 $C$，这一运算
-称为\textbf{上采样}（upsampling）。若每个输入值被复制到对应输出块的全部 $R^2$ 个单元，
-则该上采样称为\textbf{平均上采样}（平均池化的类比）；若每个输入值只写入对应输出块的
-一个单元、其余单元置零，则该上采样称为\textbf{最大上采样}（max-unpooling）。若写入
-位置由对应下采样层记录的最大值位置决定，则该上采样称为\textbf{带位置记录的最大上采样}。
+\begin{definition}[最近邻上采样]\label{definition:ch10-最近邻上采样}
+设 $s\in\mathbb{N}$，$A:\Omega_{J,K}\to\mathbb{R}$。定义 $U_sA:\Omega_{sJ,sK}\to\mathbb{R}$ 为
+\begin{align}
+(U_sA)(j,k):=A\left(\left\lfloor\frac{j}{s}\right\rfloor,\left\lfloor\frac{k}{s}\right\rfloor\right),
+\qquad 0\leqslant j\leqslant sJ-1,\ 0\leqslant k\leqslant sK-1.
+\label{align:ch10-最近邻上采样}
+\end{align}
+称 $U_s$ 为尺度因子 $s$ 的\textbf{最近邻上采样}。$s=1$ 时 $U_1$ 为恒等映射。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch10-上采样; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-上采样是下采样的“伴随”而不是“逆”：一般情形下它丢失了被池化丢弃的信息，只是把少量数值铺回原来的网格。定义中 $R\times R$ 的块结构对应池化窗口，因此上采样的输出尺寸恰好是池化输入的尺寸，这使二者可以逐层配对。平均上采样与最大上采样的差别只在写入模式：前者把所有位置填满，后者只填一个位置，于是输出是稀疏的。稀疏性本身不是缺陷，但“填哪个位置”携带信息——这正是位置记录版上采样存在的原因，它把池化时丢掉的空间位置从下采样层搬到上采样层，代价是需要额外保存索引。
+\begin{definition}[最大上采样]\label{definition:ch10-最大上采样}
+设 $s\in\mathbb{N}$，$A:\Omega_{J,K}\to\mathbb{R}$，并对每个 $(i,j)\in\Omega_{J,K}$ 给定一个位置
+\begin{align}
+\bm{r}(i,j)=\bigl(r_1(i,j),r_2(i,j)\bigr)\in\{0,\cdots,s-1\}^{2}.
+\label{align:ch10-最大上采样位置}
+\end{align}
+定义 $U_s^{\max}A:\Omega_{sJ,sK}\to\mathbb{R}$ 为
+\begin{align}
+(U_s^{\max}A)(si+r_1(i,j),\,sj+r_2(i,j)):=A(i,j),
+\label{align:ch10-最大上采样}
+\end{align}
+其余位置取 $0$。称 $U_s^{\max}$ 为尺度因子 $s$、位置记录 $\bm{r}$ 的\textbf{最大上采样}（max-unpooling）。$s=1$ 时退化为恒等映射。
+\end{definition}
+
+\begin{proposition}[平均池化与最近邻上采样互逆]\label{proposition:ch10-平均上采样}
+设 $s\in\mathbb{N}$，$A:\Omega_{J,K}\to\mathbb{R}$。对 $U_sA$ 作 $s\times s$、步幅 $s$ 的平均池化（\cref{definition:ch10-池化}），所得为 $A$。
+\end{proposition}
+\begin{proof}
+$U_sA$ 在第 $(i,j)$ 个 $s\times s$ 块上的每个值都等于 $A(i,j)$，故该块的平均值为 $A(i,j)$；所有块拼起来即 $A$。
+\end{proof}
+
+\begin{proposition}[最大池化与最大上采样互逆]\label{proposition:ch10-最大上采样}
+设 $A:\Omega_{J,K}\to\mathbb{R}$ 且 $A(i,j)\geqslant0$ 对一切 $(i,j)$ 成立。对 $U_s^{\max}A$ 作 $s\times s$、步幅 $s$ 的最大池化，所得为 $A$。
+\end{proposition}
+\begin{proof}
+第 $(i,j)$ 个 $s\times s$ 块中只有一个非零元 $A(i,j)$，其余为 $0$。由 $A(i,j)\geqslant0$，块的最大值为 $\max\{A(i,j),0\}=A(i,j)$；所有块拼起来即 $A$。
+\end{proof}
+
+\begin{remark}\label{remark:ch10-上采样}
+\cref{proposition:ch10-最大上采样}的 $A\geqslant0$ 不可省略：若 $A(i,j)<0$，块的最大值为 $0$ 而非 $A(i,j)$。ReLU 输出非负，故实际网络中条件成立。把非零元固定放在块的首个单元是任意的；记录下采样时最大值的位置 $\bm{r}$ 可保留更多空间信息（SegNet 的做法），这是\cref{definition:ch10-最大上采样}中 $\bm{r}$ 的作用。
 \end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.9\textwidth]{ch10-fig10-28-上采样.png}
-  \caption{上采样操作的示意图：(a) 类比于平均池化的上采样操作；(b) 类比于最大池化的上采样操作。}
+  \caption{两种上采样：(a) 最近邻上采样；(b) 最大上采样。}
   \label{figure:ch10-上采样}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.9\textwidth]{ch10-fig10-29-最大上采样.png}
-  \caption{左边显示的最大池化层的一些空间信息可以通过如下方式保留：首先记录输入数组中每个 $2\times 2$ 块最大值的位置，然后在相应的上采样层中将非零元素放置在输出数组中相同的位置。}
+  \caption{记录 $2\times2$ 最大池化中最大值的位置，并在上采样时放回同一位置。}
   \label{figure:ch10-最大上采样}
 \end{figure}
 
-\begin{proposition}[上采样与池化的复合]\label{proposition:ch10-上采样复合}
-设输入特征图 $A\in\mathbb{R}^{J\times K\times C}$ 的元素非负，池化窗口与上采样块均为
-$R\times R$、步幅均为 $R$（互不重叠），其中 $R\in\mathbb{Z}_{\geqslant1}$，且 $J,K$
-均为 $R$ 的整数倍。则：
-\begin{enumerate}
-  \item 若先做平均上采样再做平均池化，则复合运算为恒等映射；
-  \item 若先做最大上采样再做最大池化，则复合运算为恒等映射。
-\end{enumerate}
-\end{proposition}
-\begin{proof}
-(1) 设输入单元值为 $v$，它被复制到对应输出块的 $R^2$ 个单元。对该块做平均池化得 $\frac{1}{R^2}\sum_{t=1}^{R^2}v=v$，即恢复原值。由于块与块互不重叠且覆盖整个输出，逐块结论即整体结论。
-
-(2) 设输入单元值为 $v$，它被写入对应输出块的某一个单元，其余单元为零。对该块取最大值：若 $v\geqslant0$，最大值为 $v$；若 $v<0$，由于其余为零，最大值为 $0$ 而不是 $v$。因此要得到恒等映射，需 $v\geqslant0$（例如激活值经 ReLU 之后）。在此条件下逐块取最大即得 $v$，故复合为恒等映射。证毕。
-\end{proof}
-
-% SUPPLEMENT: parent=proposition:ch10-上采样复合; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这个命题说明了上采样与池化“配对”的确切含义：它们互为逆运算是有条件的。第 (2) 条中的非负性条件常被忽略：若特征图允许负值，最大上采样后块内最大值是零而不是原来那个负数，信息已经丢失，复合不再恒等。这也解释了为什么最大上采样通常用在 ReLU 之后。两条结论都依赖“窗口不重叠、步幅等于窗口”的约定；若步幅小于窗口，块与块重叠，同一个输入单元会参与多个输出块，复合结果不再逐块独立。命题只讨论形状匹配的一对一情形，实际网络中上采样层与池化层之间往往还隔着若干卷积层，此时复合当然不再是恒等映射。
-\end{remark}
-
-前面讨论的上采样操作都是固定的函数，类似于平均池化和最大池化的下采样操作。我们也可以使用一种称为学习到的（learned）上采样操作，类比于用于下采样的跨步卷积。在跨步卷积中，输出图上的每个单元通过共享可学习权重与输入图上的一小块相连。当我们在输出数组中移动一步时，滤波器在输入数组上将移动两步或更多步，因此输出数组的维度小于输入数组的维度。对于上采样，我们使用一个滤波器将输入数组中的一个像素连接到输出数组中的一小块。然后选择架构，使得当在输入数组中移动一步时，在输出数组中移动两步或更多步（Dumoulin and Visin, 2016）。\cref{figure:ch10-转置卷积}说明了应用 $3\times 3$ 滤波器和输出步幅为 2 的情况。注意，存在多个滤波器位置重合的输出单元，在这种情况下，相应的输出值可以通过对来自各个滤波器位置的贡献进行求和或求平均来计算。这种上采样称为转置卷积（transpose convolution），因为如果将下采样卷积表示为矩阵形式，则相应的上采样卷积可以由转置矩阵给出（见\cref{exercise:ch10-13}）。注意，有时也称这种上采样为“反卷积”，但最好避免使用这个术语，因为在数学中，“反卷积”通常表示泛函分析中卷积的逆操作，概念完全不同。转置卷积又称“分数跨步卷积”，因为标准卷积的步幅是输出层步长与输入层步长的比值。例如，在\cref{figure:ch10-转置卷积}中，这个比值是 $0.5$。
+上采样也可使用可学习权重：用滤波器把输入的一个像素连接到输出的一小块，当输入移动一步时输出移动 $S$ 步（$S\geqslant2$）。这称为学习到的上采样，其线性形式由转置卷积给出。
 
 \begin{definition}[转置卷积]\label{definition:ch10-转置卷积}
-设某下采样（跨步）卷积层是线性映射，其在按通道展开的坐标下由实矩阵
-$\mathbf{A}\in\mathbb{R}^{m\times n}$ 表示，即 $\mathbf{y}=\mathbf{A}\mathbf{x}$，其中
-$\mathbf{x}\in\mathbb{R}^{n}$ 为输入展开向量、$\mathbf{y}\in\mathbb{R}^{m}$ 为输出展开
-向量。对同一组可学习权重，以转置矩阵作用在 $\mathbf{y}$ 上的运算
+设某跨步卷积层（线性、无偏置）的权重矩阵为 $\bm{A}\in\mathbb{R}^{m\times n}$，即该层把输入 $\bm{x}\in\mathbb{R}^{n}$ 映为 $\bm{A}\bm{x}\in\mathbb{R}^{m}$。定义\textbf{转置卷积}为线性映射
 \begin{align}
-  \mathbf{x}'=\mathbf{A}^{\mathsf{T}}\mathbf{y}
-  \label{align:ch10-转置卷积}
+\mathbb{R}^{m}\to\mathbb{R}^{n},\qquad \bm{y}\mapsto\bm{A}^{\mathsf{T}}\bm{y}.
+\label{align:ch10-转置卷积}
 \end{align}
-称为该下采样卷积层的\textbf{转置卷积}（transpose convolution），其中
-$\mathbf{x}'\in\mathbb{R}^{n}$。等价地，转置卷积把输入数组中的每个元素通过一个
-$M\times M$ 滤波器连接到输出数组中的一个 $M\times M$ 块，并使输出步幅与输入步幅之比
-为 $1/S$，其中 $S$ 为下采样卷积的步幅。
+$\bm{A}$ 为方阵时 $\bm{A}^{\mathsf{T}}$ 一般不是 $\bm{A}^{-1}$。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch10-转置卷积; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-转置卷积之所以叫“转置”，是因为\eqref{align:ch10-转置卷积}中的矩阵确实是下采样卷积矩阵的转置，而不是说它计算了卷积的逆。两者的差别是本质的：$\mathbf{A}$ 通常是“高瘦”的（输出维数小于输入维数），它不可逆，$\mathbf{A}^{\mathsf{T}}$ 只是把梯度方向上的伴随映射作用于 $\mathbf{y}$，因此转置卷积的输出尺寸虽与下采样输入相同，数值却不是下采样的逆。这正是文本强调不应称其为“反卷积”的原因：数学中的反卷积要求先有卷积算子并求其逆，而这里根本没有可逆性。定义中的“等价地”一句给出了实现视角：转置卷积可以看作用同一个滤波器在放大后的网格上做普通卷积，重叠位置的贡献相加，这解释了为什么它的输出会有棋盘状伪影。
+\begin{proposition}[转置卷积是伴随]\label{proposition:ch10-转置卷积伴随}
+设 $\bm{A}\in\mathbb{R}^{m\times n}$，$\langle\cdot,\cdot\rangle$ 为 Euclidean 内积。则对一切 $\bm{x}\in\mathbb{R}^{n}$、$\bm{y}\in\mathbb{R}^{m}$，
+\begin{align}
+\langle\bm{A}\bm{x},\bm{y}\rangle_{m}=\langle\bm{x},\bm{A}^{\mathsf{T}}\bm{y}\rangle_{n}.
+\label{align:ch10-转置卷积伴随}
+\end{align}
+\end{proposition}
+\begin{proof}
+$\langle\bm{A}\bm{x},\bm{y}\rangle_{m}=(\bm{A}\bm{x})^{\mathsf{T}}\bm{y}=\bm{x}^{\mathsf{T}}\bm{A}^{\mathsf{T}}\bm{y}=\langle\bm{x},\bm{A}^{\mathsf{T}}\bm{y}\rangle_{n}$。
+\end{proof}
+
+\begin{proposition}[转置卷积的重叠相加]\label{proposition:ch10-转置卷积重叠}
+设 $\bm{A}\in\mathbb{R}^{m\times n}$，$\bm{A}^{\mathsf{T}}\bm{y}$ 的第 $i$ 个分量为
+\begin{align}
+(\bm{A}^{\mathsf{T}}\bm{y})_{i}=\sum_{j=1}^{m}A_{ji}\,y_{j},\qquad i=1,\cdots,n.
+\label{align:ch10-转置卷积分量}
+\end{align}
+即每个输入分量 $y_j$ 以该跨步卷积滤波器在第 $j$ 个输出位置的取值 $A_{j1},\cdots,A_{jn}$ 为权重，向输出数组贡献一个平移后的滤波器；多个 $j$ 的贡献在重叠位置相加。
+\end{proposition}
+\begin{proof}
+$\bm{A}^{\mathsf{T}}$ 的第 $i$ 行第 $j$ 列为 $A_{ji}$，故 $(\bm{A}^{\mathsf{T}}\bm{y})_i=\sum_{j=1}^{m}A_{ji}y_j$。固定 $j$，向量 $(A_{j1},\cdots,A_{jn})$ 是第 $j$ 个输出位置对应的滤波器在输入网格上的取值；不同 $j$ 的贡献在同一 $i$ 上相加，即重叠相加。
+\end{proof}
+
+\begin{remark}\label{remark:ch10-转置卷积}
+\cref{definition:ch10-转置卷积}用转置矩阵定义上采样，故\eqref{align:ch10-转置卷积伴随}说明它是跨步卷积的伴随而非逆：$\bm{A}^{\mathsf{T}}\bm{A}\neq\bm{I}$ 一般不成立。\cref{figure:ch10-转置卷积}中的“逆运算”是就形状还原而言。称其为“反卷积”易与泛函分析中卷积的逆混淆；原书还称“分数跨步卷积”，因为标准卷积的步幅是输出步长与输入步长之比，\cref{figure:ch10-转置卷积}中该比值为 $0.5$。重叠位置的贡献求和是 $\bm{A}^{\mathsf{T}}$ 的定义；若改为求平均，则相差一个与重叠次数有关的对角归一化因子。
 \end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.42\textwidth]{ch10-fig10-30-转置卷积.png}
-  \caption{带有 $3\times 3$ 滤波器、输出步幅为 2 的转置卷积示意图。这可以看作 $3\times 3$ 卷积的逆运算。红色输出小块是通过将卷积核乘以输入层中红色单元的激活得到的，类似地，对于蓝色输出小块也是如此。小块重合单元的激活是通过对单个小块的贡献进行求和或求平均来计算的。}
+  \caption{$3\times3$ 滤波器、输出步幅 $2$ 的转置卷积；重叠小块的贡献求和。}
   \label{figure:ch10-转置卷积}
 \end{figure}
 
-\begin{proposition}[转置卷积是下采样卷积的伴随算子]\label{proposition:ch10-转置卷积伴随}
-设 $m,n\geqslant1$，下采样卷积层在按通道展开的坐标下由实矩阵
-$\mathbf{A}\in\mathbb{R}^{m\times n}$ 表示，$\mathbf{y}=\mathbf{A}\mathbf{x}$，并以
-$\langle\cdot,\cdot\rangle$ 记 $\mathbb{R}^{n}$ 与 $\mathbb{R}^{m}$ 上的标准内积。则
-对任意 $\mathbf{x}\in\mathbb{R}^{n}$ 与 $\mathbf{z}\in\mathbb{R}^{m}$ 成立
-\begin{align}
-  \langle \mathbf{A}\mathbf{x},\mathbf{z}\rangle=\langle \mathbf{x},\mathbf{A}^{\mathsf{T}}\mathbf{z}\rangle,
-  \label{align:ch10-转置卷积伴随}
-\end{align}
-即 $\mathbf{A}^{\mathsf{T}}$ 是 $\mathbf{A}$ 关于标准内积的伴随算子。此外，若
-$\mathbf{A}$ 为可逆方阵（此时 $m=n$），则
-$\mathbf{A}^{\mathsf{T}}=\mathbf{A}^{-1}$ 当且仅当 $\mathbf{A}$ 为正交矩阵。
-\end{proposition}
-\begin{proof}
-按标准内积展开：$\langle \mathbf{A}\mathbf{x},\mathbf{z}\rangle=(\mathbf{A}\mathbf{x})^{\mathsf{T}}\mathbf{z}=\mathbf{x}^{\mathsf{T}}\mathbf{A}^{\mathsf{T}}\mathbf{z}=\langle \mathbf{x},\mathbf{A}^{\mathsf{T}}\mathbf{z}\rangle$，即\eqref{align:ch10-转置卷积伴随}。若 $\mathbf{A}$ 为满秩方阵，则 $\mathbf{A}^{\mathsf{T}}=\mathbf{A}^{-1}$ 当且仅当 $\mathbf{A}^{\mathsf{T}}\mathbf{A}=\mathbf{I}$，即 $\mathbf{A}$ 为正交阵；取 $\mathbf{A}=2\mathbf{I}$ 得 $\mathbf{A}^{\mathsf{T}}=2\mathbf{I}\neq\frac12\mathbf{I}=\mathbf{A}^{-1}$，故一般不同。证毕。
-\end{proof}
-
-% SUPPLEMENT: parent=proposition:ch10-转置卷积伴随; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这个命题给出转置卷积的严格身份：它是伴随，而不是逆。伴随的意义在反向传播中才显现——卷积层反向传播时，输入梯度正是用同一个矩阵的转置作用在输出梯度上，因此“转置卷积”这个名字来自它在前向中的形状与反向中的算子一致。命题第二句提醒：即便 $\mathbf{A}$ 可逆，$\mathbf{A}^{\mathsf{T}}$ 也只在 $\mathbf{A}$ 为正交阵时才等于 $\mathbf{A}^{-1}$，因此“转置卷积恢复了下采样的信息”这一说法只在极特殊的情形成立。条件“标准内积”不能省：若换用加权内积，伴随算子就要相应改写，转置矩阵不再正确。
-\end{remark}
-
 \subsection{全卷积网络}\label{subsection:ch10-全卷积网络}
 
-如果我们的网络架构没有池化层，即下采样和上采样纯粹使用卷积来完成，则称这样的网络为全卷积网络（fully convolutional network）（Long, Shelhamer, and Darrell, 2014）。全卷积网络可以接收任意大小的图像，并输出相同大小的分割图。这可以看作 $3\times 3$ 卷积的逆运算。
-
 \begin{definition}[全卷积网络]\label{definition:ch10-全卷积网络}
-设 $L\geqslant1$。一个 $L$ 层前馈网络称为\textbf{全卷积网络}
-（fully convolutional network），若它的每一层都是卷积层或转置卷积层，既不含池化层也
-不含全连接层，即下采样与上采样完全由卷积与转置卷积完成。全卷积网络对任意空间尺寸
-$J\times K$（$J,K\geqslant1$）的输入都有定义，并输出与输入同空间尺寸的分割图。
+设网络由卷积层（\cref{definition:ch10-卷积层}，含跨步卷积与转置卷积）、逐点非线性与通道拼接复合而成，且不含池化层；下采样与上采样完全由卷积完成。称这样的网络为\textbf{全卷积网络}（fully convolutional network，FCN）。单层时退化为单个卷积层。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch10-全卷积网络; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-全卷积网络的关键性质是“对任意输入尺寸都有定义”：卷积核的参数量与输入尺寸无关（\cref{proposition:ch10-卷积层参数量}），因此在比训练图像更大的输入上，网络只是输出更大的特征图，而不需要改变任何参数。若网络中夹有全连接层，这一点立刻失效：全连接层的权重矩阵维数被输入尺寸固定，换尺寸就无法计算。定义排除池化层，是为了让“尺寸只由步幅决定”这一性质保持可控；实际上更常见的做法是保留池化但配合上采样，这就是\cref{definition:ch10-U-Net}的思路。最后一句“可看作 $3\times3$ 卷积的逆运算”只是形状层面的类比，不应按\cref{proposition:ch10-转置卷积伴随}的严格意义理解。
+\begin{proposition}[全卷积网络保持空间尺寸]\label{proposition:ch10-FCN尺寸}
+设全卷积网络的每一层都是步幅 $1$、等大填充的卷积层或逐点非线性，输入空间尺寸为 $J\times K$。则输出空间尺寸仍为 $J\times K$；若最后一层有 $L$ 个输出通道并接 softmax，则输出是\eqref{align:ch10-分割网络}意义下的分割概率张量。
+\end{proposition}
+\begin{proof}
+由\cref{proposition:ch10-填充尺寸}，$M$ 为奇数、$P=(M-1)/2$ 的步幅 $1$ 卷积保持 $J\times K$；逐点非线性逐元素作用，不改变尺寸。对层数归纳，复合后空间尺寸仍为 $J\times K$。最后一层 $L$ 个通道经 softmax 后每个空间位置给出 $\Delta^{L-1}$ 中的向量。
+\end{proof}
+
+\begin{remark}\label{remark:ch10-FCN}
+原书称全卷积网络“可以接收任意大小的图像，并输出相同大小的分割图”。\cref{proposition:ch10-FCN尺寸}给出的是每层步幅 $1$、等大填充的充分条件；若网络含总因子为 $s$ 的下采样与总因子为 $s$ 的上采样，则输出尺寸在中间尺寸可整除时还原为输入尺寸，否则受\eqref{align:ch10-跨步卷积输出尺寸}的取整影响。
 \end{remark}
 
-\subsection{U-Net 架构}\label{subsection:ch10-U-Net架构}
-
-我们已经看到，与跨步卷积和池化相关的下采样允许增加通道的数量，而不会使网络的规模变得过大。但这也会降低空间分辨率，导致信号流过网络时丢失位置信息。虽然这对于图像分类来说是可以接受的，但对于图像语义分割来说，丢失空间信息是一个大问题，因为我们想要分类每个像素。解决这个问题的一种方法是使用 U-Net 架构（Ronneberger, Fischer, and Brox, 2015），如\cref{figure:ch10-U-Net}所示，其名称来自示意图所示的 U 形结构。其核心概念是，对于每个下采样层，都有一个对应的上采样层，并且每个下采样层的输出被拼接到相应的上采样层，从而使这些上采样层能够获得更高分辨率的空间信息。注意，可以在 U-Net 架构的最后一层使用 $1\times 1$ 卷积将通道数量减少至类别数量，然后接一个 softmax 激活函数。
+\subsection{U-Net架构}\label{subsection:ch10-U-Net架构}
 
 \begin{definition}[U-Net]\label{definition:ch10-U-Net}
-设 $C\geqslant2$ 为类别数。一个用于语义分割的网络称为 \textbf{U-Net}，若它满足：
-\begin{enumerate}
-  \item 网络由一条下采样路径与一条上采样路径组成；下采样路径的第 $l$ 层输出特征图的
-        空间尺寸为 $J_l\times K_l$、通道数为 $C_l$，上采样路径中存在一层其空间尺寸
-        与 $J_l\times K_l$ 相同；
-  \item 每个这样的对应层通过\textbf{拼接}（concatenation）接收下采样路径第 $l$ 层的
-        输出，即把两路特征图沿通道轴连接，通道数相加而空间尺寸不变；
-  \item 上采样路径逐层恢复空间分辨率，最后以 $1\times1$ 卷积把通道数降到 $C$，再接
-        softmax 激活函数。
-\end{enumerate}
+设网络由编码器层 $E_1,\cdots,E_L$ 与解码器层 $D_L,\cdots,D_1$ 组成：$E_l$ 把空间尺寸降低，$D_l$ 把空间尺寸升高；$D_L$ 的输入为 $E_L$ 的输出，且对 $l=L-1,\cdots,1$，$D_l$ 的输入是 $D_{l+1}$ 的输出与 $E_l$ 的输出沿通道维的拼接。若上述拼接在空间尺寸上相容，则称该网络为 \textbf{U-Net} 架构。$L=1$ 时无拼接，退化为编码-解码网络。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch10-U-Net; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-U-Net 的定义把“对称”与“拼接”两件事都写进了对象。对称保证每个上采样阶段都有匹配尺寸的特征图可供拼接；拼接（而不是相加）则保留了浅层的高分辨率细节与深层的语义信息两条独立通道，让后续卷积自己学习如何融合——若改为相加，两路信息在进入网络前就被强行对齐，浅层的边缘信息容易被深层的语义响应淹没。定义中最后的 $1\times1$ 卷积不是装饰：它把任意多的通道数压到类别数，使输出可以直接与逐像素标签比较（参见\cref{definition:ch10-1x1卷积}）。注意 U-Net 不要求下采样只用池化，也可以用跨步卷积，只要尺寸对应关系成立。
+\begin{proposition}[U-Net 的分辨率还原]\label{proposition:ch10-U-Net尺寸}
+设 U-Net 的每个 $E_l$ 把空间尺寸减半，每个 $D_l$ 把空间尺寸加倍，输入尺寸 $J\times K$ 可被 $2^{L}$ 整除。则输出空间尺寸为 $J\times K$。
+\end{proposition}
+\begin{proof}
+编码后尺寸为 $(J/2^{L})\times(K/2^{L})$。解码第 $l$ 步把尺寸加倍，$L$ 步后为 $(J/2^{L})\cdot2^{L}\times(K/2^{L})\cdot2^{L}=J\times K$。拼接要求 $D_l$ 与 $E_l$ 的空间尺寸相同，由整除条件与逐层减半、加倍保证。
+\end{proof}
+
+\begin{remark}\label{remark:ch10-U-Net}
+U-Net 的跳跃拼接把下采样层的高分辨率空间信息直接送入对应的上采样层，弥补下采样造成的位置信息损失。最后一层可用 $1\times1$ 卷积把通道数减至类别数 $L$（\cref{proposition:ch10-1x1卷积性质}），再接 softmax。\cref{figure:ch10-U-Net}的对称 U 形即上述编码器-解码器结构。
 \end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.9\textwidth]{ch10-fig10-31-unet.png}
-  \caption{U-Net 架构具有下采样层和上采样层的对称排列结构，每个下采样层的输出被拼接到相应的上采样层。}
+  \caption{U-Net：下采样层与上采样层对称排列，每个下采样层的输出拼接到对应上采样层。}
   \label{figure:ch10-U-Net}
 \end{figure}
 

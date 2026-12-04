@@ -1,0 +1,63 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Holder
+
+set_option maxHeartbeats 2000000
+
+/-!
+# `MemCkGamma.banach` 反例的关键事实（Lean 验证）
+
+`u₀ x = |x - 2| + x` 在 `x = 2` 处不可微，故 Mathlib 的 `fderiv ℝ u₀ 2 = 0`（junk 值）。
+而反例中的逼近序列 `u m x = sqrt ((x-2)^2 + c_m^2) + x` 在 `x = 2` 处的导数恒为 `1`。
+-/
+
+open MeasureTheory
+open scoped Topology
+
+namespace LeanProject.PDE
+
+/-- `x ↦ |x - 2| + x` 在 `x = 2` 处不可微。 -/
+theorem not_differentiableAt_abs_sub_add : ¬ DifferentiableAt ℝ (fun x : ℝ => |x - 2| + x) 2 := by
+  intro hd
+  have hsub : DifferentiableAt ℝ ((fun x : ℝ => |x - 2| + x) - fun x : ℝ => x) 2 :=
+    hd.sub differentiableAt_id
+  have hfun : ((fun x : ℝ => |x - 2| + x) - fun x : ℝ => x) = fun x : ℝ => |x - 2| := by
+    funext x
+    simp
+  rw [hfun] at hsub
+  have h3 : DifferentiableAt ℝ (fun y : ℝ => y + 2) 0 := differentiableAt_id.add_const 2
+  have h1' : DifferentiableAt ℝ (fun x : ℝ => |x - 2|) ((fun y : ℝ => y + 2) 0) := by
+    simpa using hsub
+  have h4 : DifferentiableAt ℝ ((fun x : ℝ => |x - 2|) ∘ (fun y : ℝ => y + 2)) 0 :=
+    h1'.comp 0 h3
+  have h5 : ((fun x : ℝ => |x - 2|) ∘ (fun y : ℝ => y + 2)) = fun y : ℝ => |y| := by
+    funext y
+    simp only [Function.comp]
+    rw [show y + 2 - 2 = y by ring]
+  rw [h5] at h4
+  exact not_differentiableAt_abs_zero h4
+
+/-- 要害：不可微点处 `fderiv` 取 junk 值 `0`。 -/
+theorem fderiv_junk_at_kink : fderiv ℝ (fun x : ℝ => |x - 2| + x) 2 = 0 :=
+  fderiv_zero_of_not_differentiableAt not_differentiableAt_abs_sub_add
+
+/-- 逼近序列在 `x = 2` 处的导数恒为 `1`。 -/
+theorem hasDerivAt_sqrt_add {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (fun x : ℝ => Real.sqrt ((x - 2) ^ 2 + c ^ 2) + x) 1 2 := by
+  have hbase : HasDerivAt (fun x : ℝ => x - 2) 1 2 := (hasDerivAt_id 2).sub_const 2
+  have hsq : HasDerivAt (fun x : ℝ => (x - 2) ^ 2) (2 * (2 - 2) ^ (2 - 1) * 1) 2 :=
+    hbase.pow 2
+  have hsq0 : HasDerivAt (fun x : ℝ => (x - 2) ^ 2) 0 2 := by
+    convert hsq using 1
+    norm_num
+  have hg : HasDerivAt (fun x : ℝ => (x - 2) ^ 2 + c ^ 2) 0 2 := by
+    simpa using hsq0.add_const (c ^ 2)
+  have hval : (2 - 2) ^ 2 + c ^ 2 ≠ 0 := by
+    have hc2 : c ^ 2 ≠ 0 := pow_ne_zero 2 hc
+    simpa using hc2
+  have hsqrt := hg.sqrt hval
+  have hzero : (0 : ℝ) / (2 * Real.sqrt ((2 - 2) ^ 2 + c ^ 2)) = 0 := by norm_num
+  rw [hzero] at hsqrt
+  have hsum := hsqrt.add (hasDerivAt_id 2)
+  simpa using hsum
+
+end LeanProject.PDE

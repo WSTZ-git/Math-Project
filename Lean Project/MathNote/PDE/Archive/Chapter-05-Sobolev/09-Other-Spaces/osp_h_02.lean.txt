@@ -1,0 +1,42 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace Probe1
+
+variable {n : ℕ}
+
+/-- expansion of a continuous linear functional on `EuclideanSpace` in the dual basis -/
+theorem clm_eq_sum_innerSL (T : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
+    T = ∑ i : Fin n, T (EuclideanSpace.single i 1) • innerSL ℝ (EuclideanSpace.single i 1) := by
+  ext v
+  have hv : v = ∑ i : Fin n, (v i) • EuclideanSpace.single i 1 := by
+    have h := (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr' v
+    simpa [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left] using h
+  conv_lhs => rw [hv]
+  rw [map_sum]
+  simp only [ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply, innerSL_apply_apply,
+    EuclideanSpace.inner_single_left, smul_eq_mul, one_mul, Finset.sum_apply, Pi.smul_apply]
+  rw [Finset.sum_congr rfl (fun i _ => ?_)]
+  · rfl
+  · ring
+
+#check @ContDiffOn.clm_apply
+#check @ContDiffOn.sum
+#check @DifferentiableOn.hasFDerivAt
+#check @DifferentiableOn.differentiableAt
+#check @ContDiffOn.comp
+#check @contDiffOn_const
+#check @ContinuousLinearMap.contDiff
+#check @ContinuousLinearMap.contDiffOn
+#check @ContDiffOn.congr
+#check @fderivWithin_of_isOpen
+#check @DifferentiableOn.fderiv_of_isOpen
+#check @Filter.TendstoUniformlyOn
+#check @Metric.tendstoUniformlyOn_iff
+#check @Bornology.IsBounded.isTotallyBounded
+#check @Metric.isBounded_iff_subset_closedBall
+
+end Probe1

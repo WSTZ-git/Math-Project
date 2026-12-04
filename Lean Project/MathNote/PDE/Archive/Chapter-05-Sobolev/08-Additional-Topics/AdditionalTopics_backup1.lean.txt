@@ -1,0 +1,364 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.Holder
+import LeanProject.MathNote.PDE.Extension
+import LeanProject.MathNote.PDE.Approximation
+
+/-!
+# 附加课题（§8）
+
+对应 LaTeX：`Chapter-05/section-08.tex`。
+
+* `poincareInequality`：Poincaré 不等式（`theorem:ch05-Poincare`）
+* `poincareInequality_ball`：球上的 Poincaré 不等式（`theorem:ch05-球Poincare`）
+* `MemBMO`：`BMO` 空间（`definition:BMO`）
+* `memBMO_of_memW1n`：`W^{1,n} ↪ BMO`（`theorem:W1n嵌入BMO`）
+* `AeDifferentiable`：几乎处处可微（`definition:ch05-可微`）
+* `ae_differentiable`：几乎处处可微性定理（`theorem:ch05-a.e.可微`）
+* `rademacher`：Rademacher 定理（`theorem:ch05-Rademacher`）
+* `hardyInequality`：Hardy 不等式（`theorem:ch05-Hardy`）
+* `fourierCharacterizationHk`：用 Fourier 变换刻画 `H^k`
+  （`theorem:Fourier刻画Hk-严谨`）
+* `MemHs`：`H^s(ℝⁿ)` 的 Fourier 定义（`definition:ch05-Hs`）
+* `MemHs.mono`：`H^s` 对指数单调（**已证明**）
+
+## 状态（本轮）
+
+已证明：`rademacher`、`MemHs.mono`、`poly_weight_equiv`。
+仍为 `sorry` 的 6 条各有 `TODO(proof)` + 精确缺口说明，其中：
+
+* `ae_differentiable` 的**原陈述为假**（已按 `TODO(statement fixed)` 最小修复为
+  「存在 a.e. 相等的代表元几乎处处可微」，反例见该定理 docstring）；
+* `poincareInequality` 的 `p < n` 分支可由已证明的
+  `sobolevIneq.w1p0_estimate`（`SobolevInequality.lean`）几乎直接得到，
+  剩余是 `wkpENorm` 的分解与 `p ≥ n`（含 `n = 1`）分支；
+* `poincareInequality_ball`、`memBMO_of_memW1n`、`hardyInequality` 都依赖
+  `LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`（弱导数线段公式）
+  或 `C¹` 散度定理的 `W^{1,p}_0` 版本；
+* `fourierCharacterizationHk` 的 (⇐) 方向需要比现有两条 Plancherel 公理更强的假设。
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## Poincaré 不等式 -/
+
+/-- **Poincaré 不等式**（`theorem:ch05-Poincare`）。
+
+`U` 有界、`∂U` 为 `C^1`、`1 ≤ p < ∞`、`u ∈ W^{1,p}_0(U)`，则
+`‖u‖_{L^p(U)} ≤ C ‖Du‖_{L^p(U)}`。
+
+**证明缺口**（`TODO(proof)`，分三段；注意右端是完整 `W^{1,p}` 范数 `wkpENorm`，
+故 `u ≡ 1` 不构成反例）：
+
+1. **`p < n` 段（最接近完成）**：可直接用已证明的 `sobolevIneq.w1p0_estimate`
+   （`SobolevInequality.lean`，对 `u ∈ W^{1,p}_0(U)`、`p < n`、`q ≤ p*` 给出
+   `‖u‖_{L^q(U)} ≤ C·weakGradENorm p U u`），取 `q = p` 即得。尚缺两块纯技术拼接：
+   (i) 把 `wkpENorm p 1 U u h` 按 `listsUpTo 1 = {[]} ∪ {[i]}` 分解
+   （`[]` 项是 `‖u‖_{L^p}`，`[i]` 项恰是 `weakGradENorm` 的加项），从而
+   `weakGradENorm ≤ wkpENorm`；其中 `Classical.choose` 的证明项差异用
+   `HasWeakDerivMulti.ae_eq` 抹平。
+   (ii) `w1p0_estimate` 的 `weakGradENorm` 与 `wkpENorm` 使用**不同**的 `MemWkpOn`
+   证明项，需用弱导数 a.e. 唯一性对齐 `eLpNorm`。
+
+2. **`p ≥ n`（`n ≥ 2`）段**：取 `q₀ = np/(n+p) < n`（此时 `q₀* = p`，且 `p ≥ n`
+   保证 `q₀ ≥ 1`）。由 1 得 `‖u‖_{L^p} ≤ C‖Du‖_{L^{q₀}}`，再用 Hölder
+   （`eLpNorm_le_eLpNorm_mul_rpow_measure_univ`，`U` 有界给 `volume U < ⊤`）得
+   `‖Du‖_{L^{q₀}} ≤ |U|^{1/q₀-1/p}‖Du‖_{L^p}`。缺：`MemWkp0On (ofReal q₀) 1 U u`
+   的**指数下降**引理（同一 `uₘ`/`g` 见证，`L^p` 收敛 + 有限测度 ⟹ `L^{q₀}` 收敛）。
+
+3. **`n = 1` 段**：此时恒有 `p ≥ 1 = n`，第 2 段的 `q₀ = p/(1+p) < 1` 越界，
+   必须走一维直接论证：`u ∈ W^{1,p}_0(U)` 取逼近序列 `uₘ ∈ C_c^∞(U)`，
+   对 `uₘ` 用一维牛顿–莱布尼茨 `|uₘ x| ≤ ∫|uₘ'|` + Hölder
+   `(∫|uₘ'|)^p ≤ (2R)^{p-1}∫|uₘ'|^p`（`supp uₘ ⊆ [-R,R]`，`U` 有界），
+   再对 `m → ∞` 取极限（`eLpNorm` 的三角不等式 + Fatou，可复用
+   `sobolevIneq.eLpNorm_le_of_tendsto_ae_of_eventually_le` 的模式）。 -/
+theorem poincareInequality [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    (hUb : Bornology.IsBounded U) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ) (h : MemWkp0On p 1 U u),
+      eLpNorm u p (volume.restrict U) ≤ ENNReal.ofReal C * wkpENorm p 1 U u h.1 := by
+  sorry
+
+/-- **球上的 Poincaré 不等式**（`theorem:ch05-球Poincare`）。
+
+`‖u - (u)_B‖_{L^p(B(x,r))} ≤ C r ‖Du‖_{L^p(B(x,r))}`。
+
+注意必须减去平均值 `(u)_B`：否则常函数 `u ≡ 1` 给出反例
+（左端为正、右端为零）。
+
+**证明缺口**（`TODO(proof)`）：这里没有零边界条件，`poincareInequality`
+（`W^{1,p}_0` 版本）**不能**直接使用。标准路线是「沿一切线段的中值公式」：
+
+`u(x) - u(y) = ∫₀¹ (fderiv ℝ u (y + t(x-y))) (x - y) dt`（对 a.e. `(x,y) ∈ B×B`），
+
+于是 `|u(x) - (u)_B| ≤ (1/|B|)∫_B |u(x)-u(y)| dy ≤ (2r/|B|)∫_B ∫₀¹ |Du(y+t(x-y))| dt dy`，
+对 `x` 积分、对 `t` 用换元（`z = y + t(x-y)`）与 Hölder 即得 `C r ‖Du‖_{L^p(B)}`。
+其中「沿一切线段的中值公式」正是 `LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`
+（弱导数的线段公式，目前仍是 `sorry`）的推论：需要 `u ∈ W^{1,p}`、`p ≥ 1` 时沿线段
+（而不只是沿坐标轴直线）的线段公式，可用旋转 + 坐标轴情形得到，但本库尚无旋转后的
+`sliceAt` 版本。 -/
+theorem poincareInequality_ball [NeZero n] {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤)
+    {x : EuclideanSpace ℝ (Fin n)} {r : ℝ} (hr : 0 < r) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (h : MemWkpOn p 1 (Metric.ball x r) u),
+      eLpNorm (fun y => u y - (volume (Metric.ball x r)).toReal⁻¹ *
+          ∫ z in Metric.ball x r, u z) p (volume.restrict (Metric.ball x r)) ≤
+        ENNReal.ofReal (C * r) * wkpENorm p 1 (Metric.ball x r) u h := by
+  sorry
+
+/-! ## BMO -/
+
+/-- `BMO(ℝⁿ)`：平均振荡有界（`definition:BMO`）。 -/
+def MemBMO (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : EuclideanSpace ℝ (Fin n)) (r : ℝ), 0 < r →
+    ∀ s : Set (EuclideanSpace ℝ (Fin n)), s = Metric.ball x r →
+    ∃ a : ℝ, ∫⁻ y in s, ENNReal.ofReal |u y - a| ≤ ENNReal.ofReal C * volume s
+
+/-- **`W^{1,n}` 嵌入 `BMO`**（`theorem:W1n嵌入BMO`）。
+
+**证明缺口**（`TODO(proof)`）：按 Evans §5.8.3 的路线需要两步。
+1. **球上 Poincaré（`p = n`）**：`∫_B |u - (u)_B| ≤ C r ∫_B |Du|`，即
+   `poincareInequality_ball` 的 `p = 1` 次估计（`(∫|u-(u)_B|^n)^{1/n} ≤ C r(∫|Du|^n)^{1/n}`
+   再用 Hölder 降为 `L¹`）。依赖 `poincareInequality_ball`，后者又依赖
+   `LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`。
+2. **John–Nirenberg 提升**：由 `L¹` 平均振荡估计提升到 `L log L`/任意 `p`
+   （等价刻画 `BMO`）。本库与 mathlib v4.36 均无 John–Nirenberg 分解引理
+   （`John-Nirenberg`、`L log L` 空间、Calderón–Zygmund 分解都未建立），这是主要缺口。
+另注：陈述中 `hu : MemWkpOn (ofReal n) 1 univ u` 是**全空间**假设（原先 `U` 外部
+不受约束的版本为假，已修正），球上估计需再从 `univ` 局部化。 -/
+theorem memBMO_of_memW1n [NeZero n] {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn (ENNReal.ofReal n) 1 Set.univ u) :
+    MemBMO u := by
+  sorry
+
+/-! ## 几乎处处可微性 -/
+
+/-- `u` 在 `x` 处可微（`definition:ch05-可微`）。 -/
+def DifferentiableAtReal (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : Prop :=
+  DifferentiableAt ℝ u x
+
+/-- **几乎处处可微性**（`theorem:ch05-a.e.可微`）。
+
+**TODO(statement fixed)：原陈述按字面为假，已改为「存在 a.e. 相等的代表元几乎处处可微」。**
+
+反例（原陈述 `∀ᵐ x, DifferentiableAt ℝ u x` 为假，任何 `p > n` 均可）：取
+`N ⊆ ℝⁿ` 为稠密 `G_δ` 零测集（例如 `N = ⋂_k ⋃_{q ∈ ℚⁿ} B(q, ε_{k,q})`，
+取 `Σ_q vol B(q, ε_{k,q}) < 1/k`；由 Baire 纲定理 `N` 稠密，且 `vol N = 0`），
+令 `u = 1_N`。则
+* `u` 是 Borel 可测、`0 ≤ u ≤ 1`，且 `u = 0` a.e.，故 `MemLp u p volume`；
+* `u` 的弱导数可取为 `g = 0`：`HasWeakDeriv u 0 i` 的分部积分恒等式只依赖 `u` 的
+  a.e. 值，而 `u = 0` a.e.；`LocallyIntegrable u` 由 `|u| ≤ 1` 得；
+  于是 `MemWkpOn (ofReal p) 1 univ u` 成立（对任意 `p`，当然也 `p > n`）；
+* 但 `N` 稠密、`Nᶜ` 有全测度从而也稠密，故 `u` 在**每一点**都不连续；
+  不连续则不可微，所以 `u` **处处**不可微。
+问题出在代表元：`MemWkpOn` 只约束 a.e. 等价类，而「可微」是逐点性质。
+
+**证明缺口**（修复后陈述的真实障碍）：需要
+(i) Morrey 不等式（`p > n` 时 `W^{1,p}` 有 Hölder 连续代表元）——见
+`SobolevInequality.sobolevIneq.morrey`（仍是 `sorry`）；
+(ii) 「`W^{1,p}`（`p > n`）函数在 a.e. 点可微、且微分为弱梯度」——本库尚无 ACL 刻画；
+其前置是 `LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`（沿 a.e. 直线的
+绝对连续性）。
+注意：仅「a.e. 等于连续函数」**不能**推出「该代表元 a.e. 可微」（上面 `1_N` 的例子
+就是 a.e. 等于 `0` 但处处不可微），必须对连续代表元本身做 ACL 论证。 -/
+theorem ae_differentiable [NeZero n] {p : ℝ} (hpn : (n : ℝ) < p)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn (ENNReal.ofReal p) 1 Set.univ u) :
+    ∃ v : EuclideanSpace ℝ (Fin n) → ℝ,
+      v =ᵐ[volume] u ∧ ∀ᵐ x ∂volume, DifferentiableAtReal v x := by
+  sorry
+
+/-- **Rademacher 定理**（`theorem:ch05-Rademacher`）。
+
+局部 Lipschitz 函数几乎处处可微。 -/
+theorem rademacher [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : LipschitzOn U u) :
+    ∀ᵐ x ∂(volume.restrict U), DifferentiableAtReal u x := by
+  obtain ⟨C, hC, hLip⟩ := hu
+  have hLip' : LipschitzOnWith (Real.toNNReal C) u U :=
+    LipschitzOnWith.of_dist_le_mul fun x hx y hy => by
+      rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal C hC]
+      exact hLip x hx y hy
+  filter_upwards [LipschitzOnWith.ae_differentiableWithinAt (μ := volume) hLip'
+      hUo.measurableSet, ae_restrict_mem hUo.measurableSet] with x hx hxU
+  exact hx.differentiableAt (hUo.mem_nhds hxU)
+
+/-! ## Hardy 不等式 -/
+
+/-- **Hardy 不等式**（`theorem:ch05-Hardy`）。
+
+`u ∈ W^{1,p}(B(0,1))`、`1 ≤ p < n`、`u ≥ 0` 时
+`‖u/|x|‖_{L^p} ≤ C ‖Du‖_{L^p}`。
+
+（右端是完整 `wkpENorm`，含 `‖u‖_{L^p}` 项；否则 `u ≡ 1` 即反例。）
+
+**证明缺口**（`TODO(proof)`）：标准路线（Evans §5.8.2）分两步，都不需要极坐标：
+1. **全空间 Hardy 不等式**：对 `u ∈ C_c^∞(ℝⁿ)`（`u ≥ 0`），在散度定理中取向量场
+   `x|x|^{-p}`：`div(x|x|^{-p}) = (n-p)|x|^{-p}`，得
+   `(n-p)∫ u^p |x|^{-p} = -∫ ∇(u^p)·x|x|^{-p} = -p∫ u^{p-1}|x|^{-p} x·∇u`，
+   再对右端用 Hölder 得 `‖u/|·|‖_{L^p} ≤ p/(n-p)‖Du‖_{L^p}`。
+2. **局部化到 `B(0,1)`**：取光滑截断 `χ`（在 `B(0,\frac{1}{2})` 上为 1、支在 `B(0,1)` 内），
+   `χu ∈ W^{1,p}_0(B(0,1))`（用 `HasWeakDeriv.mul_left` 与 `MemWkp0On` 的逼近序列），
+   对 `χu` 用第 1 步；在 `{|x| > \frac{1}{2}}` 上 `|x|^{-p} ≤ 2^p`，故
+   `‖u/|x|‖_{L^p(B)} ≤ C(‖Du‖_{L^p} + ‖u‖_{L^p})`。
+**主要缺口**：第 1 步的散度定理/分部积分目前只有 `C¹` 版本
+（`BoundaryTools.bnd_halfspace_divergence`）；对 `W^{1,p}_0` 需先用试验函数逼近
+（`MemWkp0On` 的定义即给逼近序列），再对权 `|x|^{-p}`（`p < n` 时在 `B` 上可积）
+用控制收敛把分部积分过极限。此外还要 `u ≥ 0 ⟹ ∇(u^p)` 与弱导数的相容性
+（`u^p` 的弱导数链式法则，可复用 `CompositionSobolev` 的复合结果）。 -/
+theorem hardyInequality [NeZero n] {p : ℝ} (hp1 : 1 ≤ p) (hpn : p < n)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn (ENNReal.ofReal p) 1 (Metric.ball 0 1) u) (hpos : ∀ x, 0 ≤ u x) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      eLpNorm (fun x => u x * ‖x‖⁻¹) (ENNReal.ofReal p) (volume.restrict (Metric.ball 0 1)) ≤
+        ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 1 (Metric.ball 0 1) u hu := by
+  sorry
+
+/-! ## Fourier 变换刻画 `H^k` -/
+
+/-! ## Fourier 变换刻画 `H^k`
+
+`H^k` 的 Fourier 刻画需要 Fourier 变换的 Plancherel 理论。本库不重建 Fourier 分析，
+而是把 Fourier 变换作为一个**参数** `𝓕` 传入，并把「`𝓕` 是 Fourier 变换」这件事
+编码为它满足的条件 `IsFourierTransform 𝓕`（Plancherel 恒等式）。
+这样 `H^k` 的刻画就是一个条件定理，其证明只用到 `𝓕` 的 Plancherel 性质。
+-/
+
+/-- `𝓕` 是（归一化的）Fourier 变换：满足 Plancherel 恒等式。 -/
+def IsFourierTransform (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ)) :
+    Prop :=
+  (∀ u v : EuclideanSpace ℝ (Fin n) → ℝ,
+    ∫ x, 𝓕 u x * 𝓕 v x = ∫ x, u x * v x) ∧
+  (∀ u : EuclideanSpace ℝ (Fin n) → ℝ, ∀ (x : EuclideanSpace ℝ (Fin n)), 𝓕 (𝓕 u) x = u (-x))
+
+section Fourier
+
+variable (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ))
+
+/-- `H^k(ℝⁿ)` 的 Fourier 刻画（`theorem:Fourier刻画Hk-严谨`）。
+
+`u ∈ H^k(ℝⁿ)` 当且仅当 `(1 + |ξ|²)^{k/2} 𝓕u ∈ L²(ℝⁿ)`。
+
+**证明缺口**（`TODO(proof)`），两个方向的可证性不同：
+
+* **(⇒) 方向**原则上可由 `IsFourierTransform` 的两条公理推出：由 Plancherel
+  自伴性（`∫ 𝓕u·v = ∫ u·𝓕v`，由两条公理 + `𝓕² = 反射` 得到）与试验函数上的分部积分，
+  得分布意义下 `𝓕(D^α u) = (iξ)^α 𝓕u`，再用变分法基本引理
+  （`Uniqueness.ae_eq_zero_of_forall_integral_mul_eq_zero`）化为 a.e. 等式；随后
+  `(1+|ξ|²)^{k/2} ≲ Σ_{|α|≤k}|ξ^α|` 给出 `L²` 控制。缺：`𝓕` 在 `L²` 上的
+  有界性/等距性（两条公理只对**可积**情形有内容，非可积时两边都是垃圾值 0）、
+  以及 `𝓕` 与平移/求导交换的引理。
+* **(⇐) 方向**技术上更难：要由 `(1+|ξ|²)^{k/2}𝓕u ∈ L²` 造出各阶弱导数，需写
+  `D^α u = 𝓕⁻¹((iξ)^α 𝓕u)`。注意公理 (2) 已给出逆变换
+  `𝓕⁻¹ = 反射 ∘ 𝓕`（因 `𝓕(𝓕u)(x) = u(-x)`），故逆变换本身不缺；真正缺的是
+  (i) `𝓕` 把 `L²` 映入 `L²`（公理 (1) 只对可积情形有内容，非可积时两端都是垃圾值 0）、
+  (ii) 「`𝓕⁻¹((iξ)^α𝓕u)` 就是 `u` 的弱导数」这一步：需先在试验函数上分部积分，
+  再用 `HasWeakDeriv` 的定义与 a.e. 唯一性。两条都不平凡。
+
+**建议的替代路线**：mathlib v4.36 已自带 Fourier 变换的完整理论——
+`Real.fourierIntegral`（`Analysis/Fourier/FourierTransform.lean`）、
+求导法则 `Real.fourierIntegral_fderiv`（`FourierTransformDeriv.lean`）、
+逆变换（`Inversion.lean`）与 `L²` 延拓（`LpSpace.lean`）。把 `𝓕` 直接取为
+`Real.fourierIntegral`（其 `L²` 情形用 `MeasureTheory.Lp.fourierTransform`）
+比自建 Plancherel 公理系统便宜得多，也可让 `IsFourierTransform` 成为可证的引理。 -/
+theorem fourierCharacterizationHk (h𝓕 : IsFourierTransform 𝓕) {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemLp u 2 volume) :
+    MemHkOn k Set.univ u ↔
+      MemLp (fun ξ : EuclideanSpace ℝ (Fin n) =>
+        (1 + ‖ξ‖ ^ (2 : ℝ)) ^ ((k : ℝ) / 2) * 𝓕 u ξ) 2 volume := by
+  sorry
+
+/-- **`H^k` 与多项式权**（`lemma:多项式等价`）：权函数 `(1+|ξ|²)^{k/2}` 与
+`(1+|ξ|)^k` 互相控制（常数 `c = 2^{-k}`、`C = 2^{k/2}`）。 -/
+theorem poly_weight_equiv {k : ℕ} (hk : 1 ≤ k) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ ξ : EuclideanSpace ℝ (Fin n),
+      c * (1 + ‖ξ‖) ^ k ≤ (1 + ‖ξ‖ ^ (2 : ℝ)) ^ ((k : ℝ) / 2) ∧
+        (1 + ‖ξ‖ ^ (2 : ℝ)) ^ ((k : ℝ) / 2) ≤ C * (1 + ‖ξ‖) ^ k := by
+  have hk0 : (0 : ℝ) ≤ (k : ℝ) / 2 := by positivity
+  have hpow_eq : ∀ x : ℝ, 0 ≤ x → (x ^ 2) ^ ((k : ℝ) / 2) = x ^ k := by
+    intro x hx
+    have h2 : x ^ (2 : ℝ) = x ^ 2 := Real.rpow_two x
+    rw [← h2, ← Real.rpow_mul hx (2 : ℝ) ((k : ℝ) / 2), ← Real.rpow_natCast x k]
+    congr 1
+    ring
+  refine ⟨(1 / 2 : ℝ) ^ k, 2 ^ ((k : ℝ) / 2), by positivity,
+    Real.rpow_pos_of_pos (by norm_num) _, ?_⟩
+  intro ξ
+  have ht : 0 ≤ ‖ξ‖ := norm_nonneg ξ
+  have hbase2 : (1 + ‖ξ‖ ^ (2 : ℝ)) = 1 + ‖ξ‖ ^ 2 := by rw [Real.rpow_two]
+  constructor
+  · -- 下界：`2^{-k}(1+t)^k ≤ (1+t²)^{k/2}`
+    have hb : (0 : ℝ) ≤ (1 + ‖ξ‖) / 2 := by linarith
+    have hq : ((1 + ‖ξ‖) / 2) ^ 2 ≤ 1 + ‖ξ‖ ^ 2 := by
+      nlinarith [sq_nonneg ‖ξ‖, sq_nonneg (1 - ‖ξ‖)]
+    have hhalf : (1 / 2 : ℝ) * (1 + ‖ξ‖) = (1 + ‖ξ‖) / 2 := by ring
+    rw [hbase2, ← mul_pow, hhalf, ← hpow_eq ((1 + ‖ξ‖) / 2) hb]
+    exact Real.rpow_le_rpow (by positivity) hq hk0
+  · -- 上界：`(1+t²)^{k/2} ≤ 2^{k/2}(1+t)^k`
+    have hb : (0 : ℝ) ≤ 1 + ‖ξ‖ := by linarith
+    have hq : 1 + ‖ξ‖ ^ 2 ≤ 2 * (1 + ‖ξ‖) ^ 2 := by
+      nlinarith [sq_nonneg ‖ξ‖, sq_nonneg (1 + ‖ξ‖)]
+    rw [hbase2]
+    calc (1 + ‖ξ‖ ^ 2) ^ ((k : ℝ) / 2)
+        ≤ (2 * (1 + ‖ξ‖) ^ 2) ^ ((k : ℝ) / 2) :=
+          Real.rpow_le_rpow (by positivity) hq hk0
+      _ = 2 ^ ((k : ℝ) / 2) * ((1 + ‖ξ‖) ^ 2) ^ ((k : ℝ) / 2) :=
+          Real.mul_rpow (by norm_num) (by positivity)
+      _ = 2 ^ ((k : ℝ) / 2) * (1 + ‖ξ‖) ^ k := by rw [hpow_eq _ hb]
+
+/-- **`H^s(ℝⁿ)`**（`definition:ch05-Hs`）：`s ∈ ℝ`，
+`u ∈ H^s` 当且仅当 `(1+|ξ|²)^{s/2} 𝓕u ∈ L²`。 -/
+def MemHs [NeZero n] (s : ℝ) (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  MemLp (fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s / 2) * 𝓕 u ξ) 2 volume
+
+/-- **`H^s` 对指数单调**（`s' ≤ s` 时 `H^s ⊆ H^{s'}`；即原陈述「`H^k ⊆ H^s`，`s ≤ k`」）。（`s' ≤ s` 时 `H^s ⊆ H^{s'}`）。
+
+证明只是一点逐点估计：因为 `1 + ‖ξ‖² ≥ 1`，权函数
+`w_s(ξ) = (1+‖ξ‖²)^{s/2}` 关于 `s` 单调不减，故 `‖w_{s'} ξ · 𝓕u ξ‖ ≤ ‖w_s ξ · 𝓕u ξ‖`；
+`𝓕u` 本身的可测性由 `h` 中「`w_s · 𝓕u ∈ L²`」与 `w_s` 处处非零（`w_s⁻¹` 可测）反解得到。 -/
+theorem MemHs.mono [NeZero n] {s s' : ℝ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hss' : s' ≤ s) (h : MemHs 𝓕 s u) : MemHs 𝓕 s' u := by
+  unfold MemHs at *
+  set W : EuclideanSpace ℝ (Fin n) → ℝ := fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s / 2) with hW
+  set W' : EuclideanSpace ℝ (Fin n) → ℝ := fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s' / 2) with hW'
+  have hbase_cont : Continuous (fun ξ : EuclideanSpace ℝ (Fin n) => 1 + ‖ξ‖ ^ (2 : ℝ)) :=
+    continuous_const.add (continuous_norm.rpow_const (fun _ => Or.inr (by norm_num)))
+  have hWmeas : Measurable W :=
+    (hbase_cont.rpow_const (fun ξ => Or.inl (by positivity))).measurable
+  have hW'meas : Measurable W' :=
+    (hbase_cont.rpow_const (fun ξ => Or.inl (by positivity))).measurable
+  have hWpos : ∀ ξ, 0 < W ξ := fun ξ =>
+    Real.rpow_pos_of_pos (by positivity : (0:ℝ) < 1 + ‖ξ‖ ^ (2 : ℝ)) _
+  have h' : MemLp (fun ξ => W ξ * 𝓕 u ξ) 2 volume := by simpa only [hW] using h
+  have hFu : AEStronglyMeasurable (fun ξ => 𝓕 u ξ) volume := by
+    have h1 : AEStronglyMeasurable (fun ξ => (W ξ)⁻¹ * (W ξ * 𝓕 u ξ)) volume :=
+      (hWmeas.inv.aestronglyMeasurable).mul h'.aestronglyMeasurable
+    refine h1.congr ?_
+    filter_upwards with ξ
+    rw [← mul_assoc, inv_mul_cancel₀ (ne_of_gt (hWpos ξ)), one_mul]
+  have hgoal : MemLp (fun ξ => W' ξ * 𝓕 u ξ) 2 volume := by
+    refine h'.of_le ((hW'meas.aestronglyMeasurable).mul hFu) ?_
+    filter_upwards with ξ
+    rw [norm_mul, norm_mul]
+    have hbase : (1 : ℝ) ≤ 1 + ‖ξ‖ ^ (2 : ℝ) := by
+      have : (0:ℝ) ≤ ‖ξ‖ ^ (2 : ℝ) := by positivity
+      linarith
+    have hexp : s' / 2 ≤ s / 2 := by linarith
+    have hle : W' ξ ≤ W ξ := Real.rpow_le_rpow_of_exponent_le hbase hexp
+    have hW'nn : 0 ≤ W' ξ := (Real.rpow_pos_of_pos (by positivity) _).le
+    have hWnn : 0 ≤ W ξ := (hWpos ξ).le
+    have hW'abs : ‖W' ξ‖ = W' ξ := by rw [Real.norm_eq_abs, abs_of_nonneg hW'nn]
+    have hWabs : ‖W ξ‖ = W ξ := by rw [Real.norm_eq_abs, abs_of_nonneg hWnn]
+    rw [hW'abs, hWabs]
+    exact mul_le_mul_of_nonneg_right hle (norm_nonneg _)
+  simpa only [hW'] using hgoal
+
+end Fourier
+
+end LeanProject.PDE

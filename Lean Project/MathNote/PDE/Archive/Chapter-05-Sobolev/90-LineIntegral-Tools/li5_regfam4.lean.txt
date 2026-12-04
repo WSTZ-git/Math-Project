@@ -1,0 +1,52 @@
+import LeanProject.MathNote.PDE.Approximation
+
+open MeasureTheory Filter
+open scoped Topology ENNReal Manifold
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+set_option maxHeartbeats 1600000
+
+/-- **有限族的内正则性**：对有限多个 `L^p(Ω)` 函数与任意 `δ > 0`，存在**公共**紧集
+`K ⊆ Ω`，使每个函数在 `Ω \ K` 上的 `L^p` 范数都 `≤ δ`。
+
+证明：对 `g = Σ_{i∈s} |f i|` 用单函数版本 `exists_isCompact_eLpNorm_restrict_sdiff_le`
+（`g ∈ L^p(Ω)`），再用逐点估计 `|f i| ≤ g` 与 `eLpNorm_mono` 转移。
+Evans 定理 2 的对角线组装需要它对弱导数族 `{D^β u}` 使用。 -/
+theorem exists_isCompact_forall_eLpNorm_restrict_sdiff_le {p : ℝ≥0∞} (hp0 : p ≠ 0)
+    (hp : p ≠ ⊤) {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩo : IsOpen Ω)
+    {ι : Type*} (s : Finset ι) {f : ι → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : ∀ i ∈ s, MemLp (f i) p (volume.restrict Ω)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K ∧ K ⊆ Ω ∧
+      ∀ i ∈ s, eLpNorm (f i) p (volume.restrict (Ω \ K)) ≤ ENNReal.ofReal δ := by
+  classical
+  have key : ∀ t : Finset ι, (∀ i ∈ t, MemLp (f i) p (volume.restrict Ω)) →
+      ∃ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K ∧ K ⊆ Ω ∧
+        ∀ i ∈ t, eLpNorm (f i) p (volume.restrict (Ω \ K)) ≤ ENNReal.ofReal δ := by
+    intro t
+    refine Finset.induction_on t ?_ ?_
+    · intro _
+      exact ⟨∅, isCompact_empty, Set.empty_subset _,
+        fun i hi => absurd hi (Finset.notMem_empty i)⟩
+    · intro a t hat ih ht
+      obtain ⟨K1, hK1c, hK1Ω, hK1⟩ :=
+        exists_isCompact_eLpNorm_restrict_sdiff_le hp0 hp hΩo
+          (ht a (Finset.mem_insert_self a t)) hδ
+      obtain ⟨K2, hK2c, hK2Ω, hK2⟩ :=
+        ih (fun i hi => ht i (Finset.mem_insert_of_mem hi))
+      refine ⟨K1 ∪ K2, hK1c.union hK2c, Set.union_subset hK1Ω hK2Ω, ?_⟩
+      intro i hi
+      rcases Finset.mem_insert.mp hi with hia | hi'
+      · have hmem : eLpNorm (f i) p (volume.restrict (Ω \ K1)) ≤ ENNReal.ofReal δ := by
+          rw [hia]; exact hK1
+        refine (eLpNorm_mono_measure (f i) (Measure.restrict_mono ?_ (le_refl volume))).trans hmem
+        intro x hx
+        exact ⟨hx.1, fun hc => hx.2 (Or.inl hc)⟩
+      · refine (eLpNorm_mono_measure (f i) (Measure.restrict_mono ?_ (le_refl volume))).trans (hK2 i hi')
+        intro x hx
+        exact ⟨hx.1, fun hc => hx.2 (Or.inr hc)⟩
+  exact key s hf
+
+end LeanProject.PDE

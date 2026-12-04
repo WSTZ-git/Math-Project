@@ -1,0 +1,110 @@
+import Mathlib
+import LeanProject.MathNote.PDE.LineIntegral
+import LeanProject.MathNote.PDE.BoundaryTools
+import LeanProject.MathNote.PDE.Product
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+namespace LiScratch
+
+variable {m : ℕ}
+
+/-! ## 桥：`sliceAt` 与 `bndPoint` -/
+
+/-- 横向（除第 `i` 个坐标以外的）坐标。 -/
+noncomputable def transCoord (i : Fin (m + 1)) (x : traceRn (m + 1)) : bndParam m :=
+  fun j => x (i.succAbove j)
+
+/-- 把横向坐标 `x ↦ (xⱼ)_{j≠i}` 作为连续线性映射。 -/
+noncomputable def transCLM (i : Fin (m + 1)) : traceRn (m + 1) →L[ℝ] bndParam m :=
+  ContinuousLinearMap.pi (fun j => ContinuousLinearMap.proj (i.succAbove j))
+
+theorem transCLM_apply (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    transCLM i x = transCoord i x := rfl
+
+theorem transCLM_axis (i : Fin (m + 1)) :
+    transCLM i (EuclideanSpace.single i 1) = 0 := by
+  ext j
+  show (EuclideanSpace.single i 1) (i.succAbove j) = 0
+  rw [EuclideanSpace.single, PiLp.single_apply]
+  simp
+
+theorem bndPoint_transCoord (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    bndPoint (n := m) i (x i) (transCoord i x) = x := by
+  apply PiLp.ext
+  intro j
+  rcases Fin.eq_self_or_eq_succAbove (p := i) j with h | ⟨k, hk⟩
+  · rw [h]
+    simp [transCoord]
+  · rw [hk]
+    simp [transCoord]
+
+/-- `sliceAt` 就是坐标卡 `bndPoint`（横向坐标固定）。 -/
+theorem sliceAt_eq_bndPoint (i : Fin (m + 1)) (x : traceRn (m + 1)) (t : ℝ) :
+    sliceAt i x t = bndPoint (n := m) i t (transCoord i x) := by
+  have h := bndPoint_eq_add (n := m) i (x i) t (transCoord i x)
+  rw [bndPoint_transCoord] at h
+  rw [sliceAt_apply, h]
+  rfl
+
+/-! ## 乘积型试验函数 `Φ(x) = ψ(xᵢ)·χ(x_{-i})` -/
+
+/-- 乘积型试验函数。 -/
+noncomputable def prodTest (i : Fin (m + 1)) (ψ : ℝ → ℝ) (χ : bndParam m → ℝ) :
+    traceRn (m + 1) → ℝ :=
+  fun x => ψ (x i) * χ (transCoord i x)
+
+theorem prodTest_eq (i : Fin (m + 1)) (ψ : ℝ → ℝ) (χ : bndParam m → ℝ) :
+    prodTest i ψ χ
+      = (fun x : traceRn (m + 1) => ψ (x i)) * (fun x => χ (transCoord i x)) := rfl
+
+theorem contDiff_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ) (i : Fin (m + 1)) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (prodTest i ψ χ) := by
+  rw [prodTest_eq]
+  refine ContDiff.mul ?_ ?_
+  · exact hψ.comp (ContinuousLinearMap.proj (i := i)).contDiff
+  · exact hχ.comp (transCLM i).contDiff
+
+theorem hasCompactSupport_prodTest {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : HasCompactSupport ψ) (hχ : HasCompactSupport χ) (i : Fin (m + 1)) :
+    HasCompactSupport (prodTest i ψ χ) := by
+  rw [prodTest_eq]
+  refine HasCompactSupport.mul_left ?_
+  exact hχ.comp_left (g := transCLM i) (by simp)
+
+theorem fderiv_prodTest_axis {ψ : ℝ → ℝ} {χ : bndParam m → ℝ}
+    (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ) (hχ : ContDiff ℝ (↑(⊤ : ℕ∞)) χ)
+    (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    (fderiv ℝ (prodTest i ψ χ) x) (EuclideanSpace.single i 1)
+      = deriv ψ (x i) * χ (transCoord i x) := by
+  have hdiffψ : Differentiable ℝ ψ := hψ.differentiable (by simp)
+  have hdiffχ : Differentiable ℝ χ := hχ.differentiable (by simp)
+  have hproj : HasFDerivAt (fun x : traceRn (m + 1) => x i)
+      (ContinuousLinearMap.proj (i := i)) x :=
+    ContinuousLinearMap.hasFDerivAt _
+  have h1 : HasFDerivAt (fun x : traceRn (m + 1) => ψ (x i))
+      ((deriv ψ (x i)) • ContinuousLinearMap.proj (i := i)) x :=
+    (hdiffψ.differentiableAt.hasDerivAt).comp_hasFDerivAt x hproj
+  have h2 : HasFDerivAt (fun x : traceRn (m + 1) => χ (transCoord i x))
+      ((fderiv ℝ χ (transCoord i x)).comp (transCLM i)) x :=
+    (hdiffχ.differentiableAt.hasFDerivAt).comp x (transCLM i).hasFDerivAt
+  have h3 : DifferentiableAt ℝ (fun x : traceRn (m + 1) => ψ (x i)) x := h1.differentiableAt
+  have h4 : DifferentiableAt ℝ (fun x : traceRn (m + 1) => χ (transCoord i x)) x :=
+    h2.differentiableAt
+  rw [prodTest_eq, fderiv_mul_apply_single i h3 h4]
+  have e1 : (fderiv ℝ (fun x : traceRn (m + 1) => ψ (x i)) x) (EuclideanSpace.single i 1)
+      = deriv ψ (x i) := by
+    rw [h1.fderiv]
+    simp
+  have e2 : (fderiv ℝ (fun x : traceRn (m + 1) => χ (transCoord i x)) x)
+      (EuclideanSpace.single i 1) = 0 := by
+    rw [h2.fderiv]
+    simp [transCLM_axis]
+  rw [e1, e2]
+  ring
+
+end LiScratch
+end LeanProject.PDE

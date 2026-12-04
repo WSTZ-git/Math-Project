@@ -1,0 +1,100 @@
+import LeanProject.MathNote.PDE.SobolevInequality
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+set_option maxHeartbeats 1000000
+
+theorem sobolevIneq.morrey' {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : EuclideanSpace ℝ (Fin n) → ℝ,
+      ContDiff ℝ (↑(⊤ : ℕ∞)) u →
+        eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume ≠ ⊤ →
+        HolderOn Set.univ (sobolevIneq.morreyExponent n p) u ∧
+        supNormOn Set.univ u ≤ ENNReal.ofReal C *
+          (eLpNorm u (ENNReal.ofReal p) volume +
+            eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume) ∧
+        holderSeminorm Set.univ (sobolevIneq.morreyExponent n p) u ≤ ENNReal.ofReal C *
+          (eLpNorm u (ENNReal.ofReal p) volume +
+            eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume) := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := lt_trans hn0 hnp
+  have hposC : 0 ≤ LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p :=
+    add_nonneg (le_of_lt (LeanProject.PDE.gns.holderConst_pos hp0 hnp))
+      (by have h := LeanProject.PDE.gns.morreyConst_pos hp0 hnp; positivity)
+  refine ⟨LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p, hposC, ?_⟩
+  intro u hu hD
+  have hcont1 : ContDiff ℝ 1 u := hu.of_le (by simp)
+  have hD' : eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume ≠ ⊤ := hD
+  have hC1 : LeanProject.PDE.gns.holderConst n p ≤ LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p :=
+    le_add_of_nonneg_right (by have h := LeanProject.PDE.gns.morreyConst_pos hp0 hnp; positivity)
+  have hC2 : 2 * LeanProject.PDE.gns.morreyConst n p ≤ LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p :=
+    le_add_of_nonneg_left (le_of_lt (LeanProject.PDE.gns.holderConst_pos hp0 hnp))
+  refine ⟨?_, ?_, ?_⟩
+  · refine ⟨LeanProject.PDE.gns.holderConst n p *
+        (eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume).toReal,
+      by have h := LeanProject.PDE.gns.holderConst_pos hp0 hnp; positivity, ?_⟩
+    intro x _ y _
+    calc |u x - u y| ≤ LeanProject.PDE.gns.holderConst n p *
+          ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+          (eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume).toReal :=
+        LeanProject.PDE.gns.abs_sub_le_holderConst hn hnp hcont1 hD' x y
+      _ = LeanProject.PDE.gns.holderConst n p *
+          (eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume).toReal *
+          ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by ring
+  · rw [supNormOn]
+    refine iSup_le (fun x => ?_)
+    calc ENNReal.ofReal |u x.1|
+        ≤ ENNReal.ofReal (2 * LeanProject.PDE.gns.morreyConst n p) *
+            (eLpNorm u (ENNReal.ofReal p) volume +
+              eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume) :=
+          LeanProject.PDE.gns.supNorm_le hn hnp hcont1 x.1
+      _ ≤ ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p) *
+            (eLpNorm u (ENNReal.ofReal p) volume +
+              eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume) := by
+          gcongr
+  · rw [holderSeminorm]
+    refine sSup_le (fun a ha => ?_)
+    obtain ⟨r, hr, rfl⟩ := ha
+    obtain ⟨x, -, y, -, hxy, rfl⟩ := hr
+    have hd : 0 < ‖x - y‖ ^ sobolevIneq.morreyExponent n p :=
+      Real.rpow_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hxy)) _
+    have hb := LeanProject.PDE.gns.abs_sub_le_holderConst hn hnp hcont1 hD' x y
+    have hle : |u x - u y| / ‖x - y‖ ^ sobolevIneq.morreyExponent n p ≤
+        LeanProject.PDE.gns.holderConst n p *
+          (eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume).toReal := by
+      rw [div_le_iff₀ hd]
+      calc |u x - u y| ≤ LeanProject.PDE.gns.holderConst n p *
+            ‖x - y‖ ^ sobolevIneq.morreyExponent n p *
+            (eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume).toReal := hb
+        _ = LeanProject.PDE.gns.holderConst n p *
+            (eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume).toReal *
+            ‖x - y‖ ^ sobolevIneq.morreyExponent n p := by ring
+    calc ENNReal.ofReal (|u x - u y| / ‖x - y‖ ^ sobolevIneq.morreyExponent n p)
+        ≤ ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p *
+            (eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume).toReal) :=
+          ENNReal.ofReal_le_ofReal hle
+      _ = ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p) *
+            eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume := by
+          rw [ENNReal.ofReal_mul (by have h := LeanProject.PDE.gns.holderConst_pos hp0 hnp; positivity),
+            ENNReal.ofReal_toReal hD']
+      _ ≤ ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p) *
+            (eLpNorm u (ENNReal.ofReal p) volume +
+              eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume) := by
+          have h1 : ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p) ≤
+              ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p) := by
+            gcongr
+          have h2 : eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume ≤
+              eLpNorm u (ENNReal.ofReal p) volume +
+                eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume :=
+            le_add_left le_rfl
+          calc ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p) *
+                eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume
+              ≤ ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p) *
+                eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume := by gcongr
+            _ ≤ ENNReal.ofReal (LeanProject.PDE.gns.holderConst n p + 2 * LeanProject.PDE.gns.morreyConst n p) *
+                (eLpNorm u (ENNReal.ofReal p) volume +
+                  eLpNorm (fun x => ‖fderiv ℝ u x‖) (ENNReal.ofReal p) volume) := by gcongr
+
+end LeanProject.PDE

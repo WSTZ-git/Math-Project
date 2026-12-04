@@ -6,235 +6,402 @@
 
 \section{Transformer 语言模型}\label{section:ch12-Transformer语言模型}
 
-Transformer 处理层是一个高度灵活的组件，可用于构建具有广泛适用性的强大神经网络模型。本节将探讨 Transformer 在自然语言中的应用。这促进了称作大语言模型（Large Language Model, LLM）的大规模神经网络的发展，事实证明，这类模型具有非凡的能力（Zhao et al., 2023）。
+Transformer 层是高度灵活的组件，可用于构建适用面很广的神经网络模型。本节讨论它在自然语言中的应用，这类大规模模型称大语言模型（Large Language Model, LLM）（Zhao et al., 2023）。
 
-Transformer 语言模型可用于多种不同的语言处理任务，并可根据输入和输出数据的形式分为 3 类。在情感分析等问题中，我们将一个词序列作为输入，并提供一个代表文本情感（如快乐或悲伤）的变量作为输出。此处，Transformer 充当序列的“编码器”。而在其他问题中，我们可能会将单个向量作为输入，并生成一个词序列作为输出。例如，假设我们希望在给定输入图像的情况下生成文本标题。在这种情况下，Transformer 作为“解码器”产生一个序列作为输出。最后，在序列到序列的处理任务中，输入和输出都由一个词序列组成。例如，假设我们想要将一种语言翻译成另一种语言。在这种情况下，Transformer 同时扮演编码器和解码器的角色。我们将使用模型架构的说明性示例依次讨论上述每一类 Transformer 语言模型。
+Transformer 语言模型按输入与输出的形式分为三类：输入词序列、输出代表文本情感的变量，此时 Transformer 作编码器；输入单个向量、输出词序列，此时作解码器；输入与输出都是词序列，此时同时作编码器与解码器。
+
+\begin{definition}[解码器型 Transformer 语言模型]\label{definition:ch12-解码器型Transformer}
+设词表 $\mathcal{V}$ 大小为 $K$，$N,D\in\mathbb{N}$，$f_1,\cdots,f_L$ 为\cref{definition:ch12-Transformer层}的 Transformer 层，$\bm{W}^{(P)}\in\mathbb{R}^{D\times K}$，$\bm{s}_0\in\mathbb{R}^{D}$。记 $x_{<n}:=(x_1,\cdots,x_{n-1})$。对 $n=1,\cdots,N$，设 $\bm{X}'_n\in\mathbb{R}^{n\times D}$ 的第 $1$ 行为 $\bm{s}_0^{\mathsf{T}}$、第 $j+1$ 行为 $\bm{x}_j^{\mathsf{T}}$（$j=1,\cdots,n-1$），并令
+\begin{align}
+\bm{z}_n&:=\bigl(f_L\circ\cdots\circ f_1(\bm{X}'_n)\bigr)_{n},\qquad
+p_\theta(\cdot\mid x_{<n}):=\operatorname{softmax}\bigl(\bm{z}_n\bm{W}^{(P)}\bigr)\in\Delta^{K-1},
+\end{align}
+其中 $(\cdot)_n$ 表示第 $n$ 行，$\Delta^{K-1}:=\{\bm{p}\in[0,1]^{K}:\sum_{k=1}^{K}p_k=1\}$；把 $p_\theta(\cdot\mid x_{<n})$ 的第 $x_n$ 个分量记为 $p_\theta(x_n\mid x_{<n})$。若模型对每个 $n$ 给出如上条件分布，则称该模型为\textbf{解码器型 Transformer 语言模型}。$n=1$ 时 $\bm{X}'_1$ 只有一行 $\bm{s}_0^{\mathsf{T}}$，条件分布为边缘分布 $p_\theta(x_1)$。
+\end{definition}
+
+\begin{definition}[编码器型 Transformer 语言模型]\label{definition:ch12-编码器型Transformer}
+设词表 $\mathcal{V}$ 大小为 $K$，$N,D\in\mathbb{N}$，$f_1,\cdots,f_L$ 为\cref{definition:ch12-Transformer层}的 Transformer 层，$\bm{W}^{(c)}\in\mathbb{R}^{D\times K}$。令
+\begin{align}
+\bm{Z}:=f_L\circ\cdots\circ f_1(\bm{X})\in\mathbb{R}^{N\times D}.
+\end{align}
+若存在 $n_0\in\{1,\cdots,N\}$ 使模型给出 $p(\cdot\mid\bm{x}_1,\cdots,\bm{x}_N):=\operatorname{softmax}\bigl((\bm{Z})_{n_0}\bm{W}^{(c)}\bigr)\in\Delta^{K-1}$，或对每个 $n$ 给出 $p_n(\cdot\mid\bm{x}_1,\cdots,\bm{x}_N):=\operatorname{softmax}\bigl((\bm{Z})_{n}\bm{W}^{(c)}\bigr)\in\Delta^{K-1}$，则称该模型为\textbf{编码器型 Transformer 语言模型}。$N=1$ 时两种情形都只依赖单个 token。
+\end{definition}
+
+\begin{definition}[序列到序列 Transformer]\label{definition:ch12-序列到序列Transformer}
+设编码器型 Transformer 把输入序列 $\bm{X}\in\mathbb{R}^{N_{\mathrm{enc}}\times D}$ 映为 $\bm{Z}\in\mathbb{R}^{N_{\mathrm{enc}}\times D}$，解码器型 Transformer 以 $\bm{Z}$ 为条件给出输出词序列的条件分布。若模型给出
+\begin{align}
+p_\theta(y_1,\cdots,y_M\mid x_1,\cdots,x_N)=\prod_{m=1}^{M}p_\theta(y_m\mid y_1,\cdots,y_{m-1},\bm{Z}),
+\end{align}
+则称该模型为\textbf{序列到序列 Transformer}（sequence-to-sequence Transformer）。$M=1$ 时输出为单个 token 的分布。
+\end{definition}
 
 \subsection{解码器型 Transformer}\label{subsection:ch12-解码器型Transformer}
 
-我们首先考虑解码器型 Transformer。此类 Transformer 语言模型可以用作生成式模型以创建 token 的输出序列。作为说明性示例，我们将重点讨论一种名为 GPT（Generative Pretrained Transformer，生成式预训练 Transformer）的模型（Radford et al., 2019; Brown et al., 2020; OpenAI, 2023）。我们想要利用 Transformer 架构构建一个形式如\eqref{align:ch12-自回归语言模型}的自回归模型，其中条件分布 $p(x_n\mid x_1,\cdots,x_{n-1})$ 是利用从数据中习得的 Transformer 神经网络来表示的。
+解码器型 Transformer 可作生成式模型，产生 token 的输出序列；GPT（Generative Pretrained Transformer）（Radford et al., 2019; Brown et al., 2020; OpenAI, 2023）是其代表。模型以\eqref{align:ch12-自回归语言模型}为形式，其中条件分布 $p(x_n\mid x_1,\cdots,x_{n-1})$ 由从数据习得的 Transformer 网络表示。
 
-该模型将由前 $n-1$ 个 token 组成的序列作为输入，相应的输出表示 token $n$ 的条件分布。从这个分布中抽取一个样本，即可将序列扩展到 $n$ 个 token，这个新序列可以通过模型反馈给 token $n+1$ 的分布，以此类推。可以重复该过程，生成一个序列，该序列的最大长度由 Transformer 输入的数量决定。我们稍后将讨论从条件分布中采样的策略（参见\cref{subsection:ch12-抽样策略}），但目前我们讨论的重点是如何构建和训练网络。
-
-GPT 模型的架构由 Transformer 层堆叠组成，这些层采用 token 的序列 $\mathbf{x}_1,\cdots,\mathbf{x}_N$ 作为输入，维度为 $D$，并产生 token 的序列 $\tilde{\mathbf{x}}_1,\cdots,\tilde{\mathbf{x}}_N$ 作为输出，维度同样为 $D$。每个输出都需要代表该时间步的 token 字典的概率分布，token 字典的维度为 $K$，而 token 的维度为 $D$。因此，我们使用维度为 $D\times K$ 的矩阵 $\mathbf{W}^{(o)}$ 对每个输出 token 进行线性变换，然后使用 softmax 激活函数，其形式为
+模型把前 $n-1$ 个 token 组成的序列作为输入，输出 token $n$ 的条件分布；从中抽取样本即把序列扩展到 $n$ 个 token，再把新序列输入模型得 token $n+1$ 的分布，如此生成序列。GPT 的架构由 Transformer 层堆叠组成：输入 token 序列 $\bm{x}_1,\cdots,\bm{x}_N$ 的维数为 $D$，输出同维序列 $\tilde{\bm{x}}_1,\cdots,\tilde{\bm{x}}_N$。每个输出须表示该时间步在大小为 $K$ 的 token 词表上的概率分布，故用 $\bm{W}^{(P)}\in\mathbb{R}^{D\times K}$ 作线性变换，再作 softmax：
 \begin{align}
-\mathbf{Y}=\mathrm{Softmax}\left(\tilde{\mathbf{X}}\mathbf{W}^{(o)}\right)
+\bm{Y}=\mathrm{Softmax}\left(\tilde{\bm{X}}\bm{W}^{(P)}\right),
 \label{align:ch12-语言模型输出}
 \end{align}
+其中 $\bm{Y}$ 的第 $n$ 行为 $\bm{y}_n^{\mathsf{T}}$，$\tilde{\bm{X}}$ 的第 $n$ 行为 $\tilde{\bm{x}}_n^{\mathsf{T}}$（\cref{figure:ch12-解码器GPT}）。每个 softmax 输出单元带交叉熵误差（\cref{definition:ch05-多类交叉熵}）。
 
-其中 $\mathbf{Y}$ 是第 $n$ 行为 $\mathbf{y}_n^{\mathsf{T}}$ 的矩阵，$\tilde{\mathbf{X}}$ 是第 $n$ 行为 $\tilde{\mathbf{x}}_n^{\mathsf{T}}$ 的矩阵。每个 softmax 输出单元都有一个相关的交叉熵误差函数（参见\cref{subsection:ch05-多类logistic回归}）。模型架构如\cref{figure:ch12-解码器GPT}所示。
+\begin{proposition}[输出行的概率性]\label{proposition:ch12-语言模型输出}
+在\eqref{align:ch12-语言模型输出}中，$\bm{Y}$ 的每一行满足 $Y_{nk}>0$（$k=1,\cdots,K$）且 $\sum_{k=1}^{K}Y_{nk}=1$。因此 $\bm{y}_n$ 是词表上的概率分布。
+\end{proposition}
+\begin{proof}
+$\tilde{\bm{X}}\bm{W}^{(P)}$ 的第 $n$ 行为 $\tilde{\bm{x}}_n^{\mathsf{T}}\bm{W}^{(P)}\in\mathbb{R}^{K}$。由\cref{definition:ch05-softmax}，其 softmax 的各分量取正值且和为 $1$；逐行应用即得结论。
+\end{proof}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\textwidth]{ch12-fig12-15-decoder-gpt.png}
-  \caption{GPT 解码器型 Transformer 网络的架构。此处“LSM”代表 linear-softmax，记作一种线性变换，它的可学习参数在 token 位置之间是共享的，然后是一个 softmax 激活函数。}
+  \caption{GPT 解码器型 Transformer 网络的架构：此处“LSM”代表 linear-softmax，即一种线性变换（其可学习参数在 token 位置之间共享）后接 softmax 激活函数。}
   \label{figure:ch12-解码器GPT}
 \end{figure}
 
-该模型可以采用自监督的方法并使用大规模的无标签自然语言语料进行训练。每个训练样本由 token 的序列 $\mathbf{x}_1,\cdots,\mathbf{x}_n$ 组成，构成网络的输入。每个训练样本还包含序列中下一个 token 组成的相关目标值 $\mathbf{x}_{n+1}$。序列可以认为是独立同分布的，因此用于训练的误差函数是训练集上的交叉熵误差值之和，并分成适当的小批次。我们可以使用通过模型的前向传递来独立且朴素地处理每个训练样本。不过，我们可以通过一次性处理整个序列来实现更高的效率，从而每个 token 既可以作为前一个 token 序列的目标值，也可以作为后续 token 的输入值。例如，考虑如下词序列：
+模型用自监督方法、以大规模无标签自然语言语料训练。每个训练样本由 token 序列 $\bm{x}_1,\cdots,\bm{x}_N$ 及其下一个 token $\bm{x}_{N+1}$ 组成；序列视为独立同分布，误差函数为训练集上交叉熵误差之和，并分成小批次。
 
-\begin{center}
-I swam across the river to get to the other bank.
-\end{center}
+逐个样本作前向传递是低效的；一次处理整个序列可使每个 token 既作为前一序列的目标值，又作为后续 token 的输入值。例如对句子 “I swam across the river to get to the other bank.”，可用 “I swam across” 作输入、目标为 “the”，也可用 “I swam across the” 作输入、目标为 “river”。为并行处理，必须确保网络不能提前看到序列后部，否则它只会把下一个输入复制到输出；为此作两件事：把输入序列右移一步，使输入 $\bm{x}_n$ 对应输出 $\bm{y}_{n+1}$、目标为 $\bm{x}_{n+1}$，并在第一个位置预置 $\langle\mathrm{start}\rangle$；在每个注意力层中引入遮掩注意力，把每个 token 对序列中之后所有 token 的注意力权重设为零。
 
-我们既可以使用“I swam across”作为输入序列，关联目标为“the”；也可以使用“I swam across the”作为输入序列，关联目标为“river”，以此类推。不过，为了并行处理这些数据，我们必须确保网络无法通过提前查看序列来“作弊”，否则它只会学到将下一个输入直接复制到输出。这样的话，它就无法生成新的序列，因为根据定义，测试时后续 token 不可用。为了解决这个问题，我们做了两件事。首先，我们将输入序列向右移动一步，使输入 $\mathbf{x}_n$ 对应于输出 $\mathbf{y}_{n+1}$，目标为 $\mathbf{x}_{n+1}$，并在输入序列的第一个位置预置一个额外的 token，标记为 $\langle\mathrm{start}\rangle$。其次，请注意，Transformer 中的 token 是独立处理的，除非它们用于计算注意力权重，此时它们会通过点积成对地相互作用。因此，我们在每个注意层中引入了遮掩注意力（masked attention），有时也称因果注意力（causal attention）。在此过程中，我们将每个 token 对于序列中之后的所有 token 的注意力权重设为零。具体来说，只需要将\eqref{align:ch12-缩放点积注意力}定义的注意力矩阵 $\mathrm{Attention}(\mathbf{Q},\mathbf{K},\mathbf{V})$ 的所有相应元素置零，然后对其余元素进行归一化，使每一行的总和再次为 $1$ 即可。为达成这一目标，在实际操作中，可将相应的预激活值设置为 $-\infty$。这样一来，softmax 函数对相关输出的计算结果为零，并能对非零输出进行归一化处理。遮掩注意力矩阵的结构如\cref{figure:ch12-遮掩注意力}所示。
-
-\begin{definition}[遮掩自注意力]\label{definition:ch12-遮掩自注意力}
-设序列长度 $N\geqslant1$，查询与键的维数 $D_q=D_k\geqslant1$，值的维数 $D_v\geqslant1$；设 $\mathbf{Q},\mathbf{K},\mathbf{V}$ 由\eqref{align:ch12-查询键值定义}给出，即 $\mathbf{Q}\in\mathbb{R}^{N\times D_q}$、$\mathbf{K}\in\mathbb{R}^{N\times D_k}$、$\mathbf{V}\in\mathbb{R}^{N\times D_v}$，得分矩阵 $\mathbf{Q}\mathbf{K}^{\mathsf{T}}\in\mathbb{R}^{N\times N}$ 的 $(n,m)$ 元为 $\mathbf{q}_n^{\mathsf{T}}\mathbf{k}_m/\sqrt{D_k}$。取掩码矩阵 $\mathbf{M}\in\{0,-\infty\}^{N\times N}$ 为 $M_{nm}=0$ 当 $m\leqslant n$、$M_{nm}=-\infty$ 当 $m>n$；若以 $\mathbf{q}_n^{\mathsf{T}}\mathbf{k}_m/\sqrt{D_k}+M_{nm}$ 代替原来的得分，再按\eqref{align:ch12-缩放点积注意力}逐行归一化，即
-\begin{align*}
-a_{nm}=\frac{\exp\left(\mathbf{q}_n^{\mathsf{T}}\mathbf{k}_m/\sqrt{D_k}+M_{nm}\right)}{\sum_{m'=1}^{N}\exp\left(\mathbf{q}_n^{\mathsf{T}}\mathbf{k}_{m'}/\sqrt{D_k}+M_{nm'}\right)},
-\end{align*}
-则 $a_{nm}=0$ 对一切 $m>n$ 成立且 $\sum_{m=1}^{n}a_{nm}=1$，即第 $n$ 个输出只由位置 $m\leqslant n$ 的值向量组合而成。把由此得到的注意力称为遮掩自注意力（masked self-attention），把 $\mathbf{M}$ 称为因果掩码。
+\begin{definition}[遮掩注意力]\label{definition:ch12-遮掩注意力}
+设 $\bm{Q},\bm{K},\bm{V}$ 如\cref{definition:ch12-查询矩阵}，$D_q=D_k$，$\bm{M}\in(\mathbb{R}\cup\{-\infty\})^{N\times N}$ 满足
+\begin{align}
+M_{nm}:=\begin{cases}0, & m\leqslant n,\\ -\infty, & m>n,\end{cases}
+\end{align}
+并定义
+\begin{align}
+\bm{A}:=\mathrm{Softmax}\left[\frac{\bm{Q}\bm{K}^{\mathsf{T}}}{\sqrt{D_k}}+\bm{M}\right],\qquad
+\bm{Y}:=\bm{A}\bm{V},
+\end{align}
+其中约定 $\exp(-\infty)=0$。称 $\bm{A}$ 为\textbf{遮掩注意力}（masked attention）矩阵，$\bm{M}$ 为\textbf{因果掩码}（causal mask）；该注意力又称\textbf{因果注意力}（causal attention）。$N=1$ 时 $\bm{A}=[1]$。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch12-遮掩自注意力; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-遮掩的作用是“在训练时模拟推理时的信息约束”：推理时位置 $n$ 只能看到前 $n$ 个 token，因此训练时也不许它看后面的内容，否则模型会退化为“复制下一个输入”的恒等映射。用 $-\infty$ 而不是 $0$ 来屏蔽是有讲究的：若把未归一化的权重置零，softmax 的分母仍包含这些项，归一化后每行之和不再是原先的 $1$，且被屏蔽项会分走概率质量；置 $-\infty$ 后 $\exp(-\infty)=0$，这些项在分子与分母中同时精确消失，归一化自动只在可见集合上进行。由于屏蔽模式只依赖位置而不依赖数据，它可以在每个注意力头、每一层复用同一张下三角掩码。定义中“$m\leqslant n$”包含自身，这是必要的：位置 $n$ 的表示必须能看见自己。
-\end{remark}
+\begin{proposition}[遮掩注意力的性质]\label{proposition:ch12-遮掩注意力}
+在\cref{definition:ch12-遮掩注意力}的记号下，
+\begin{enumerate}[(i)]
+\item $A_{nm}=0$ 对一切 $m>n$ 成立，且 $\sum_{m=1}^{n}A_{nm}=1$；
+\item $\bm{y}_n=\sum_{m=1}^{n}A_{nm}\bm{v}_m$，即第 $n$ 个输出只依赖前 $n$ 个值向量。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 当 $m>n$ 时 $M_{nm}=-\infty$，故 $\exp((\bm{Q}\bm{K}^{\mathsf{T}}/\sqrt{D_k})_{nm}+M_{nm})=0$，于是 $A_{nm}=0$。行和为 $1$ 是 softmax 的性质，非零项恰为 $m\leqslant n$。
+
+(ii) 由 $A_{nm}=0$（$m>n$）与 $\bm{y}_n=\sum_{m=1}^{N}A_{nm}\bm{v}_m$ 即得。
+\end{proof}
+
+\begin{proposition}[遮掩注意力的因果性]\label{proposition:ch12-因果性}
+在\cref{definition:ch12-遮掩注意力}的记号下，设 $\bm{X},\bm{X}'\in\mathbb{R}^{N\times D}$ 的前 $n$ 行相同（$1\leqslant n\leqslant N$）。则 $\bm{X}$ 与 $\bm{X}'$ 的第 $n$ 个输出行相同。
+\end{proposition}
+\begin{proof}
+第 $n$ 个查询、第 $m\leqslant n$ 个键与值只由 $\bm{X}$ 的前 $n$ 行决定；当 $\bm{X},\bm{X}'$ 的前 $n$ 行相同时，这些向量相同。由\cref{proposition:ch12-遮掩注意力}(ii)，第 $n$ 个输出只依赖前 $n$ 个值向量，故两个输入给出相同的第 $n$ 个输出行。
+\end{proof}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.36\textwidth]{ch12-fig12-16-masked-attention.png}
-  \caption{遮掩注意力矩阵的结构。红色元素对应的注意力权重为零。因此，在预测 token“across”时，输出只能取决于输入 tokens“$\langle\mathrm{start}\rangle$”“I”和“swam”。}
+  \caption{遮掩注意力矩阵的结构：红色元素对应的注意力权重为零，故预测 token “across”时，输出只能取决于输入 token “$\langle\mathrm{start}\rangle$”“I”和“swam”。}
   \label{figure:ch12-遮掩注意力}
 \end{figure}
 
-在实践中，我们希望有效利用 GPU 的大规模并行性，因此可以将多个序列堆叠成一个输入张量，以便在一个批次中进行并行处理。不过，这要求序列的长度相同，而文本序列的长度是可变的。要解决这个问题，我们可以引入一个特定的 token（用 $\langle\mathrm{pad}\rangle$ 表示），用来填充未使用的位置，从而使所有序列达到相同的长度，以便将它们合并成一个单一张量。然后在注意力权重中使用一个额外的掩码，以确保输出向量不对 $\langle\mathrm{pad}\rangle$ token 占用的任何输入给予注意力。请注意，该掩码的形式取决于特定的输入序列。
+\begin{remark}\label{remark:ch12-遮掩注意力}
+把预激活值设为 $-\infty$ 与“先把相应权重置零、再对其余元素归一化”给出同一矩阵 $\bm{A}$：指数把 $-\infty$ 映为零，剩余项的行和仍为 $1$。批次处理时用 $\langle\mathrm{pad}\rangle$ 把序列补齐到同一长度，并用额外的掩码使输出不对填充位置给予注意力；该掩码依赖具体输入序列。由于\cref{proposition:ch12-因果性}，已生成前缀的键与值在后续步骤中不变，故可缓存其计算结果以复用大部分计算。
+\end{remark}
 
-训练模型的输出是 token 空间的概率分布，其由输出激活函数 softmax 给出，表示当前 token 序列情况下的下一个 token 的概率。一旦选择了下一个词，就可以将包含新 token 的 token 序列再次输入模型，以生成序列中的后续 token，这个过程可以无限重复，直至生成表示序列结束的 token。这看起来似乎效率很低，因为每个新生成的 token 都必须通过整个模型输入数据。不过，请注意，由于遮掩注意力，为特定 token 所学习到的嵌入向量只取决于该 token 本身和先前的 token，因此在生成新的、后续的 token 时，该嵌入向量不会发生变化。在处理新的 token 时，大部分计算可以循环使用。
+训练完成后，模型的输出是 token 空间上的概率分布，表示当前序列下下一个 token 的概率。选定下一个词后，把含新 token 的序列再次输入模型即可生成后续 token；此过程可重复至生成表示序列结束的 token。
 
 \subsection{抽样策略}\label{subsection:ch12-抽样策略}
 
-我们已经看到，解码器型 Transformer 的输出是序列中下一个 token 值的概率分布，必须从中选择一个特定的 token 值来扩展序列。根据计算出的概率，选择 token 值的方法有好几种（Holtzman et al., 2019）。一种显而易见的方法称为贪婪搜索，即简单地选择概率最高的 token。这使得模型具有确定性，即给定的输入序列总是产生相同的输出序列。请注意，在每个阶段选择概率最高的 token 并不等于选择概率最高的 token 序列（见\cref{exercise:ch12-15}）。要找到最有可能的序列，我们需要最大化所有 token 的联合分布，其计算公式为
+解码器型 Transformer 的输出是下一个 token 的概率分布，须从中选出一个 token 以扩展序列。选择方法有好几种（Holtzman et al., 2019）。序列的联合概率为
 \begin{align}
-p(\mathbf{y}_1,\cdots,\mathbf{y}_N)=\prod_{n=1}^{N}p(\mathbf{y}_n\mid\mathbf{y}_1,\cdots,\mathbf{y}_{n-1})
+p(y_1,\cdots,y_N)=\prod_{n=1}^{N}p(y_n\mid y_1,\cdots,y_{n-1}).
 \label{align:ch12-序列联合分布}
 \end{align}
 
-如果序列中有 $N$ 个步骤，而字典中 token 值的数量为 $K$，那么序列的总数为 $O(K^{N})$，这使得序列的长度呈指数增长，因此寻找单一的最可能序列是不可行的。相比之下，贪婪搜索的成本为 $O(KN)$，与序列长度成线性关系。
+\begin{definition}[贪婪搜索]\label{definition:ch12-贪婪搜索}
+设 $p(\cdot\mid y_1,\cdots,y_{n-1})$ 为第 $n$ 步的条件分布。若对每个 $n$ 取
+\begin{align}
+y_n:=\arg\max_{y\in\mathcal{V}}p(y\mid y_1,\cdots,y_{n-1}),
+\end{align}
+最大值点不唯一时取编号最小者，则称该选择方法为\textbf{贪婪搜索}（greedy search）。它使给定输入序列的输出序列唯一。
+\end{definition}
 
-与贪婪搜索相比，有一种技术有可能产生更高概率的序列，即束搜索（beam search）。我们不是在每一步都选择一个最可能的 token 值，而是保留一组 $B$ 假设（其中的 $B$ 称为束宽度（beam width）），每个假设由直到 $n$ 步的 token 值序列组成。然后，我们通过网络将所有这些序列输入，并为每个序列找到 $B$ 个最可能的 token 值，从而为扩展序列创建 $B^{2}$ 个可能的假设。最后，根据扩展序列的总概率选择最有可能的 $B$ 假设，从而对该序列进行剪枝。因此，束搜索会保留 $B$ 个备选序列，跟踪它们的概率，并从考虑过的序列中选出最有可能的序列。由于序列的概率是由序列中每一步的概率相乘得到的，而这些概率总是小于或等于 $1$，因此长序列的概率通常低于短序列的概率，从而使结果偏向于短序列。在进行比较之前，通常需要根据序列的相应长度对序列的概率进行归一化处理。束搜索的成本为 $O(BKN)$，也与序列长度成线性关系。然而，生成一个序列的成本会是原来的 $B$ 倍，因此对于推理成本可能会变得很高的超大语言模型来说，束搜索的吸引力将大打折扣。
+逐步选择概率最高的 token 不等于选择概率最高的 token 序列。
 
-贪婪搜索和束搜索等方法存在的一个问题是，它们限制了潜在输出的多样性，甚至可能导致生成过程陷入循环，即重复出现相同的子序列。从\cref{figure:ch12-束搜索}中可以看出，与自动生成的文本相比，人工生成的文本可能概率较低，因此对于给定的模型来说更不寻常。
+\begin{proposition}[贪婪搜索不一定给出最可能序列]\label{proposition:ch12-贪婪非最优}
+存在词表 $\mathcal{V}=\{A,B\}$ 上的联合分布 $p(y_1,y_2)$，使贪婪搜索给出的序列不是联合概率最大的序列。
+\end{proposition}
+\begin{proof}
+取
+\begin{center}
+\begin{tabular}{c|cc}
+ & $y_1=A$ & $y_1=B$\\\hline
+$y_2=A$ & $0.35$ & $0.05$\\
+$y_2=B$ & $0.20$ & $0.40$
+\end{tabular}
+\end{center}
+各项非负且和为 $1$。边缘分布为 $p(y_1=A)=0.55$，$p(y_1=B)=0.45$，故贪婪搜索先取 $y_1=A$。条件分布为 $p(y_2=A\mid y_1=A)=0.35/0.55=7/11$，$p(y_2=B\mid y_1=A)=0.20/0.55=4/11$，故再取 $y_2=A$；所得序列 $(A,A)$ 的概率为 $0.35$。而 $(B,B)$ 的概率为 $0.40>0.35$。故贪婪搜索未给出最可能序列。
+\end{proof}
+
+\begin{proposition}[序列搜索的复杂度]\label{proposition:ch12-搜索复杂度}
+设序列长度为 $N$，词表大小为 $K$。
+\begin{enumerate}[(i)]
+\item 长度为 $N$ 的序列共 $K^{N}$ 个；对每个序列计算\eqref{align:ch12-序列联合分布}需 $N$ 次乘法，故穷举最大联合概率需 $O(NK^{N})$ 次乘法。
+\item 贪婪搜索每步在 $K$ 个 token 上取最大值，共 $N$ 步，需 $O(KN)$ 次比较与 $N$ 次模型求值。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 每个位置有 $K$ 种取值，$N$ 个位置共 $K^{N}$ 个序列。每个序列的联合概率为 $N$ 个因子之积（\cref{proposition:ch12-链式法则}），需 $N-1$ 次乘法；总乘法数为 $(N-1)K^{N}=O(NK^{N})$。
+
+(ii) 第 $n$ 步需在 $K$ 个条件概率中取最大值，$N$ 步共 $KN$ 次比较；模型对每个前缀求值一次，共 $N$ 次。
+\end{proof}
+
+\begin{definition}[束搜索]\label{definition:ch12-束搜索}
+设束宽度 $B\geqslant1$，词表大小为 $K$。令 $\mathcal{H}_0$ 只含空序列；对 $n=1,\cdots,N$，把 $\mathcal{H}_{n-1}$ 中每个序列分别与 $K$ 个 token 拼接，得到至多 $B K$ 个候选；按\eqref{align:ch12-序列联合分布}的联合概率保留最大的 $B$ 个（不足 $B$ 个时全保留），构成 $\mathcal{H}_n$。结束时取 $\mathcal{H}_N$ 中联合概率最大者。称该过程为\textbf{束搜索}（beam search）。$B=1$ 时退化为贪婪搜索。
+\end{definition}
+
+\begin{proposition}[束搜索的复杂度]\label{proposition:ch12-束搜索复杂度}
+在\cref{definition:ch12-束搜索}的记号下，束搜索需 $O(BKN)$ 次候选评估与 $O(B)$ 个假设的存储；$B=1$ 时与贪婪搜索相同。
+\end{proposition}
+\begin{proof}
+每步有至多 $B$ 个假设，每个假设与 $K$ 个 token 拼接，候选数为 $B K$；$N$ 步共 $O(BKN)$ 次评估。每步只保留 $B$ 个假设，故存储为 $O(B)$。$B=1$ 时每步只在 $K$ 个候选中保留最大者，正是\cref{definition:ch12-贪婪搜索}。
+\end{proof}
+
+\begin{proposition}[前缀概率不小于完整序列概率]\label{proposition:ch12-前缀概率}
+设 $p$ 为长度 $N$ 的序列上的概率分布，$1\leqslant m<N$。则对任意前缀 $y_1,\cdots,y_m$，
+\begin{align}
+p(y_1,\cdots,y_m)=\sum_{z_{m+1},\cdots,z_N}p(y_1,\cdots,y_m,z_{m+1},\cdots,z_N)\geqslant p(y_1,\cdots,y_N).
+\end{align}
+\end{proposition}
+\begin{proof}
+右端求和遍历所有长度为 $N-m$ 的后缀，各项非负，且其中一项为 $z_{m+1}=y_{m+1},\cdots,z_N=y_N$；由概率的加和法则，求和等于边缘概率 $p(y_1,\cdots,y_m)$。非负性给出不等式。
+\end{proof}
+
+\begin{remark}\label{remark:ch12-束搜索}
+由\cref{proposition:ch12-前缀概率}，序列概率随长度增加而不增，故直接比较不同长度序列的概率会偏向短序列；比较前通常按长度归一化。贪婪搜索与束搜索限制输出多样性，可能使生成过程陷入重复子序列的循环；原书引用图 12.17 说明人工生成文本的概率可能低于自动生成文本。
+\end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.85\textwidth]{ch12-fig12-17-beam-search.png}
-  \caption{在给定经训练 Transformer 语言模型和初始输入序列的情况下，比较束搜索和人工生成序列的 token 概率，得出人工生成序列的 token 概率要低得多[经 Holtzman 等人（2019）授权使用]。}
+  \caption{在给定经训练的 Transformer 语言模型和初始输入序列的情况下，束搜索和人工生成序列的 token 概率比较，人工生成序列的 token 概率要低得多[经 Holtzman 等人（2019）授权使用]。}
   \label{figure:ch12-束搜索}
 \end{figure}
 
-我们可以在每一步从 softmax 分布中采样，生成连续的 token，而不是试图找到概率最高的序列。然而，这可能导致无意义的序列。这是因为 token 字典通常非常庞大，其中有许多 token 状态组成的长尾，每个状态的概率都非常小，但总体上却占总概率的很大一部分。这就导致一个问题，即系统很有可能对下一个 token 做出错误的选择。
+也可以在每步从 softmax 分布中采样，但词表的长尾使系统容易选到错误的 token。为平衡两个极端，只保留概率最大的若干状态再按重归一化概率采样。
 
-为了在这两个极端之间取得平衡，对于 $K$ 的某个选择，我们可以只考虑前 $K$ 个概率的状态，然后根据它们的重归一化概率对其进行采样，称为 top-K 采样。这种方法的一个变体叫作 top-$p$ 采样或核采样（nuclear sampling），用于计算最高输出的累积概率，直至达到一个阈值，然后从这个受限的 token 状态集中采样。
-
-top-$K$ 采样的一个“更软”版本是在 softmax 函数的定义中引入一个称为温度的参数 $T$（Hinton, Vinyals, and Dean, 2015），从而
+\begin{definition}[top-$K$ 采样]\label{definition:ch12-topK采样}
+设第 $n$ 步的分布为 $p(\cdot\mid y_1,\cdots,y_{n-1})$，$1\leqslant K'\leqslant K$。取使 $p$ 最大的 $K'$ 个 token 组成集合 $\mathcal{S}$（并列时取编号最小者），令
 \begin{align}
-y_i=\frac{\exp\left(a_i/T\right)}{\sum_j\exp\left(a_j/T\right)}
-\label{align:ch12-温度softmax}
+q(y):=\frac{p(y\mid y_1,\cdots,y_{n-1})}{\sum_{y'\in\mathcal{S}}p(y'\mid y_1,\cdots,y_{n-1})},\qquad y\in\mathcal{S},
 \end{align}
-
-\begin{definition}[温度采样]\label{definition:ch12-温度采样}
-设 logits 为 $a_1,\cdots,a_K$。若按\eqref{align:ch12-温度softmax}把 softmax 的输出 $y_i$ 作为第 $i$ 个 token 的采样概率，则称参数 $T>0$ 为\textbf{温度}，相应过程称为\textbf{温度采样}。
+并从 $q$ 中抽取下一个 token。称该方法为 \textbf{top-$K'$ 采样}。$K'=K$ 时退化为从原分布采样，$K'=1$ 时退化为贪婪搜索。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch12-温度采样; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-温度把“确定性”与“随机性”放进同一个连续参数里：$T$ 越小，logits 的差异被放大，分布越尖锐；$T$ 越大，差异被压平，分布越均匀。$T=1$ 时恢复原始 softmax，因此它不改变模型的训练，只改变推理时的采样行为。它的实际作用是对长尾的抑制程度可调：$T<1$ 时低概率 token 的采样机会急剧下降，$T>1$ 时则会引入更多罕见词。注意定义要求 $T>0$：$T=0$ 时公式无定义，应理解为极限，而不是直接代入。温度采样与 top-$K$、top-$p$ 并不冲突，实际系统常先截断再调温。
-\end{remark}
+\begin{definition}[top-$p$ 采样]\label{definition:ch12-topP采样}
+设第 $n$ 步的分布为 $p(\cdot\mid y_1,\cdots,y_{n-1})$，阈值 $p_0\in(0,1]$。把 token 按概率降序排列为 $y_{(1)},y_{(2)},\cdots$（概率相同时按编号升序），取最小的 $m$ 使 $\sum_{j=1}^{m}p(y_{(j)}\mid y_1,\cdots,y_{n-1})\geqslant p_0$，令 $\mathcal{S}:=\{y_{(1)},\cdots,y_{(m)}\}$，在 $\mathcal{S}$ 上按重归一化概率采样。称该方法为 \textbf{top-$p$ 采样}或\textbf{核采样}（nuclear sampling）。$p_0=1$ 时 $\mathcal{S}$ 为整个词表。
+\end{definition}
 
-\begin{proposition}[温度的极限行为]\label{proposition:ch12-温度极限}
-设 $a_1,\cdots,a_K$ 中最大值唯一，记为 $a_{i^*}$，$y_i(T)$ 由\eqref{align:ch12-温度softmax}给出。则当 $T\to0^{+}$ 时 $y_{i^*}(T)\to1$ 而对 $i\neq i^*$ 有 $y_i(T)\to0$，即贪婪选择；当 $T\to\infty$ 时 $y_i(T)\to1/K$，即均匀分布；当 $T=1$ 时 $y_i$ 为原始 softmax 输出。
+top-$K$ 采样的较软版本是在 softmax 中引入温度。
+
+\begin{definition}[温度]\label{definition:ch12-温度}
+设 $a_i\in\mathbb{R}$ 为第 $i$ 个 token 的得分（$i=1,\cdots,K$），$T>0$。定义
+\begin{align}
+p_i(T):=\frac{\exp\left(a_i/T\right)}{\sum_{j=1}^{K}\exp\left(a_j/T\right)}.
+\label{align:ch12-温度softmax}
+\end{align}
+称 $T$ 为\textbf{温度}（temperature）。
+\end{definition}
+
+\begin{proposition}[温度的作用]\label{proposition:ch12-温度性质}
+在\cref{definition:ch12-温度}的记号下，
+\begin{enumerate}[(i)]
+\item $T=1$ 时 $p_i(1)=\operatorname{softmax}(\bm{a})_i$；
+\item 若 $a_k>a_j$ 对一切 $j\neq k$ 成立，则 $\lim_{T\to0^{+}}p_k(T)=1$ 且 $\lim_{T\to0^{+}}p_j(T)=0$（$j\neq k$）；
+\item $\lim_{T\to\infty}p_i(T)=1/K$ 对一切 $i$ 成立；
+\item 若 $a_i>a_j$，则 $0<T<1$ 时 $p_i(T)/p_j(T)>p_i(1)/p_j(1)$，$T>1$ 时不等号反向。
+\end{enumerate}
 \end{proposition}
-
 \begin{proof}
-写 $y_i=\exp\left((a_i-a_{i^*})/T\right)\big/\sum_j\exp\left((a_j-a_{i^*})/T\right)$。对 $i\neq i^*$ 有 $a_i-a_{i^*}<0$，当 $T\to0^{+}$ 时该指数趋于 $0$；分子与分母中 $i^*$ 项均趋于 $1$，故 $y_{i^*}\to1$，其余趋于 $0$。当 $T\to\infty$ 时所有 $(a_i-a_{i^*})/T\to0$，故 $y_i\to1/K$。$T=1$ 时\eqref{align:ch12-温度softmax}就是 softmax 的定义。
+(i) 把 $T=1$ 代入\eqref{align:ch12-温度softmax}即得 softmax 的定义。
+
+(ii) 对 $j\neq k$，
+\begin{align*}
+\frac{p_j(T)}{p_k(T)}=\exp\left(\frac{a_j-a_k}{T}\right)\to0\qquad(T\to0^{+}),
+\end{align*}
+因为 $a_j-a_k<0$。又 $\sum_i p_i(T)=1$，故 $p_k(T)\to1$，$p_j(T)\to0$。
+
+(iii) $T\to\infty$ 时 $a_i/T\to0$，故 $\exp(a_i/T)\to1$，分子趋于 $1$、分母趋于 $K$，于是 $p_i(T)\to1/K$。
+
+(iv) 由\eqref{align:ch12-温度softmax}，
+\begin{align*}
+\frac{p_i(T)}{p_j(T)}=\exp\left(\frac{a_i-a_j}{T}\right),\qquad
+\frac{p_i(1)}{p_j(1)}=\exp(a_i-a_j).
+\end{align*}
+当 $a_i-a_j>0$ 时，$0<T<1$ 使指数变大，$T>1$ 使指数变小。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch12-温度极限; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-该命题说明贪婪搜索不是独立于采样之外的算法，而是温度采样在 $T\to0$ 时的极限，这解释了为什么 $T$ 很小时生成文本接近确定、重复率高，而 $T$ 很大时言辞紊乱：分布被拉平后，长尾 token 与合理 token 的概率差距消失。$T\to\infty$ 的均匀极限给出了最坏情形的参照：此时模型输出与输入完全无关，退化为随机打字。这两个极限也提示调温的合理区间是 $0<T\leqslant1$ 附近。
+\begin{remark}\label{remark:ch12-温度}
+$T\to0^{+}$ 的极限在最大值不唯一时把概率质量分配到各个最大者上，不集中在单个状态；原书“$T=0$ 时变成贪婪挑选”的说法应理解为唯一最大者的情形。序列生成的一个困难是：训练时输入序列来自人工文本，生成时输入序列由模型自己产生，二者分布不同。
 \end{remark}
-
-然后从修正过的分布中采样下一个 token。当 $T=0$ 时，概率质量（probability mass）集中在最可能的状态上，其他状态的概率为零，因此这就变成了贪婪挑选。当 $T=1$ 时，我们恢复未经修正的 softmax 分布；当 $T\to\infty$ 时，分布在所有状态下变得均匀。在 $0<T<1$ 的范围内选择一个值，概率就会向高值集中。
-
-序列生成面临的一个挑战是，在学习阶段，模型是在人工生成的输入序列上进行训练的；而在生成运行阶段，输入序列本身就是由模型生成的。这意味着模型可能会偏离我们在训练过程中看到的序列分布。
 
 \subsection{编码器型 Transformer}\label{subsection:ch12-编码器型Transformer}
 
-接下来，我们将考虑基于编码器的 Transformer 语言模型，这种模型将序列作为输入，并生成长度固定的向量（如 $\langle\mathrm{class}\rangle$ 标签）作为输出。作为这种模型的典型代表，BERT（Bidirectional Encoder Representations from Transformers）（Devlin et al., 2018）旨在利用大规模文本语料预先训练语言模型，然后利用迁移学习（transfer learning）对模型进行微调，以完成各种下游任务，其中每种任务都需要较小的特定应用训练集。模型架构如\cref{figure:ch12-编码器BERT}所示。这种方法是前面所讲的 Transformer 层的简单应用（参见\cref{subsection:ch12-Transformer层}）。
+编码器型 Transformer 语言模型把序列作为输入、生成长度固定的向量（如 $\langle\mathrm{class}\rangle$ 标签）作为输出；BERT（Bidirectional Encoder Representations from Transformers）（Devlin et al., 2018）是其代表。它先用大规模文本语料预训练，再用迁移学习针对下游任务微调，每个下游任务只需较小的训练集（\cref{figure:ch12-编码器BERT}）。
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\textwidth]{ch12-fig12-18-encoder-bert.png}
-  \caption{GPT 编码器型 Transformer 网络的架构。标有“LSM”的方框表示线性变换，其可学习参数在 token 位置之间是共享的，然后是一个 softmax 激活函数。与\cref{figure:ch12-解码器GPT}相比，主要区别在于输入序列没有向右移动，且省略了遮掩矩阵。因此，在每个自注意力层中，每个输出 token 都可以关注任何输入 token。}
+  \caption{BERT 编码器型 Transformer 网络的架构：标有“LSM”的方框表示线性变换（其可学习参数在 token 位置之间共享）后接 softmax 激活函数；与解码器型 Transformer 相比，输入序列没有向右移动，且省略了遮掩矩阵。}
   \label{figure:ch12-编码器BERT}
 \end{figure}
 
-每个输入字符串的第一个 token 由一个特殊的 token $\langle\mathrm{class}\rangle$ 给出，模型的相应输出在预训练时则被忽略。当我们讨论微调时，它的作用将变得显而易见。通过在输入端呈现 token 序列，可以对模型进行预训练。用一个特殊 token（用 $\langle\mathrm{mask}\rangle$ 表示）代替一个随机选择的 token 子集，比例为 15\%。该模型经过训练后，就可以预测相应输出节点上缺失的 token。这类似于 word2vec 模型中用于学习词嵌入的遮掩（参见\cref{subsection:ch12-词嵌入}）。例如，输入序列可能如下：
-
-\begin{center}
-I $\langle\mathrm{mask}\rangle$ across the river to get to the $\langle\mathrm{mask}\rangle$ bank.
-\end{center}
-
-网络应该预测输出节点 2 上的“swam”和输出节点 10 上的“other”。在这种情况下，只有两个输出有益于误差函数，其他输出则被忽略。
-
-“双向”一词是指网络可以同时看到掩词之前和之后的词，并利用这两个信息源进行预测。因此，与解码器型 Transformer 不同的是，编码器型 Transformer 不需要将输入向右移动一位，也不需要遮掩每一层的输出，以免看到序列中后续出现的输入 token。与解码器模型相比，编码器模型的效率较低，因为只有一部分序列 token 用作训练标签。此外，编码器模型无法生成序列。
-
-用 $\langle\mathrm{mask}\rangle$ 替换随机选择 token 的过程意味着与后续的微调集相比，训练集存在不匹配的问题，因为后者不包含任何 $\langle\mathrm{mask}\rangle$ token。为了减少这种情况可能导致的问题，Devlin et al.（2018）对随机选择 token 的过程稍微做了修改，从而在 15\% 的随机选择 token 中，80\% 用 $\langle\mathrm{mask}\rangle$ 代替，10\% 用词汇表中随机选取的一个词代替，10\% 将原始词保留在输入端（但仍需要在输出端对其进行正确预测）。
-
-编码器模型经过训练后，就可以针对各种不同的任务进行微调。为此，需要构建一个新的输出层，其形式与所要解决的任务相匹配。在文本分类任务中，只使用第一个输出位置，其对应于总是出现在输入序列中第一个位置的 $\langle\mathrm{class}\rangle$ token。如果输出矩阵的维度为 $D$，那么第一个输出节点就会添加一个维度为 $D\times K$ 的参数矩阵，其中 $K$ 为类的数量，然后将其依次输入一个 $K$ 维的 softmax 函数或一个维度为 $D\times1$ 的向量，$K=2$ 时则将其输入一个逻辑斯谛 sigmoid 函数。线性输出变换也可以用更复杂的可微分模型（如多层感知机）替代。如果希望对输入字符串中的每个 token 进行分类，例如将每个 token 归入一个类（如人、地点、颜色等），那么第一个输出将被忽略，随后的输出会有一个共享的“线性变换 + softmax”层。在微调过程中，包括新输出矩阵在内的所有模型参数都是通过随机梯度下降法并利用正确标签的对数概率来学习的。另外，预训练模型的输出也可输入复杂的生成式深度学习模型，用于文本到图像合成等应用（参见\cref{chapter:ch20-扩散模型}）。
-
-\begin{proposition}[掩码语言建模的损失覆盖]\label{proposition:ch12-掩码损失}
-设输入序列长度为 $N$，被选中遮掩的位置集合为 $\mathcal{M}$。若只对被选中位置的输出计算交叉熵，则训练损失为 $-\sum_{n\in\mathcal{M}}\ln p\left(x_n\mid\tilde{\mathbf{x}}\right)$，其中 $\tilde{\mathbf{x}}$ 为遮掩后的输入；若 $\mathcal{M}$ 以独立概率 $q$ 选取每个位置，则每个位置进入损失的期望次数为 $q$，因而同样数目的梯度步所覆盖的“监督信号”约为自回归模型的一小部分。
-\end{proposition}
-
-\begin{proof}
-损失是各被选中位置负对数似然之和，只有这些位置的目标已知，其余位置的输出不进入损失。由期望的线性性，位置 $n$ 被选中的概率为 $q$，故它进入损失的期望次数为 $q$；$N$ 个位置合计为 $qN$ 个有效标签，而自回归模型在同一序列上有 $N$ 个标签。文中取 $q=15\%$，即得结论。
-\end{proof}
-
-% SUPPLEMENT: parent=proposition:ch12-掩码损失; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-该命题给出文中“编码器模型效率较低”的定量解释：同一段文本，自回归训练能提供 $N$ 个监督信号（每个位置都预测下一个 token），而掩码训练只提供约 $qN=0.15N$ 个。这也是编码器模型无法直接用于生成的原因——它从未学习“给定前缀续写”的条件分布。80/10/10 的替换规则则是为了缓解训练与微调的不匹配：若永远只用 $\langle\mathrm{mask}\rangle$，模型将只学会“看到 mask 就填词”，而微调时输入中根本没有 mask；保留 10\% 原词、10\% 随机词，使模型对“输入可能被污染”具有鲁棒性。
+\begin{remark}\label{remark:ch12-BERT图}
+原书图 12.18 的标题写作“GPT 解码器型 Transformer 网络的架构”；图中结构为编码器型 BERT，不使用因果掩码与右移输入，标题应指编码器型。
 \end{remark}
+
+每个输入序列的第一个 token 为特殊 token $\langle\mathrm{class}\rangle$，其输出在预训练时被忽略。预训练时用一个特殊 token $\langle\mathrm{mask}\rangle$ 替换随机选择的 $15\%$ 的 token，训练模型预测相应输出节点上缺失的 token；其目标与 word2vec 中的遮掩类似。
+
+\begin{definition}[遮掩语言模型]\label{definition:ch12-遮掩语言模型}
+设 $N\geqslant1$，词表 $\mathcal{V}$ 大小为 $K$，$\bm{x}=(x_1,\cdots,x_N)\in\mathcal{V}^{N}$，遮掩集 $\mathcal{M}\subseteq\{1,\cdots,N\}$。以 $\langle\mathrm{mask}\rangle$ 替换 $x_n$（$n\in\mathcal{M}$）得遮掩输入 $\bm{x}^{\mathcal{M}}$，模型对每个 $n\in\mathcal{M}$ 给出 $\mathcal{V}$ 上的分布 $q_\theta(\cdot\mid\bm{x}^{\mathcal{M}},n)$。定义损失
+\begin{align}
+L(\theta):=-\sum_{n\in\mathcal{M}}\ln q_\theta(x_n\mid\bm{x}^{\mathcal{M}},n).
+\end{align}
+称该训练目标为\textbf{遮掩语言模型}（masked language model）。$\mathcal{M}=\varnothing$ 时 $L\equiv0$；$\mathcal{M}=\{1,\cdots,N\}$ 时所有位置都被遮掩。
+\end{definition}
+
+例如输入可能为 “I $\langle\mathrm{mask}\rangle$ across the river to get to the $\langle\mathrm{mask}\rangle$ bank.”，网络应预测第 $2$ 个输出位置的 “swam” 与第 $10$ 个输出位置的 “other”；只有这两个输出影响误差函数。“双向”指网络可同时看到遮掩词之前与之后的词；因此编码器型 Transformer 不把输入右移，也不遮掩输出。与解码器相比，编码器效率较低，因为只有一部分 token 作为训练标签；编码器也不能生成序列。
+
+用 $\langle\mathrm{mask}\rangle$ 替换随机 token 会使训练集与微调集不匹配，因为后者不含 $\langle\mathrm{mask}\rangle$。Devlin et al. (2018) 修改了选择过程：在 $15\%$ 的随机选中 token 中，$80\%$ 替换为 $\langle\mathrm{mask}\rangle$，$10\%$ 替换为词表中随机选取的词，$10\%$ 保留原词而仍要求输出端预测它。
+
+编码器训练后可针对不同任务微调：构建与任务匹配的新输出层。文本分类只使用第一个输出位置（对应 $\langle\mathrm{class}\rangle$）；若输出矩阵维数为 $D$，则在此位置加一个 $D\times K$ 的参数矩阵，再输入 $K$ 维 softmax，或（$K=2$ 时）输入逻辑斯谛 sigmoid。若要对每个 token 分类，则忽略第一个输出，其余输出共享一个“线性变换 + softmax”层。微调时全部参数（含新输出矩阵）用随机梯度下降、以正确标签的对数概率学习。预训练模型的输出也可输入生成式模型，用于文本到图像合成等应用（\cref{chapter:ch20-扩散模型}）。
 
 \subsection{序列到序列 Transformer}\label{subsection:ch12-序列到序列Transformer}
 
-为完整起见，我们简要讨论一下第三类 Transformer 模型，此类 Transformer 模型将编码器与解码器做了结合，正如 Vaswani et al.（2017）在最初的 Transformer 论文中所讨论的那样。请参阅将句子从英语翻译成荷兰语的任务。如前所述，我们可以使用解码器型 Transformer 逐个生成与荷兰语输出相对应的 token 序列（参见\cref{subsection:ch12-解码器型Transformer}）。主要区别在于，该输出需要以与英文句子相对应的整个输入序列为条件。编码器型 Transformer 可用于将输入 token 序列映射为合适的内部表示，我们用 $\mathbf{Z}$ 表示。为了将 $\mathbf{Z}$ 纳入输出序列的生成过程，我们使用了一种经过修正的注意力机制，称为交叉注意力（cross attention）。交叉注意力与自注意力相似，只是虽然查询向量来自正在生成的序列（在本例中指的是荷兰语输出序列），但键向量和值向量来自 $\mathbf{Z}$ 所代表的序列，如\cref{figure:ch12-交叉注意力}所示。回到我们对视频流服务的类比，这就好比用户将其查询向量发送给不同的流媒体公司，流媒体公司会将其与自己的键向量集作比较，以找到最佳匹配，然后以电影的形式返回相关的值向量。将编码器和解码器组件结合起来，即得到\cref{figure:ch12-序列到序列}所示的模型架构。该模型可以使用成对的输入句子和输出句子进行训练。
+第三类 Transformer 结合编码器与解码器，如 Vaswani et al. (2017) 所述。以英语到荷兰语翻译为例：解码器型 Transformer 逐个生成荷兰语 token，但其输出须以整个英文输入序列为条件。编码器把输入 token 序列映为内部表示 $\bm{Z}$；为把 $\bm{Z}$ 用于生成，使用交叉注意力。
 
 \begin{definition}[交叉注意力]\label{definition:ch12-交叉注意力}
-设编码器输出序列长度 $N'\geqslant1$，解码器当前序列长度 $N\geqslant1$，两者的嵌入维数同为 $D\geqslant1$；设编码器输出 $\mathbf{Z}\in\mathbb{R}^{N'\times D}$ 为 $N'$ 行 $D$ 列的实矩阵，解码器当前层的表示 $\mathbf{X}\in\mathbb{R}^{N\times D}$ 为 $N$ 行 $D$ 列的实矩阵；设 $D_q=D_k\geqslant1$、$D_v\geqslant1$，$\mathbf{W}^{(q)}\in\mathbb{R}^{D\times D_q}$、$\mathbf{W}^{(k)}\in\mathbb{R}^{D\times D_k}$、$\mathbf{W}^{(v)}\in\mathbb{R}^{D\times D_v}$ 为可学习实矩阵。若查询由解码器一侧给出而键、值由编码器一侧给出，即
+设解码器当前序列的数据矩阵为 $\bm{Y}'\in\mathbb{R}^{N_{\mathrm{dec}}\times D}$，编码器输出为 $\bm{Z}\in\mathbb{R}^{N_{\mathrm{enc}}\times D}$，$\bm{W}^{(q)}\in\mathbb{R}^{D\times D_q}$，$\bm{W}^{(k)}\in\mathbb{R}^{D\times D_k}$，$\bm{W}^{(v)}\in\mathbb{R}^{D\times D_v}$，$D_q=D_k$。定义
 \begin{align}
-\mathbf{Q}=\mathbf{X}\mathbf{W}^{(q)},\qquad
-\mathbf{K}=\mathbf{Z}\mathbf{W}^{(k)},\qquad
-\mathbf{V}=\mathbf{Z}\mathbf{W}^{(v)},
-\label{align:ch12-交叉注意力}
+\bm{Q}:=\bm{Y}'\bm{W}^{(q)},\qquad
+\bm{K}:=\bm{Z}\bm{W}^{(k)},\qquad
+\bm{V}:=\bm{Z}\bm{W}^{(v)},\qquad
+\bm{Y}:=\mathrm{Softmax}\left[\frac{\bm{Q}\bm{K}^{\mathsf{T}}}{\sqrt{D_k}}\right]\bm{V}.
 \end{align}
-其中 $\mathbf{Q}\in\mathbb{R}^{N\times D_q}$、$\mathbf{K}\in\mathbb{R}^{N'\times D_k}$、$\mathbf{V}\in\mathbb{R}^{N'\times D_v}$，再按\eqref{align:ch12-缩放点积注意力}计算输出，则把该注意力称为交叉注意力（cross attention）。交叉注意力要求 $D_q=D_k$，但查询序列长度 $N$ 与键值序列长度 $N'$ 不必相等；由此得到的输出为 $N$ 行 $D_v$ 列的实矩阵，其第 $n$ 行只依赖解码器的第 $n$ 个位置与编码器的全部 $N'$ 个位置。
+若查询向量来自正在生成的序列、键向量与值向量来自另一序列（编码器输出 $\bm{Z}$），则称该注意力机制为\textbf{交叉注意力}（cross attention）。$N_{\mathrm{dec}}=1$ 时输出只有一行。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch12-交叉注意力; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-交叉注意力与自注意力的唯一差别在于 $(\mathbf{Q},\mathbf{K},\mathbf{V})$ 的来源：自注意力三者同源，故 $N\times N$ 的注意力矩阵刻画“序列内部各位置的关系”；交叉注意力中 $\mathbf{Q}$ 来自解码器（长度 $N$）、$\mathbf{K},\mathbf{V}$ 来自编码器（长度 $N'$），注意力矩阵为 $N\times N'$，刻画“输出每个位置应读取输入的哪些部分”。这正是机器翻译中“对齐”的软实现：生成第 $n$ 个荷兰语词时，模型可以按权重读取英语句子的任意位置。条件 $D_q=D_k$ 仍然必要，但两侧序列长度可以不同，这也是它与自注意力在形状上最显著的区别。编码器只计算一次 $\mathbf{Z}$，所有解码层复用它，因此交叉注意力不增加编码成本。
-\end{remark}
+\begin{proposition}[交叉注意力的维数]\label{proposition:ch12-交叉注意力维度}
+在\cref{definition:ch12-交叉注意力}的记号下，$\bm{Q}\bm{K}^{\mathsf{T}}\in\mathbb{R}^{N_{\mathrm{dec}}\times N_{\mathrm{enc}}}$，$\bm{Y}\in\mathbb{R}^{N_{\mathrm{dec}}\times D_v}$。
+\end{proposition}
+\begin{proof}
+$\bm{Q}$ 为 $N_{\mathrm{dec}}\times D_q$，$\bm{K}^{\mathsf{T}}$ 为 $D_k\times N_{\mathrm{enc}}$；$D_q=D_k$ 时乘积为 $N_{\mathrm{dec}}\times N_{\mathrm{enc}}$。softmax 逐行作用不改变阶数，再右乘 $N_{\mathrm{enc}}\times D_v$ 的 $\bm{V}$ 得 $N_{\mathrm{dec}}\times D_v$ 的 $\bm{Y}$。
+\end{proof}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.42\textwidth]{ch12-fig12-19-cross-attention.png}
-  \caption{序列到序列 Transformer 的解码器部分使用的交叉注意力层示意图。此处 $\mathbf{Z}$ 表示编码器部分的输出，“add \& norm”代表残差连接和随后的层归一化，“MLP”代表多层感知机。$\mathbf{Z}$ 还表示交叉注意力层的键向量和值向量，而查询向量则由解码器部分决定。}
+  \caption{序列到序列 Transformer 的解码器部分使用的交叉注意力层示意图：$\bm{Z}$ 表示编码器部分的输出，它同时表示交叉注意力层的键向量和值向量，而查询向量由解码器部分决定。}
   \label{figure:ch12-交叉注意力}
 \end{figure}
+
+编码器与解码器结合得到\cref{figure:ch12-序列到序列}的架构，可用成对的输入句与输出句训练。
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.9\textwidth]{ch12-fig12-20-seq2seq.png}
-  \caption{序列到序列 Transformer 的示意图。在这里，输入 token 和输出 token 都显示为方框。位置编码向量被添加到编码器和解码器部分的输入 token 中。编码器中的每一层都与\cref{figure:ch12-Transformer层架构}所示的结构相对应，每个交叉注意层的形式如\cref{figure:ch12-交叉注意力}所示。}
+  \caption{序列到序列 Transformer 的示意图：位置编码向量被添加到编码器和解码器部分的输入 token 中，编码器中的每一层与\cref{figure:ch12-Transformer层架构}所示的结构相对应，每个交叉注意力层的形式如\cref{figure:ch12-交叉注意力}所示。}
   \label{figure:ch12-序列到序列}
 \end{figure}
 
 \subsection{大语言模型}\label{subsection:ch12-大语言模型}
 
-机器学习领域最近最重要的发展是为自然语言处理创建了基于 Transformer 的超大型神经网络——大语言模型（Large Language Model, LLM）。此处的“大”指的是网络中权重和偏置参数的数量规模大，在撰写本书时，这些参数的数量可高达约一万亿（$10^{12}$）。这种模型的训练成本很高，但其所拥有的卓越能力促使着人们建立这种模型。
+基于 Transformer 的超大型自然语言处理神经网络称大语言模型。其训练成本很高，但能力突出。
 
-除了大型数据集的可用性，基于图形处理单元和类似处理器的大规模并行训练硬件的出现也为训练更大型的模型提供了便利，这些硬件在配备了快速互联机制和大量内置存储器的大型集群中紧密耦合。Transformer 架构在这些模型的开发过程中发挥了关键作用，因为它能够非常有效地利用这些硬件。通常情况下，增加训练集的规模，同时相应增加模型参数的数量，所带来的性能改进会超过架构改进或纳入更多领域知识的方法（Sutton, 2019; Kaplan et al., 2020）。例如，GPT 系列模型（Radford et al., 2019; Brown et al., 2020; OpenAI, 2023）连续几代性能的显著提升主要归功于参数规模的扩大。这类性能改进推动了一种新摩尔定律的产生：自 2012 年以来，训练一个最先进的机器学习模型所需的计算运算次数呈指数增长，倍增的时间约为 3.4 个月（参见\cref{chapter:ch01-深度学习革命}）。此外，这类模型的性能也在以惊人的速度不断提高。
+\begin{definition}[大语言模型]\label{definition:ch12-大语言模型}
+设 $P_0>0$ 为给定的参数规模阈值。若一个基于 Transformer 的语言模型的可学习参数数量 $P$ 满足 $P\geqslant P_0$，则称其为\textbf{大语言模型}（Large Language Model, LLM）。
+\end{definition}
 
-早期的语言模型采用监督学习的方法进行训练。例如，为了建立一个翻译系统，训练集将由两种语言的配对句子组成。然而，监督学习的一个主要局限是，数据通常必须经过人工整理，以提供有标签数据，这严重限制了可用数据的数量，因此需要大量使用归纳偏置，如特征工程和架构约束，以实现合理的性能。
+\begin{remark}\label{remark:ch12-LLM阈值}
+原书未给出 $P_0$ 的数值，只说明“大”指权重与偏置参数的数量规模大，本书写作时 $P$ 可达 $10^{12}$ 量级；\cref{definition:ch12-大语言模型}中的 $P_0$ 是约定阈值，不参与本章任何命题。
+\end{remark}
 
-相反，大语言模型是通过对超大型文本数据集进行自监督学习来训练的，同时还可能包括计算机代码等其他 token 序列。我们已经了解了如何在 token 序列上训练解码器型 Transformer（参见\cref{subsection:ch12-解码器型Transformer}），其中每个 token 都是一个有标签的目标示例，而前面的序列则是输入，从而学习条件概率分布。这种“自标签”大大增加了可用的训练数据量，因而可以利用具有大量参数的深度神经网络。
+除大型数据集外，基于 GPU 的大规模并行训练硬件也促进了更大模型的训练；这些硬件在配备快速互联与大量内存的集群中紧密耦合。Transformer 能有效利用这些硬件。通常增加训练集规模并相应增加参数数量带来的性能改进，会超过架构改进或引入更多领域知识的方法（Sutton, 2019; Kaplan et al., 2020）；GPT 系列各代的性能提升主要归功于参数规模扩大。原书称这推动了“新摩尔定律”：自 $2012$ 年以来训练最先进模型所需计算运算次数呈指数增长，倍增时间约 $3.4$ 个月。
 
-使用自监督学习引发了一种范式转变，即首先使用无标签数据对一个大的模型进行预训练（pre-trained），然后使用基于小得多的有标签数据集的监督学习对模型进行微调（fine-tuned）。这实际上是一种迁移学习，同一个预训练模型可用于多个“下游”应用。具有广泛功能且随后可以针对特定任务进行微调的模型称作基础模型（foundation model）（Bommasani et al., 2021）。
+早期语言模型用监督学习训练，例如翻译系统的训练集由两种语言的配对句子组成；监督学习要求人工整理标签，限制了可用数据量，因而需要大量归纳偏置（特征工程、架构约束）。大语言模型则对超大型文本数据集作自监督学习，还可包括计算机代码等 token 序列；在解码器型 Transformer 中每个 token 都是有标签的目标，前面的序列是输入，故可学习条件分布。这种“自标签”大幅增加了训练数据量，从而能利用大量参数。
 
-我们可以通过在网络输出中增加额外层，或用新参数替换最后几层，然后使用有标签数据训练最后几层来实现微调。在微调阶段，主模型中的权重和偏置既可以保持不变，也可以进行小幅调整。与预训练相比，微调的成本通常较低。
+\begin{definition}[预训练与微调]\label{definition:ch12-预训练微调}
+设 $\Theta\subseteq\mathbb{R}^{P}$，$f_\theta$ 为参数化模型，$\mathcal{D}$ 为数据集。
+\begin{enumerate}[(i)]
+\item 若算法 $\mathcal{A}$ 以 $\mathcal{D}$ 为输入输出 $\theta_0\in\Theta$，并以此作为后续任务的初始参数，则称在 $\mathcal{D}$ 上\textbf{预训练}（pre-training）得到 $\theta_0$；
+\item 若以预训练参数 $\theta_0$ 为初始值，在任务数据集 $\mathcal{D}_t$ 上继续训练得到 $\theta_t$（可只更新部分参数），则称该过程为\textbf{微调}（fine-tuning）。
+\end{enumerate}
+$\mathcal{D}_t=\mathcal{D}$ 时微调即继续在同一数据上训练。
+\end{definition}
 
-一种非常有效的微调方法叫作低秩自适应（Low-Rank Adaptation, LoRA）（Hu et al., 2021）。这种方法的灵感来自一些结果，这些结果表明，经过训练的过度参数化模型在微调方面具有较低的内在维度，这意味着微调过程中模型参数的变化位于一个流形（manifold）上，该流形的维度远远小于模型中可学习参数的总数（Aghajanyan, Zettlemoyer, and Gupta, 2020）。低秩自适应利用了这一点，做法是冻结原始模型的权重，并以低秩乘积的形式在 Transformer 的每一层添加额外的可学习权重矩阵。通常只修改注意力层的权重，多层感知机层的权重则保持不变。考虑一个维度为 $D\times D$ 的权重矩阵 $\mathbf{W}_0$，它可能代表一个查询矩阵、键矩阵或值矩阵，其中来自多个注意力头的矩阵则视为一个单独的矩阵。如\cref{figure:ch12-LoRA}所示，我们引入了一个平行权重集，它由两个矩阵 $\mathbf{A}$ 和 $\mathbf{B}$ 的乘积定义，这两个矩阵的维度分别为 $D\times R$ 和 $R\times D$。然后，该层产生一个由 $\mathbf{X}\mathbf{W}_0+\mathbf{X}\mathbf{A}\mathbf{B}$ 给出的输出矩阵。与原始权重矩阵 $\mathbf{W}_0$ 中的 $D^{2}$ 个参数相比，附加权重矩阵 $\mathbf{A}\mathbf{B}$ 中的参数数量为 $2RD$。因此，如果 $R\ll D$，则微调过程中需要调整的参数数量远少于原始 Transformer 中的参数数量。实际上，这可以将需要训练的参数数量减少到原来的万分之一。一旦完成微调，就可以将附加权重添加到原始权重矩阵中，从而得到新的权重矩阵：
+\begin{definition}[迁移学习]\label{definition:ch12-迁移学习}
+设模型在源任务 $t_s$ 上训练得到参数 $\theta_s$，若把 $\theta_s$ 或其某一层的输出表示用于目标任务 $t$（$t\neq t_s$）的训练或推理，则称该过程为\textbf{迁移学习}（transfer learning）。$t=t_s$ 时按定义不是迁移学习，而是同一任务上的训练。
+\end{definition}
+
+使用自监督学习带来范式转变：先用无标签数据预训练大模型，再用小得多的有标签数据集微调；同一预训练模型可用于多个下游应用，即\cref{definition:ch12-基础模型}的基础模型（Bommasani et al., 2021）。微调可在网络输出中增加额外层，或用新参数替换最后几层，再用有标签数据训练这些层；主模型的权重与偏置可保持不变或小幅调整，微调成本通常低于预训练。
+
+一种有效的微调方法是低秩自适应（Low-Rank Adaptation, LoRA）（Hu et al., 2021）。它基于如下观察：过参数化模型在微调时的参数变化位于一个低维流形上，该流形的维数远小于参数总数（Aghajanyan, Zettlemoyer, and Gupta, 2020）。LoRA 冻结原始权重，并以低秩乘积的形式在每一层添加可学习权重矩阵；通常只修改注意力层。
+
+\begin{definition}[低秩自适应]\label{definition:ch12-低秩自适应}
+设预训练权重矩阵为 $\bm{W}_0\in\mathbb{R}^{D\times D}$，$R\geqslant1$，$\bm{A}\in\mathbb{R}^{D\times R}$ 与 $\bm{B}\in\mathbb{R}^{R\times D}$ 为可学习矩阵。冻结 $\bm{W}_0$，令
 \begin{align}
-\tilde{\mathbf{W}}=\mathbf{W}_0+\mathbf{A}\mathbf{B}
+\widetilde{\bm{W}}:=\bm{W}_0+\bm{A}\bm{B},
 \label{align:ch12-LoRA}
 \end{align}
+并以 $\widetilde{\bm{W}}$ 作为微调后的权重、只训练 $\bm{A},\bm{B}$，则称该方法为\textbf{低秩自适应}（Low-Rank Adaptation, LoRA）。
+\end{definition}
 
-在推理过程中，与运行原始模型相比，我们不会有额外的计算开销，因为更新后的模型与原始模型大小相同。
+\begin{proposition}[LoRA 的参数与秩]\label{proposition:ch12-LoRA}
+在\cref{definition:ch12-低秩自适应}的记号下，
+\begin{enumerate}[(i)]
+\item $\operatorname{rank}(\bm{A}\bm{B})\leqslant\min\{R,D\}$；
+\item $\bm{A}\bm{B}$ 含 $2RD$ 个参数，$\bm{W}_0$ 含 $D^{2}$ 个参数；当 $R<D/2$ 时 $2RD<D^{2}$；
+\item 对任意 $\bm{X}\in\mathbb{R}^{N\times D}$，$\bm{X}\widetilde{\bm{W}}=\bm{X}\bm{W}_0+\bm{X}\bm{A}\bm{B}$，故合并后的模型与带并行分支的模型给出相同输出；
+\item 若 $R\geqslant D$，则对任意 $\bm{W}\in\mathbb{R}^{D\times D}$ 存在 $\bm{A},\bm{B}$ 使 $\bm{A}\bm{B}=\bm{W}$。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $\bm{A}\bm{B}$ 的秩不超过 $\bm{A}$ 的列数 $R$，也不超过 $\bm{B}$ 的行数 $D$；故不超过 $\min\{R,D\}$。
+
+(ii) $\bm{A}$ 有 $DR$ 个元素，$\bm{B}$ 有 $RD$ 个元素，共 $2RD$ 个。$R<D/2$ 时 $2RD<D^{2}$。
+
+(iii) 由矩阵乘法的分配律，$\bm{X}(\bm{W}_0+\bm{A}\bm{B})=\bm{X}\bm{W}_0+\bm{X}\bm{A}\bm{B}$。推理时把 $\bm{A}\bm{B}$ 加到 $\bm{W}_0$ 上得到 $\widetilde{\bm{W}}$，其规模与 $\bm{W}_0$ 相同，故不增加推理计算量。
+
+(iv) $R\geqslant D$ 时取 $\bm{A}:=[\bm{W}\ \bm{0}]\in\mathbb{R}^{D\times R}$（后 $R-D$ 列为零）与 $\bm{B}:=\begin{pmatrix}\bm{I}_D\\ \bm{0}\end{pmatrix}\in\mathbb{R}^{R\times D}$，则 $\bm{A}\bm{B}=\bm{W}$。
+\end{proof}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\textwidth]{ch12-fig12-21-lora.png}
-  \caption{低秩自适应的示意图，这里展示了预训练 Transformer 中一个注意力层的权重矩阵 $\mathbf{W}_0$。在微调过程中，对矩阵 $\mathbf{A}$ 和 $\mathbf{B}$ 给出的附加权重进行调整，然后将它们的乘积 $\mathbf{A}\mathbf{B}$ 添加到原始权重矩阵中，用于后续推理。}
+  \caption{低秩自适应的示意图：预训练 Transformer 中一个注意力层的权重矩阵 $\bm{W}_0$ 在微调过程中保持不变，只调整矩阵 $\bm{A}$ 和 $\bm{B}$ 给出的附加权重，并将它们的乘积 $\bm{A}\bm{B}$ 添加到原始权重矩阵中用于后续推理。}
   \label{figure:ch12-LoRA}
 \end{figure}
 
-随着语言模型变得越来越大，对微调的需求越来越少，现在只需要通过基于文本的交互，生成式语言模型就能执行广泛的任务。例如，假设给出一个文本串
-
-\begin{center}
+随着语言模型变大，微调的需求减少：通过文本交互，生成式模型即可执行多种任务。给定文本串
+\begin{quote}
 English: the cat sat on the mat. French:
-\end{center}
+\end{quote}
+自回归模型可继续生成 token 直至 $\langle\mathrm{stop}\rangle$，新 token 即法语翻译；该模型并非专门为翻译训练，而是在包含多种语言的大量语料上训练。
 
-作为输入序列，自回归语言模型就可以继续生成后续 token，直至生成 $\langle\mathrm{stop}\rangle$ token，其中新生成的 token 代表法语翻译。请注意，该模型并不是专门为翻译而训练的，而是在包括多种语言在内的大量数据语料上训练出来的。
+用户可用自然语言与模型交互。为改善输出质量，研究者用基于人类反馈的强化学习（Reinforcement Learning from Human Feedback, RLHF）等方法，通过人工评估生成输出以微调模型（Christiano et al., 2017）。
 
-用户可以使用自然语言与这些模型交互。为了改善用户体验和所生成输出的质量，研究人员使用基于人类反馈的强化学习（Reinforcement Learning from Human Feedback RLHF）等方法，开发出了一些通过人工评估生成输出来微调大语言模型的技术（Christiano et al., 2017）。这些技术支持创建具有简单易用对话界面的大语言模型，其中最著名的是 OpenAI 的 ChatGPT。
+\begin{definition}[提示]\label{definition:ch12-提示}
+设 $N\geqslant1$，用户给出的输入 token 序列 $\bm{u}=(u_1,\cdots,u_N)$ 称为\textbf{提示}（prompt）。提示可以包含故事的开场白（模型续写）或问题（模型作答）。$N=1$ 时提示为单个 token。
+\end{definition}
 
-用户给出的输入 token 序列称为提示（prompt）。例如，它可能包含一个故事的开场白，而模型需要完成这个故事。它也可能包含一个问题，而模型应该提供答案。通过使用不同的提示，同一个经训练的神经网络可以完成多种任务，例如根据简单的文本请求生成计算机代码，或根据要求写出押韵的诗歌。模型的性能取决于提示的形式，这催生了一个叫作提示工程（prompt engineering）的新领域（Liu et al., 2021），其目的是为提示设计一种好的形式，从而为下游任务带来高质量的输出。在将用户提示输入语言模型之前，还可以通过调整用户提示来修改模型的行为，即在用户提示前预置一个称为前缀提示（prefix prompt）的额外 token 序列以修改输出的形式。例如，前缀提示可能包括用标准英语表达的指令，以告诉网络不要在输出中包含攻击性语言。
+\begin{definition}[前缀提示]\label{definition:ch12-前缀提示}
+设用户提示为 token 序列 $\bm{u}$，在其前面预置的 token 序列 $\bm{v}$ 称为\textbf{前缀提示}（prefix prompt）；模型以拼接序列 $(\bm{v},\bm{u})$ 为输入。$\bm{v}$ 为空序列时前缀提示为空。
+\end{definition}
 
-这样，只需要在提示中提供一些示例，模型就能解决新任务，而无须调整模型参数。这是小样本学习（few-shot learning）的一个示例。
+\begin{definition}[小样本学习]\label{definition:ch12-小样本学习}
+设预训练模型参数固定，提示中给出 $k\geqslant0$ 个任务示例，模型在不更新参数的情况下完成新任务。若 $k$ 远小于常规监督训练所需样本数，则称该设置为\textbf{小样本学习}（few-shot learning）。$k=0$ 时称零样本学习。
+\end{definition}
 
-目前最先进的模型（如 GPT-4）已经变得十分强大，以至于它们表现出一些非凡的特性，这些特性被描述为通用人工智能的初步迹象（Bubeck et al., 2023），并正在推动新一轮的技术创新。
+不同提示使同一网络完成多种任务，例如按文本请求生成代码或写押韵的诗；模型性能依赖提示形式，这催生了提示工程（Liu et al., 2021）。前缀提示可含标准英语指令，以约束输出形式，例如要求输出不含攻击性语言。当前最先进的模型（如 GPT-4）表现出被描述为通用人工智能初步迹象的能力（Bubeck et al., 2023）；这是经验描述。
 
 \end{document}

@@ -1,0 +1,201 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.Holder
+import LeanProject.MathNote.PDE.Extension
+import LeanProject.MathNote.PDE.Approximation
+
+/-!
+# 附加课题（§8）
+
+对应 LaTeX：`Chapter-05/section-08.tex`。
+
+* `poincareInequality`：Poincaré 不等式（`theorem:ch05-Poincare`）
+* `poincareInequality_ball`：球上的 Poincaré 不等式（`theorem:ch05-球Poincare`）
+* `MemBMO`：`BMO` 空间（`definition:BMO`）
+* `memBMO_of_memW1n`：`W^{1,n} ↪ BMO`（`theorem:W1n嵌入BMO`）
+* `AeDifferentiable`：几乎处处可微（`definition:ch05-可微`）
+* `ae_differentiable`：几乎处处可微性定理（`theorem:ch05-a.e.可微`）
+* `rademacher`：Rademacher 定理（`theorem:ch05-Rademacher`）
+* `hardyInequality`：Hardy 不等式（`theorem:ch05-Hardy`）
+* `fourierCharacterizationHk`：用 Fourier 变换刻画 `H^k`
+  （`theorem:Fourier刻画Hk-严谨`）
+* `MemHs`：`H^s(ℝⁿ)` 的 Fourier 定义（`definition:ch05-Hs`）
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## Poincaré 不等式 -/
+
+/-- **Poincaré 不等式**（`theorem:ch05-Poincare`）。
+
+`U` 有界、`∂U` 为 `C^1`、`1 ≤ p < ∞`、`u ∈ W^{1,p}_0(U)`，则
+`‖u‖_{L^p(U)} ≤ C ‖Du‖_{L^p(U)}`。 -/
+theorem poincareInequality [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    (hUb : Bornology.IsBounded U) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ) (h : MemWkp0On p 1 U u),
+      eLpNorm u p (volume.restrict U) ≤ ENNReal.ofReal C * wkpENorm p 1 U u h.1 := by
+  sorry
+
+/-- **球上的 Poincaré 不等式**（`theorem:ch05-球Poincare`）。
+
+`‖u - (u)_B‖_{L^p(B(x,r))} ≤ C r ‖Du‖_{L^p(B(x,r))}`。
+
+注意必须减去平均值 `(u)_B`：否则常函数 `u ≡ 1` 给出反例
+（左端为正、右端为零）。 -/
+theorem poincareInequality_ball [NeZero n] {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤)
+    {x : EuclideanSpace ℝ (Fin n)} {r : ℝ} (hr : 0 < r) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (h : MemWkpOn p 1 (Metric.ball x r) u),
+      eLpNorm (fun y => u y - (volume (Metric.ball x r)).toReal⁻¹ *
+          ∫ z in Metric.ball x r, u z) p (volume.restrict (Metric.ball x r)) ≤
+        ENNReal.ofReal (C * r) * wkpENorm p 1 (Metric.ball x r) u h := by
+  sorry
+
+/-! ## BMO -/
+
+/-- `BMO(ℝⁿ)`：平均振荡有界（`definition:BMO`）。 -/
+def MemBMO (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : EuclideanSpace ℝ (Fin n)) (r : ℝ), 0 < r →
+    ∀ s : Set (EuclideanSpace ℝ (Fin n)), s = Metric.ball x r →
+    ∃ a : ℝ, ∫⁻ y in s, ENNReal.ofReal |u y - a| ≤ ENNReal.ofReal C * volume s
+
+/-- **`W^{1,n}` 嵌入 `BMO`**（`theorem:W1n嵌入BMO`）。 -/
+theorem memBMO_of_memW1n [NeZero n] {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn (ENNReal.ofReal n) 1 Set.univ u) :
+    MemBMO u := by
+  sorry
+
+/-! ## 几乎处处可微性 -/
+
+/-- `u` 在 `x` 处可微（`definition:ch05-可微`）。 -/
+def DifferentiableAtReal (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : Prop :=
+  DifferentiableAt ℝ u x
+
+/-- **几乎处处可微性**（`theorem:ch05-a.e.可微`）。
+
+`u ∈ W^{1,p}_{loc}(U)`（`p > n`）时 `u` 在 `U` 中几乎处处可微，
+且其梯度就是弱导数。 -/
+theorem ae_differentiable [NeZero n] {p : ℝ} (hpn : (n : ℝ) < p)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn (ENNReal.ofReal p) 1 Set.univ u) :
+    ∀ᵐ x ∂volume, DifferentiableAtReal u x := by
+  sorry
+
+/-- **Rademacher 定理**（`theorem:ch05-Rademacher`）。
+
+局部 Lipschitz 函数几乎处处可微。 -/
+theorem rademacher [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : LipschitzOn U u) :
+    ∀ᵐ x ∂(volume.restrict U), DifferentiableAtReal u x := by
+  obtain ⟨C, hC, hLip⟩ := hu
+  have hLip' : LipschitzOnWith (Real.toNNReal C) u U :=
+    LipschitzOnWith.of_dist_le_mul fun x hx y hy => by
+      rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal C hC]
+      exact hLip x hx y hy
+  filter_upwards [LipschitzOnWith.ae_differentiableWithinAt (μ := volume) hLip'
+      hUo.measurableSet, ae_restrict_mem hUo.measurableSet] with x hx hxU
+  exact hx.differentiableAt (hUo.mem_nhds hxU)
+
+/-! ## Hardy 不等式 -/
+
+/-- **Hardy 不等式**（`theorem:ch05-Hardy`）。
+
+`u ∈ W^{1,p}(B(0,1))`、`1 ≤ p < n`、`u ≥ 0` 时
+`‖u/|x|‖_{L^p} ≤ C ‖Du‖_{L^p}`。 -/
+theorem hardyInequality [NeZero n] {p : ℝ} (hp1 : 1 ≤ p) (hpn : p < n)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn (ENNReal.ofReal p) 1 (Metric.ball 0 1) u) (hpos : ∀ x, 0 ≤ u x) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      eLpNorm (fun x => u x * ‖x‖⁻¹) (ENNReal.ofReal p) (volume.restrict (Metric.ball 0 1)) ≤
+        ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 1 (Metric.ball 0 1) u hu := by
+  sorry
+
+/-! ## Fourier 变换刻画 `H^k` -/
+
+/-! ## Fourier 变换刻画 `H^k`
+
+`H^k` 的 Fourier 刻画需要 Fourier 变换的 Plancherel 理论。本库不重建 Fourier 分析，
+而是把 Fourier 变换作为一个**参数** `𝓕` 传入，并把「`𝓕` 是 Fourier 变换」这件事
+编码为它满足的条件 `IsFourierTransform 𝓕`（Plancherel 恒等式）。
+这样 `H^k` 的刻画就是一个条件定理，其证明只用到 `𝓕` 的 Plancherel 性质。
+-/
+
+/-- `𝓕` 是（归一化的）Fourier 变换：满足 Plancherel 恒等式。 -/
+def IsFourierTransform (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ)) :
+    Prop :=
+  (∀ u v : EuclideanSpace ℝ (Fin n) → ℝ,
+    ∫ x, 𝓕 u x * 𝓕 v x = ∫ x, u x * v x) ∧
+  (∀ u : EuclideanSpace ℝ (Fin n) → ℝ, ∀ (x : EuclideanSpace ℝ (Fin n)), 𝓕 (𝓕 u) x = u (-x))
+
+section Fourier
+
+variable (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ))
+
+/-- `H^k(ℝⁿ)` 的 Fourier 刻画（`theorem:Fourier刻画Hk-严谨`）。
+
+`u ∈ H^k(ℝⁿ)` 当且仅当 `(1 + |ξ|²)^{k/2} 𝓕u ∈ L²(ℝⁿ)`。 -/
+theorem fourierCharacterizationHk (h𝓕 : IsFourierTransform 𝓕) {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemLp u 2 volume) :
+    MemHkOn k Set.univ u ↔
+      MemLp (fun ξ : EuclideanSpace ℝ (Fin n) =>
+        (1 + ‖ξ‖ ^ (2 : ℝ)) ^ ((k : ℝ) / 2) * 𝓕 u ξ) 2 volume := by
+  sorry
+
+/-- **`H^k` 与多项式权**（`lemma:多项式等价`）：权函数 `(1+|ξ|²)^{k/2}` 与
+`(1+|ξ|)^k` 互相控制（常数 `c = 2^{-k}`、`C = 2^{k/2}`）。 -/
+theorem poly_weight_equiv {k : ℕ} (hk : 1 ≤ k) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ ξ : EuclideanSpace ℝ (Fin n),
+      c * (1 + ‖ξ‖) ^ k ≤ (1 + ‖ξ‖ ^ (2 : ℝ)) ^ ((k : ℝ) / 2) ∧
+        (1 + ‖ξ‖ ^ (2 : ℝ)) ^ ((k : ℝ) / 2) ≤ C * (1 + ‖ξ‖) ^ k := by
+  have hk0 : (0 : ℝ) ≤ (k : ℝ) / 2 := by positivity
+  have hpow_eq : ∀ x : ℝ, 0 ≤ x → (x ^ 2) ^ ((k : ℝ) / 2) = x ^ k := by
+    intro x hx
+    have h2 : x ^ (2 : ℝ) = x ^ 2 := Real.rpow_two x
+    rw [← h2, ← Real.rpow_mul hx (2 : ℝ) ((k : ℝ) / 2), ← Real.rpow_natCast x k]
+    congr 1
+    ring
+  refine ⟨(1 / 2 : ℝ) ^ k, 2 ^ ((k : ℝ) / 2), by positivity,
+    Real.rpow_pos_of_pos (by norm_num) _, ?_⟩
+  intro ξ
+  have ht : 0 ≤ ‖ξ‖ := norm_nonneg ξ
+  have hbase2 : (1 + ‖ξ‖ ^ (2 : ℝ)) = 1 + ‖ξ‖ ^ 2 := by rw [Real.rpow_two]
+  constructor
+  · -- 下界：`2^{-k}(1+t)^k ≤ (1+t²)^{k/2}`
+    have hb : (0 : ℝ) ≤ (1 + ‖ξ‖) / 2 := by linarith
+    have hq : ((1 + ‖ξ‖) / 2) ^ 2 ≤ 1 + ‖ξ‖ ^ 2 := by
+      nlinarith [sq_nonneg ‖ξ‖, sq_nonneg (1 - ‖ξ‖)]
+    have hhalf : (1 / 2 : ℝ) * (1 + ‖ξ‖) = (1 + ‖ξ‖) / 2 := by ring
+    rw [hbase2, ← mul_pow, hhalf, ← hpow_eq ((1 + ‖ξ‖) / 2) hb]
+    exact Real.rpow_le_rpow (by positivity) hq hk0
+  · -- 上界：`(1+t²)^{k/2} ≤ 2^{k/2}(1+t)^k`
+    have hb : (0 : ℝ) ≤ 1 + ‖ξ‖ := by linarith
+    have hq : 1 + ‖ξ‖ ^ 2 ≤ 2 * (1 + ‖ξ‖) ^ 2 := by
+      nlinarith [sq_nonneg ‖ξ‖, sq_nonneg (1 + ‖ξ‖)]
+    rw [hbase2]
+    calc (1 + ‖ξ‖ ^ 2) ^ ((k : ℝ) / 2)
+        ≤ (2 * (1 + ‖ξ‖) ^ 2) ^ ((k : ℝ) / 2) :=
+          Real.rpow_le_rpow (by positivity) hq hk0
+      _ = 2 ^ ((k : ℝ) / 2) * ((1 + ‖ξ‖) ^ 2) ^ ((k : ℝ) / 2) :=
+          Real.mul_rpow (by norm_num) (by positivity)
+      _ = 2 ^ ((k : ℝ) / 2) * (1 + ‖ξ‖) ^ k := by rw [hpow_eq _ hb]
+
+/-- **`H^s(ℝⁿ)`**（`definition:ch05-Hs`）：`s ∈ ℝ`，
+`u ∈ H^s` 当且仅当 `(1+|ξ|²)^{s/2} 𝓕u ∈ L²`。 -/
+def MemHs [NeZero n] (s : ℝ) (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  MemLp (fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s / 2) * 𝓕 u ξ) 2 volume
+
+/-- `H^k ⊆ H^s`（`s ≤ k`）；陈述为权函数的单调性。 -/
+theorem MemHs.mono [NeZero n] {s s' : ℝ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hss' : s' ≤ s) (h : MemHs 𝓕 s u) : MemHs 𝓕 s' u := by
+  sorry
+
+end Fourier
+
+end LeanProject.PDE

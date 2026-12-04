@@ -1,0 +1,74 @@
+import Mathlib
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+noncomputable def sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : ℝ → EuclideanSpace ℝ (Fin n)
+  := fun t => x + (t - x i) • EuclideanSpace.single i 1
+
+@[simp] theorem sliceAt_self (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    sliceAt i x (x i) = x := by simp [sliceAt]
+
+theorem lineIntegral_exists_sliceAt_eq_zero {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : HasCompactSupport u) (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    ∃ R : ℝ, 0 ≤ R ∧ ∀ t : ℝ, R < |t - x i| → u (sliceAt i x t) = 0 := by
+  sorry
+
+theorem lineIntegral_abs_le_integral_abs {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hline : ∀ a b : ℝ,
+      u (sliceAt i x b) - u (sliceAt i x a) = ∫ t in a..b, g (sliceAt i x t))
+    {a : ℝ} (hax : a ≤ x i) (ha : u (sliceAt i x a) = 0) :
+    |u x| ≤ ∫ t in a..(x i), |g (sliceAt i x t)| := by
+  sorry
+
+theorem helper {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hf : 0 ≤ᵐ[(volume : Measure ℝ)] f) :
+    ENNReal.ofReal (∫ t in a..b, f t) ≤ ∫⁻ t in Ioc a b, ENNReal.ofReal (f t) := by
+  sorry
+
+-- h4 with lintegral_mono'
+example (g : EuclideanSpace ℝ (Fin n) → ℝ) {i : Fin n} {x : EuclideanSpace ℝ (Fin n)} (R : ℝ) :
+    ∫⁻ t in Ioc (x i - (R + 1)) (x i), ENNReal.ofReal |g (sliceAt i x t)|
+      ≤ ∫⁻ t, ENNReal.ofReal |g (sliceAt i x t)| :=
+  lintegral_mono' (μ := volume.restrict (Ioc (x i - (R + 1)) (x i))) (ν := volume)
+    Measure.restrict_le_self le_rfl
+
+-- full assembly
+theorem test_main {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hline : ∀ a b : ℝ,
+      u (sliceAt i x b) - u (sliceAt i x a) = ∫ t in a..b, g (sliceAt i x t))
+    (hu : HasCompactSupport u) :
+    ENNReal.ofReal |u x| ≤ ∫⁻ t, ENNReal.ofReal ‖g (sliceAt i x t)‖ := by
+  obtain ⟨R, hR0, hR⟩ := lineIntegral_exists_sliceAt_eq_zero hu i x
+  have hax : x i - (R + 1) ≤ x i := by linarith
+  have hazero : u (sliceAt i x (x i - (R + 1))) = 0 := by
+    apply hR
+    have h1 : x i - (R + 1) - x i = -(R + 1) := by ring
+    rw [h1, abs_neg, abs_of_pos (by linarith)]
+    linarith
+  have h1 : |u x| ≤ ∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)| :=
+    lineIntegral_abs_le_integral_abs hline hax hazero
+  have h2 : ENNReal.ofReal |u x|
+      ≤ ENNReal.ofReal (∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)|) :=
+    ENNReal.ofReal_le_ofReal h1
+  have h3 : ENNReal.ofReal (∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)|)
+      ≤ ∫⁻ t in Ioc (x i - (R + 1)) (x i), ENNReal.ofReal |g (sliceAt i x t)| :=
+    helper hax (Filter.Eventually.of_forall fun t => abs_nonneg _)
+  have h4 : ∫⁻ t in Ioc (x i - (R + 1)) (x i), ENNReal.ofReal |g (sliceAt i x t)|
+      ≤ ∫⁻ t, ENNReal.ofReal |g (sliceAt i x t)| :=
+    lintegral_mono' (μ := volume.restrict (Ioc (x i - (R + 1)) (x i))) (ν := volume)
+      Measure.restrict_le_self le_rfl
+  calc ENNReal.ofReal |u x|
+      ≤ ENNReal.ofReal (∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)|) := h2
+    _ ≤ ∫⁻ t in Ioc (x i - (R + 1)) (x i), ENNReal.ofReal |g (sliceAt i x t)| := h3
+    _ ≤ ∫⁻ t, ENNReal.ofReal |g (sliceAt i x t)| := h4
+    _ = ∫⁻ t, ENNReal.ofReal ‖g (sliceAt i x t)‖ := by
+        simp only [Real.norm_eq_abs]
+
+end LeanProject.PDE

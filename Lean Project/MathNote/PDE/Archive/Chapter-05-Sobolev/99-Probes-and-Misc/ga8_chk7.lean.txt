@@ -1,0 +1,29 @@
+import LeanProject.MathNote.PDE.Exercises
+
+open MeasureTheory Filter
+open scoped Topology ENNReal
+
+set_option maxHeartbeats 800000
+
+namespace LeanProject.PDE
+variable {n : ℕ}
+
+example (t : ℝ) : HasDerivAt (fun t : ℝ => t ^ 3) (3 * t ^ 2) t := by
+  simpa using (hasDerivAt_id (x := t)).pow 3
+
+example (t : ℝ) : HasDerivAt (fun t : ℝ => t ^ 3) (3 * t ^ 2) t := by
+  have h : HasDerivAt (fun t : ℝ => t ^ 3) (3 * t ^ 2) t := by
+    simpa using (hasDerivAt_id (x := t)).pow 3
+  exact h
+
+example (t : ℝ) : HasDerivAt (fun t : ℝ => t ^ 3) (3 * t ^ 2) t := by
+  simpa only [Nat.reduceSub, mul_one] using (hasDerivAt_id (x := t)).pow 3
+
+-- 函数除法的形式问题
+example (t : ℝ) (c : ℝ) :
+    HasDerivAt ((fun t : ℝ => t ^ 3) / fun t : ℝ => 3 * (t ^ 2 + c))
+      (5 : ℝ) t → HasDerivAt (fun t : ℝ => t ^ 3 / (3 * (t ^ 2 + c))) (5 : ℝ) t := by
+  intro h
+  exact h
+
+end LeanProject.PDE

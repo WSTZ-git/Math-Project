@@ -22,16 +22,33 @@ Math Project/
 │   ├── Scratch/                         临时试验，不影响正式文档
 │   └── Latex常见问题.txt                编译问题记录
 ├── Lean Project/                        Lean 4 形式化工程（依赖 mathlib v4.36.0）
-│   ├── LeanProject/                     库模块，目录结构即模块名
-│   │   ├── MathNote/PDE/Main.lean       偏微分方程笔记
-│   │   └── Paper/UndergraduateThesis/   本科毕业论文
-│   │       └── Main.lean
-│   ├── LeanProject.lean                 库入口，汇总 import
+│   ├── MathNote/                        笔记形式化，目录结构即模块名
+│   │   └── PDE/                          偏微分方程（Evans 第 5 章）
+│   │       ├── Chapter5.lean             第 5 章 import 中枢与覆盖对照表
+│   │       ├── Status.lean               形式化状态表
+│   │       ├── WeakDeriv/                弱导数与 Sobolev 空间
+│   │       ├── Approximation/            磨光、逼近与单位分解
+│   │       ├── DifferenceQuotient/       差商
+│   │       ├── Trace/                    迹与零迹刻画
+│   │       ├── Inequalities/             GNS、Morrey、Hardy
+│   │       ├── Compactness/              Rellich--Kondrachov
+│   │       ├── Extension/                边界拉直与扩张定理
+│   │       ├── Fourier/                  Fourier 刻画 H^k 与 H^s
+│   │       ├── TimeCalculus/             时间正则性与抽象微积分
+│   │       ├── Holder/                   Hölder 空间
+│   │       ├── Tools/                    底层工具
+│   │       └── Archive/                  归档与构建脚本
+│   ├── Paper/                           论文形式化
+│   │   └── UndergraduateThesis/Main.lean
+│   ├── MathNote.lean                    库入口：import MathNote 下全部模块
+│   ├── Paper.lean                       库入口：import Paper 下全部模块
 │   ├── lakefile.toml                    包名、构建目标与依赖
 │   ├── lake-manifest.json               依赖版本锁定，自动生成，勿手改
-│   ├── lean-toolchain                   固定的 Lean 版本
-│   └── Scratch/Test.lean                测试文件，测试 Lean 用的，不参与构建
+│   └── lean-toolchain                   固定的 Lean 版本
 ├── MIL/                                 Mathematics in Lean 教材与习题（随仓库提供）
+├── AI Tools/                           工具与可安装插件
+│   └── PDF-LaTeX Reconfiguration Plugin/               PDF → 中文 LaTeX 重构插件（可安装）
+├── AGENTS.md                             AI 数学对话环境契约
 ├── .vscode/
 │   ├── settings.json                    全仓库唯一配置：隐藏 .lake、LaTeX 中间文件与 PDF，排除搜索与监视
 │   └── tasks.json                       批量清理与编译任务
@@ -114,6 +131,34 @@ export PYTHONPATH=.:.pylibs
 export MPLCONFIGDIR=/tmp/mplconfig
 ```
 
+## Lean 形式化现状
+
+`Lean Project/MathNote/PDE/` 对应 *Partial Differential Equations*（Evans）第 5 章的笔记，是目前形式化程度最高的一篇：
+
+| 指标 | 数值 |
+|---|---|
+| `.lean` 文件 | 198（`MathNote/PDE` 下），全工程 201 |
+| 代码行数 | 约 11.6 万行 |
+| `sorry` | **0** |
+| `axiom` | 无自定义公理；`#print axioms` 只出现 `propext`、`Classical.choice`、`Quot.sound` |
+| `lake build` | 全绿，零 `error` |
+| 定理类环境覆盖 | 82 / 82 |
+| 定义、例子、注记类环境覆盖 | 29 / 29 |
+
+覆盖内容包括 Sobolev 空间与弱导数、磨光与单位分解、差商、迹与零迹刻画、Gagliardo–Nirenberg–Sobolev 与 Morrey 不等式、Rellich–Kondrachov 紧性、边界拉直与扩张定理、Fourier 刻画 $H^k$ 与 $H^s$、$H^{-1}$、抽象微积分与 Evans §5.9 的时间正则性定理。
+
+Fourier 变换采用与笔记一致的 Evans 归一化 $\mathcal{F}u(y)=(2\pi)^{-n/2}\int e^{-\mathrm{i}x\cdot y}u(x)\,\mathrm{d}x$，故 $\widehat{D^{\alpha}u}=(\mathrm{i}y)^{\alpha}\widehat{u}$，$H^k$ 范数等价常数与笔记中的 $C_{n,k}$ 完全一致。
+
+构建与校验脚本在 `MathNote/PDE/Archive/_tooling/scripts/`：
+
+```bash
+bash MathNote/PDE/Archive/_tooling/scripts/build.sh       # 全量构建
+bash MathNote/PDE/Archive/_tooling/scripts/sorrycount.sh  # 统计 sorry
+bash MathNote/PDE/Archive/_tooling/scripts/coverage.sh    # 定理类 label 覆盖
+```
+
+`MathNote/PDE/README.md` 记录了形式化过程中遇到的 80 余条 Lean/Mathlib 陷阱与工程纪律，接手前建议先读。
+
 ## 笔记内容
 
 每篇笔记的结构：
@@ -151,9 +196,25 @@ MathNote/学科名/
 
 单篇清理运行时会弹出下拉列表选择文件夹。新增笔记后，把文件夹名补进 `.vscode/tasks.json` 的 `inputs.noteFolder.options`。
 
-新增笔记：复制 `Sample Files/` 的结构。新增 Lean 模块：在 `LeanProject/` 下建文件，写 `namespace`，再在 `LeanProject.lean` 里补一行 import。
+新增笔记：复制 `Sample Files/` 的结构。新增 Lean 模块：在 `Lean Project/MathNote/` 下建文件，写 `namespace`，再在 `MathNote.lean`（或该学科的中枢文件，如 `PDE/Chapter5.lean`）里补一行 import。
 
-Lean 文件引用 mathlib 定理有两种方式：`import Mathlib`（全部，最省事）、`import Mathlib.Analysis.Calculus.Deriv.Pow`（只引某个模块，编译最快）。示例见 `Lean Project/Scratch/Test.lean`。
+Lean 文件引用 mathlib 定理有两种方式：`import Mathlib`（全部，最省事）、`import Mathlib.Analysis.Calculus.Deriv.Pow`（只引某个模块，编译最快）。
+
+## PDF 重构插件（DSH）
+
+`AI Tools/PDF-LaTeX Reconfiguration Plugin/` 保存 PDF → 中文 LaTeX 图书重构插件的完整源码与可安装包；整个目录可直接复制，安装目标是其中的 `plugin/` 子目录。
+
+- **功能**：按 v13/v14 规范读取原书 PDF、逐字回验引文、语义重构为 LaTeX 图书、检查交叉引用与图表、真实 XeLaTeX + Biber 构建、封存、完成门槛 gate，以及在 gate 通过后由用户选择导出位置。
+- **安装**：在 DSH 中调用
+  `plugin_manager action=install_bundle target=<插件目录>/plugin`；
+  安装后出现 `texbook_init`、`texbook_source`、`texbook_audit`、`texbook_check` 四个工具与 `pdf-latex-rebuild` 技能。
+- **依赖**：Python 3.8+、Poppler（`pdfinfo`/`pdftotext`/`pdftoppm`）、TeX Live 或 MiKTeX（`xelatex`，文献需要 `biber`）。工程在 WSL 时插件自动在 WSL 内执行。
+- **记号修订**：定义关系统一写 `:=`，不再使用 `\triangleq`；该规则已同步到 v13/v14 规范、技能与引擎的 R3-16 要求。
+- **文档**：包内 `README.md`、`INSTALL-FOR-AGENTS.md`、`docs/INSTALL.md` 与 `plugin/skills/pdf-latex-rebuild/SKILL.md`。
+
+## AI 对话环境
+
+仓库根目录的 `AGENTS.md` 规定讲解、LaTeX 代码、Lean 形式化、PDF 重构四种对话模式：讲解模式直接渲染公式并给出完整证明；代码模式只输出符合常用 AI 提示词的 LaTeX 源码；Lean 模式在 `Lean Project/` 内写文件并实际 `lake build`；PDF 模式使用上述插件并只有 `gate` 通过才宣称完成。仓库内新会话会自动加载该文件。
 
 ## 为什么创建
 

@@ -1,0 +1,174 @@
+
+/-- **球上的平均估计**（Evans 5.6.2 Step 1–2 的核心）：
+`∫_{B(x,r)} |u(x)-u(z)| dz ≤ C r^{n+γ} ‖Du‖_{L^p}`，`γ = 1 - n/p`。
+
+证明：线段公式 `|u(x)-u(z)| ≤ ∫₀¹ ‖Du(x+t(z-x))‖‖z-x‖dt`，交换积分次序，
+对固定的 `t` 做相似变换 `w = x + t(z-x)`（`gns.lintegral_ball_change`），
+用球上的 Hölder（`gns.lintegral_le_eLpNorm_mul_rpow_volume`），最后对 `t` 积分
+`∫₀¹ t^{-n/p}dt = p/(p-n)`（`gns.lintegral_rpow_Ioc`）。`p > n` 只用在这里。 -/
+theorem gns.ball_integral_estimate (hn : 0 < n) {p : ℝ} (hnp : (n : ℝ) < p)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiff ℝ 1 u)
+    (x : EuclideanSpace ℝ (Fin n)) {r : ℝ} (hr : 0 < r) :
+    ∫⁻ z in Metric.ball x r, ENNReal.ofReal |u x - u z|
+      ≤ ENNReal.ofReal (p / (p - (n : ℝ)) * gns.ballConst n ^ (1 - 1 / p) *
+            r ^ ((n : ℝ) + sobolevIneq.morreyExponent n p)) *
+          eLpNorm (fun z => ‖fderiv ℝ u z‖) (ENNReal.ofReal p) volume := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := lt_trans hn0 hnp
+  have hp1 : (1 : ℝ) < p := by
+    have h1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hq0 : (0 : ℝ) < 1 - 1 / p := by
+    have h : 1 / p < 1 := by rw [div_lt_one hp0]; linarith
+    linarith
+  have ha : (0 : ℝ) < gns.ballConst n := gns.ballConst_pos n
+  have hGcont : Continuous fun w : EuclideanSpace ℝ (Fin n) => ‖fderiv ℝ u w‖ :=
+    continuous_norm.comp (hu.continuous_fderiv one_ne_zero)
+  set M : ℝ≥0∞ := eLpNorm (fun z => ‖fderiv ℝ u z‖) (ENNReal.ofReal p) volume with hMdef
+  set a : ℝ := gns.ballConst n with hadef
+  set G : EuclideanSpace ℝ (Fin n) → ℝ≥0∞ := fun w => ENNReal.ofReal ‖fderiv ℝ u w‖ with hGdef
+  have hGmeas : Measurable G := hGcont.measurable.ennreal_ofReal
+  -- 第一步：逐点线段估计 + 积分单调
+  have hstep1 : ∫⁻ z in Metric.ball x r, ENNReal.ofReal |u x - u z|
+      ≤ ∫⁻ z in Metric.ball x r, ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+          ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖) := by
+    refine lintegral_mono fun z => ?_
+    simpa only [abs_sub_comm] using gns.ofReal_abs_sub_le_lintegral hu x z
+  -- 第二步：Tonelli 交换
+  have hstep2 : ∫⁻ z in Metric.ball x r, ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+        ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖)
+      = ∫⁻ t in Set.Ioc (0 : ℝ) 1, ∫⁻ z in Metric.ball x r,
+        ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖) := by
+    have hcont : Measurable fun w : EuclideanSpace ℝ (Fin n) × ℝ =>
+        ENNReal.ofReal (‖fderiv ℝ u (x + w.2 • (w.1 - x))‖ * ‖w.1 - x‖) := by
+      have h1 : Continuous fun w : EuclideanSpace ℝ (Fin n) × ℝ => x + w.2 • (w.1 - x) := by
+        fun_prop
+      have h2 : Continuous fun w : EuclideanSpace ℝ (Fin n) × ℝ => ‖w.1 - x‖ := by fun_prop
+      exact (((hu.continuous_fderiv one_ne_zero).comp h1).norm.mul h2).measurable.ennreal_ofReal
+    have hle : (volume.restrict (Metric.ball x r)).prod (volume.restrict (Set.Ioc (0 : ℝ) 1))
+        ≤ volume.prod volume :=
+      Measure.prod_mono Measure.restrict_le_self Measure.restrict_le_self
+    exact lintegral_lintegral_swap (μ := volume.restrict (Metric.ball x r))
+      (ν := volume.restrict (Set.Ioc (0 : ℝ) 1)) (hcont.aemeasurable.mono_measure hle)
+  -- 第三步：固定 `t` 的界
+  have hstep3 : ∀ t ∈ Set.Ioc (0 : ℝ) 1,
+      ∫⁻ z in Metric.ball x r, ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖)
+        ≤ ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) *
+            ENNReal.ofReal (t ^ (-((n : ℝ) / p))) * M := by
+    intro t ht
+    have ht0 : 0 < t := ht.1
+    have hpath : Continuous fun z : EuclideanSpace ℝ (Fin n) => x + t • (z - x) := by fun_prop
+    have hfd : Continuous fun z : EuclideanSpace ℝ (Fin n) => fderiv ℝ u (x + t • (z - x)) :=
+      (hu.continuous_fderiv one_ne_zero).comp hpath
+    have hfm : Measurable fun z : EuclideanSpace ℝ (Fin n) =>
+        ENNReal.ofReal ‖fderiv ℝ u (x + t • (z - x))‖ :=
+      hfd.norm.measurable.ennreal_ofReal
+    -- (i) 提出 `‖z-x‖ ≤ r`
+    have h1 : ∫⁻ z in Metric.ball x r, ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖)
+        ≤ (∫⁻ z in Metric.ball x r, ENNReal.ofReal ‖fderiv ℝ u (x + t • (z - x))‖) *
+            ENNReal.ofReal r := by
+      rw [← lintegral_mul_const _ hfm]
+      refine lintegral_mono_ae ?_
+      filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
+      rw [ENNReal.ofReal_mul (norm_nonneg _)]
+      gcongr
+      rw [← dist_eq_norm]
+      exact le_of_lt hz
+    -- (ii) 相似变换
+    have h2 : (∫⁻ z in Metric.ball x r, ENNReal.ofReal ‖fderiv ℝ u (x + t • (z - x))‖)
+        = ENNReal.ofReal ((t ^ n)⁻¹) * ∫⁻ w in Metric.ball x (t * r), G w :=
+      gns.lintegral_ball_change hn (F := G) ht0 hr hGmeas
+    -- (iii) 球上 Hölder
+    have h3 : ∫⁻ w in Metric.ball x (t * r), G w
+        ≤ M * (volume (Metric.ball x (t * r))) ^ (1 - 1 / p) := by
+      have hhm := gns.lintegral_le_eLpNorm_mul_rpow_volume
+        (s := Metric.ball x (t * r)) (f := fun w => ‖fderiv ℝ u w‖) hp1 hGcont.aemeasurable
+      calc ∫⁻ w in Metric.ball x (t * r), G w
+          = ∫⁻ w in Metric.ball x (t * r), ‖(fun w => ‖fderiv ℝ u w‖) w‖ₑ := by
+            refine lintegral_congr fun w => ?_
+            rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _)]
+        _ ≤ eLpNorm (fun w => ‖fderiv ℝ u w‖) (ENNReal.ofReal p)
+              (volume.restrict (Metric.ball x (t * r))) *
+              (volume (Metric.ball x (t * r))) ^ (1 - 1 / p) := hhm
+        _ ≤ M * (volume (Metric.ball x (t * r))) ^ (1 - 1 / p) := by
+            have hle' : eLpNorm (fun w => ‖fderiv ℝ u w‖) (ENNReal.ofReal p)
+                (volume.restrict (Metric.ball x (t * r))) ≤ M := by
+              rw [hMdef]
+              exact eLpNorm_mono_measure _ Measure.restrict_le_self
+            exact mul_le_mul_left hle' _
+    have hvol : volume (Metric.ball x (t * r)) = ENNReal.ofReal ((t * r) ^ n * a) := by
+      rw [gns.volume_ball_eq hn (by positivity : (0 : ℝ) ≤ t * r), hadef]
+    calc ∫⁻ z in Metric.ball x r, ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖)
+        ≤ (∫⁻ z in Metric.ball x r, ENNReal.ofReal ‖fderiv ℝ u (x + t • (z - x))‖) *
+            ENNReal.ofReal r := h1
+      _ = (ENNReal.ofReal ((t ^ n)⁻¹) * ∫⁻ w in Metric.ball x (t * r), G w) *
+            ENNReal.ofReal r := by rw [h2]
+      _ ≤ (ENNReal.ofReal ((t ^ n)⁻¹) * (M * (volume (Metric.ball x (t * r))) ^ (1 - 1 / p))) *
+            ENNReal.ofReal r := by gcongr
+      _ = ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) *
+            ENNReal.ofReal (t ^ (-((n : ℝ) / p))) * M := by
+          rw [hvol, ENNReal.ofReal_rpow_of_nonneg (by positivity) (le_of_lt hq0)]
+          have hre := gns.rpow_identity (n := n) ht0 hr ha hp0
+          calc ENNReal.ofReal ((t ^ n)⁻¹) *
+                (M * ENNReal.ofReal (((t * r) ^ n * a) ^ (1 - 1 / p))) * ENNReal.ofReal r
+              = (ENNReal.ofReal ((t ^ n)⁻¹) *
+                  ENNReal.ofReal (((t * r) ^ n * a) ^ (1 - 1 / p)) * ENNReal.ofReal r) * M := by
+                ring
+            _ = ENNReal.ofReal (((t ^ n)⁻¹ * (((t * r) ^ n * a) ^ (1 - 1 / p))) * r) * M := by
+                rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+            _ = ENNReal.ofReal (t ^ (-((n : ℝ) / p)) *
+                  (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p))) * M := by rw [hre]
+            _ = ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) *
+                  ENNReal.ofReal (t ^ (-((n : ℝ) / p))) * M := by
+                rw [ENNReal.ofReal_mul (by positivity)]
+                ring
+  -- 第四步：对 `t` 积分
+  have hstep4 : ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+        ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) *
+          ENNReal.ofReal (t ^ (-((n : ℝ) / p))) * M
+      = ENNReal.ofReal (p / (p - (n : ℝ)) * a ^ (1 - 1 / p) *
+          r ^ ((n : ℝ) * (1 - 1 / p) + 1)) * M := by
+    have hs : -1 < -((n : ℝ) / p) := by
+      have h : (n : ℝ) / p < 1 := by rw [div_lt_one hp0]; linarith
+      linarith
+    have hmeas : Measurable fun t : ℝ => ENNReal.ofReal (t ^ (-((n : ℝ) / p))) := by fun_prop
+    have hsplit : ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+          ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) *
+            ENNReal.ofReal (t ^ (-((n : ℝ) / p))) * M
+        = (ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) * M) *
+            ∫⁻ t in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal (t ^ (-((n : ℝ) / p))) := by
+      rw [← lintegral_const_mul _ hmeas]
+      refine lintegral_congr fun t => ?_
+      ring
+    rw [hsplit, gns.lintegral_rpow_Ioc hs]
+    have hcoef : (1 : ℝ) / (-((n : ℝ) / p) + 1) = p / (p - (n : ℝ)) := by
+      have h1 : -((n : ℝ) / p) + 1 = (p - (n : ℝ)) / p := by
+        field_simp
+        ring
+      rw [h1, one_div_div]
+    rw [hcoef]
+    rw [show (ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) * M) *
+          ENNReal.ofReal (p / (p - (n : ℝ)))
+        = (ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) *
+            ENNReal.ofReal (p / (p - (n : ℝ)))) * M from by ring]
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    ring
+  calc ∫⁻ z in Metric.ball x r, ENNReal.ofReal |u x - u z|
+      ≤ ∫⁻ z in Metric.ball x r, ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+          ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖) := hstep1
+    _ = ∫⁻ t in Set.Ioc (0 : ℝ) 1, ∫⁻ z in Metric.ball x r,
+          ENNReal.ofReal (‖fderiv ℝ u (x + t • (z - x))‖ * ‖z - x‖) := hstep2
+    _ ≤ ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+          ENNReal.ofReal (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) *
+            ENNReal.ofReal (t ^ (-((n : ℝ) / p))) * M := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+        exact hstep3 t ht
+    _ = ENNReal.ofReal (p / (p - (n : ℝ)) * a ^ (1 - 1 / p) *
+          r ^ ((n : ℝ) * (1 - 1 / p) + 1)) * M := hstep4
+    _ = ENNReal.ofReal (p / (p - (n : ℝ)) * gns.ballConst n ^ (1 - 1 / p) *
+          r ^ ((n : ℝ) + sobolevIneq.morreyExponent n p)) * M := by
+        have hexp : (n : ℝ) * (1 - 1 / p) + 1 = (n : ℝ) + sobolevIneq.morreyExponent n p := by
+          rw [sobolevIneq.morreyExponent]; ring
+        rw [hadef, hexp]

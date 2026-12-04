@@ -1,0 +1,58 @@
+import Mathlib
+import LeanProject.MathNote.PDE.OtherSpaces
+
+open MeasureTheory Filter
+open scoped Topology ENNReal RealInnerProductSpace
+
+namespace LeanProject.PDE
+namespace otherSpaces
+
+variable {n : ℕ}
+noncomputable section
+
+/-- 测试用的子模。 -/
+def TestSub (Ω : Set (EuclideanSpace ℝ (Fin n))) :
+    Submodule ℝ (EuclideanSpace ℝ (Fin n) → ℝ) where
+  carrier := H1Zero Ω
+  add_mem' := by
+    intro u v hu hv
+    exact MemWkp0On.add (p := 2) (k := 1) (by norm_num) hu hv
+  zero_mem' := by sorry
+  smul_mem' := by
+    intro c u hu
+    sorry
+
+/-- `L²(Ω)`。 -/
+abbrev L2 (Ω : Set (EuclideanSpace ℝ (Fin n))) := Lp ℝ 2 (volume.restrict Ω)
+
+/-- 环境空间。 -/
+abbrev H1Amb (Ω : Set (EuclideanSpace ℝ (Fin n))) := L2 Ω × (Fin n → L2 Ω)
+
+/-- 测试：用 p.2 直接构造 `MemWkp0On`（给定期望类型）。 -/
+example (Ω : Set (EuclideanSpace ℝ (Fin n))) (p : TestSub Ω) :
+    MemWkp0On 2 1 Ω p.1 := p.2
+
+/-- 测试：显式给出 u,v 后 add 可以接受 p.2。 -/
+example (Ω : Set (EuclideanSpace ℝ (Fin n))) (p q : TestSub Ω) :
+    MemWkp0On 2 1 Ω (p.1 + q.1) :=
+  MemWkp0On.add (p := 2) (k := 1) (by norm_num) (u := p.1) (v := q.1) p.2 q.2
+
+/-- 测试：coe_add 是否 rfl。 -/
+example (Ω : Set (EuclideanSpace ℝ (Fin n))) (p q : TestSub Ω) :
+    (↑(p + q) : EuclideanSpace ℝ (Fin n) → ℝ) = ↑p + ↑q := rfl
+
+/-- 测试：coe_smul 是否 rfl。 -/
+example (Ω : Set (EuclideanSpace ℝ (Fin n))) (c : ℝ) (p : TestSub Ω) :
+    (↑(c • p) : EuclideanSpace ℝ (Fin n) → ℝ) = c • ↑p := rfl
+
+/-- 测试用的嵌入映射。 -/
+def testImg (Ω : Set (EuclideanSpace ℝ (Fin n))) (p : TestSub Ω) : H1Amb Ω :=
+  (sorry : H1Amb Ω)
+
+/-- 测试：imgSub 展开的 defeq。 -/
+example (Ω : Set (EuclideanSpace ℝ (Fin n))) (p : TestSub Ω) :
+    testImg Ω p = testImg Ω p := rfl
+
+end
+end otherSpaces
+end LeanProject.PDE

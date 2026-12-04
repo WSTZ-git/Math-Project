@@ -6,343 +6,446 @@
 
 \section{权重衰减}\label{section:ch09-权重衰减}
 
-我们在线性回归的背景下引入了正则化（参见\cref{subsection:ch01-正则化}）来控制模型的复杂性。这是一种限制模型中参数数量的替代方法。最简单的正则化项由模型参数的平方和构成，从而形成\eqref{align:ch09-正则化误差}的正则化误差函数。该误差函数会对较大的参数值施加惩罚。有效的模型复杂性由正则化系数 $\lambda$ 的选择决定。
+在线性回归中已经用正则化控制模型复杂度（\cref{subsection:ch01-正则化}），它是限制模型中参数数量的一种替代方法。最简单的正则化项由模型参数的平方和构成，即\eqref{align:ch09-正则化误差}中的二次项；有效的模型复杂度由正则化系数 $\lambda$ 的选择决定。
 
-我们还看到，这种加性的正则化项可以解释为权重向量 $\boldsymbol{w}$ 上零均值 Gauss 先验分布的负对数（参见\cref{section:ch02-Gauss分布}）。这为将先验知识纳入模型训练过程提供了概率性的视角。遗憾的是，这种先验是通过模型参数表示的，而我们具有的关于待解决问题的领域知识更可能是通过从输入到输出的网络函数形式表示的。然而，参数与网络函数之间的关系极其复杂，因此只有非常有限类型的先验知识可以直接轻松地表示为模型参数的先验。
+\begin{definition}[权重衰减]\label{definition:ch09-权重衰减}
+设 $M\geqslant1$，$E:\mathbb{R}^{M}\to\mathbb{R}$，$\boldsymbol{w}\in\mathbb{R}^{M}$，$\lambda\geqslant0$。称\eqref{align:ch09-正则化误差}中的正则化项
+\begin{align}
+\frac{\lambda}{2}\lVert\boldsymbol{w}\rVert^{2}=\frac{\lambda}{2}\sum_{j=1}^{M}w_{j}^{2}
+\label{align:ch09-权重衰减项}
+\end{align}
+为\textbf{权重衰减}（weight decay），称 $\lambda$ 为\textbf{权重衰减系数}，称 $\widetilde{E}$ 为\textbf{权重衰减目标}。当 $\lambda=0$ 时权重衰减项为零。
+\end{definition}
 
-\begin{proposition}[权重衰减的 Gauss 先验解释]\label{proposition:ch09-Gauss先验}
-设 $\boldsymbol{w}\in\mathbb{R}^{M}$ 的先验分布为零均值各向同性 Gauss 分布 $p(\boldsymbol{w})=\mathcal{N}(\boldsymbol{w}\mid\boldsymbol{0},\alpha^{-1}\boldsymbol{I})$，其中 $\alpha>0$ 为精度，$\boldsymbol{I}$ 为 $M\times M$ 单位矩阵。设 $\mathcal{D}$ 为观测数据集，$p(\mathcal{D}\mid\boldsymbol{w})$ 为似然，未正则化误差函数取为负对数似然 $E(\boldsymbol{w})=-\ln p(\mathcal{D}\mid\boldsymbol{w})$，并设后验 $p(\boldsymbol{w}\mid\mathcal{D})\propto p(\mathcal{D}\mid\boldsymbol{w})p(\boldsymbol{w})$ 由 Bayes 定理给出。则负对数先验（忽略与 $\boldsymbol{w}$ 无关的常数）为
-\begin{align*}
--\ln p(\boldsymbol{w})=\frac{\alpha}{2}\|\boldsymbol{w}\|^{2}+\text{常数}.
-\end{align*}
-因此，取 $\lambda=\alpha$ 时，最小化\eqref{align:ch09-正则化误差}等价于求后验 $p(\boldsymbol{w}\mid\mathcal{D})$ 的最大后验（MAP）解。
-\end{proposition}
-
-\begin{proof}
-由多元 Gauss 密度的定义，
-\begin{align*}
-p(\boldsymbol{w})=(2\pi)^{-M/2}\alpha^{M/2}\exp\!\left(-\frac{\alpha}{2}\boldsymbol{w}^{\mathsf T}\boldsymbol{w}\right),
-\end{align*}
-取负对数得
-\begin{align*}
--\ln p(\boldsymbol{w})=\frac{\alpha}{2}\boldsymbol{w}^{\mathsf T}\boldsymbol{w}-\frac{M}{2}\ln\alpha+\frac{M}{2}\ln(2\pi).
-\end{align*}
-后两项与 $\boldsymbol{w}$ 无关，记为常数。于是
-\begin{align*}
--\ln p(\boldsymbol{w}\mid\mathcal{D})=-\ln p(\mathcal{D}\mid\boldsymbol{w})-\ln p(\boldsymbol{w})+\text{常数}=E(\boldsymbol{w})+\frac{\alpha}{2}\|\boldsymbol{w}\|^{2}+\text{常数},
-\end{align*}
-其中 $E(\boldsymbol{w})=-\ln p(\mathcal{D}\mid\boldsymbol{w})$ 是负对数似然（对平方和误差即为其一半）。比较\eqref{align:ch09-正则化误差}即知 MAP 解与 $\lambda=\alpha$ 的正则化最小化解相同。
-\end{proof}
-
-% SUPPLEMENT: parent=proposition:ch09-Gauss先验; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{proposition:ch09-Gauss先验}说明二次惩罚不是随意的技巧，而是“参数先验为 Gauss 分布”这一假设的推论。精度 $\alpha$ 与正则化系数 $\lambda$ 一一对应：$\alpha$ 大（先验窄）等价于 $\lambda$ 大（强惩罚）。这也暴露了该先验的局限：它假设各参数独立、同方差、均值为零，而多层网络中不同层的权重尺度往往不同，因此实际使用分组或逐层的正则化系数（见\cref{definition:ch09-分组权重衰减}）。此外，把先验放在参数上而非函数上，是 Bayes 神经网络的主要困难：参数的对称性与缩放不变性会使先验在参数空间中“看起来”很窄，但在函数空间中未必如此。
+\begin{remark}\label{remark:ch09-权重衰减}
+原书把\eqref{align:ch09-权重衰减项}称为权重衰减，理由是它在序贯学习算法中鼓励权重值向零衰减，除非数据支持其不衰减（\cref{exercise:ch09-03}）。$\lambda=0$ 是退化情形：此时正则化问题就是原来的未正则化问题。
 \end{remark}
 
-\eqref{align:ch09-正则化误差}中的平方和正则化项在机器学习文献中称为\textbf{权重衰减}（weight decay），因为在序贯学习算法中，它鼓励权重值向零衰减（除非数据支持其不衰减）（参见\cref{exercise:ch09-03}）。这种正则化项的一个优点是，它的导数很容易计算，可用于梯度下降训练。具体来说，对于\eqref{align:ch09-正则化误差}，梯度由下式给出：
+这种正则化项的一个优点是导数容易计算，可用于梯度下降训练。
+
+\begin{proposition}[权重衰减目标的梯度]\label{proposition:ch09-权重衰减梯度}
+设 $M\geqslant1$，$E:\mathbb{R}^{M}\to\mathbb{R}$ 可微，$\lambda\geqslant0$，$\widetilde{E}$ 由\eqref{align:ch09-正则化误差}给出。则对一切 $\boldsymbol{w}\in\mathbb{R}^{M}$，
 \begin{align}
 \nabla\widetilde{E}(\boldsymbol{w})=\nabla E(\boldsymbol{w})+\lambda\boldsymbol{w}.
 \label{align:ch09-权重衰减梯度}
 \end{align}
-可以看到，\eqref{align:ch09-正则化误差}中的因子 $1/2$ 在取导数时会消失。
-
-\begin{definition}[权重衰减]\label{definition:ch09-权重衰减}
-设 $\mathcal{W}\subseteq\mathbb{R}^{M}$ 为非空开集，$E:\mathcal{W}\to\mathbb{R}$ 为可微的未正则化误差函数，$\lambda>0$，并沿用\eqref{align:ch09-正则化误差}的二次正则化误差函数 $\widetilde{E}(\boldsymbol{w})=E(\boldsymbol{w})+\frac{\lambda}{2}\|\boldsymbol{w}\|^{2}$。其中的二次正则化项 $\frac{\lambda}{2}\|\boldsymbol{w}\|^{2}$ 称为\textbf{权重衰减}（weight decay），以 $\widetilde{E}$ 为目标函数的训练称为\textbf{权重衰减正则化}，$\lambda$ 称为\textbf{权重衰减系数}。其梯度为 $\nabla\widetilde{E}(\boldsymbol{w})=\nabla E(\boldsymbol{w})+\lambda\boldsymbol{w}$；在梯度下降更新 $\boldsymbol{w}\leftarrow\boldsymbol{w}-\eta\nabla\widetilde{E}(\boldsymbol{w})$ 中，它表现为与参数成正比的回复项 $-\eta\lambda\boldsymbol{w}$，其中 $\eta>0$ 为学习率。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch09-权重衰减; kind=motivation; location=紧随其后的 remark
-\begin{remark}“衰减”一词来自连续时间极限：若只保留正则化项并用梯度下降更新，则 $\boldsymbol{w}^{(\tau+1)}=(1-\eta\lambda)\boldsymbol{w}^{(\tau)}$，每一步都把参数按同一比例缩短，以步数 $\tau$ 为时间，$\boldsymbol{w}^{(\tau)}=(1-\eta\lambda)^{\tau}\boldsymbol{w}^{(0)}\approx\boldsymbol{w}^{(0)}e^{-\eta\lambda\tau}$；若以 $t=\eta\tau$ 为时间，则化为 $\boldsymbol{w}(t)=\boldsymbol{w}(0)e^{-\lambda t}$（见\cref{exercise:ch09-03}）。因此 $\lambda$ 的量纲是“逆时间”，与学习率 $\eta$ 一起决定衰减速度。\cref{definition:ch09-权重衰减}只对参数的大小施加惩罚，不含任何数据相关项；真正决定某个参数是否被压向零的，是数据项在该方向上的曲率与 $\lambda$ 的相对大小——这正是下面\cref{theorem:ch09-L2闭式解}要量化的。
-\end{remark}
-
-通过考虑二维参数空间以及未正则化的误差函数 $E(\boldsymbol{w})$，可以看到二次正则化项的一般效果，如\cref{figure:ch09-权重衰减等值线}所示。该误差函数是 $\boldsymbol{w}$ 的二次函数（对应于具有平方和误差函数的简单线性回归模型）（参见\cref{subsection:ch04-最大似然}）。参数空间中的轴已经旋转以与 Hessian 矩阵的特征向量对齐，对应于椭圆误差函数等值线的轴（参见\cref{chapter:ch08-反向传播}）。
-
-\begin{theorem}[$L_{2}$ 正则化的闭式解]\label{theorem:ch09-L2闭式解}
-设 $\boldsymbol{H}\in\mathbb{R}^{M\times M}$ 为对称正定矩阵，$E_{0}\in\mathbb{R}$，未正则化误差函数为
-\begin{align*}
-E(\boldsymbol{w})=\frac{1}{2}(\boldsymbol{w}-\boldsymbol{w}^{*})^{\mathsf T}\boldsymbol{H}(\boldsymbol{w}-\boldsymbol{w}^{*})+E_{0},\qquad \boldsymbol{w}\in\mathbb{R}^{M},
-\end{align*}
-其中 $\boldsymbol{w}^{*}\in\mathbb{R}^{M}$ 是 $E$ 的唯一最小点。则对每个 $\lambda>0$，正则化误差函数 $\widetilde{E}(\boldsymbol{w})=E(\boldsymbol{w})+\frac{\lambda}{2}\|\boldsymbol{w}\|^{2}$ 有唯一最小点
-\begin{align*}
-\boldsymbol{w}_{\lambda}=(\boldsymbol{H}+\lambda\boldsymbol{I})^{-1}\boldsymbol{H}\boldsymbol{w}^{*}.
-\end{align*}
-若 $\{(\eta_{j},\boldsymbol{u}_{j})\}_{j=1}^{M}$ 是 $\boldsymbol{H}$ 的正交特征对，即 $\boldsymbol{H}\boldsymbol{u}_{j}=\eta_{j}\boldsymbol{u}_{j}$、$\boldsymbol{u}_{j}^{\mathsf T}\boldsymbol{u}_{k}=\delta_{jk}$，且记 $w_{j}^{*}=\boldsymbol{u}_{j}^{\mathsf T}\boldsymbol{w}^{*}$，则
-\begin{align*}
-\boldsymbol{w}_{\lambda}=\sum_{j=1}^{M}\frac{\eta_{j}}{\eta_{j}+\lambda}w_{j}^{*}\boldsymbol{u}_{j}.
-\end{align*}
-特别地，设 $\boldsymbol{X}\in\mathbb{R}^{N\times M}$、$\boldsymbol{t}\in\mathbb{R}^{N}$，若 $E(\boldsymbol{w})=\frac{1}{2}\|\boldsymbol{X}\boldsymbol{w}-\boldsymbol{t}\|^{2}$ 且 $\boldsymbol{X}^{\mathsf T}\boldsymbol{X}$ 可逆，则
-\begin{align*}
-\boldsymbol{w}_{\lambda}=(\boldsymbol{X}^{\mathsf T}\boldsymbol{X}+\lambda\boldsymbol{I})^{-1}\boldsymbol{X}^{\mathsf T}\boldsymbol{t}.
-\end{align*}
-\end{theorem}
-
+\end{proposition}
 \begin{proof}
-先证一般二次情形。求梯度：
+$\widetilde{E}$ 是 $E$ 与 $\frac{\lambda}{2}\boldsymbol{w}^{\mathsf T}\boldsymbol{w}$ 之和。对二次项求梯度得
 \begin{align*}
-\nabla\widetilde{E}(\boldsymbol{w})=\boldsymbol{H}(\boldsymbol{w}-\boldsymbol{w}^{*})+\lambda\boldsymbol{w}=(\boldsymbol{H}+\lambda\boldsymbol{I})\boldsymbol{w}-\boldsymbol{H}\boldsymbol{w}^{*}.
+\nabla\left(\frac{\lambda}{2}\boldsymbol{w}^{\mathsf T}\boldsymbol{w}\right)=\lambda\boldsymbol{w},
 \end{align*}
-令其为零得 $(\boldsymbol{H}+\lambda\boldsymbol{I})\boldsymbol{w}=\boldsymbol{H}\boldsymbol{w}^{*}$。由于 $\boldsymbol{H}$ 正定、$\lambda>0$，$\boldsymbol{H}+\lambda\boldsymbol{I}$ 正定从而可逆，故驻点唯一，为 $\boldsymbol{w}_{\lambda}=(\boldsymbol{H}+\lambda\boldsymbol{I})^{-1}\boldsymbol{H}\boldsymbol{w}^{*}$；又 $\widetilde E$ 的 Hessian 为 $\boldsymbol{H}+\lambda\boldsymbol{I}$ 正定，故该驻点是全局最小点。
-
-再证特征基形式。把 $\boldsymbol{w}^{*}$ 与 $\boldsymbol{w}_{\lambda}$ 都按正交特征基展开：$\boldsymbol{w}^{*}=\sum_{j}w_{j}^{*}\boldsymbol{u}_{j}$，$\boldsymbol{w}_{\lambda}=\sum_{j}w_{j}^{\lambda}\boldsymbol{u}_{j}$。由 $\boldsymbol{H}\boldsymbol{u}_{j}=\eta_{j}\boldsymbol{u}_{j}$ 及特征向量的正交性，方程 $(\boldsymbol{H}+\lambda\boldsymbol{I})\boldsymbol{w}_{\lambda}=\boldsymbol{H}\boldsymbol{w}^{*}$ 的第 $j$ 个分量为 $(\eta_{j}+\lambda)w_{j}^{\lambda}=\eta_{j}w_{j}^{*}$，即 $w_{j}^{\lambda}=\frac{\eta_{j}}{\eta_{j}+\lambda}w_{j}^{*}$。代回展开即得。由于 $\eta_{j}>0$、$\lambda>0$，每个收缩因子 $\frac{\eta_{j}}{\eta_{j}+\lambda}$ 都严格介于 $0$ 与 $1$ 之间。
-
-最后证线性回归特例。此时 $E(\boldsymbol{w})=\frac{1}{2}\|\boldsymbol{X}\boldsymbol{w}-\boldsymbol{t}\|^{2}$，$\nabla E=\boldsymbol{X}^{\mathsf T}(\boldsymbol{X}\boldsymbol{w}-\boldsymbol{t})$，Hessian 为 $\boldsymbol{X}^{\mathsf T}\boldsymbol{X}$。在 $\boldsymbol{X}^{\mathsf T}\boldsymbol{X}$ 可逆时 $\boldsymbol{w}^{*}=(\boldsymbol{X}^{\mathsf T}\boldsymbol{X})^{-1}\boldsymbol{X}^{\mathsf T}\boldsymbol{t}$，故 $\boldsymbol{H}\boldsymbol{w}^{*}=\boldsymbol{X}^{\mathsf T}\boldsymbol{t}$。代入一般公式得 $\boldsymbol{w}_{\lambda}=(\boldsymbol{X}^{\mathsf T}\boldsymbol{X}+\lambda\boldsymbol{I})^{-1}\boldsymbol{X}^{\mathsf T}\boldsymbol{t}$。
+故由梯度的线性性得\eqref{align:ch09-权重衰减梯度}。因子 $\frac{1}{2}$ 在求导时消失。
 \end{proof}
 
-% SUPPLEMENT: parent=theorem:ch09-L2闭式解; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{theorem:ch09-L2闭式解}是本章后续讨论的定量基础，包含三层信息。第一，闭式解只对二次误差成立：神经网络对参数是非线性的，一般没有闭式解，只能用迭代法；但局部二次近似仍可用该公式解释正则化的作用。第二，收缩因子 $\frac{\eta_{j}}{\eta_{j}+\lambda}$ 表明惩罚是“按曲率分配”的：Hessian 特征值 $\eta_{j}$ 大（数据对该方向约束强）的方向几乎不被收缩，$\eta_{j}$ 小（数据几乎不约束）的方向被强烈压向零。这解释了\cref{figure:ch09-权重衰减等值线}中最小值沿 $w_{1}$ 方向移动较大、沿 $w_{2}$ 方向移动较小。第三，定义有效参数数
-\begin{align*}
-\gamma(\lambda)\triangleq\sum_{j=1}^{M}\frac{\eta_{j}}{\eta_{j}+\lambda},
-\end{align*}
-则 $\gamma(0)=M$、$\gamma(\lambda)\downarrow0$（$\lambda\to\infty$），且 $\gamma$ 关于 $\lambda$ 严格单调递减。这把“正则化控制模型复杂度”从定性说法变成了可计算的量：$\gamma(\lambda)$ 就是被数据“有效约束”的方向数。注意 $\gamma$ 依赖 $\boldsymbol{H}$ 的谱，因而依赖数据与参数化方式；它不是模型参数的个数，也不能脱离数据集谈论。
+\begin{remark}\label{remark:ch09-权重衰减梯度}
+\eqref{align:ch09-权重衰减梯度}即原书式(9.5)。原书指出，正因为该梯度只比未正则化梯度多出 $\lambda\boldsymbol{w}$，二次正则项可以直接用于梯度下降。
 \end{remark}
+
+\eqref{align:ch09-权重衰减梯度}表明，一步梯度下降中权重衰减的作用等价于先按一个因子收缩权重，再沿未正则化的负梯度移动。
+
+\begin{proposition}[权重衰减与惩罚的等价]\label{proposition:ch09-权重衰减惩罚等价}
+设 $M\geqslant1$，$E:\mathbb{R}^{M}\to\mathbb{R}$ 可微，$\lambda\geqslant0$，$\eta>0$，$\widetilde{E}$ 由\eqref{align:ch09-正则化误差}给出。考虑梯度下降更新
+\begin{align}
+\boldsymbol{w}^{(\tau+1)}=\boldsymbol{w}^{(\tau)}-\eta\nabla\widetilde{E}(\boldsymbol{w}^{(\tau)}),\qquad\tau=0,1,\cdots.
+\label{align:ch09-权重衰减更新}
+\end{align}
+则
+\begin{align}
+\boldsymbol{w}^{(\tau+1)}=(1-\eta\lambda)\boldsymbol{w}^{(\tau)}-\eta\nabla E(\boldsymbol{w}^{(\tau)}).
+\label{align:ch09-权重衰减收缩}
+\end{align}
+\end{proposition}
+\begin{proof}
+把\eqref{align:ch09-权重衰减梯度}代入\eqref{align:ch09-权重衰减更新}：
+\begin{align*}
+\boldsymbol{w}^{(\tau+1)}
+&=\boldsymbol{w}^{(\tau)}-\eta\left(\nabla E(\boldsymbol{w}^{(\tau)})+\lambda\boldsymbol{w}^{(\tau)}\right)\\
+&=(1-\eta\lambda)\boldsymbol{w}^{(\tau)}-\eta\nabla E(\boldsymbol{w}^{(\tau)}),
+\end{align*}
+即\eqref{align:ch09-权重衰减收缩}。当 $0<\eta\lambda<1$ 时 $0<1-\eta\lambda<1$。
+\end{proof}
+
+\begin{remark}\label{remark:ch09-权重衰减惩罚等价}
+“权重衰减”这一名称来自\eqref{align:ch09-权重衰减收缩}中的收缩因子 $1-\eta\lambda$：当 $0<\eta\lambda<1$ 时 $1-\eta\lambda\in(0,1)$，每一步先把权重按该因子收缩，再沿未正则化的负梯度方向移动。$\eta\lambda=1$ 是退化情形：收缩因子为零，一步更新把权重在该方向上的分量完全抹去；$\eta\lambda>1$ 时因子为负，更新不再具有向零收缩的意义。原书在序贯学习的语境下陈述这一性质，并要求学习率足够小。
+\end{remark}
+
+权重衰减项还可以解释为权重向量上零均值高斯先验分布的负对数。
+
+\begin{proposition}[权重衰减与 Gauss 先验]\label{proposition:ch09-权重衰减Gauss先验}
+设 $M\geqslant1$，$\lambda>0$，$\boldsymbol{w}\in\mathbb{R}^{M}$，先验分布 $p(\boldsymbol{w})=\mathcal{N}\left(\boldsymbol{w}\mid\boldsymbol{0},\lambda^{-1}\boldsymbol{I}_{M}\right)$，其密度为
+\begin{align}
+p(\boldsymbol{w})=\left(\frac{\lambda}{2\pi}\right)^{\frac{M}{2}}\exp\left(-\frac{\lambda}{2}\lVert\boldsymbol{w}\rVert^{2}\right).
+\label{align:ch09-Gauss先验}
+\end{align}
+则
+\begin{align}
+-\ln p(\boldsymbol{w})=\frac{\lambda}{2}\lVert\boldsymbol{w}\rVert^{2}+\frac{M}{2}\ln\frac{2\pi}{\lambda}.
+\label{align:ch09-Gauss负对数}
+\end{align}
+因此，若 $E(\boldsymbol{w})=-\ln p(\mathcal{D}\mid\boldsymbol{w})$ 为负对数似然，则最小化 $\widetilde{E}(\boldsymbol{w})=E(\boldsymbol{w})+\frac{\lambda}{2}\lVert\boldsymbol{w}\rVert^{2}$ 等价于最大化后验 $p(\boldsymbol{w}\mid\mathcal{D})$。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch09-Gauss先验}取负对数，得
+\begin{align*}
+-\ln p(\boldsymbol{w})=-\frac{M}{2}\ln\frac{\lambda}{2\pi}+\frac{\lambda}{2}\lVert\boldsymbol{w}\rVert^{2},
+\end{align*}
+即\eqref{align:ch09-Gauss负对数}。若 $E(\boldsymbol{w})=-\ln p(\mathcal{D}\mid\boldsymbol{w})$，则
+\begin{align*}
+\widetilde{E}(\boldsymbol{w})
+&=-\ln p(\mathcal{D}\mid\boldsymbol{w})-\ln p(\boldsymbol{w})+\frac{M}{2}\ln\frac{2\pi}{\lambda}\\
+&=-\ln\left(p(\mathcal{D}\mid\boldsymbol{w})p(\boldsymbol{w})\right)+\text{常数}\\
+&=-\ln p(\boldsymbol{w}\mid\mathcal{D})+\text{常数},
+\end{align*}
+其中最后一步用到贝叶斯定理与 $p(\mathcal{D})$ 与 $\boldsymbol{w}$ 无关。故最小化 $\widetilde{E}$ 等价于最大化后验。
+\end{proof}
+
+\begin{remark}\label{remark:ch09-权重衰减Gauss先验}
+原书在 2.6.2 节给出这一解释，这里只把其中的常数写出。$\lambda$ 是 Gauss 先验的精度（方差的倒数）；$\lambda\to0$ 时先验方差趋于无穷，先验趋于反常的均匀先验，不再是概率分布。原书同时指出，这种先验通过模型参数表示，而关于问题的领域知识更可能通过从输入到输出的网络函数形式表示；参数与网络函数之间的关系复杂，因此只有很少类型的先验知识能直接写成参数先验。
+\end{remark}
+
+\begin{proposition}[二次误差下权重衰减的闭式解]\label{proposition:ch09-权重衰减极限}
+设 $M\geqslant1$，$\boldsymbol{w}^{*}\in\mathbb{R}^{M}$，$\boldsymbol{H}\in\mathbb{R}^{M\times M}$ 为对称正定矩阵，
+\begin{align}
+E(\boldsymbol{w})=\frac{1}{2}(\boldsymbol{w}-\boldsymbol{w}^{*})^{\mathsf T}\boldsymbol{H}(\boldsymbol{w}-\boldsymbol{w}^{*}),
+\label{align:ch09-权重衰减二次型}
+\end{align}
+$\lambda\geqslant0$，$\widetilde{E}(\boldsymbol{w})=E(\boldsymbol{w})+\frac{\lambda}{2}\lVert\boldsymbol{w}\rVert^{2}$。则 $\widetilde{E}$ 有唯一极小点
+\begin{align}
+\boldsymbol{w}_{\lambda}=(\boldsymbol{H}+\lambda\boldsymbol{I}_{M})^{-1}\boldsymbol{H}\boldsymbol{w}^{*}.
+\label{align:ch09-权重衰减闭式解}
+\end{align}
+若 $\boldsymbol{w}^{*}\neq\boldsymbol{0}$，则 $\boldsymbol{w}_{\lambda}\neq\boldsymbol{0}$ 对一切 $\lambda\geqslant0$ 成立，且 $\lim_{\lambda\to\infty}\boldsymbol{w}_{\lambda}=\boldsymbol{0}$。
+\end{proposition}
+\begin{proof}
+$\widetilde{E}$ 的梯度为
+\begin{align*}
+\nabla\widetilde{E}(\boldsymbol{w})=\boldsymbol{H}(\boldsymbol{w}-\boldsymbol{w}^{*})+\lambda\boldsymbol{w}
+=(\boldsymbol{H}+\lambda\boldsymbol{I}_{M})\boldsymbol{w}-\boldsymbol{H}\boldsymbol{w}^{*}.
+\end{align*}
+$\boldsymbol{H}+\lambda\boldsymbol{I}_{M}$ 对称正定，故可逆，令梯度为零得\eqref{align:ch09-权重衰减闭式解}。$\boldsymbol{H}+\lambda\boldsymbol{I}_{M}$ 正定保证 $\widetilde{E}$ 严格凸，故该驻点是唯一极小点。
+
+若 $\boldsymbol{w}^{*}\neq\boldsymbol{0}$，由 $\boldsymbol{H}$ 正定得 $\boldsymbol{H}\boldsymbol{w}^{*}\neq\boldsymbol{0}$，而 $\boldsymbol{H}+\lambda\boldsymbol{I}_{M}$ 可逆，故 $\boldsymbol{w}_{\lambda}\neq\boldsymbol{0}$。
+
+设 $\boldsymbol{H}=\boldsymbol{U}\operatorname{diag}(\eta_{1},\cdots,\eta_{M})\boldsymbol{U}^{\mathsf T}$ 为特征分解，$\eta_{j}>0$。则
+\begin{align}
+\boldsymbol{w}_{\lambda}=\boldsymbol{U}\operatorname{diag}\left(\frac{\eta_{1}}{\eta_{1}+\lambda},\cdots,\frac{\eta_{M}}{\eta_{M}+\lambda}\right)\boldsymbol{U}^{\mathsf T}\boldsymbol{w}^{*},
+\label{align:ch09-权重衰减特征分量}
+\end{align}
+每个因子 $\frac{\eta_{j}}{\eta_{j}+\lambda}\in(0,1]$，且当 $\lambda\to\infty$ 时趋于 $0$，故 $\boldsymbol{w}_{\lambda}\to\boldsymbol{0}$。
+\end{proof}
+
+\begin{remark}\label{remark:ch09-权重衰减极限}
+原书对一般误差函数作定性陈述：$\lambda\to\infty$ 时所有参数被推向 $0$，有效参数的数量因此为 $0$；$\lambda$ 减小时有效参数的数量增加，直至 $\lambda=0$ 时等于参数总数。\cref{proposition:ch09-权重衰减极限}给出二次误差下的精确形式：每个 Hessian 特征方向上的分量按因子 $\eta_{j}/(\eta_{j}+\lambda)$ 收缩，$\eta_{j}$ 越小收缩越强。原书未给出“有效参数数量”的统一公式，只说它可以从贝叶斯学派或频率学派的角度形式化（Bishop，2006；Hastie，Tibshirani，and Friedman，2009）；这里不引入该公式。
+\end{remark}
+
+\cref{figure:ch09-权重衰减等值线}显示了二维参数空间中二次误差函数与平方和正则项的一般效果。参数空间的轴已经旋转以与 Hessian 矩阵的特征向量对齐，对应于椭圆误差函数等值线的轴。正则项缩小权重参数的大小；它对 $w_{1}$ 的效果更大，因为未正则化的误差对 $w_{1}$ 的敏感性远低于对 $w_{2}$ 的敏感性。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.78\textwidth]{ch09-fig9-3-weight-decay-contours.png}
-\caption{二次误差函数与平方和正则化项 $\lambda(w_{1}^{2}+w_{2}^{2})$ 的误差函数等值线（红色）、正则化项等值线（绿色），以及两者的线性组合等值线（蓝色）。这里参数空间中的轴已经旋转以与未正则化误差函数的椭圆等值线的轴对齐。对于 $\lambda=0$，最小误差由 $\boldsymbol{w}^{*}$ 表示。当 $\lambda>0$ 时，正则化误差函数 $E(\boldsymbol{w})+\lambda(w_{1}^{2}+w_{2}^{2})$ 的最小值向原点移动。这种移动在 $w_{1}$ 方向上较大（因为未正则化误差对参数值相对不敏感），在 $w_{2}$ 方向上较小，这是误差与参数值高度相关导致的。正则化项有效地抑制了对网络预测准确性影响较小的参数}
+\caption{未正则化二次误差（红）、二次正则项（绿）及其线性组合（蓝）的等值线；$\lambda>0$ 时最小点向原点移动。}
 \label{figure:ch09-权重衰减等值线}
 \end{figure}
 
-可以看到，正则化项的效果是缩小权重参数的大小。然而，正则化项对于参数 $w_{1}$ 的效果更大，因为未正则化的误差对 $w_{1}$ 值的敏感性远低于对 $w_{2}$ 值的敏感性。直观上，只有参数 $w_{2}$ 是“活跃的”，因为输出对 $w_{1}$ 相对不敏感，正则化项会将 $w_{1}$ 推向 $0$。有效参数的数量指的是正则化后仍然活跃的参数的数目，这个概念可以从 Bayes 学派或频率学派的角度形式化（Bishop，2006；Hastie，Tibshirani，and Friedman，2009）。对于 $\lambda\to\infty$，所有参数都被推向 $0$，有效参数的数量因此为 $0$。随着 $\lambda$ 的减小，有效参数的数量开始增加，直至 $\lambda=0$ 时，有效参数的数量等于模型中实际参数的总数。我们发现，通过正则化控制模型复杂性与通过限制参数数量控制模型复杂性有相似之处。
+\begin{remark}\label{remark:ch09-权重衰减等值线}
+由\eqref{align:ch09-权重衰减特征分量}，若 $\eta_{1}\ll\eta_{2}$，则 $w_{1}$ 方向上的收缩因子 $\eta_{1}/(\eta_{1}+\lambda)$ 远小于 $w_{2}$ 方向上的 $\eta_{2}/(\eta_{2}+\lambda)$，这与\cref{figure:ch09-权重衰减等值线}中最小点沿 $w_{1}$ 方向移动更远的现象一致。原书把“输出对 $w_{1}$ 相对不敏感”描述为 $w_{1}$ 不活跃；这里不把“活跃参数数量”作为定义，只保留这一解释。
+\end{remark}
 
 \subsection{一致性正则化项}\label{subsection:ch09-一致性正则化}
 
-简单权重衰减形式［\eqref{align:ch09-正则化误差}］的一个缺陷是，它破坏了网络映射的某些我们想要的变换特性。为了说明这一点，考虑一个有两层权重和线性输出单元的多层感知机网络，该网络从一组输入变量 $\{x_{i}\}$ 映射到一组输出变量 $\{y_{k}\}$。第一隐藏层（简称隐层）的隐藏单元的激活由下式给出：
+简单权重衰减形式\eqref{align:ch09-正则化误差}会破坏网络映射的某些变换特性。考虑一个有两层权重和线性输出单元的多层感知机网络，它从输入变量 $\{x_{i}\}$ 映射到输出变量 $\{y_{k}\}$。第一隐藏层的隐藏单元的激活为
 \begin{align}
-z_{j}=h\!\left(\sum_{i}w_{ji}x_{i}+w_{j0}\right),
+z_{j}=h\left(\sum_{i}w_{ji}x_{i}+w_{j0}\right),
 \label{align:ch09-隐层激活}
 \end{align}
-而输出单元的激活由下式给出：
+输出单元的激活为
 \begin{align}
-y_{k}=\sum_{j}w_{kj}z_{j}+w_{k0}.
+y_{k}=\sum_{j}w_{kj}z_{j}+w_{k0},
 \label{align:ch09-输出激活}
 \end{align}
-假设我们对输入数据进行如下线性变换：
+其中 $h$ 为激活函数，$i$ 遍历输入变量，$j$ 遍历隐藏单元，$k$ 遍历输出单元。设对输入数据作线性变换
 \begin{align}
-x_{i}\longrightarrow\tilde{x}_{i}=ax_{i}+b.
+x_{i}\longrightarrow\widetilde{x}_{i}=ax_{i}+b,
 \label{align:ch09-输入线性变换}
 \end{align}
-然后，我们可以通过对从输入到隐藏层单元的权重和偏置进行相应的线性变换，来保证网络执行的映射不变（见\cref{exercise:ch09-04}）。下面把这一要求形式化。
+其中 $a\neq0$，$b\in\mathbb{R}$。
 
-\begin{definition}[线性变换一致性]\label{definition:ch09-一致性}
-设 $\Phi:\mathbb{R}^{P}\to\mathcal{F}$ 为把参数 $\boldsymbol{w}\in\mathbb{R}^{P}$ 映为网络所表示函数 $\Phi(\boldsymbol{w})$ 的参数化映射，$\mathcal{G}$ 为一族作用在输入—输出空间上的可逆仿射变换，$\{\gamma_{g}\}_{g\in\mathcal{G}}$ 为一族参数变换 $\gamma_{g}:\mathbb{R}^{P}\to\mathbb{R}^{P}$，并设 $\gamma_{g}$ 由 $g$ 诱导，即
-\begin{align*}
-\Phi(\gamma_{g}(\boldsymbol{w}))=g\cdot\Phi(\boldsymbol{w}),\qquad g\in\mathcal{G},\ \boldsymbol{w}\in\mathbb{R}^{P},
-\end{align*}
-其中 $g\cdot\Phi$ 表示把 $g$ 作用在 $\Phi$ 的输入与输出上所得的函数。若正则化项 $\Omega:\mathbb{R}^{P}\to\mathbb{R}$ 满足
-\begin{align*}
-\Omega(\gamma_{g}(\boldsymbol{w}))=\Omega(\boldsymbol{w}),\qquad g\in\mathcal{G},\ \boldsymbol{w}\in\mathbb{R}^{P},
-\end{align*}
-则 $\Omega$ 称为关于 $\mathcal{G}$ \textbf{一致}（consistent）的；否则称 $\Omega$ 破坏相应的变换特性。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch09-一致性; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{definition:ch09-一致性}的要求不是“网络输出不变”，而是“正则化项在等价的参数表示上取相同的值”。这两件事必须分开：网络映射在参数变换下保持不变，是模型结构本身的性质；正则化项若不保持不变，就会在两个等价的网络之间人为地偏爱一个。由于参数化本身存在冗余（把第一层权重乘以 $a$、偏置作相应平移，可以表示同一个函数），任何只依赖参数的先验都会对这种冗余敏感。一致性正是要求正则化项对冗余“视而不见”。这也解释了为什么简单权重衰减会失败：它把权重和偏置一视同仁地惩罚，而偏置的平移与权重的缩放并不是同一回事。
-\end{remark}
-
-\begin{proposition}[网络映射的线性变换不变性]\label{proposition:ch09-网络变换不变性}
-设 $D,M,K\geqslant1$，两层网络由\eqref{align:ch09-隐层激活}与\eqref{align:ch09-输出激活}定义，其中 $x_{i}\in\mathbb{R}$（$i=1,\cdots,D$）、$z_{j}\in\mathbb{R}$（$j=1,\cdots,M$）、$y_{k}\in\mathbb{R}$（$k=1,\cdots,K$），$h:\mathbb{R}\to\mathbb{R}$ 为任意函数。设 $a\in\mathbb{R}\setminus\{0\}$、$b\in\mathbb{R}$，第一层参数按
+\begin{proposition}[输入仿射变换下的网络不变性]\label{proposition:ch09-输入仿射不变性}
+设 $a\neq0$，$b\in\mathbb{R}$，输入按\eqref{align:ch09-输入线性变换}变换，第一层权重与偏置按
 \begin{align}
-w_{ji}\longrightarrow\tilde{w}_{ji}=\frac{1}{a}w_{ji},
+w_{ji}\longrightarrow\widetilde{w}_{ji}=\frac{1}{a}w_{ji},
 \label{align:ch09-第一层权重变换}
 \end{align}
 \begin{align}
-w_{j0}\longrightarrow\tilde{w}_{j0}=w_{j0}-\frac{b}{a}\sum_{i}w_{ji}
+w_{j0}\longrightarrow\widetilde{w}_{j0}=w_{j0}-\frac{b}{a}\sum_{i}w_{ji}
 \label{align:ch09-第一层偏置变换}
 \end{align}
-变换，输入按\eqref{align:ch09-输入线性变换}变换，则新网络的隐层激活满足 $\tilde{z}_{j}=z_{j}$（$j=1,\cdots,M$）。进一步，设 $c\in\mathbb{R}\setminus\{0\}$、$d\in\mathbb{R}$，输出按
-\begin{align}
-y_{k}\longrightarrow\tilde{y}_{k}=cy_{k}+d
-\label{align:ch09-输出变换}
-\end{align}
-变换，第二层参数按
-\begin{align}
-w_{kj}\longrightarrow\tilde{w}_{kj}=cw_{kj},
-\label{align:ch09-第二层权重变换}
-\end{align}
-\begin{align}
-w_{k0}\longrightarrow\tilde{w}_{k0}=cw_{k0}+d
-\label{align:ch09-第二层偏置变换}
-\end{align}
-变换，则新网络的输出为 $\tilde{y}_{k}=cy_{k}+d$（$k=1,\cdots,K$）。
+变换。则对一切 $j$ 与一切输入 $\{x_{i}\}$，变换后网络的隐藏单元激活 $\widetilde{z}_{j}$ 满足 $\widetilde{z}_{j}=z_{j}$，其中 $z_{j}$ 由\eqref{align:ch09-隐层激活}给出。
 \end{proposition}
-
 \begin{proof}
-对第一层，把\eqref{align:ch09-输入线性变换}至\eqref{align:ch09-第一层偏置变换}代入：
+以 $\widetilde{x}_{i},\widetilde{w}_{ji},\widetilde{w}_{j0}$ 代替\eqref{align:ch09-隐层激活}中的对应量：
 \begin{align*}
-\sum_{i}\tilde{w}_{ji}\tilde{x}_{i}+\tilde{w}_{j0}
-&=\sum_{i}\frac{w_{ji}}{a}(ax_{i}+b)+w_{j0}-\frac{b}{a}\sum_{i}w_{ji}\\
+\sum_{i}\widetilde{w}_{ji}\widetilde{x}_{i}+\widetilde{w}_{j0}
+&=\sum_{i}\frac{w_{ji}}{a}\left(ax_{i}+b\right)+w_{j0}-\frac{b}{a}\sum_{i}w_{ji}\\
 &=\sum_{i}w_{ji}x_{i}+\frac{b}{a}\sum_{i}w_{ji}+w_{j0}-\frac{b}{a}\sum_{i}w_{ji}\\
 &=\sum_{i}w_{ji}x_{i}+w_{j0}.
 \end{align*}
-故 $z_{j}=h(\sum_{i}w_{ji}x_{i}+w_{j0})$ 不变。对第二层，由 $z_{j}$ 不变及\eqref{align:ch09-第二层权重变换}、\eqref{align:ch09-第二层偏置变换}，
-\begin{align*}
-\sum_{j}\tilde{w}_{kj}z_{j}+\tilde{w}_{k0}=\sum_{j}cw_{kj}z_{j}+cw_{k0}+d=c\Bigl(\sum_{j}w_{kj}z_{j}+w_{k0}\Bigr)+d=cy_{k}+d,
-\end{align*}
-这正是\eqref{align:ch09-输出变换}。
+故 $\widetilde{z}_{j}=h\left(\sum_{i}w_{ji}x_{i}+w_{j0}\right)=z_{j}$。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch09-网络变换不变性; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{proposition:ch09-网络变换不变性}中的两组变换是“同一函数的两种参数化”的显式构造：第一组把输入仿射变换吸收进第一层，第二组把输出仿射变换吸收进第二层。注意第一层权重按 $1/a$ 缩放而不是按 $a$ 缩放：输入被放大 $a$ 倍后，要得到相同的加权和，权重必须缩小 $a$ 倍。偏置的修正项 $-\frac{b}{a}\sum_{i}w_{ji}$ 则抵消输入平移 $b$ 带来的常数偏移。这些公式是\cref{proposition:ch09-一致性正则项}的直接前提；它们也说明，若对权重和偏置施加各向同性的二次惩罚，两个等价的参数化会得到不同的惩罚值，从而破坏一致性。
+\begin{proposition}[输出仿射变换下的网络变换]\label{proposition:ch09-输出仿射变换}
+设 $c\neq0$，$d\in\mathbb{R}$，第二层权重与偏置按
+\begin{align}
+w_{kj}\longrightarrow\widetilde{w}_{kj}=cw_{kj},
+\label{align:ch09-第二层权重变换}
+\end{align}
+\begin{align}
+w_{k0}\longrightarrow\widetilde{w}_{k0}=cw_{k0}+d
+\label{align:ch09-第二层偏置变换}
+\end{align}
+变换，并设隐藏单元激活不变，即 $\widetilde{z}_{j}=z_{j}$。则变换后网络的输出 $\widetilde{y}_{k}$ 满足
+\begin{align}
+\widetilde{y}_{k}=cy_{k}+d,
+\label{align:ch09-输出变换}
+\end{align}
+其中 $y_{k}$ 由\eqref{align:ch09-输出激活}给出。
+\end{proposition}
+\begin{proof}
+\begin{align*}
+\widetilde{y}_{k}
+&=\sum_{j}\widetilde{w}_{kj}\widetilde{z}_{j}+\widetilde{w}_{k0}
+=\sum_{j}cw_{kj}z_{j}+cw_{k0}+d\\
+&=c\left(\sum_{j}w_{kj}z_{j}+w_{k0}\right)+d
+=cy_{k}+d.
+\end{align*}
+\end{proof}
+
+\begin{remark}\label{remark:ch09-仿射变换}
+\cref{proposition:ch09-输入仿射不变性,proposition:ch09-输出仿射变换}即\cref{exercise:ch09-04}的结论。$a=0$ 时\eqref{align:ch09-输入线性变换}把全部输入映为常数 $b$，\eqref{align:ch09-第一层权重变换}中的 $1/a$ 无定义，故命题要求 $a\neq0$；$c=0$ 时\eqref{align:ch09-输出变换}把输出映为常数 $d$，命题的代数结论仍成立，但该变换不可逆，不能用来定义“等价网络”。原书在式(9.12)前称该层为“第二隐藏层”，但\eqref{align:ch09-输出激活}表明它是线性输出层；这里按“第二层（输出层）”理解。
 \end{remark}
 
-如果使用原始数据训练一个网络，并使用输入和/或目标变量经过上述某种线性变换的数据训练另一个网络，那么一致性要求我们应该得到等价网络，它们区别仅仅在于是否对权重做了线性变换。任何正则化项都应该与这种性质一致，否则就会任意地偏好一种解而不是另一种等价的解。显然，简单权重衰减形式［\eqref{align:ch09-正则化误差}］因为平等地惩罚所有权重和偏置，所以不满足这一性质。
+如果使用原始数据训练一个网络，并使用输入和/或目标变量经过上述线性变换的数据训练另一个网络，那么一致性要求得到等价网络，它们的区别仅在于是否对权重作了相应的线性变换。任何正则化项都应与这种性质一致，否则就会任意地偏好一种解而不是另一种等价的解。
 
-为此，我们需要寻找一个在线性变换［\eqref{align:ch09-第一层权重变换}、\eqref{align:ch09-第一层偏置变换}、\eqref{align:ch09-第二层权重变换}和\eqref{align:ch09-第二层偏置变换}］下不变的正则化项。这要求正则化项对权重的重新缩放和偏置的移动保持不变。这样的正则化项由下式给出：
+\begin{proposition}[简单权重衰减不是变换不变的]\label{proposition:ch09-权重衰减不一致}
+设 $\lambda>0$，正则化项为 $\Omega(\boldsymbol{w})=\frac{\lambda}{2}\lVert\boldsymbol{w}\rVert^{2}$。取\eqref{align:ch09-输入线性变换}中的 $a\neq1$、$b=0$，取\eqref{align:ch09-输出变换}中的 $c=1$、$d=0$，并设网络的所有偏置为零，且至少有一个第一层权重非零。则按\eqref{align:ch09-第一层权重变换}至\eqref{align:ch09-第二层偏置变换}变换后，变换后的网络在输入 $\widetilde{\boldsymbol{x}}=a\boldsymbol{x}$ 上给出与原网络在 $\boldsymbol{x}$ 上相同的输出，但正则化项变为
 \begin{align}
-\frac{\lambda_{1}}{2}\sum_{w\in\mathcal{W}_{1}}w^{2}+\frac{\lambda_{2}}{2}\sum_{w\in\mathcal{W}_{2}}w^{2},
+\widetilde{\Omega}=\frac{\lambda}{2a^{2}}\sum_{w\in\mathcal{W}_{1}}w^{2}+\frac{\lambda}{2}\sum_{w\in\mathcal{W}_{2}}w^{2}\neq\Omega(\boldsymbol{w}),
+\label{align:ch09-权重衰减变换}
+\end{align}
+其中 $\mathcal{W}_{1},\mathcal{W}_{2}$ 分别为第一层与第二层权重集合。
+\end{proposition}
+\begin{proof}
+偏置为零且 $b=d=0$，故由\eqref{align:ch09-第一层偏置变换}与\eqref{align:ch09-第二层偏置变换}变换后的偏置仍为零。由\cref{proposition:ch09-输入仿射不变性,proposition:ch09-输出仿射变换}，变换后的网络对输入 $\widetilde{\boldsymbol{x}}=a\boldsymbol{x}$ 给出与原网络对 $\boldsymbol{x}$ 相同的隐藏激活；又 $c=1$、$d=0$，故输出相同。正则化项只含权重：第一层权重变为 $w/a$，第二层权重不变，故\eqref{align:ch09-权重衰减变换}成立。由于某个第一层权重非零且 $a\neq1$，
+\begin{align*}
+\frac{\lambda}{2a^{2}}\sum_{\mathcal{W}_{1}}w^{2}\neq\frac{\lambda}{2}\sum_{\mathcal{W}_{1}}w^{2},
+\end{align*}
+故 $\widetilde{\Omega}\neq\Omega(\boldsymbol{w})$。
+\end{proof}
+
+\begin{remark}\label{remark:ch09-权重衰减不一致}
+原书说简单权重衰减“平等地惩罚所有权重和偏置，所以不满足这一性质”；\cref{proposition:ch09-权重衰减不一致}给出一个使该断言成立的显式变换。注意：若同时缩放正则化系数，权重的重新缩放可以被吸收，这正是下一命题中一致正则项的做法。
+\end{remark}
+
+为得到与线性变换一致的正则化项，需要正则化项对权重的重新缩放和偏置的移动保持不变。
+
+\begin{proposition}[一致正则项在变换下的不变性]\label{proposition:ch09-一致正则项}
+设 $\mathcal{W}_{1},\mathcal{W}_{2}$ 分别为第一层与第二层权重集合，$\lambda_{1},\lambda_{2}>0$，
+\begin{align}
+\Omega_{\lambda_{1},\lambda_{2}}(\boldsymbol{w})
+=\frac{\lambda_{1}}{2}\sum_{w\in\mathcal{W}_{1}}w^{2}+\frac{\lambda_{2}}{2}\sum_{w\in\mathcal{W}_{2}}w^{2},
 \label{align:ch09-一致性正则项}
 \end{align}
-其中 $\mathcal{W}_{1}$ 表示第一层的权重集合，$\mathcal{W}_{2}$ 表示第二层的权重集合，且偏置被排除在求和之外。接着指出，只要使用 $\lambda_{1}\to a^{1/2}\lambda_{1}$ 和 $\lambda_{2}\to c^{-1/2}\lambda_{2}$ 来重新缩放正则化参数，这个正则化项在权重变换下就会保持不变。
-
-\begin{remark}（原文问题说明）上述缩放指数按原文照译，但按\eqref{align:ch09-第一层权重变换}与\eqref{align:ch09-第二层权重变换}逐项计算，它并不能使\eqref{align:ch09-一致性正则项}保持不变：变换后第一层项为 $\frac{\lambda_{1}}{2a^{2}}\sum_{w\in\mathcal{W}_{1}}w^{2}$，要等于原来的 $\frac{\lambda_{1}}{2}\sum w^{2}$ 必须取 $\lambda_{1}'=a^{2}\lambda_{1}$；同理第二层项变为 $\frac{\lambda_{2}c^{2}}{2}\sum w^{2}$，必须取 $\lambda_{2}'=c^{-2}\lambda_{2}$。原文印作 $a^{1/2}$ 与 $c^{-1/2}$，按上述计算指数应为 $2$ 与 $-2$，应属排版或翻译中的笔误。下面\cref{proposition:ch09-一致性正则项}给出修正后的陈述与证明；正文其余部分不受影响。
-\end{remark}
-
-\begin{proposition}[一致性正则项]\label{proposition:ch09-一致性正则项}
-在\cref{proposition:ch09-网络变换不变性}的记号下，设 $\lambda_{1},\lambda_{2}>0$，$\mathcal{W}_{1},\mathcal{W}_{2}$ 分别为第一层与第二层权重构成的非空集合，正则化项 $\Omega$ 由\eqref{align:ch09-一致性正则项}给出；设变换后的正则化系数为 $\lambda_{1}',\lambda_{2}'>0$。则 $\Omega$ 在参数变换\eqref{align:ch09-第一层权重变换}、\eqref{align:ch09-第二层权重变换}下对一切参数保持不变，当且仅当
-\begin{align*}
-\lambda_{1}'=a^{2}\lambda_{1},\qquad \lambda_{2}'=c^{-2}\lambda_{2}.
-\end{align*}
-特别地，偏置不出现在\eqref{align:ch09-一致性正则项}中，因此 $\Omega$ 对偏置的平移\eqref{align:ch09-第一层偏置变换}、\eqref{align:ch09-第二层偏置变换}不变。
+其中偏置被排除在求和之外。设 $a,c\neq0$，权重按\eqref{align:ch09-第一层权重变换}与\eqref{align:ch09-第二层权重变换}变换，并令
+\begin{align}
+\widetilde{\lambda}_{1}=a^{2}\lambda_{1},\qquad\widetilde{\lambda}_{2}=c^{-2}\lambda_{2}.
+\label{align:ch09-一致性系数变换}
+\end{align}
+则对一切 $\boldsymbol{w}$，
+\begin{align}
+\Omega_{\widetilde{\lambda}_{1},\widetilde{\lambda}_{2}}(\widetilde{\boldsymbol{w}})
+=\Omega_{\lambda_{1},\lambda_{2}}(\boldsymbol{w}).
+\label{align:ch09-一致性不变性}
+\end{align}
 \end{proposition}
-
 \begin{proof}
-记变换后的系数为 $\lambda_{1}',\lambda_{2}'$。由 $\tilde{w}_{ji}=w_{ji}/a$，
+由\eqref{align:ch09-第一层权重变换}，$\widetilde{w}=w/a$，故 $\sum_{\mathcal{W}_{1}}\widetilde{w}^{2}=a^{-2}\sum_{\mathcal{W}_{1}}w^{2}$；由\eqref{align:ch09-第二层权重变换}，$\widetilde{w}=cw$，故 $\sum_{\mathcal{W}_{2}}\widetilde{w}^{2}=c^{2}\sum_{\mathcal{W}_{2}}w^{2}$。于是
 \begin{align*}
-\frac{\lambda_{1}'}{2}\sum_{w\in\mathcal{W}_{1}}\tilde{w}^{2}=\frac{\lambda_{1}'}{2a^{2}}\sum_{w\in\mathcal{W}_{1}}w^{2}.
+\Omega_{\widetilde{\lambda}_{1},\widetilde{\lambda}_{2}}(\widetilde{\boldsymbol{w}})
+&=\frac{a^{2}\lambda_{1}}{2}\cdot a^{-2}\sum_{\mathcal{W}_{1}}w^{2}
++\frac{c^{-2}\lambda_{2}}{2}\cdot c^{2}\sum_{\mathcal{W}_{2}}w^{2}\\
+&=\frac{\lambda_{1}}{2}\sum_{\mathcal{W}_{1}}w^{2}+\frac{\lambda_{2}}{2}\sum_{\mathcal{W}_{2}}w^{2}
+=\Omega_{\lambda_{1},\lambda_{2}}(\boldsymbol{w}).
 \end{align*}
-要使其等于 $\frac{\lambda_{1}}{2}\sum w^{2}$，必须且只需 $\lambda_{1}'=a^{2}\lambda_{1}$。同理，由 $\tilde{w}_{kj}=cw_{kj}$，
-\begin{align*}
-\frac{\lambda_{2}'}{2}\sum_{w\in\mathcal{W}_{2}}\tilde{w}^{2}=\frac{\lambda_{2}'c^{2}}{2}\sum_{w\in\mathcal{W}_{2}}w^{2},
-\end{align*}
-要使其等于 $\frac{\lambda_{2}}{2}\sum w^{2}$，必须且只需 $\lambda_{2}'=c^{-2}\lambda_{2}$。两个条件互相独立，故命题成立。偏置不在求和中，其变换\eqref{align:ch09-第一层偏置变换}、\eqref{align:ch09-第二层偏置变换}不改变\eqref{align:ch09-一致性正则项}的值。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch09-一致性正则项; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{proposition:ch09-一致性正则项}给出了“按层分组、只惩罚权重、不惩罚偏置”这一做法的理由：只有这样才能与输入、输出的仿射重参数化相容。但一致性是有代价的：由于偏置完全不受惩罚，\eqref{align:ch09-一致性先验}所对应的先验是反常的（不可归一化），因为偏置可以在 $\mathbb{R}$ 上任意取值而不影响惩罚。实际使用中通常再给偏置单独加一个较弱的先验（从而主动打破平移不变性），其超参数与权重的超参数分开。这也说明“一致性”不是越彻底越好：它是一个建模选择，需要与任务真正具有的对称性相匹配。
+\begin{remark}\label{remark:ch09-一致正则项}
+原书此处印作 $\lambda_{1}\to a^{1/2}\lambda_{1}$ 与 $\lambda_{2}\to c^{-1/2}\lambda_{2}$；按\eqref{align:ch09-第一层权重变换}与\eqref{align:ch09-第二层权重变换}直接计算，正确指数为 $2$ 与 $-2$，即\eqref{align:ch09-一致性系数变换}。这是原书的印刷问题，命题按正确指数陈述。$\lambda_{1},\lambda_{2}>0$ 只是保证正则项非退化；$\lambda_{1}=\lambda_{2}=0$ 时\eqref{align:ch09-一致性不变性}平凡成立。
 \end{remark}
 
-正则化项［\eqref{align:ch09-一致性正则项}］对应于参数的先验分布形式：
+正则化项\eqref{align:ch09-一致性正则项}对应于参数的先验分布
 \begin{align}
-p(\boldsymbol{w}\mid\alpha_{1},\alpha_{2})\propto\exp\!\left(-\frac{\alpha_{1}}{2}\sum_{w\in\mathcal{W}_{1}}w^{2}-\frac{\alpha_{2}}{2}\sum_{w\in\mathcal{W}_{2}}w^{2}\right).
+p(\boldsymbol{w}\mid\alpha_{1},\alpha_{2})\propto\exp\left(-\frac{\alpha_{1}}{2}\sum_{w\in\mathcal{W}_{1}}w^{2}-\frac{\alpha_{2}}{2}\sum_{w\in\mathcal{W}_{2}}w^{2}\right).
 \label{align:ch09-一致性先验}
 \end{align}
-注意，这种形式的先验是反常的（它们不能被规范化），因为偏置参数是不受约束的。使用反常的先验可能会对选择正则化系数，以及在 Bayes 框架内进行模型比较造成困难。因此，我们通常会为偏置设置单独的先验（从而打破平移不变性），这些先验都有自己的超参数。
 
-我们可以通过从先验中抽取样本并绘制相应的网络函数来展示这 $4$ 个超参数的效果，如\cref{figure:ch09-先验样本}所示。先验由 $4$ 个超参数控制：$\alpha_{1}^{b}$、$\alpha_{1}^{w}$、$\alpha_{2}^{b}$ 和 $\alpha_{2}^{w}$，它们分别代表第一层偏置、第一层权重、第二层偏置和第二层权重所服从的 Gauss 分布的精度。可以看到，超参数 $\alpha_{2}^{w}$ 控制函数的竖直尺度（注意\cref{figure:ch09-先验样本}(a) 和\cref{figure:ch09-先验样本}(b) 的竖直轴具有不同的取值范围），$\alpha_{1}^{w}$ 控制函数值变化的水平尺度，$\alpha_{1}^{b}$ 控制函数值变化的水平范围。超参数 $\alpha_{2}^{b}$ 的效果此处未展示，其控制函数的竖直偏移范围。
+\begin{definition}[反常先验]\label{definition:ch09-反常先验}
+设 $p:\mathbb{R}^{M}\to[0,\infty)$ 为 Borel 可测函数。若
+\begin{align}
+\int_{\mathbb{R}^{M}}p(\boldsymbol{w})\,\mathrm{d}\boldsymbol{w}=+\infty,
+\label{align:ch09-反常先验}
+\end{align}
+则称 $p$ 为\textbf{反常先验}（improper prior）；若积分有限且为正，则称 $p$ 可规范化为概率密度。
+\end{definition}
+
+\begin{proposition}[一致先验是反常的]\label{proposition:ch09-一致先验反常}
+设网络至少含一个偏置参数，$\alpha_{1},\alpha_{2}>0$，$p$ 为\eqref{align:ch09-一致性先验}右端的一个正比例代表。则 $p$ 是反常先验，即\eqref{align:ch09-反常先验}成立。
+\end{proposition}
+\begin{proof}
+\eqref{align:ch09-一致性先验}的右端不含任何偏置参数，故 $p$ 作为偏置坐标的函数是常数。设 $b$ 为其中一个偏置坐标，则
+\begin{align*}
+\int_{\mathbb{R}^{M}}p(\boldsymbol{w})\,\mathrm{d}\boldsymbol{w}
+=\left(\int_{\mathbb{R}}\mathrm{d}b\right)\int_{\mathbb{R}^{M-1}}p(\boldsymbol{w}_{-b})\,\mathrm{d}\boldsymbol{w}_{-b},
+\end{align*}
+其中第一个因子为 $+\infty$，而被积函数非负、在某个点上为正（$\alpha_{1},\alpha_{2}>0$ 且指数函数处处为正），故第二个因子为正，乘积为 $+\infty$。
+\end{proof}
+
+\begin{remark}\label{remark:ch09-一致先验反常}
+原书说这种先验是反常的，“因为偏置参数是不受约束的”；\cref{proposition:ch09-一致先验反常}把这一理由写成积分。若网络没有偏置，则\eqref{align:ch09-一致性先验}是可规范化的 Gauss 先验。原书指出，使用反常先验会对选择正则化系数以及在贝叶斯框架内进行模型比较造成困难，因此通常为偏置设置单独的先验（从而打破平移不变性），这些先验各有自己的超参数。
+\end{remark}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.86\textwidth]{ch09-fig9-4-prior-samples.png}
-\caption{在具有单一输入、单一线性输出和 12 个由 tanh 函数激活的隐藏单元的双层神经网络中，旨在控制权重和偏置先验分布的超参数的效果示意图}
+\caption{单输入、单线性输出、$12$ 个 $\tanh$ 隐单元的双层网络中，四个先验精度超参数对采样函数的影响。}
 \label{figure:ch09-先验样本}
 \end{figure}
 
-\subsection{广义权重衰减}\label{subsection:ch09-广义权重衰减}
+\cref{figure:ch09-先验样本}从先验中抽取样本并绘制相应的网络函数，以展示超参数的效果。图对应的先验由四个超参数 $\alpha_{1}^{b},\alpha_{1}^{w},\alpha_{2}^{b},\alpha_{2}^{w}$ 控制，它们分别代表第一层偏置、第一层权重、第二层偏置和第二层权重的高斯分布的精度。$\alpha_{2}^{w}$ 控制函数的竖直尺度，$\alpha_{1}^{w}$ 控制函数值变化的水平尺度，$\alpha_{1}^{b}$ 控制函数值变化的水平范围；$\alpha_{2}^{b}$ 的效果图中未展示，它控制函数的竖直偏移范围。
 
-更一般地，考虑将权重分成任意多组 $\mathcal{W}_{k}$ 的正则化项，使得
-\begin{align}
-\Omega(\boldsymbol{w})=\frac{1}{2}\sum_{k}\alpha_{k}\|\boldsymbol{w}\|_{k}^{2},
-\label{align:ch09-分组正则项}
-\end{align}
-其中
-\begin{align}
-\|\boldsymbol{w}\|_{k}^{2}=\sum_{j\in\mathcal{W}_{k}}w_{j}^{2}.
-\label{align:ch09-分组范数}
-\end{align}
-多层网络中的每一层可采用不同的正则化项。
+\begin{remark}\label{remark:ch09-先验超参数}
+\eqref{align:ch09-一致性先验}只写出权重先验的两个精度 $\alpha_{1},\alpha_{2}$，而\cref{figure:ch09-先验样本}使用四个精度（含偏置精度 $\alpha_{1}^{b},\alpha_{2}^{b}$）。二者并不矛盾：图对应的是“偏置另设先验”的完整模型，而\eqref{align:ch09-一致性先验}只写出被\eqref{align:ch09-一致性正则项}惩罚的权重部分。原书未统一这两套记号。
+\end{remark}
+
+更一般地，可以把权重分成任意多组，每组使用不同的正则化系数。
 
 \begin{definition}[分组权重衰减]\label{definition:ch09-分组权重衰减}
-设 $M\geqslant1$，参数下标集 $\{1,\cdots,M\}$ 被划分为互不相交的非空子集 $\mathcal{W}_{1},\cdots,\mathcal{W}_{K}$，即 $\bigcup_{k=1}^{K}\mathcal{W}_{k}=\{1,\cdots,M\}$ 且 $\mathcal{W}_{k}\cap\mathcal{W}_{l}=\varnothing$（$k\neq l$）。设 $\alpha_{k}>0$（$k=1,\cdots,K$），并令
-\begin{align*}
-\Omega(\boldsymbol{w})=\frac{1}{2}\sum_{k=1}^{K}\alpha_{k}\sum_{j\in\mathcal{W}_{k}}w_{j}^{2},\qquad \boldsymbol{w}\in\mathbb{R}^{M}.
-\end{align*}
-则 $\Omega$ 称为\textbf{分组权重衰减}（grouped weight decay），$\alpha_{k}$ 称为第 $k$ 组的正则化系数（等价地，第 $k$ 组先验的精度）。$\Omega$ 为 $\mathbb{R}^{M}$ 上的二次型，可写成 $\Omega(\boldsymbol{w})=\frac{1}{2}\boldsymbol{w}^{\mathsf T}\boldsymbol{A}\boldsymbol{w}$，其中 $\boldsymbol{A}$ 为 $M\times M$ 对称正定对角矩阵，其第 $j$ 个对角元在 $j\in\mathcal{W}_{k}$ 时等于 $\alpha_{k}$。
+设 $M\geqslant1$，权重下标集 $\{1,\cdots,M\}$ 被划分为非空组 $\mathcal{W}_{1},\cdots,\mathcal{W}_{K}$（$K\geqslant1$，各组互不相交且并为 $\{1,\cdots,M\}$），$\alpha_{1},\cdots,\alpha_{K}\geqslant0$。称
+\begin{align}
+\Omega(\boldsymbol{w})=\frac{1}{2}\sum_{k=1}^{K}\alpha_{k}\lVert\boldsymbol{w}\rVert_{k}^{2},
+\label{align:ch09-分组正则项}
+\end{align}
+为\textbf{分组权重衰减}，其中
+\begin{align}
+\lVert\boldsymbol{w}\rVert_{k}^{2}=\sum_{j\in\mathcal{W}_{k}}w_{j}^{2}.
+\label{align:ch09-分组范数}
+\end{align}
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch09-分组权重衰减; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{definition:ch09-分组权重衰减}把“一个全局 $\lambda$”推广为“每组一个 $\alpha_{k}$”，其必要性来自不同层权重的尺度差异：输入层权重的量级、隐藏层权重的量级和输出层权重的量级往往相差很大，用同一个 $\lambda$ 会使某些层被过度收缩而另一些层几乎不受约束。分组也带来新的选择问题：组划分本身是一种结构先验，划得过细等价于给每组单独调参，划得过粗又退化为全局权重衰减。\eqref{align:ch09-一致性正则项}就是按“层”分组的特例，它同时满足线性变换一致性；一般的分组则未必具有这种不变性。
+\begin{remark}\label{remark:ch09-分组权重衰减}
+$K=1$ 时\eqref{align:ch09-分组正则项}退化为权重衰减；$\alpha_{k}=0$ 时第 $k$ 组不受惩罚。\eqref{align:ch09-一致性正则项}是 $K=2$、$\alpha_{1}=\lambda_{1}$、$\alpha_{2}=\lambda_{2}$ 的特例。原书说可以为多层网络中的每一层使用不同的正则化项，即取 $\mathcal{W}_{k}$ 为第 $k$ 层权重集合。
 \end{remark}
 
-我们有时使用简单的二次正则化项的一般形式：
+\subsection{广义权重衰减}\label{subsection:ch09-广义权重衰减}
+
+\begin{definition}[广义权重衰减]\label{definition:ch09-广义权重衰减}
+设 $M\geqslant1$，$q>0$，$\lambda\geqslant0$。称
 \begin{align}
-\Omega(\boldsymbol{w})=\frac{\lambda}{2}\sum_{j=1}^{M}|w_{j}|^{q}.
+\Omega(\boldsymbol{w})=\frac{\lambda}{2}\sum_{j=1}^{M}\lvert w_{j}\rvert^{q}
 \label{align:ch09-q范数正则}
 \end{align}
-
-\begin{definition}[$q$-范数正则化与 lasso]\label{definition:ch09-lasso}
-设 $M\geqslant1$，$q>0$，$\lambda>0$，$\boldsymbol{w}=(w_{1},\cdots,w_{M})^{\mathsf T}\in\mathbb{R}^{M}$。称
-\begin{align*}
-\Omega_{q}(\boldsymbol{w})=\frac{\lambda}{2}\sum_{j=1}^{M}|w_{j}|^{q}
-\end{align*}
-为 \textbf{$q$-范数正则化项}（$q$-norm regularizer）。当 $q\geqslant1$ 时 $\|\boldsymbol{w}\|_{q}=\bigl(\sum_{j=1}^{M}|w_{j}|^{q}\bigr)^{1/q}$ 为 $\mathbb{R}^{M}$ 上的范数；$q=1$ 的情形在统计学中称为 \textbf{lasso}（least absolute shrinkage and selection operator）（Tibshirani，1996），$q=2$ 的情形退化为\eqref{align:ch09-正则化误差}中的二次正则化项；当 $0<q<1$ 时 $\sum_{j=1}^{M}|w_{j}|^{q}$ 不满足三角不等式，$\Omega_{q}$ 仍为连续函数，但不是范数。
+为\textbf{$q$-广义权重衰减}；$q=2$ 时即为\eqref{align:ch09-权重衰减项}的二次正则项。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch09-lasso; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{definition:ch09-lasso}中的 $q$ 控制等值线的几何形状，从而控制解的稀疏性：$q=2$ 的等值线是光滑的球面，$q=1$ 的是有尖角的菱形，$0<q<1$ 的是向坐标轴凹陷的星形。稀疏性来自“尖角”与误差椭圆相切的位置：切点落在坐标轴上，就使相应分量为零。$q<1$ 时目标函数非凸，存在多个局部极小，优化更困难；$q=1$ 是仍保持凸性的最小指数，因此成为变量选择的标准选择。注意 $q$-范数记法在 $q\neq2$ 时并不是真正的范数（不满足三角不等式），只是对 $\sum|w_{j}|^{q}$ 的简称。
+\begin{remark}\label{remark:ch09-广义权重衰减}
+对 $q\geqslant1$，$t\mapsto\lvert t\rvert^{q}$ 是凸函数，故\eqref{align:ch09-q范数正则}是凸函数；对 $0<q<1$，$t\mapsto\lvert t\rvert^{q}$ 在 $(0,\infty)$ 上不凸，$\Omega$ 不是凸函数。原书只讨论 $q=1$ 与 $q=2$ 的情形，并给出 $q=0.5,1,2,4$ 的等值线（\cref{figure:ch09-q等值线}）。
 \end{remark}
 
-其中 $q=2$ 对应于\eqref{align:ch09-正则化误差}中的二次正则化项。\cref{figure:ch09-q等值线}显示了不同 $q$ 值的正则化函数的等值线。
+\begin{definition}[lasso]\label{definition:ch09-lasso}
+在\cref{definition:ch09-广义权重衰减}中取 $q=1$，所得正则化项
+\begin{align}
+\Omega(\boldsymbol{w})=\lambda\sum_{j=1}^{M}\lvert w_{j}\rvert
+\label{align:ch09-lasso}
+\end{align}
+在统计学中称为\textbf{lasso}（Tibshirani，1996）。
+\end{definition}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.55\textwidth]{ch09-fig9-5-q-contours.png}
-\caption{不同 $q$ 值的正则化函数的等值线}
+\caption{不同 $q$ 的正则化项 $\sum_{j}\lvert w_{j}\rvert^{q}$ 的等值线。}
 \label{figure:ch09-q等值线}
 \end{figure}
 
-当 $q=1$ 时，形如\eqref{align:ch09-q范数正则}的正则化项在统计学领域称为 lasso（Tibshirani，1996）。对于二次误差函数，它的性质是，如果 $\lambda$ 足够大，系数 $w_{j}$ 将趋于零，从而得到一个稀疏的模型，对应的基函数不起作用。为了说明这一点，考虑最小化下式给出的正则化误差函数：
+\cref{figure:ch09-q等值线}显示了不同 $q$ 值的正则化函数的等值线。对于二次误差函数，lasso 的性质是：如果 $\lambda$ 足够大，系数 $w_{j}$ 将趋于零，从而得到稀疏模型，对应的基函数不起作用。为说明这一点，考虑最小化
 \begin{align}
-E(\boldsymbol{w})+\frac{\lambda}{2}\sum_{j=1}^{M}|w_{j}|^{q}.
+E(\boldsymbol{w})+\frac{\lambda}{2}\sum_{j=1}^{M}\lvert w_{j}\rvert^{q},
 \label{align:ch09-lasso目标}
 \end{align}
-这等价于在约束条件（见\cref{exercise:ch09-05}）
+这等价于在约束条件
 \begin{align}
-\sum_{j=1}^{M}|w_{j}|^{q}\leqslant\eta
+\sum_{j=1}^{M}\lvert w_{j}\rvert^{q}\leqslant\eta
 \label{align:ch09-lasso约束}
 \end{align}
-下最小化未正则化的误差函数 $E(\boldsymbol{w})$，其中 $\eta$ 有一个合适的取值。这两种方法可以通过 Lagrange 乘子法关联起来（参见\hyperref[chapter:appC-Lagrange乘子]{附录\ref*{chapter:appC-Lagrange乘子}}）。
+下最小化未正则化的误差函数 $E(\boldsymbol{w})$，其中 $\eta\geqslant0$ 取合适的值；两种方法通过 Lagrange 乘子法关联（\hyperref[chapter:appC-Lagrange乘子]{附录\ref*{chapter:appC-Lagrange乘子}}）。
 
-\begin{proposition}[lasso 的约束等价形式]\label{proposition:ch09-lasso约束等价}
-设 $M\geqslant1$，$q\geqslant1$，$E:\mathbb{R}^{M}\to\mathbb{R}$ 为凸函数，$g(\boldsymbol{w})=\sum_{j=1}^{M}|w_{j}|^{q}$，并设下列最小值均可达。对 $\lambda\geqslant0$ 与 $\eta\geqslant0$，记
-\begin{align*}
-P_{\lambda}=\arg\min_{\boldsymbol{w}\in\mathbb{R}^{M}}\left\{E(\boldsymbol{w})+\frac{\lambda}{2}g(\boldsymbol{w})\right\},\qquad
-C_{\eta}=\arg\min_{\boldsymbol{w}\in\mathbb{R}^{M}}\left\{E(\boldsymbol{w}):g(\boldsymbol{w})\leqslant\eta\right\}.
-\end{align*}
-则：
-\begin{enumerate}[(i)]
-\item 对每个 $\lambda\geqslant0$ 与每个 $\boldsymbol{w}_{\lambda}\in P_{\lambda}$，有 $\boldsymbol{w}_{\lambda}\in C_{g(\boldsymbol{w}_{\lambda})}$，即 $\boldsymbol{w}_{\lambda}$ 是约束水平 $\eta=g(\boldsymbol{w}_{\lambda})$ 下 $E$ 的最小点；
-\item 对每个 $\eta>0$ 与每个 $\boldsymbol{w}_{\eta}\in C_{\eta}$，存在 $\lambda\geqslant0$ 使得 $\boldsymbol{w}_{\eta}\in P_{\lambda}$。
-\end{enumerate}
+\begin{proposition}[lasso 的约束形式]\label{proposition:ch09-lasso约束等价}
+设 $M\geqslant1$，$E:\mathbb{R}^{M}\to\mathbb{R}$ 为连续可微严格凸函数，$q\geqslant1$。则对每个 $\lambda>0$，存在 $\eta\geqslant0$，使\eqref{align:ch09-lasso目标}的唯一全局极小点是约束问题“在\eqref{align:ch09-lasso约束}下最小化 $E$”的全局极小点；反之，对每个 $\eta>0$，存在 $\lambda\geqslant0$，使该约束问题的唯一全局极小点是\eqref{align:ch09-lasso目标}的全局极小点。
 \end{proposition}
-
 \begin{proof}
-记 $g(\boldsymbol{w})=\sum_{j=1}^{M}|w_{j}|^{q}$。由于 $q\geqslant1$，$g$ 为 $\mathbb{R}^{M}$ 上的连续凸函数；由于 $E$ 为 $\mathbb{R}^{M}$ 上的有限凸函数，$E$ 连续，且其凸分析次微分 $\partial E(\boldsymbol{w})$ 在每点非空。
-
-(i) 任取 $\lambda\geqslant0$、$\boldsymbol{w}_{\lambda}\in P_{\lambda}$ 与满足 $g(\boldsymbol{w})\leqslant g(\boldsymbol{w}_{\lambda})$ 的 $\boldsymbol{w}$。由 $\boldsymbol{w}_{\lambda}$ 的极小性，
-\begin{align*}
-E(\boldsymbol{w}_{\lambda})+\frac{\lambda}{2}g(\boldsymbol{w}_{\lambda})\leqslant E(\boldsymbol{w})+\frac{\lambda}{2}g(\boldsymbol{w})\leqslant E(\boldsymbol{w})+\frac{\lambda}{2}g(\boldsymbol{w}_{\lambda}),
-\end{align*}
-其中第二个不等号用了 $\lambda\geqslant0$ 与 $g(\boldsymbol{w})\leqslant g(\boldsymbol{w}_{\lambda})$。消去 $\frac{\lambda}{2}g(\boldsymbol{w}_{\lambda})$ 得 $E(\boldsymbol{w}_{\lambda})\leqslant E(\boldsymbol{w})$，故 $\boldsymbol{w}_{\lambda}\in C_{g(\boldsymbol{w}_{\lambda})}$。
-
-(ii) 任取 $\eta>0$ 与 $\boldsymbol{w}_{\eta}\in C_{\eta}$。若 $g(\boldsymbol{w}_{\eta})<\eta$，则由 $g$ 连续，存在 $\boldsymbol{w}_{\eta}$ 的邻域含于可行集 $\{g\leqslant\eta\}$，故 $\boldsymbol{w}_{\eta}$ 是 $E$ 的局部极小点；由 $E$ 凸，局部极小点必为全局极小点，于是 $\boldsymbol{w}_{\eta}\in P_{0}$，取 $\lambda=0$ 即可。若 $g(\boldsymbol{w}_{\eta})=\eta$，由 Slater 条件（$\eta>0$ 时 $\boldsymbol{0}$ 满足 $g(\boldsymbol{0})=0<\eta$，为严格可行点）与凸优化的 KKT 定理，存在 $\mu\geqslant0$ 使得
-\begin{align*}
-\boldsymbol{0}\in\partial E(\boldsymbol{w}_{\eta})+\frac{\mu}{2}\partial g(\boldsymbol{w}_{\eta}),
-\end{align*}
-取 $\lambda=\mu$，则 $\boldsymbol{w}_{\eta}$ 满足 $E+\frac{\lambda}{2}g$ 的一阶最优性条件；由 $E$ 与 $g$ 的凸性，该条件是全局最优性的充要条件，故 $\boldsymbol{w}_{\eta}\in P_{\lambda}$。
+证明见\cref{exercise:ch09-05}与\hyperref[chapter:appC-Lagrange乘子]{附录\ref*{chapter:appC-Lagrange乘子}}：对凸问题应用 Lagrange 乘子法，乘子即 $\lambda$ 与 $\eta$ 之间的转换系数。约束集 $\{\boldsymbol{w}:\sum_{j}\lvert w_{j}\rvert^{q}\leqslant\eta\}$ 当 $\eta>0$ 时以 $\boldsymbol{0}$ 为内点，故 Slater 条件成立。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch09-lasso约束等价; kind=motivation; location=紧随其后的 remark
-\begin{remark}\cref{proposition:ch09-lasso约束等价}把“惩罚形式”和“约束形式”视为同一个问题的两种参数化，这在几何上解释了\cref{figure:ch09-lasso稀疏}：约束形式把解限制在半径为 $\eta$ 的 $q$-球内，惩罚形式则用等值线去“推”解。两者只在凸情形下等价；若 $E$ 非凸或 $q<1$，KKT 只是必要条件，可能出现局部解与全局解不一致。还要注意 $\eta$ 与 $\lambda$ 的对应依赖数据（通过 $E$ 的曲率），并不是一个固定的换算公式；\cref{exercise:ch09-05}要求讨论这一关系。
+\begin{remark}\label{remark:ch09-lasso约束等价}
+原书直接断言两种表述等价，并把证明放在\cref{exercise:ch09-05}；\cref{proposition:ch09-lasso约束等价}写出证明所需的严格凸性与 $q\geqslant1$，以免在非凸或解不唯一时误用。原书说“$\eta$ 有一个合适的取值”，本命题把这一取值交由乘子确定。
 \end{remark}
 
-模型稀疏的原因可以通过\cref{figure:ch09-lasso稀疏}说明：该图显示了误差函数在约束条件\eqref{align:ch09-lasso约束}下的最小值。随着 $\lambda$ 增大，更多参数将趋于零。相比之下，二次正则化项不会要求权重参数为零，只会将 $w_{j}$ 减小到一个较小值。lasso 正则化项提供了一个稀疏解，其中 $w_{j}=0$。
+\begin{proposition}[lasso 的稀疏性]\label{proposition:ch09-lasso稀疏}
+设 $N,M\geqslant1$，$\boldsymbol{X}\in\mathbb{R}^{N\times M}$，$\boldsymbol{t}\in\mathbb{R}^{N}$，
+\begin{align}
+E(\boldsymbol{w})=\frac{1}{2}\lVert\boldsymbol{X}\boldsymbol{w}-\boldsymbol{t}\rVert^{2},
+\label{align:ch09-最小二乘误差}
+\end{align}
+$\lambda>0$，$F(\boldsymbol{w})=E(\boldsymbol{w})+\lambda\sum_{j=1}^{M}\lvert w_{j}\rvert$。则 $\boldsymbol{0}$ 是 $F$ 的全局极小点当且仅当
+\begin{align}
+\lambda\geqslant\lVert\boldsymbol{X}^{\mathsf T}\boldsymbol{t}\rVert_{\infty}
+=\max_{1\leqslant j\leqslant M}\left\lvert(\boldsymbol{X}^{\mathsf T}\boldsymbol{t})_{j}\right\rvert.
+\label{align:ch09-lasso零点条件}
+\end{align}
+\end{proposition}
+\begin{proof}
+对任意 $\boldsymbol{w}$，
+\begin{align*}
+F(\boldsymbol{w})-F(\boldsymbol{0})
+&=\frac{1}{2}\lVert\boldsymbol{X}\boldsymbol{w}\rVert^{2}-\boldsymbol{t}^{\mathsf T}\boldsymbol{X}\boldsymbol{w}
++\lambda\sum_{j=1}^{M}\lvert w_{j}\rvert.
+\end{align*}
+若\eqref{align:ch09-lasso零点条件}成立，则由 Hölder 不等式，
+\begin{align*}
+\left\lvert\boldsymbol{t}^{\mathsf T}\boldsymbol{X}\boldsymbol{w}\right\rvert
+\leqslant\lVert\boldsymbol{X}^{\mathsf T}\boldsymbol{t}\rVert_{\infty}\sum_{j=1}^{M}\lvert w_{j}\rvert
+\leqslant\lambda\sum_{j=1}^{M}\lvert w_{j}\rvert,
+\end{align*}
+故 $-\boldsymbol{t}^{\mathsf T}\boldsymbol{X}\boldsymbol{w}+\lambda\sum_{j}\lvert w_{j}\rvert\geqslant0$，从而 $F(\boldsymbol{w})-F(\boldsymbol{0})\geqslant\frac{1}{2}\lVert\boldsymbol{X}\boldsymbol{w}\rVert^{2}\geqslant0$，即 $\boldsymbol{0}$ 为全局极小点。
+
+反之，设 $\boldsymbol{0}$ 为全局极小点。对每个 $j$ 与 $\varepsilon>0$，取 $\boldsymbol{w}=\varepsilon\boldsymbol{e}_{j}$，由 $F(\varepsilon\boldsymbol{e}_{j})\geqslant F(\boldsymbol{0})$ 得
+\begin{align*}
+-\varepsilon(\boldsymbol{X}^{\mathsf T}\boldsymbol{t})_{j}+\frac{\varepsilon^{2}}{2}\lVert\boldsymbol{X}\boldsymbol{e}_{j}\rVert^{2}+\lambda\varepsilon\geqslant0.
+\end{align*}
+除以 $\varepsilon$ 并令 $\varepsilon\to0^{+}$，得 $(\boldsymbol{X}^{\mathsf T}\boldsymbol{t})_{j}\leqslant\lambda$。同理取 $\boldsymbol{w}=-\varepsilon\boldsymbol{e}_{j}$ 得 $-(\boldsymbol{X}^{\mathsf T}\boldsymbol{t})_{j}\leqslant\lambda$。故 $\lvert(\boldsymbol{X}^{\mathsf T}\boldsymbol{t})_{j}\rvert\leqslant\lambda$ 对一切 $j$ 成立，即\eqref{align:ch09-lasso零点条件}。
+\end{proof}
+
+\begin{remark}\label{remark:ch09-lasso稀疏}
+\cref{proposition:ch09-lasso稀疏}是原书“$\lambda$ 足够大时系数将趋于零”的精确形式：阈值 $\lVert\boldsymbol{X}^{\mathsf T}\boldsymbol{t}\rVert_{\infty}$ 依赖数据，原书未给出该阈值。$\lambda=0$ 时条件变为 $\boldsymbol{X}^{\mathsf T}\boldsymbol{t}=\boldsymbol{0}$，这是 $E$ 的无约束极小点包含 $\boldsymbol{0}$ 的情形。原书用\cref{figure:ch09-lasso稀疏}说明 lasso 的稀疏性与二次正则项的差别；二次正则项在有限 $\lambda$ 下只把参数压小，不要求参数为零（\cref{proposition:ch09-权重衰减极限}）。
+\end{remark}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.88\textwidth]{ch09-fig9-6-lasso-contours.png}
-\caption{未正则化的误差函数的等值线（红色）以及两种情况的约束条件［\eqref{align:ch09-lasso约束}］的示意图。左侧是 $q=1$ 时的 lasso 正则化项，右侧是 $q=2$ 时的二次正则化项。其中参数向量 $\boldsymbol{w}$ 的最优值由 $\hat{\boldsymbol{w}}$ 表示。lasso 正则化项提供了一个稀疏解，其中 $\hat{w}_{1}=0$，而二次正则化项仅将 $w_{1}$ 减至一个较小的值}
+\caption{未正则化误差的等值线与两种约束区域：左侧 $q=1$ 的 lasso 给出稀疏解，右侧 $q=2$ 的二次正则只把参数压小。}
 \label{figure:ch09-lasso稀疏}
 \end{figure}
 
-正则化使得我们在有限大小的数据集上训练复杂模型的同时不会造成严重的过拟合，这本质上是通过限制有效模型的复杂度来实现的。这就让确定最优的模型复杂度问题从寻找适当数量的可学习参数变为确定合适的正则化系数 $\lambda$。我们将在下一节讨论模型复杂度问题。
+正则化使得可以在有限大小的数据集上训练复杂模型而不造成严重的过拟合，这通过限制有效模型的复杂度实现。确定最优模型复杂度的问题因此从寻找适当数量的可学习参数变为确定合适的正则化系数 $\lambda$；模型复杂度问题在下一节讨论。
 
 \end{document}

@@ -1,0 +1,195 @@
+set_option maxHeartbeats 1200000
+
+/-- ofReal a * ((m : ℝ≥0∞) * X) = ofReal (a * m) * X。 -/
+theorem ofReal_mul_natCast_mul' {a : ℝ} (ha : 0 ≤ a) (m : ℕ) (X : ℝ≥0∞) :
+    ENNReal.ofReal a * ((m : ℝ≥0∞) * X) = ENNReal.ofReal (a * (m : ℝ)) * X := by
+  rw [← ENNReal.ofReal_natCast (n := m), ← mul_assoc, ← ENNReal.ofReal_mul ha]
+
+/-- **一般 Sobolev 不等式（k < n/p）的整体（univ 上、紧支撑）版本**。
+按 k 归纳，每步把 GNS 作用于一族紧支撑的弱导数代表，指数由 p 变为 p*。 -/
+theorem general_sobolev_lt_global {n : ℕ} :
+    ∀ (k : ℕ) {p : ℝ}, 1 ≤ p → (k : ℝ) * p < (n : ℝ) →
+      ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+        (hu : MemWkpOn (ENNReal.ofReal p) k Set.univ u), HasCompactSupport u →
+        eLpNorm u (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) volume ≤
+          ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) k Set.univ u hu := by
+  intro k
+  induction k with
+  | zero =>
+      intro p hp hk
+      have hn0 : (0 : ℝ) < n := by
+        have h0 : ((0 : ℕ) : ℝ) * p < (n : ℝ) := hk
+        push_cast at h0
+        linarith
+      have hexp : sobolevIneq.generalExponent n 0 p = p := by
+        rw [sobolevIneq.generalExponent]
+        simp only [Nat.cast_zero, zero_mul, sub_zero]
+        exact mul_div_cancel_left₀ p (Nat.cast_ne_zero.mpr (by rintro rfl; simp at hn0))
+      refine ⟨1, zero_le_one, ?_⟩
+      intro u hu hc
+      rw [hexp]
+      simp [wkpENorm_zero_eq]
+  | succ k ih =>
+      intro p hp hk
+      have hp0 : (0 : ℝ) < p := lt_of_lt_of_le zero_lt_one hp
+      have hkR : ((k : ℝ) + 1) * p < (n : ℝ) := by
+        have h := hk
+        push_cast at h
+        exact h
+      have hpn : p < (n : ℝ) := by
+        have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+        nlinarith
+      have hn0 : (0 : ℝ) < n := lt_trans hp0 hpn
+      set ps : ℝ := sobolevIneq.conjugateExponent n p with hpsdef
+      have hps1 : 1 < ps := by
+        rw [hpsdef]
+        exact sobolevIneq.conjugateExponent_gt_one hp hpn
+      have hps0 : 0 < ps := lt_trans zero_lt_one hps1
+      have hkps : (k : ℝ) * ps < (n : ℝ) := by
+        have e3 : 1 / ps = 1 / p - 1 / (n : ℝ) := sobolevIneq.one_div_conjugateExponent hp0 hpn
+        rw [← lt_div_iff₀ hps0]
+        have hdiv : (n : ℝ) / ps = (n : ℝ) / p - 1 := by
+          rw [div_eq_mul_one_div, e3]
+          field_simp
+        rw [hdiv, lt_sub_iff_add_lt]
+        rw [lt_div_iff₀ hp0]
+        push_cast
+        linarith
+      obtain ⟨Cw, hCw, hw⟩ := w1p_univ_estimate (n := n) hp hpn
+      obtain ⟨Ck, hCk, hIH⟩ := ih (p := ps) (le_of_lt hps1) hkps
+      have hexp : sobolevIneq.generalExponent n k ps = sobolevIneq.generalExponent n (k + 1) p := by
+        have h1 : (0 : ℝ) < sobolevIneq.generalExponent n k ps :=
+          sobolevIneq.generalExponent_pos hps0 hkps
+        have hk1 : ((k + 1 : ℕ) : ℝ) * p < (n : ℝ) := by
+          have h := hkR
+          push_cast at h ⊢
+          exact h
+        have h2 : (0 : ℝ) < sobolevIneq.generalExponent n (k + 1) p :=
+          sobolevIneq.generalExponent_pos hp0 hk1
+        have e1 : (sobolevIneq.generalExponent n k ps)⁻¹ = ps⁻¹ - (k : ℝ) / (n : ℝ) := by
+          rw [← one_div, ← one_div]
+          exact sobolevIneq.one_div_generalExponent hps0 hkps
+        have e2 : (sobolevIneq.generalExponent n (k + 1) p)⁻¹ =
+            p⁻¹ - ((k + 1 : ℕ) : ℝ) / (n : ℝ) := by
+          rw [← one_div, ← one_div]
+          exact sobolevIneq.one_div_generalExponent hp0 hk1
+        have e3 : ps⁻¹ = p⁻¹ - (n : ℝ)⁻¹ := by
+          rw [← one_div, ← one_div, ← one_div]
+          exact sobolevIneq.one_div_conjugateExponent hp0 hpn
+        refine inv_inj.mp ?_
+        rw [e1, e2, e3]
+        push_cast
+        ring
+      refine ⟨Ck * ((listsUpTo (n := n) k).card : ℝ) * (Cw * ((n : ℝ) + 1)),
+        mul_nonneg (mul_nonneg hCk (Nat.cast_nonneg _)) (mul_nonneg hCw (by positivity)), ?_⟩
+      intro u₂ hu₂ hc₂
+      obtain ⟨G, hwspec, hcc, hmem, hder⟩ := MemWkpOn.exists_compactSupport_jet hu₂ hc₂
+      set W : ℝ≥0∞ := wkpENorm (ENNReal.ofReal p) (k + 1) Set.univ u₂ hu₂ with hWdef
+      have hmemG : ∀ (is : MultiIndex n), is.length ≤ k →
+          MemWkpOn (ENNReal.ofReal p) 1 Set.univ (G is) := by
+        intro is his
+        intro is' his'1
+        rcases is' with _ | ⟨i, is2⟩
+        · exact ⟨G is, hasWeakDerivMulti_nil (G is),
+            by simpa using hmem is (Nat.le_trans his (Nat.le_succ k))⟩
+        · rcases is2 with _ | ⟨j, is3⟩
+          · exact ⟨G (i :: is), ⟨G is, hasWeakDerivMulti_nil (G is),
+              hder is (Nat.le_trans his (Nat.le_succ k)) i
+                (by rw [List.length_cons]; exact Nat.succ_le_succ his)⟩,
+              by simpa using hmem (i :: is) (by rw [List.length_cons]; exact Nat.succ_le_succ his)⟩
+          · simp only [List.length_cons] at his'1
+            omega
+      have hper : ∀ (is : MultiIndex n) (his : is.length ≤ k)
+          (is' : MultiIndex n) (his' : is'.length ≤ 1) (g : EuclideanSpace ℝ (Fin n) → ℝ),
+          HasWeakDerivMulti (G is) is' g → MemLp g (ENNReal.ofReal p) (volume.restrict Set.univ) →
+          eLpNorm g (ENNReal.ofReal p) (volume.restrict Set.univ) ≤ W := by
+        intro is his is' his' g hgw hgm
+        rcases is' with _ | ⟨i, is2⟩
+        · have hg : g = G is := hgw
+          rw [hg]
+          have hchoose : HasWeakDerivMulti u₂ is
+              (Classical.choose (hu₂ is (Nat.le_trans his (Nat.le_succ k)))) :=
+            (Classical.choose_spec (hu₂ is (Nat.le_trans his (Nat.le_succ k)))).1
+          have hae1 : G is =ᵐ[volume]
+              Classical.choose (hu₂ is (Nat.le_trans his (Nat.le_succ k))) :=
+            HasWeakDerivMulti.ae_eq (hwspec is (Nat.le_trans his (Nat.le_succ k))) hchoose
+          rw [eLpNorm_congr_ae (ae_restrict_of_ae hae1), hWdef]
+          exact wkpENorm_ge_choose hu₂ is (Nat.le_trans his (Nat.le_succ k))
+        · rcases is2 with _ | ⟨j, is3⟩
+          · obtain ⟨h0, hh0, hg0⟩ := hgw
+            have h0eq : h0 = G is := hh0
+            rw [h0eq] at hg0
+            have hder' := hder is (Nat.le_trans his (Nat.le_succ k)) i
+              (by rw [List.length_cons]; exact Nat.succ_le_succ his)
+            have hae' : g =ᵐ[volume] G (i :: is) := HasWeakDeriv.ae_eq hg0 hder'
+            have hchoose : HasWeakDerivMulti u₂ (i :: is)
+                (Classical.choose (hu₂ (i :: is)
+                  (by rw [List.length_cons]; exact Nat.succ_le_succ his))) :=
+              (Classical.choose_spec (hu₂ (i :: is)
+                (by rw [List.length_cons]; exact Nat.succ_le_succ his))).1
+            have hae1 : G (i :: is) =ᵐ[volume]
+                Classical.choose (hu₂ (i :: is)
+                  (by rw [List.length_cons]; exact Nat.succ_le_succ his)) :=
+              HasWeakDerivMulti.ae_eq (hwspec (i :: is)
+                (by rw [List.length_cons]; exact Nat.succ_le_succ his)) hchoose
+            rw [eLpNorm_congr_ae (ae_restrict_of_ae hae'), eLpNorm_congr_ae (ae_restrict_of_ae hae1),
+              hWdef]
+            exact wkpENorm_ge_choose hu₂ (i :: is)
+              (by rw [List.length_cons]; exact Nat.succ_le_succ his)
+          · simp only [List.length_cons] at his'
+            omega
+      have hstep : ∀ (is : MultiIndex n) (his : is.length ≤ k),
+          MemLp (G is) (ENNReal.ofReal ps) volume ∧
+          eLpNorm (G is) (ENNReal.ofReal ps) volume ≤
+            ENNReal.ofReal Cw * (((n : ℝ≥0∞) + 1) * W) := by
+        intro is his
+        have hh := hw (G is) (hmemG is his) (hcc is)
+        refine ⟨?_, ?_⟩
+        · rw [hpsdef]
+          exact hh.1
+        · have hb := wkpENorm_one_le_of_forall (hf := hmemG is his) (W := W) (hper is his)
+          calc eLpNorm (G is) (ENNReal.ofReal ps) volume
+              = eLpNorm (G is) (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) volume := by
+                rw [hpsdef]
+            _ ≤ ENNReal.ofReal Cw *
+                  wkpENorm (ENNReal.ofReal p) 1 Set.univ (G is) (hmemG is his) := hh.2
+            _ ≤ ENNReal.ofReal Cw * (((n : ℝ≥0∞) + 1) * W) := by gcongr
+      have hmemstar : MemWkpOn (ENNReal.ofReal ps) k Set.univ u₂ := by
+        intro is his
+        exact ⟨G is, hwspec is (Nat.le_trans his (Nat.le_succ k)), by simpa using (hstep is his).1⟩
+      have hWps : wkpENorm (ENNReal.ofReal ps) k Set.univ u₂ hmemstar ≤
+          ((listsUpTo (n := n) k).card : ℝ≥0∞) *
+            (ENNReal.ofReal Cw * (((n : ℝ≥0∞) + 1) * W)) := by
+        rw [wkpENorm]
+        refine le_trans (Finset.sum_le_sum
+          (g := fun _ => ENNReal.ofReal Cw * (((n : ℝ≥0∞) + 1) * W)) ?_) ?_
+        · rintro ⟨is', his'⟩ -
+          have his'k : is'.length ≤ k := mem_listsUpTo.mp his'
+          have hchoose : HasWeakDerivMulti u₂ is' (Classical.choose (hmemstar is' his'k)) :=
+            (Classical.choose_spec (hmemstar is' his'k)).1
+          have hae' : Classical.choose (hmemstar is' his'k) =ᵐ[volume.restrict Set.univ] G is' :=
+            ae_restrict_of_ae (HasWeakDerivMulti.ae_eq hchoose
+              (hwspec is' (Nat.le_trans his'k (Nat.le_succ k))))
+          rw [eLpNorm_congr_ae hae']
+          simp only [Measure.restrict_univ]
+          exact (hstep is' his'k).2
+        · rw [Finset.sum_const, nsmul_eq_mul, Finset.card_attach]
+      calc eLpNorm u₂ (ENNReal.ofReal (sobolevIneq.generalExponent n (k + 1) p)) volume
+          = eLpNorm u₂ (ENNReal.ofReal (sobolevIneq.generalExponent n k ps)) volume := by rw [hexp]
+        _ ≤ ENNReal.ofReal Ck * wkpENorm (ENNReal.ofReal ps) k Set.univ u₂ hmemstar :=
+            hIH u₂ hmemstar hc₂
+        _ ≤ ENNReal.ofReal Ck * (((listsUpTo (n := n) k).card : ℝ≥0∞) *
+              (ENNReal.ofReal Cw * (((n : ℝ≥0∞) + 1) * W))) := by gcongr
+        _ = ENNReal.ofReal (Ck * ((listsUpTo (n := n) k).card : ℝ) *
+              (Cw * ((n : ℝ) + 1))) * W := by
+            have hcast : ((n : ℝ≥0∞) + 1) = ((n + 1 : ℕ) : ℝ≥0∞) := by push_cast; ring
+            rw [hcast]
+            rw [ofReal_mul_natCast_mul' (a := Ck) (by positivity)]
+            rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+            rw [ofReal_mul_natCast_mul' (a := Ck * ((listsUpTo (n := n) k).card : ℝ) * Cw)
+              (by positivity)]
+            have harith : (Ck * ((listsUpTo (n := n) k).card : ℝ) * Cw) * ((n + 1 : ℕ) : ℝ) =
+                Ck * ((listsUpTo (n := n) k).card : ℝ) * (Cw * ((n : ℝ) + 1)) := by
+              push_cast
+              ring
+            rw [harith]

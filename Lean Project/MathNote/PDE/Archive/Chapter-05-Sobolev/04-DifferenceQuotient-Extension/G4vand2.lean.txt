@@ -1,0 +1,43 @@
+import Mathlib
+
+open scoped Topology ENNReal
+open Matrix
+
+namespace LeanProject.PDE
+
+/-- **Vandermonde 方程组的可解性**（Evans §5.4 高阶反射的系数存在性）。
+
+对每个 `m : ℕ`，存在系数 `c : Fin (m+1) → ℝ`，使对一切 `l : Fin (m+1)`，
+`∑_j c_j · (j+1)^{-l} = (-1)^l`。节点 `1/(j+1)` 互异，故系数矩阵是以
+`1/(j+1)` 为节点的 Vandermonde 矩阵（的转置），行列式非零。 -/
+theorem exists_reflectCoeff (m : ℕ) :
+    ∃ c : Fin (m + 1) → ℝ, ∀ l : Fin (m + 1),
+      ∑ j : Fin (m + 1), c j * ((((j : ℝ) + 1)⁻¹) ^ (l : ℕ)) = (-1) ^ (l : ℕ) := by
+  classical
+  set v : Fin (m + 1) → ℝ := fun j => ((j : ℝ) + 1)⁻¹ with hv
+  have hvinj : Function.Injective v := by
+    intro i j hij
+    simp only [hv] at hij
+    have h1 : (i : ℝ) + 1 = (j : ℝ) + 1 := inv_inj.mp hij
+    have h2 : (i : ℝ) = (j : ℝ) := by linarith
+    exact Fin.ext (by exact_mod_cast h2)
+  have hdet : (Matrix.vandermonde v).det ≠ 0 := by
+    rw [Matrix.det_vandermonde_ne_zero_iff]
+    exact hvinj
+  set A : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := (Matrix.vandermonde v)ᵀ with hA
+  have hAdet : A.det ≠ 0 := by
+    rw [hA, Matrix.det_transpose]
+    exact hdet
+  set b : Fin (m + 1) → ℝ := fun l => (-1) ^ (l : ℕ) with hb
+  refine ⟨Matrix.mulVec A⁻¹ b, fun l => ?_⟩
+  have hunit : IsUnit A.det := isUnit_iff_ne_zero.mpr hAdet
+  have hmul : Matrix.mulVec A (Matrix.mulVec A⁻¹ b) = b := by
+    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A hunit, Matrix.one_mulVec]
+  have h := congrFun hmul l
+  simp only [Matrix.mulVec, dotProduct, hb, hA, Matrix.transpose_apply,
+    Matrix.vandermonde_apply, hv] at h
+  rw [← h]
+  simp only [Matrix.mulVec, dotProduct, hb]
+  exact Finset.sum_congr rfl (fun j _ => by ring)
+
+end LeanProject.PDE

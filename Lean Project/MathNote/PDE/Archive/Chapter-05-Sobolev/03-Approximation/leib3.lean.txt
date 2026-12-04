@@ -1,0 +1,145 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Approximation
+
+open MeasureTheory Filter
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+set_option maxHeartbeats 1600000
+
+/-! ## 掩码与子多指标 -/
+
+/-- 掩码：`Fin is.length → Bool`；`true` 表示该位置进入「保留」子列表。 -/
+abbrev Mask (is : MultiIndex n) := Fin is.length → Bool
+
+/-- 掩码首位固定为 `b`、其余为 `σ`。 -/
+def bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) : Fin (m + 1) → Bool := fun j => Fin.cases b σ j
+
+theorem bcons_zero {m : ℕ} (b : Bool) (σ : Fin m → Bool) : bcons b σ 0 = b := rfl
+
+theorem bcons_succ {m : ℕ} (b : Bool) (σ : Fin m → Bool) (j : Fin m) : bcons b σ j.succ = σ j :=
+  rfl
+
+theorem tail_bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) : Fin.tail (bcons b σ) = σ := by
+  funext j; exact bcons_succ b σ j
+
+theorem bcons_self_tail {m : ℕ} (σ : Fin (m + 1) → Bool) : bcons (σ 0) (Fin.tail σ) = σ := by
+  funext j
+  cases j using Fin.cases with
+  | zero => rfl
+  | succ k => rfl
+
+/-- 掩码 `σ` 对应的子多指标（保序保留 `σ` 为 `true` 的位置）。 -/
+def subIdx (is : MultiIndex n) (σ : Mask is) : MultiIndex n :=
+  (is.zip (List.ofFn σ)).filterMap (fun p => if p.2 then some p.1 else none)
+
+/-- 掩码取反。 -/
+def cmask {m : ℕ} (σ : Fin m → Bool) : Fin m → Bool := fun j => !σ j
+
+theorem cmask_invol {m : ℕ} (σ : Fin m → Bool) : cmask (cmask σ) = σ := by
+  funext j; simp [cmask]
+
+theorem cmask_bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) :
+    cmask (bcons b σ) = bcons (!b) (cmask σ) := by
+  funext j
+  cases j using Fin.cases with
+  | zero => rfl
+  | succ k => rfl
+
+theorem subIdx_nil : ∀ (σ : Mask ([] : MultiIndex n)), subIdx [] σ = [] := by
+  intro σ; simp [subIdx]
+
+theorem ofFn_bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) :
+    (List.ofFn (bcons b σ) : List Bool) = b :: List.ofFn σ := by
+  rw [List.ofFn_succ]
+  have h1 : bcons b σ 0 = b := bcons_zero b σ
+  have h2 : (fun i : Fin m => bcons b σ i.succ) = σ := by
+    funext i; exact bcons_succ b σ i
+  rw [h1, h2]
+
+theorem subIdx_bcons (i : Fin n) (is : MultiIndex n) (b : Bool) (σ : Mask is) :
+    subIdx (i :: is) (bcons b σ) = if b then i :: subIdx is σ else subIdx is σ := by
+  rw [subIdx, ofFn_bcons, List.zip_cons_cons, List.filterMap_cons, subIdx]
+  cases b <;> simp
+
+theorem subIdx_length_le : ∀ (is : MultiIndex n) (σ : Mask is), (subIdx is σ).length ≤ is.length := by
+  intro is
+  induction is with
+  | nil => intro σ; simp [subIdx_nil]
+  | cons i is ih =>
+      intro σ
+      rw [← bcons_self_tail σ, subIdx_bcons]
+      split
+      · have h := ih (Fin.tail σ)
+        simp only [List.length_cons]
+        omega
+      · have h := ih (Fin.tail σ)
+        simp only [List.length_cons]
+        omega
+
+/-- `Bool × (Fin m → Bool) ≃ (Fin (m+1) → Bool)`（`bcons` 分解）。 -/
+def bconsEquiv (m : ℕ) : Bool × (Fin m → Bool) ≃ (Fin (m + 1) → Bool) where
+  toFun p := bcons p.1 p.2
+  invFun σ := (σ 0, Fin.tail σ)
+  left_inv p := by
+    obtain ⟨b, σ⟩ := p
+    simp only [bcons_zero, tail_bcons]
+  right_inv σ := bcons_self_tail σ
+
+/-- 掩码上的求和按首位的取值分裂。 -/
+theorem sum_mask_succ {m : ℕ} {M : Type*} [AddCommMonoid M] (F : (Fin (m + 1) → Bool) → M) :
+    ∑ σ : Fin (m + 1) → Bool, F σ
+      = ∑ σ : Fin m → Bool, (F (bcons true σ) + F (bcons false σ)) := by
+  calc ∑ σ : Fin (m + 1) → Bool, F σ
+      = ∑ p : Bool × (Fin m → Bool), F (bcons p.1 p.2) :=
+        (Equiv.sum_comp (bconsEquiv m) F).symm
+    _ = ∑ b : Bool, ∑ σ : Fin m → Bool, F (bcons b σ) := Fintype.sum_prod_type _
+    _ = (∑ σ : Fin m → Bool, F (bcons true σ))
+          + ∑ σ : Fin m → Bool, F (bcons false σ) := Fintype.sum_bool _
+    _ = ∑ σ : Fin m → Bool, (F (bcons true σ) + F (bcons false σ)) :=
+        Finset.sum_add_distrib.symm
+
+/-- 按列表首位的求和分裂（`Mask (i :: is)` 形式）。 -/
+theorem sum_mask_cons {M : Type*} [AddCommMonoid M] (i : Fin n) (is : MultiIndex n)
+    (F : Mask (i :: is) → M) :
+    ∑ σ : Mask (i :: is), F σ
+      = ∑ σ : Mask is, (F (bcons true σ) + F (bcons false σ)) :=
+  sum_mask_succ F
+
+/-! ## Leibniz 和 -/
+
+/-- **Leibniz 和**：`(D^α(w·u))` 的展开式
+`Σ_{σ} (D^{subIdx α σ} w)·(D^{subIdx α (not σ)} u)`。 -/
+noncomputable def leib (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) (is : MultiIndex n) :
+    EuclideanSpace ℝ (Fin n) → ℝ :=
+  fun x => ∑ σ : Mask is, iterDeriv w (subIdx is σ) x * V (subIdx is (cmask σ)) x
+
+theorem leib_nil (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) :
+    leib w V [] = fun x => w x * V [] x := by
+  funext x
+  have huniq : ∀ σ : Mask ([] : MultiIndex n), σ = Fin.elim0 := by
+    intro σ; funext j; exact absurd j.2 (by simp)
+  have hsingle : (Finset.univ : Finset (Mask ([] : MultiIndex n))) = {Fin.elim0} := by
+    rw [Finset.eq_singleton_iff_unique_mem]
+    exact ⟨Finset.mem_univ _, fun b _ => huniq b⟩
+  rw [leib, hsingle, Finset.sum_singleton]
+  simp [subIdx_nil]
+
+theorem leib_cons (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) (i : Fin n) (is : MultiIndex n) :
+    leib w V (i :: is) = fun x => ∑ σ : Mask is,
+      ((iterDeriv w (i :: subIdx is σ) x) * V (subIdx is (cmask σ)) x
+       + (iterDeriv w (subIdx is σ) x) * V (i :: subIdx is (cmask σ)) x) := by
+  funext x
+  rw [leib, sum_mask_cons]
+  refine Finset.sum_congr rfl ?_
+  intro σ _
+  simp only [cmask_bcons, subIdx_bcons]
+  simp
+
+end LeanProject.PDE

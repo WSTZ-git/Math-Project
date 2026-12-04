@@ -1,0 +1,33 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Trace
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+example {f : ℝ → ℝ} (hf : HasCompactSupport f) : IsCompact (tsupport f) := hf
+
+example {f : ℝ → ℝ} {x : ℝ} (hx : x ∉ tsupport f) : f x = 0 :=
+  image_eq_zero_of_notMem_tsupport hx
+
+/-- 一维坐标投影下，方向迭代导数等于一元迭代导数。 -/
+theorem iterDeriv_comp_coord' {h : ℝ → ℝ} (hh : Differentiable ℝ h) (x : traceRn 1) (i : Fin 1) :
+    fderiv ℝ (fun y : traceRn 1 => h (y 0)) x (EuclideanSpace.single i 1) = deriv h (x 0) := by
+  have hfd : HasFDerivAt h (fderiv ℝ h (x 0)) ((fun y : traceRn 1 => y 0) x) :=
+    hh.differentiableAt.hasFDerivAt
+  have hin : HasFDerivAt (fun y : traceRn 1 => y 0)
+      (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) x :=
+    (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ).hasFDerivAt
+  have hcomp := hfd.comp x hin
+  rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
+  have h1 : (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) (EuclideanSpace.single i 1) = 1 := by
+    show (EuclideanSpace.single i (1:ℝ) : traceRn 1) 0 = 1
+    simp
+  rw [h1]
+  show (fderiv ℝ h (x 0)) 1 = deriv h (x 0)
+  rfl
+
+end LeanProject.PDE

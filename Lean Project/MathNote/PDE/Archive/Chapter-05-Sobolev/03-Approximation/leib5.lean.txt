@@ -1,0 +1,430 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Approximation
+import LeanProject.MathNote.PDE.Product
+import LeanProject.MathNote.PDE.MultiUniqueness
+
+open MeasureTheory Filter
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+set_option maxHeartbeats 1600000
+
+/-! ## 掩码与子多指标 -/
+
+/-- 掩码：`Fin is.length → Bool`；`true` 表示该位置进入「保留」子列表。 -/
+abbrev Mask (is : MultiIndex n) := Fin is.length → Bool
+
+/-- 掩码首位固定为 `b`、其余为 `σ`。 -/
+def bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) : Fin (m + 1) → Bool := fun j => Fin.cases b σ j
+
+theorem bcons_zero {m : ℕ} (b : Bool) (σ : Fin m → Bool) : bcons b σ 0 = b := rfl
+
+theorem bcons_succ {m : ℕ} (b : Bool) (σ : Fin m → Bool) (j : Fin m) : bcons b σ j.succ = σ j :=
+  rfl
+
+theorem tail_bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) : Fin.tail (bcons b σ) = σ := by
+  funext j; exact bcons_succ b σ j
+
+theorem bcons_self_tail {m : ℕ} (σ : Fin (m + 1) → Bool) : bcons (σ 0) (Fin.tail σ) = σ := by
+  funext j
+  cases j using Fin.cases with
+  | zero => rfl
+  | succ k => rfl
+
+/-- 掩码 `σ` 对应的子多指标（保序保留 `σ` 为 `true` 的位置）。 -/
+def subIdx (is : MultiIndex n) (σ : Mask is) : MultiIndex n :=
+  (is.zip (List.ofFn σ)).filterMap (fun p => if p.2 then some p.1 else none)
+
+/-- 掩码取反。 -/
+def cmask {m : ℕ} (σ : Fin m → Bool) : Fin m → Bool := fun j => !σ j
+
+theorem cmask_invol {m : ℕ} (σ : Fin m → Bool) : cmask (cmask σ) = σ := by
+  funext j; simp [cmask]
+
+theorem cmask_bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) :
+    cmask (bcons b σ) = bcons (!b) (cmask σ) := by
+  funext j
+  cases j using Fin.cases with
+  | zero => rfl
+  | succ k => rfl
+
+theorem subIdx_nil : ∀ (σ : Mask ([] : MultiIndex n)), subIdx [] σ = [] := by
+  intro σ; simp [subIdx]
+
+theorem ofFn_bcons {m : ℕ} (b : Bool) (σ : Fin m → Bool) :
+    (List.ofFn (bcons b σ) : List Bool) = b :: List.ofFn σ := by
+  rw [List.ofFn_succ]
+  have h1 : bcons b σ 0 = b := bcons_zero b σ
+  have h2 : (fun i : Fin m => bcons b σ i.succ) = σ := by
+    funext i; exact bcons_succ b σ i
+  rw [h1, h2]
+
+theorem subIdx_bcons (i : Fin n) (is : MultiIndex n) (b : Bool) (σ : Mask is) :
+    subIdx (i :: is) (bcons b σ) = if b then i :: subIdx is σ else subIdx is σ := by
+  rw [subIdx, ofFn_bcons, List.zip_cons_cons, List.filterMap_cons, subIdx]
+  cases b <;> simp
+
+theorem subIdx_length_le : ∀ (is : MultiIndex n) (σ : Mask is), (subIdx is σ).length ≤ is.length := by
+  intro is
+  induction is with
+  | nil => intro σ; simp [subIdx_nil]
+  | cons i is ih =>
+      intro σ
+      rw [← bcons_self_tail σ, subIdx_bcons]
+      split
+      · have h := ih (Fin.tail σ)
+        simp only [List.length_cons]
+        omega
+      · have h := ih (Fin.tail σ)
+        simp only [List.length_cons]
+        omega
+
+/-- `Bool × (Fin m → Bool) ≃ (Fin (m+1) → Bool)`（`bcons` 分解）。 -/
+def bconsEquiv (m : ℕ) : Bool × (Fin m → Bool) ≃ (Fin (m + 1) → Bool) where
+  toFun p := bcons p.1 p.2
+  invFun σ := (σ 0, Fin.tail σ)
+  left_inv p := by
+    obtain ⟨b, σ⟩ := p
+    simp only [bcons_zero, tail_bcons]
+  right_inv σ := bcons_self_tail σ
+
+/-- 掩码上的求和按首位的取值分裂。 -/
+theorem sum_mask_succ {m : ℕ} {M : Type*} [AddCommMonoid M] (F : (Fin (m + 1) → Bool) → M) :
+    ∑ σ : Fin (m + 1) → Bool, F σ
+      = ∑ σ : Fin m → Bool, (F (bcons true σ) + F (bcons false σ)) := by
+  calc ∑ σ : Fin (m + 1) → Bool, F σ
+      = ∑ p : Bool × (Fin m → Bool), F (bcons p.1 p.2) :=
+        (Equiv.sum_comp (bconsEquiv m) F).symm
+    _ = ∑ b : Bool, ∑ σ : Fin m → Bool, F (bcons b σ) := Fintype.sum_prod_type _
+    _ = (∑ σ : Fin m → Bool, F (bcons true σ))
+          + ∑ σ : Fin m → Bool, F (bcons false σ) := Fintype.sum_bool _
+    _ = ∑ σ : Fin m → Bool, (F (bcons true σ) + F (bcons false σ)) :=
+        Finset.sum_add_distrib.symm
+
+/-- 按列表首位的求和分裂（`Mask (i :: is)` 形式）。 -/
+theorem sum_mask_cons {M : Type*} [AddCommMonoid M] (i : Fin n) (is : MultiIndex n)
+    (F : Mask (i :: is) → M) :
+    ∑ σ : Mask (i :: is), F σ
+      = ∑ σ : Mask is, (F (bcons true σ) + F (bcons false σ)) :=
+  sum_mask_succ F
+
+/-! ## Leibniz 和 -/
+
+/-- **Leibniz 和**：`(D^α(w·u))` 的展开式
+`Σ_{σ} (D^{subIdx α σ} w)·(D^{subIdx α (not σ)} u)`。 -/
+noncomputable def leib (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) (is : MultiIndex n) :
+    EuclideanSpace ℝ (Fin n) → ℝ :=
+  fun x => ∑ σ : Mask is, iterDeriv w (subIdx is σ) x * V (subIdx is (cmask σ)) x
+
+theorem leib_nil (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) :
+    leib w V [] = fun x => w x * V [] x := by
+  funext x
+  have huniq : ∀ σ : Mask ([] : MultiIndex n), σ = Fin.elim0 := by
+    intro σ; funext j; exact absurd j.2 (by simp)
+  have hsingle : (Finset.univ : Finset (Mask ([] : MultiIndex n))) = {Fin.elim0} := by
+    rw [Finset.eq_singleton_iff_unique_mem]
+    exact ⟨Finset.mem_univ _, fun b _ => huniq b⟩
+  rw [leib, hsingle, Finset.sum_singleton]
+  simp [subIdx_nil]
+
+theorem leib_cons (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) (i : Fin n) (is : MultiIndex n) :
+    leib w V (i :: is) = fun x => ∑ σ : Mask is,
+      ((iterDeriv w (i :: subIdx is σ) x) * V (subIdx is (cmask σ)) x
+       + (iterDeriv w (subIdx is σ) x) * V (i :: subIdx is (cmask σ)) x) := by
+  funext x
+  rw [leib, sum_mask_cons]
+  refine Finset.sum_congr rfl ?_
+  intro σ _
+  simp only [cmask_bcons, subIdx_bcons]
+  simp
+
+/-! ## 支撑与局部可积性 -/
+
+/-- 光滑紧支撑函数与局部可积函数之积局部可积。 -/
+theorem locallyIntegrable_mul_of_hasCompactSupport {g f : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hg : Continuous g) (hgc : HasCompactSupport g) (hf : LocallyIntegrable f volume) :
+    LocallyIntegrable (fun x => g x * f x) volume := by
+  obtain ⟨C, hC⟩ := HasCompactSupport.exists_bound_of_continuous hgc hg
+  have hC0 : 0 ≤ C := le_trans (norm_nonneg _) (hC 0)
+  have h2 : LocallyIntegrable (fun x => C * f x) volume := hf.smul C
+  refine h2.mono ?_ ?_
+  · exact hg.aestronglyMeasurable.mul hf.aestronglyMeasurable
+  · filter_upwards with x
+    show ‖g x * f x‖ ≤ ‖C * f x‖
+    rw [norm_mul, norm_mul, Real.norm_eq_abs C, abs_of_nonneg hC0]
+    exact mul_le_mul_of_nonneg_right (hC x) (norm_nonneg _)
+
+/-- 有限和的局部可积性。 -/
+theorem locallyIntegrable_finset_sum {ι : Type*} (s : Finset ι)
+    {F : ι → EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : ∀ i ∈ s, LocallyIntegrable (F i) volume) :
+    LocallyIntegrable (fun x => ∑ i ∈ s, F i x) volume := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using (locallyIntegrable_zero (μ := volume) (X := EuclideanSpace ℝ (Fin n)) (ε'' := ℝ))
+  | insert a s ha ih =>
+      have ha' : LocallyIntegrable (F a) volume := h a (Finset.mem_insert_self a s)
+      have hs' : ∀ i ∈ s, LocallyIntegrable (F i) volume :=
+        fun i hi => h i (Finset.mem_insert_of_mem hi)
+      have hsum : LocallyIntegrable (F a + fun x => ∑ i ∈ s, F i x) volume := ha'.add (ih hs')
+      have hgoal : (fun x => ∑ i ∈ insert a s, F i x) = (F a + fun x => ∑ i ∈ s, F i x) := by
+        funext x; rw [Finset.sum_insert ha]; rfl
+      rwa [hgoal]
+
+/-- **`iterDeriv` 在函数的零点邻域上也为零**。 -/
+theorem iterDeriv_eventuallyEq_zero (f : EuclideanSpace ℝ (Fin n) → ℝ) :
+    ∀ (t : MultiIndex n) {x : EuclideanSpace ℝ (Fin n)},
+      f =ᶠ[𝓝 x] 0 → iterDeriv f t =ᶠ[𝓝 x] 0
+  | [], _, h => h
+  | i :: t, x, h => by
+      have ih : iterDeriv f t =ᶠ[𝓝 x] 0 := iterDeriv_eventuallyEq_zero f t h
+      obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.mp ih
+      have hfd : ∀ y ∈ U, fderiv ℝ (iterDeriv f t) y = 0 := by
+        intro y hy
+        rw [EventuallyEq.fderiv_eq (eventually_of_mem (hUo.mem_nhds hy) hU)]
+        simp
+      filter_upwards [hUo.mem_nhds hxU] with y hy
+      show (fderiv ℝ (iterDeriv f t) y) (EuclideanSpace.single i 1) = 0
+      rw [hfd y hy]
+      simp
+
+/-- `D^t f` 的支撑含于 `f` 的支撑。 -/
+theorem tsupport_iterDeriv_subset {f : EuclideanSpace ℝ (Fin n) → ℝ} (t : MultiIndex n) :
+    tsupport (iterDeriv f t) ⊆ tsupport f := by
+  apply closure_minimal _ (isClosed_tsupport f)
+  intro x hx
+  by_contra hcon
+  have hopen : (tsupport f)ᶜ ∈ 𝓝 x := (isClosed_tsupport f).isOpen_compl.mem_nhds hcon
+  have hzero : f =ᶠ[𝓝 x] 0 := by
+    filter_upwards [hopen] with y hy
+    by_contra h
+    exact hy (subset_tsupport f (Function.mem_support.mpr h))
+  have h2 := (iterDeriv_eventuallyEq_zero f t hzero).eq_of_nhds
+  exact hx h2
+
+/-- `leib` 的局部可积性。 -/
+theorem locallyIntegrable_leib {w : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hw : ContDiff ℝ (↑(⊤ : ℕ∞)) w) (hwc : HasCompactSupport w)
+    {V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hV : ∀ t, LocallyIntegrable (V t) volume) (is : MultiIndex n) :
+    LocallyIntegrable (leib w V is) volume := by
+  refine locallyIntegrable_finset_sum Finset.univ ?_
+  intro σ _
+  exact locallyIntegrable_mul_of_hasCompactSupport (contDiff_iterDeriv hw _).continuous
+    (hasCompactSupport_iterDeriv hwc _) (hV _)
+
+/-- `leib` 的支撑含于 `w` 的支撑。 -/
+theorem tsupport_leib_subset {w : EuclideanSpace ℝ (Fin n) → ℝ}
+    {V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ} (is : MultiIndex n) :
+    tsupport (leib w V is) ⊆ tsupport w := by
+  apply closure_minimal _ (isClosed_tsupport w)
+  intro x hx
+  by_contra hcon
+  have hopen : (tsupport w)ᶜ ∈ 𝓝 x := (isClosed_tsupport w).isOpen_compl.mem_nhds hcon
+  have hzero : w =ᶠ[𝓝 x] 0 := by
+    filter_upwards [hopen] with y hy
+    by_contra h
+    exact hy (subset_tsupport w (Function.mem_support.mpr h))
+  have hsupp : ∀ t : MultiIndex n, iterDeriv w t =ᶠ[𝓝 x] 0 := fun t =>
+    iterDeriv_eventuallyEq_zero w t hzero
+  have hfin : ∀ᶠ y in 𝓝 x, ∀ σ ∈ (Finset.univ : Finset (Mask is)),
+      iterDeriv w (subIdx is σ) y = 0 :=
+    Finset.eventually_all Finset.univ |>.mpr (fun σ _ => hsupp (subIdx is σ))
+  have hleib : leib w V is =ᶠ[𝓝 x] 0 := by
+    filter_upwards [hfin] with y hy
+    rw [leib]
+    refine Finset.sum_eq_zero (fun σ _ => ?_)
+    rw [hy σ (Finset.mem_univ σ), zero_mul]
+  exact hx hleib.eq_of_nhds
+
+/-! ## 弱导数的 Leibniz 法则 -/
+
+/-- 有限和的弱导数。 -/
+theorem hasWeakDeriv_finset_sum {ι : Type*} (s : Finset ι)
+    {U G : ι → EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (h : ∀ j ∈ s, HasWeakDeriv (U j) (G j) i) :
+    HasWeakDeriv (fun x => ∑ j ∈ s, U j x) (fun x => ∑ j ∈ s, G j x) i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+      have hU0 : (fun x => ∑ j ∈ (∅ : Finset ι), U j x) = fun x => (0 : ℝ) := by simp
+      have hG0 : (fun x => ∑ j ∈ (∅ : Finset ι), G j x) = fun x => (0 : ℝ) := by simp
+      rw [hU0, hG0]
+      exact hasWeakDeriv_const 0 i
+  | insert a s ha ih =>
+      have ha' : HasWeakDeriv (U a) (G a) i := h a (Finset.mem_insert_self a s)
+      have hs' : ∀ j ∈ s, HasWeakDeriv (U j) (G j) i :=
+        fun j hj => h j (Finset.mem_insert_of_mem hj)
+      have hsum := ha'.add (ih hs')
+      have hU : (fun x => ∑ j ∈ insert a s, U j x)
+          = (U a + fun x => ∑ j ∈ s, U j x) := by
+        funext x; rw [Finset.sum_insert ha]; rfl
+      have hG : (fun x => ∑ j ∈ insert a s, G j x)
+          = (G a + fun x => ∑ j ∈ s, G j x) := by
+        funext x; rw [Finset.sum_insert ha]; rfl
+      rw [hU, hG]
+      exact hsum
+
+/-- **单步求导**：`D_i(leib w V is) = leib w V (i :: is)`（弱导数意义）。 -/
+theorem hasWeakDeriv_leib {w : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hw : ContDiff ℝ (↑(⊤ : ℕ∞)) w) (hwc : HasCompactSupport w)
+    {V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hV : ∀ t, LocallyIntegrable (V t) volume) (i : Fin n) {k : ℕ}
+    (hk : ∀ t : MultiIndex n, (i :: t).length ≤ k → HasWeakDeriv (V t) (V (i :: t)) i)
+    (is : MultiIndex n) (his : is.length + 1 ≤ k) :
+    HasWeakDeriv (leib w V is) (leib w V (i :: is)) i := by
+  rw [leib_cons]
+  have hterm : ∀ σ : Mask is, HasWeakDeriv
+      (fun x => iterDeriv w (subIdx is σ) x * V (subIdx is (cmask σ)) x)
+      (fun x => iterDeriv w (i :: subIdx is σ) x * V (subIdx is (cmask σ)) x
+        + iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x) i := by
+    intro σ
+    have hstep : HasWeakDeriv (V (subIdx is (cmask σ))) (V (i :: subIdx is (cmask σ))) i := by
+      apply hk
+      have hlen : (subIdx is (cmask σ)).length ≤ is.length := subIdx_length_le is _
+      simp only [List.length_cons]
+      omega
+    have hloc1 : LocallyIntegrable
+        (fun x => iterDeriv w (subIdx is σ) x * V (subIdx is (cmask σ)) x) volume :=
+      locallyIntegrable_mul_of_hasCompactSupport (contDiff_iterDeriv hw _).continuous
+        (hasCompactSupport_iterDeriv hwc _) (hV _)
+    have hloc2 : LocallyIntegrable
+        (fun x => iterDeriv w (i :: subIdx is σ) x * V (subIdx is (cmask σ)) x
+          + iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x) volume :=
+      (locallyIntegrable_mul_of_hasCompactSupport (contDiff_iterDeriv hw _).continuous
+        (hasCompactSupport_iterDeriv hwc _) (hV _)).add
+      (locallyIntegrable_mul_of_hasCompactSupport (contDiff_iterDeriv hw _).continuous
+        (hasCompactSupport_iterDeriv hwc _) (hV _))
+    have hloc2' : LocallyIntegrable
+        (fun x => iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x
+          + (fderiv ℝ (iterDeriv w (subIdx is σ)) x) (EuclideanSpace.single i 1)
+            * V (subIdx is (cmask σ)) x) volume := by
+      have heq : (fun x => iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x
+          + (fderiv ℝ (iterDeriv w (subIdx is σ)) x) (EuclideanSpace.single i 1)
+            * V (subIdx is (cmask σ)) x)
+          = fun x => iterDeriv w (i :: subIdx is σ) x * V (subIdx is (cmask σ)) x
+            + iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x := by
+        funext x
+        rw [iterDeriv_cons, add_comm]
+      rw [heq]
+      exact hloc2
+    have hmain := HasWeakDeriv.mul_left hstep (hV _) (hV _) (contDiff_iterDeriv hw _) hloc1 hloc2'
+    have hgoal : (fun x => iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x
+        + (fderiv ℝ (iterDeriv w (subIdx is σ)) x) (EuclideanSpace.single i 1)
+          * V (subIdx is (cmask σ)) x)
+        = fun x => iterDeriv w (i :: subIdx is σ) x * V (subIdx is (cmask σ)) x
+          + iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x := by
+      funext x
+      rw [iterDeriv_cons, add_comm]
+    rw [hgoal] at hmain
+    exact hmain
+  have hsum := hasWeakDeriv_finset_sum (s := (Finset.univ : Finset (Mask is)))
+    (U := fun σ x => iterDeriv w (subIdx is σ) x * V (subIdx is (cmask σ)) x)
+    (G := fun σ x => iterDeriv w (i :: subIdx is σ) x * V (subIdx is (cmask σ)) x
+      + iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x)
+    (fun σ _ => hterm σ)
+  exact hsum
+
+/-- **多指标 Leibniz 法则**：`D^α(w·u)` 的弱导数是 Leibniz 和。 -/
+theorem hasWeakDerivMulti_leib {w : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hw : ContDiff ℝ (↑(⊤ : ℕ∞)) w) (hwc : HasCompactSupport w)
+    {V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hV : ∀ t, LocallyIntegrable (V t) volume) {k : ℕ}
+    (hk : ∀ (t : MultiIndex n) (i : Fin n), (i :: t).length ≤ k → HasWeakDeriv (V t) (V (i :: t)) i)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hV0 : V [] = u) :
+    ∀ is : MultiIndex n, is.length ≤ k →
+      HasWeakDerivMulti (fun x => w x * u x) is (leib w V is) := by
+  intro is
+  induction is with
+  | nil =>
+      intro _
+      have h : leib w V [] = fun x => w x * u x := by
+        rw [leib_nil, hV0]
+      rw [h]
+      rfl
+  | cons i is ih =>
+      intro his
+      have his' : is.length ≤ k := by simp only [List.length_cons] at his; omega
+      refine ⟨leib w V is, ih his', ?_⟩
+      exact hasWeakDeriv_leib hw hwc hV i (fun t ht => hk t i ht) is (by
+        simp only [List.length_cons] at his
+        omega)
+
+/-! ## 在 `w ≡ 1` 的开集上 Leibniz 和等于 jet -/
+
+/-- 若 `w ≡ 1` 于开集 `U`，则 `w` 在 `U` 上的一切正阶 `iterDeriv` 为零。 -/
+theorem iterDeriv_eq_zero_of_eqOn_one {w : EuclideanSpace ℝ (Fin n) → ℝ}
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U) (hw : ∀ y ∈ U, w y = 1) :
+    ∀ (t : MultiIndex n) {x : EuclideanSpace ℝ (Fin n)}, x ∈ U → t ≠ [] → iterDeriv w t x = 0 := by
+  intro t
+  induction t with
+  | nil => intro x _ h; exact absurd rfl h
+  | cons i s ih =>
+      intro x hx _
+      by_cases hs : s = []
+      · subst hs
+        show (fderiv ℝ w x) (EuclideanSpace.single i 1) = 0
+        have heq : w =ᶠ[𝓝 x] (fun _ => (1 : ℝ)) := by
+          filter_upwards [hUo.mem_nhds hx] with y hy
+          exact hw y hy
+        rw [EventuallyEq.fderiv_eq heq]
+        simp
+      · show (fderiv ℝ (iterDeriv w s) x) (EuclideanSpace.single i 1) = 0
+        have heq : iterDeriv w s =ᶠ[𝓝 x] 0 := by
+          filter_upwards [hUo.mem_nhds hx] with z hz
+          exact ih hz hs
+        rw [EventuallyEq.fderiv_eq heq]
+        simp
+
+/-- **在 `w ≡ 1` 的开集上，Leibniz 和等于 jet 本身**（对任意 jet `V`，无需弱导数假设）。 -/
+theorem leib_eq_jet_of_eqOn_one {w : EuclideanSpace ℝ (Fin n) → ℝ}
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U) (hw : ∀ y ∈ U, w y = 1) :
+    ∀ (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) (α : MultiIndex n)
+      (x : EuclideanSpace ℝ (Fin n)), x ∈ U → leib w V α x = V α x := by
+  intro V α
+  induction α generalizing V with
+  | nil =>
+      intro x hx
+      rw [leib_nil]
+      show w x * V [] x = V [] x
+      rw [hw x hx, one_mul]
+  | cons i is ih =>
+      intro x hx
+      rw [leib_cons]
+      have hzero : ∀ σ : Mask is,
+          (iterDeriv w (i :: subIdx is σ) x) * V (subIdx is (cmask σ)) x = 0 := by
+        intro σ
+        rw [iterDeriv_eq_zero_of_eqOn_one hUo hw (i :: subIdx is σ) hx (by simp)]
+        ring
+      simp only [hzero, zero_add]
+      have hshift := ih (fun t => V (i :: t)) x hx
+      rw [show (∑ σ : Mask is, iterDeriv w (subIdx is σ) x * V (i :: subIdx is (cmask σ)) x)
+          = leib w (fun t => V (i :: t)) is x from rfl, hshift]
+
+/-- **Leibniz 和与 jet 之差的逐点估计**。 -/
+theorem abs_leib_sub_jet_le {w : EuclideanSpace ℝ (Fin n) → ℝ}
+    {V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ} {α : MultiIndex n} {M : ℝ}
+    (hM1 : 1 ≤ M)
+    (hM : ∀ (t : MultiIndex n), t.length ≤ α.length → ∀ x, |iterDeriv w t x| ≤ M)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    |leib w V α x - V α x| ≤
+      M * (∑ σ : Mask α, |V (subIdx α (cmask σ)) x| + |V α x|) := by
+  have h1 : |leib w V α x| ≤ M * ∑ σ : Mask α, |V (subIdx α (cmask σ)) x| := by
+    rw [leib]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum (fun σ _ => ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right (hM (subIdx α σ) (subIdx_length_le α σ) x) (abs_nonneg _)
+  have h2 : |V α x| ≤ M * |V α x| := le_mul_of_one_le_left (abs_nonneg _) hM1
+  calc |leib w V α x - V α x| ≤ |leib w V α x| + |V α x| := abs_sub _ _
+    _ ≤ M * ∑ σ : Mask α, |V (subIdx α (cmask σ)) x| + M * |V α x| := add_le_add h1 h2
+    _ = M * (∑ σ : Mask α, |V (subIdx α (cmask σ)) x| + |V α x|) := by ring
+
+end LeanProject.PDE

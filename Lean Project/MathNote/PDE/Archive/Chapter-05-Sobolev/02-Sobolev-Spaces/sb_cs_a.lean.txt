@@ -1,0 +1,83 @@
+import Mathlib
+import LeanProject.MathNote.PDE.SobolevBasic
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 半范数对数乘齐次。 -/
+theorem wkpENorm_const_mul {p : ℝ≥0∞} {k : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : MemWkpOn p k Ω u) (c : ℝ) :
+    wkpENorm p k Ω (c • u) (h.const_mul c) = ENNReal.ofReal |c| * wkpENorm p k Ω u h := by
+  simp only [wkpENorm, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro is _
+  set g := Classical.choose ((h.const_mul c) is.1 (mem_listsUpTo.mp is.2)) with hgdef
+  set g₀ := Classical.choose (h is.1 (mem_listsUpTo.mp is.2)) with hg₀def
+  have hg : HasWeakDerivMulti (c • u) is.1 g :=
+    (Classical.choose_spec ((h.const_mul c) is.1 (mem_listsUpTo.mp is.2))).1
+  have hg₀ : HasWeakDerivMulti u is.1 g₀ :=
+    (Classical.choose_spec (h is.1 (mem_listsUpTo.mp is.2))).1
+  have hc : HasWeakDerivMulti (c • u) is.1 (c • g₀) := hg₀.const_mul c
+  have heq : g =ᵐ[volume] c • g₀ := hg.ae_eq hc
+  rw [eLpNorm_congr_ae (ae_restrict_of_ae heq), eLpNorm_const_smul, Real.eNorm_eq_ofReal_abs]
+
+/-- 实数版半范数对数乘齐次。 -/
+theorem wkpNormReal_const_mul {p : ℝ≥0∞} {k : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : MemWkpOn p k Ω u) (c : ℝ) :
+    wkpNormReal p k Ω (c • u) (h.const_mul c) = |c| * wkpNormReal p k Ω u h := by
+  rw [wkpNormReal, wkpENorm_const_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg c)]
+  rfl
+
+/-- 零函数的半范数为零（实数版）。 -/
+theorem wkpNormReal_zero {p : ℝ≥0∞} {k : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (h : MemWkpOn p k Ω (0 : EuclideanSpace ℝ (Fin n) → ℝ)) :
+    wkpNormReal p k Ω 0 h = 0 := by
+  rw [wkpNormReal]
+  have : wkpENorm p k Ω (0 : EuclideanSpace ℝ (Fin n) → ℝ) h
+      = wkpENorm p k Ω (0 : EuclideanSpace ℝ (Fin n) → ℝ) (memWkpOn_zero p k Ω) :=
+    wkpENorm_congr h (memWkpOn_zero p k Ω)
+  rw [this, wkpENorm_zero, ENNReal.toReal_zero]
+
+/-- **Sobolev 空间是 Banach 空间**（`theorem:ch05-WkpBanach`）。 -/
+theorem cs_test {p : ℝ≥0∞} (hp : 1 ≤ p) (k : ℕ)
+    (Ω : Set (EuclideanSpace ℝ (Fin n))) :
+    ∀ (u : ℕ → {u : EuclideanSpace ℝ (Fin n) → ℝ // MemWkpOn p k Ω u}),
+      (∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ l ≥ N,
+        |wkpNormReal p k Ω (u m).1 (u m).2 - wkpNormReal p k Ω (u l).1 (u l).2| < ε) →
+      ∃ U : {u : EuclideanSpace ℝ (Fin n) → ℝ // MemWkpOn p k Ω u},
+        Filter.Tendsto (fun m => wkpNormReal p k Ω (u m).1 (u m).2)
+          Filter.atTop (nhds (wkpNormReal p k Ω U.1 U.2)) := by
+  intro u hu
+  have hc : CauchySeq (fun m => wkpNormReal p k Ω (u m).1 (u m).2) := by
+    rw [Metric.cauchySeq_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ := hu ε hε
+    exact ⟨N, fun m hm l hl => by rw [Real.dist_eq]; exact hN m hm l hl⟩
+  obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hc
+  have hLnonneg : 0 ≤ L :=
+    le_of_tendsto_of_tendsto tendsto_const_nhds hL
+      (Filter.Eventually.of_forall fun m => ENNReal.toReal_nonneg)
+  rcases eq_or_lt_of_le hLnonneg with hL0 | hLpos
+  · refine ⟨⟨0, memWkpOn_zero p k Ω⟩, ?_⟩
+    have hz : wkpNormReal p k Ω (0 : EuclideanSpace ℝ (Fin n) → ℝ) (memWkpOn_zero p k Ω) = 0 :=
+      wkpNormReal_zero _
+    rw [hz, hL0]
+    exact hL
+  · obtain ⟨m₀, hm₀⟩ : ∃ m, 0 < wkpNormReal p k Ω (u m).1 (u m).2 := by
+      have h := (tendsto_order.1 hL).1 0 hLpos
+      exact h.exists
+    set c : ℝ := wkpNormReal p k Ω (u m₀).1 (u m₀).2 with hcdef
+    set t : ℝ := L / c with htdef
+    have hcpos : 0 < c := hm₀
+    have htpos : 0 < t := div_pos hLpos hcpos
+    refine ⟨⟨t • (u m₀).1, ((u m₀).2).const_mul t⟩, ?_⟩
+    have hval : wkpNormReal p k Ω (t • (u m₀).1) (((u m₀).2).const_mul t) = |t| * c :=
+      wkpNormReal_const_mul ((u m₀).2) t
+    rw [hval, abs_of_pos htpos, htdef, div_mul_cancel₀ L (ne_of_gt hcpos)]
+    exact hL
+
+end LeanProject.PDE

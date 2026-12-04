@@ -1,0 +1,26 @@
+import Mathlib
+import LeanProject.MathNote.PDE.LineIntegral
+import LeanProject.MathNote.PDE.BoundaryTools
+import LeanProject.MathNote.PDE.Product
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+namespace LiScratch2
+
+variable {m : ℕ}
+
+example (i : Fin (m + 1)) : Continuous fun p : ℝ × bndParam m => bndPoint (n := m) i p.1 p.2 := by
+  simp only [bndPoint, WithLp.toLp]
+  fun_prop
+
+example (i : Fin (m + 1)) {ψ χ : ℝ → ℝ} (hψ : HasCompactSupport ψ) (hχ : HasCompactSupport χ) :
+    IsCompact (bndPoint (n := m) i '' (tsupport ψ ×ˢ tsupport χ)) := by
+  have hcont : Continuous fun p : ℝ × bndParam m => bndPoint (n := m) i p.1 p.2 := by
+    simp only [bndPoint, WithLp.toLp]
+    fun_prop
+  exact (hψ.prod hχ).image hcont
+
+end LiScratch2
+end LeanProject.PDE

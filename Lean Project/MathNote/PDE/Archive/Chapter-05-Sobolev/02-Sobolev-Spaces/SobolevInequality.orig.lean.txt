@@ -1,0 +1,980 @@
+import Mathlib
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.Holder
+import LeanProject.MathNote.PDE.WkpNorm
+
+/-!
+# Sobolev 不等式（§6）
+
+对应 LaTeX：`Chapter-05/section-06.tex`（Evans《偏微分方程》5.6 节）。
+
+本节把 Sobolev 空间嵌入到 Lebesgue 空间 `L^q` 与 Hölder 空间 `C^{k,γ}`。
+三种情形（LaTeX 的 `align:ch05-H-1表示系数`、`align:ch05-情形2`、`align:ch05-情形3`）：
+
+* `1 ≤ p < n`：`W^{1,p} ↪ L^{p*}`，`p* = np/(n-p)` 为 Sobolev 共轭指数
+* `p = n`：`W^{1,n} ↪ L^q`（`q ≥ n` 任意）
+* `n < p ≤ ∞`：`W^{1,p} ↪ C^{0,1-n/p}`（Morrey 不等式）
+
+## 本文件的内容
+
+* `sobolevIneq.conjugateExponent`：`p* = np/(n-p)`（`definition:ch05-Sobolev共轭`），
+  并证明其算术性质：正性、`p* > p`、`1/p* = 1/p - 1/n`、`p = n` 时退化、
+  `p > n` 时为负、在 `(0,n)` 上严格单调、`p → n⁻` 时 `p* → +∞`
+* `sobolevIneq.gns`：Gagliardo–Nirenberg–Sobolev 不等式
+  （`theorem:Gagliardo--Nirenberg--Sobolev不等式`），常数 `C = p(n-1)/(n-p)`
+* `sobolevIneq.sobolev_embedding_ln`：`p = n` 的推论
+  （`corollary:Sobolev嵌入Lqq大于n`）
+* `sobolevIneq.generalExponent`：`1/q = 1/p - k/n`（`theorem:ch05-一般Sobolev不等式` (i)）
+* `sobolevIneq.HasExtension`：Evans 扩张定理（`theorem:ch05-扩张定理`）结论的抽象形式，
+  用来替代「`∂U` 为 `C^1`」这一尚未形式化的边界正则性假设
+* `sobolevIneq.w1p_estimate`：`theorem:ch05-W1p估计`
+* `sobolevIneq.w1p0_estimate`：`theorem:ch05-W1p0估计`
+* `sobolevIneq.morrey`、`sobolevIneq.morrey_top`：Morrey 不等式
+  （`theorem:Morrey不等式`，含 `p = ∞` 情形）
+* `sobolevIneq.w1p_bounded_estimate`：`theorem:ch05-W1p有界估计`
+* `sobolevIneq.morrey_local`：`corollary:ch05-Morrey局部估计`
+* `sobolevIneq.general_sobolev_lt`、`.general_sobolev_gt`、`.general_sobolev_gt_integer`：
+  `theorem:ch05-一般Sobolev不等式` 的两个情形
+* `sobolevIneq.contDiffOn_of_memSobolevInfty` 等：`theorem:ch05-Winfty光滑性`
+
+## 表示选择
+
+* `‖Du‖_{L^p}` 用 `eLpNorm (sobolevIneq.gradNorm u) p` 表示，其中
+  `gradNorm u x = ‖fderiv ℝ u x‖` 是 Fréchet 导数的算子范数
+  （对 `ℝ` 值函数即欧氏梯度的范数）。
+* 弱导数情形下梯度范数没有典范代表（`Classical.choose` 选择），
+  故用 `sobolevIneq.weakGradENorm`：逐坐标 `eLpNorm` 之和。
+* `W^{k,p}` 的范数直接用已有的 `wkpENorm`（各阶弱导数的 `L^p` 半范数之和），
+  与 LaTeX 中的 `‖u‖_{W^{k,p}}` 等价。
+
+分析学上的深定理（GNS、一般 Sobolev 不等式、Morrey 的 `n < p` 有限情形）在本文件
+中只给出**陈述**，证明留待后续（`sorry` + `TODO(proof)`）；算术层、定义层、
+`p = ∞` 的 Morrey 情形（`morrey_top`）、连续函数的 `L^∞` 逐点控制
+（`enorm_le_eLpNorm_top`）以及 `C^∞(Ū) ⊆ W^{∞,p}(U)`
+（`memSobolevInftyOn_of_memCinftyClosure`，配 `UniformContinuousOnBdd` 的两个配套
+引理）则已全部证明。
+
+## 陈述审计（本轮）
+
+逐条核对了全部 14 条原 `sorry` 陈述，其中 **5 条按原样为假**（缺假设），
+已做最小修正并就地记录 `TODO(statement fixed)` + 反例；详见文件末尾
+「陈述修正」一节。另有 2 条陈述（`morrey_top`、`memSobolevInftyOn_of_memCinftyClosure`）
+修正后已证出。
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+/-! ## 一、Sobolev 共轭指数 `p* = np/(n-p)` -/
+
+/-- **Sobolev 共轭指数**（`definition:ch05-Sobolev共轭`）：`p* = np/(n-p)`。
+
+对 `1 ≤ p < n`，`p*` 是唯一使得 `‖u‖_{L^q} ≤ C‖Du‖_{L^p}` 可能成立的指数 `q`；
+由伸缩分析得 `1/q = 1/p - 1/n`。 -/
+noncomputable def sobolevIneq.conjugateExponent (n : ℕ) (p : ℝ) : ℝ :=
+  (n : ℝ) * p / ((n : ℝ) - p)
+
+/-- `1 ≤ p < n` 时 `p* > 0`。 -/
+theorem sobolevIneq.conjugateExponent_pos {n : ℕ} {p : ℝ} (hp : 0 < p) (hpn : p < n) :
+    0 < sobolevIneq.conjugateExponent n p := by
+  have hn : (0 : ℝ) < n := lt_trans hp hpn
+  rw [sobolevIneq.conjugateExponent]
+  exact div_pos (mul_pos hn hp) (sub_pos.mpr hpn)
+
+/-- **`p* > p`**（`definition:ch05-Sobolev共轭` 的第二条性质）。 -/
+theorem sobolevIneq.conjugateExponent_gt_self {n : ℕ} {p : ℝ} (hp : 0 < p) (hpn : p < n) :
+    p < sobolevIneq.conjugateExponent n p := by
+  have hn : (0 : ℝ) < n := lt_trans hp hpn
+  rw [sobolevIneq.conjugateExponent, lt_div_iff₀ (sub_pos.mpr hpn)]
+  nlinarith [hp, hn]
+
+/-- `1 ≤ p < n` 时 `p* > 1`。 -/
+theorem sobolevIneq.conjugateExponent_gt_one {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n) :
+    1 < sobolevIneq.conjugateExponent n p :=
+  lt_of_le_of_lt hp
+    (sobolevIneq.conjugateExponent_gt_self (lt_of_lt_of_le zero_lt_one hp) hpn)
+
+/-- **`1/p* = 1/p - 1/n`**（`definition:ch05-Sobolev共轭` 的第三条性质）。 -/
+theorem sobolevIneq.one_div_conjugateExponent {n : ℕ} {p : ℝ} (hp : 0 < p) (hpn : p < n) :
+    1 / sobolevIneq.conjugateExponent n p = 1 / p - 1 / (n : ℝ) := by
+  have hn : (0 : ℝ) < n := lt_trans hp hpn
+  have hne : (n : ℝ) - p ≠ 0 := (sub_pos.mpr hpn).ne'
+  have hnp : (n : ℝ) * p ≠ 0 := (mul_pos hn hp).ne'
+  rw [sobolevIneq.conjugateExponent]
+  field_simp
+
+/-- `n/p* = n/p - 1`（一般 Sobolev 不等式 `n/p* ` 计算的算术核心）。 -/
+theorem sobolevIneq.n_div_conjugateExponent {n : ℕ} {p : ℝ} (hp : 0 < p) (hpn : p < n) :
+    (n : ℝ) / sobolevIneq.conjugateExponent n p = (n : ℝ) / p - 1 := by
+  have hn : (0 : ℝ) < n := lt_trans hp hpn
+  have hne : (n : ℝ) - p ≠ 0 := (sub_pos.mpr hpn).ne'
+  have hnp : (n : ℝ) * p ≠ 0 := (mul_pos hn hp).ne'
+  rw [sobolevIneq.conjugateExponent]
+  field_simp
+
+/-- `p = 1` 时 `p* = n/(n-1)`（GNS 证明中 `p = 1` 的起始情形）。 -/
+@[simp]
+theorem sobolevIneq.conjugateExponent_one (n : ℕ) :
+    sobolevIneq.conjugateExponent n 1 = (n : ℝ) / ((n : ℝ) - 1) := by
+  simp [sobolevIneq.conjugateExponent]
+
+/-- **`p = n` 时 `p*` 无定义**：LaTeX 中分母为零。
+
+Lean 的除法约定 `x/0 = 0`，故此处 `p* = 0`；这正是 `p = n` 必须单独处理
+（`align:ch05-情形2`，`corollary:Sobolev嵌入Lqq大于n`）的原因。 -/
+theorem sobolevIneq.conjugateExponent_eq_zero {n : ℕ} {p : ℝ} (h : p = n) :
+    sobolevIneq.conjugateExponent n p = 0 := by
+  subst h
+  simp [sobolevIneq.conjugateExponent]
+
+/-- **`p > n` 时 `p* < 0`**：此时 `L^{p*}` 的嵌入没有意义，
+必须改用 Morrey 不等式（`align:ch05-情形3`，`theorem:Morrey不等式`）。 -/
+theorem sobolevIneq.conjugateExponent_neg_of_gt {n : ℕ} {p : ℝ} (hn : (0 : ℝ) < n)
+    (hnp : (n : ℝ) < p) : sobolevIneq.conjugateExponent n p < 0 := by
+  rw [sobolevIneq.conjugateExponent]
+  exact div_neg_of_pos_of_neg (mul_pos hn (lt_trans hn hnp)) (sub_neg.mpr hnp)
+
+/-- **`p*` 在 `(0,n)` 上严格单调递增**。 -/
+theorem sobolevIneq.strictMonoOn_conjugateExponent {n : ℕ} (hn : 0 < n) :
+    StrictMonoOn (sobolevIneq.conjugateExponent n) (Set.Ioo (0 : ℝ) (n : ℝ)) := by
+  intro p hp q hq hpq
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := hp.1
+  have hpn : p < (n : ℝ) := hp.2
+  have hqn : q < (n : ℝ) := hq.2
+  rw [sobolevIneq.conjugateExponent, sobolevIneq.conjugateExponent,
+    div_lt_div_iff₀ (sub_pos.mpr hpn) (sub_pos.mpr hqn)]
+  have h1 : (n : ℝ) * p * ((n : ℝ) - q) < (n : ℝ) * p * ((n : ℝ) - p) :=
+    mul_lt_mul_of_pos_left (by linarith) (mul_pos hn' hp0)
+  have h2 : (n : ℝ) * p * ((n : ℝ) - p) < (n : ℝ) * q * ((n : ℝ) - p) := by
+    apply mul_lt_mul_of_pos_right _ (sub_pos.mpr hpn)
+    exact mul_lt_mul_of_pos_left hpq hn'
+  linarith
+
+/-- **`p → n⁻` 时 `p* → +∞`**（`align:ch05-H-1表示系数` 与 `align:ch05-情形2` 的过渡）。
+
+这是「`p = n` 不能取有限指数」的定量版本：`p* = n²/(n-p) - n → +∞`。 -/
+theorem sobolevIneq.tendsto_conjugateExponent {n : ℕ} (hn : 0 < n) :
+    Filter.Tendsto (sobolevIneq.conjugateExponent n) (𝓝[<] (n : ℝ)) Filter.atTop := by
+  have heq : (fun p : ℝ => sobolevIneq.conjugateExponent n p) =ᶠ[𝓝[<] (n : ℝ)]
+      (fun p : ℝ => (n : ℝ) ^ 2 * ((n : ℝ) - p)⁻¹ - (n : ℝ)) := by
+    filter_upwards [self_mem_nhdsWithin] with p hp
+    have hne : (n : ℝ) - p ≠ 0 := (sub_pos.mpr hp).ne'
+    rw [sobolevIneq.conjugateExponent]
+    field_simp
+    ring
+  have hq : Filter.Tendsto (fun p : ℝ => (n : ℝ) - p) (𝓝[<] (n : ℝ)) (𝓝[>] (0 : ℝ)) := by
+    rw [tendsto_nhdsWithin_iff]
+    refine ⟨?_, ?_⟩
+    · have h1 : Filter.Tendsto (fun p : ℝ => (n : ℝ) - p) (𝓝 (n : ℝ)) (𝓝 0) := by
+        have hc : ContinuousAt (fun p : ℝ => (n : ℝ) - p) (n : ℝ) :=
+          continuousAt_const.sub continuousAt_id
+        simpa using hc.tendsto
+      exact tendsto_nhdsWithin_of_tendsto_nhds h1
+    · filter_upwards [self_mem_nhdsWithin] with p hp
+      show (0 : ℝ) < (n : ℝ) - p
+      exact sub_pos.mpr (by simpa using hp)
+  have hinv : Filter.Tendsto (fun q : ℝ => q⁻¹) (𝓝[>] (0 : ℝ)) Filter.atTop :=
+    tendsto_inv_nhdsGT_zero
+  have hmul : Filter.Tendsto (fun p : ℝ => (n : ℝ) ^ 2 * ((n : ℝ) - p)⁻¹) (𝓝[<] (n : ℝ))
+      Filter.atTop :=
+    Filter.Tendsto.const_mul_atTop (by positivity) (hinv.comp hq)
+  have hsub : Filter.Tendsto (fun p : ℝ => (n : ℝ) ^ 2 * ((n : ℝ) - p)⁻¹ - (n : ℝ))
+      (𝓝[<] (n : ℝ)) Filter.atTop := by
+    refine Filter.tendsto_atTop.2 (fun b => ?_)
+    filter_upwards [Filter.tendsto_atTop.1 hmul (b + (n : ℝ))] with p hp
+    linarith
+  exact (Filter.tendsto_congr' heq).mpr hsub
+
+/-! ## 二、`L^p` 半范数与梯度 -/
+
+/-- 梯度范数 `‖Du(x)‖`：`ℝ` 值函数的 Fréchet 导数的算子范数。 -/
+noncomputable def sobolevIneq.gradNorm {n : ℕ} (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
+  ‖fderiv ℝ u x‖
+
+theorem sobolevIneq.gradNorm_nonneg {n : ℕ} (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : 0 ≤ sobolevIneq.gradNorm u x :=
+  norm_nonneg _
+
+/-- 弱梯度的 `L^p` 半范数之和：`‖Du‖_{L^p(Ω)}` 的弱导数版本。
+
+弱导数只在 a.e. 意义下确定，故必须从 `MemWkpOn` 的成员性证明中取代表；
+`p ≥ 1` 时它与 `(Σ_i ‖D_i u‖_{L^p}^p)^{1/p}` 等价。 -/
+noncomputable def sobolevIneq.weakGradENorm {n : ℕ} (p : ℝ≥0∞)
+    (Ω : Set (EuclideanSpace ℝ (Fin n))) (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (h : MemWkpOn p 1 Ω u) : ℝ≥0∞ :=
+  ∑ i : Fin n, eLpNorm (Classical.choose (h [i] (by simp))) p (volume.restrict Ω)
+
+/-! ## 三、Gagliardo–Nirenberg–Sobolev 不等式 -/
+
+/-- **Gagliardo–Nirenberg–Sobolev 不等式**
+（`theorem:Gagliardo--Nirenberg--Sobolev不等式`，`align:ch05-GNS`）。
+
+设 `1 ≤ p < n`。则存在只依赖 `p` 与 `n` 的常数 `C = p(n-1)/(n-p)`，使对一切
+`u ∈ C_c^1(ℝⁿ)`（此处取 `C_c^∞`，更强）有
+
+`‖u‖_{L^{p*}(ℝⁿ)} ≤ C ‖Du‖_{L^{p}(ℝⁿ)}`。
+
+TODO(proof): Evans 的证明分两步：先对 `p = 1` 用微积分基本定理与
+Gagliardo 的 `n` 重积分不等式得到 `‖u‖_{L^{n/(n-1)}} ≤ ‖Du‖_{L^1}`，
+再对 `|u|^γ`（`γ = p(n-1)/(n-p)`）应用 `p = 1` 情形并用 Hölder 不等式。
+形式化需要：(i) `L^p` 的 Sobolev 型积分不等式，(ii) `|u|^γ` 的链式法则
+（弱导数版本），(iii) Hölder 不等式的 `eLpNorm` 形式。 -/
+theorem sobolevIneq.gns {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n) :
+    ∀ u : EuclideanSpace ℝ (Fin n) → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) u → HasCompactSupport u →
+      eLpNorm u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) volume ≤
+        ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+          eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume := by
+  sorry
+
+/-- GNS 中的常数 `C = p(n-1)/(n-p)` 非负（`1 ≤ p < n`）。 -/
+theorem sobolevIneq.gnsConstant_nonneg {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n) :
+    0 ≤ p * ((n : ℝ) - 1) / ((n : ℝ) - p) := by
+  have hn : (0 : ℝ) < n := lt_trans (lt_of_lt_of_le zero_lt_one hp) hpn
+  have h1 : (0 : ℝ) ≤ p * ((n : ℝ) - 1) :=
+    mul_nonneg (le_trans zero_le_one hp) (by linarith)
+  exact div_nonneg h1 (sub_pos.mpr hpn).le
+
+/-- **`p = n` 情形的推论**（`corollary:Sobolev嵌入Lqq大于n`）。
+
+设 `n ≥ 2`。则对一切 `q ∈ [n, +∞)`（有限 `q`），`W^{1,n}(ℝⁿ) ⊆ L^q(ℝⁿ)`，
+且存在只依赖 `n` 与 `q` 的常数 `C`，使
+
+`‖u‖_{L^q(ℝⁿ)} ≤ C ‖u‖_{W^{1,n}(ℝⁿ)}`。
+
+TODO(proof): 对 `|u|^m` 应用 `p = 1` 的 GNS，得
+`‖u‖_{L^{mn/(n-1)}}^m ≤ C₁ m ∫ |u|^{m-1}|Du|`，再用 Hölder 与迭代
+`m_k = (n/(n-1))^k` 取极限。 -/
+theorem sobolevIneq.sobolev_embedding_ln {n : ℕ} (hn : 2 ≤ n) {q : ℝ} (hq : (n : ℝ) ≤ q) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : EuclideanSpace ℝ (Fin n) → ℝ,
+      ContDiff ℝ (↑(⊤ : ℕ∞)) u → HasCompactSupport u →
+        eLpNorm u (ENNReal.ofReal q) volume ≤
+          ENNReal.ofReal C *
+            (eLpNorm u (ENNReal.ofReal n) volume +
+              eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal n) volume) := by
+  sorry
+
+/-! ## 四、一般 Sobolev 不等式的指数 `1/q = 1/p - k/n` -/
+
+/-- **一般 Sobolev 不等式的指数**（`theorem:ch05-一般Sobolev不等式` (i)）：
+`1/q = 1/p - k/n`，即 `q = np/(n-kp)`。 -/
+noncomputable def sobolevIneq.generalExponent (n k : ℕ) (p : ℝ) : ℝ :=
+  (n : ℝ) * p / ((n : ℝ) - (k : ℝ) * p)
+
+/-- `k = 1` 时 `q = p*`（一般 Sobolev 不等式退化为 GNS）。 -/
+theorem sobolevIneq.generalExponent_one (n : ℕ) (p : ℝ) :
+    sobolevIneq.generalExponent n 1 p = sobolevIneq.conjugateExponent n p := by
+  simp [sobolevIneq.generalExponent, sobolevIneq.conjugateExponent]
+
+/-- `k < n/p` 时 `q > 0`。 -/
+theorem sobolevIneq.generalExponent_pos {n k : ℕ} {p : ℝ} (hp : 0 < p)
+    (hk : (k : ℝ) * p < (n : ℝ)) : 0 < sobolevIneq.generalExponent n k p := by
+  have hkp : (0 : ℝ) ≤ (k : ℝ) * p := by positivity
+  have hn : (0 : ℝ) < n := lt_of_le_of_lt hkp hk
+  rw [sobolevIneq.generalExponent]
+  exact div_pos (mul_pos hn hp) (sub_pos.mpr hk)
+
+/-- `k ≥ 1`、`k < n/p` 时 `q > p`（嵌入真的「变大」）。 -/
+theorem sobolevIneq.generalExponent_gt_self {n k : ℕ} {p : ℝ} (hk0 : 1 ≤ k) (hp : 0 < p)
+    (hk : (k : ℝ) * p < (n : ℝ)) : p < sobolevIneq.generalExponent n k p := by
+  have hkp : (0 : ℝ) ≤ (k : ℝ) * p := by positivity
+  have hn : (0 : ℝ) < n := lt_of_le_of_lt hkp hk
+  have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk0
+  rw [sobolevIneq.generalExponent, lt_div_iff₀ (sub_pos.mpr hk)]
+  nlinarith [hp, hk1, mul_pos hp hp]
+
+/-- **`1/q = 1/p - k/n`**。 -/
+theorem sobolevIneq.one_div_generalExponent {n k : ℕ} {p : ℝ} (hp : 0 < p)
+    (hk : (k : ℝ) * p < (n : ℝ)) :
+    1 / sobolevIneq.generalExponent n k p = 1 / p - (k : ℝ) / (n : ℝ) := by
+  have hkp : (0 : ℝ) ≤ (k : ℝ) * p := by positivity
+  have hn : (0 : ℝ) < n := lt_of_le_of_lt hkp hk
+  have hne : (n : ℝ) - (k : ℝ) * p ≠ 0 := (sub_pos.mpr hk).ne'
+  have hnp : (n : ℝ) * p ≠ 0 := (mul_pos hn hp).ne'
+  rw [sobolevIneq.generalExponent]
+  field_simp
+
+/-- 一般 Sobolev 不等式中的正则性阶数 `k - [n/p] - 1`。 -/
+noncomputable def sobolevIneq.regularityOrder (n k : ℕ) (p : ℝ) : ℕ :=
+  k - Nat.floor ((n : ℝ) / p) - 1
+
+/-- 一般 Sobolev 不等式中的 Hölder 指数 `[n/p] + 1 - n/p`（`n/p` 非整数时）。 -/
+noncomputable def sobolevIneq.gammaIndex (n : ℕ) (p : ℝ) : ℝ :=
+  (Nat.floor ((n : ℝ) / p) : ℝ) + 1 - (n : ℝ) / p
+
+/-- `n/p` 不是整数。 -/
+def sobolevIneq.IsNonInteger (n : ℕ) (p : ℝ) : Prop :=
+  (Nat.floor ((n : ℝ) / p) : ℝ) < (n : ℝ) / p
+
+/-- `n/p` 非整数时 `[n/p] + 1 - n/p ∈ (0,1)`：一般 Sobolev 不等式中的 Hölder
+指数确实落在 `(0,1)` 内。（不需要 `p > 0`：`n/p` 非整数时其小数部分必在 `(0,1)`。） -/
+theorem sobolevIneq.gammaIndex_mem_Ioo {n : ℕ} {p : ℝ}
+    (hni : sobolevIneq.IsNonInteger n p) :
+    sobolevIneq.gammaIndex n p ∈ Set.Ioo (0 : ℝ) 1 := by
+  have h2 : (n : ℝ) / p < (Nat.floor ((n : ℝ) / p) : ℝ) + 1 := Nat.lt_floor_add_one _
+  have h3 : (Nat.floor ((n : ℝ) / p) : ℝ) < (n : ℝ) / p := hni
+  rw [sobolevIneq.gammaIndex]
+  constructor <;> linarith
+
+/-! ## 五、扩张区域：Evans 扩张定理的抽象形式 -/
+
+/-- **`U` 具有 `W^{k,p}` 延拓性质**（`theorem:ch05-扩张定理` 的结论）。
+
+Evans 的扩张定理断言：若 `U` 有界开、`∂U` 为 `C^1`，则存在延拓算子
+`E : W^{k,p}(U) → W^{k,p}(ℝⁿ)`，`Eu = u` 于 `U`、`Eu` 具紧支撑，且
+`‖Eu‖_{W^{k,p}(ℝⁿ)} ≤ C‖u‖_{W^{k,p}(U)}`。
+
+本库尚未形式化 `C^1` 边界（需要 `C^1` 微分同胚拉平边界），故把该定理的结论
+作为显式假设 `sobolevIneq.HasExtension` 携带。这是本文件中所有「有界开集 + `∂U` 为 `C^1`」
+型定理（`theorem:ch05-W1p估计`、`theorem:ch05-W1p有界估计`、
+`theorem:ch05-一般Sobolev不等式`）的唯一额外假设。 -/
+def sobolevIneq.HasExtension {n : ℕ} (p : ℝ≥0∞) (k : ℕ)
+    (U : Set (EuclideanSpace ℝ (Fin n))) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : MemWkpOn p k U u),
+    ∃ u' : EuclideanSpace ℝ (Fin n) → ℝ,
+      MemWkpOn p k Set.univ u' ∧ (∀ x ∈ U, u' x = u x) ∧ HasCompactSupport u' ∧
+        ∀ hu' : MemWkpOn p k Set.univ u',
+          wkpENorm p k Set.univ u' hu' ≤ ENNReal.ofReal C * wkpENorm p k U u hu
+
+/-! ## 六、`W^{1,p}` 的估计（`1 ≤ p < n`） -/
+
+/-- **`W^{1,p}` 的估计，`1 ≤ p < n`**（`theorem:ch05-W1p估计`）。
+
+设 `U ⊆ ℝⁿ` 有界开、`∂U` 为 `C^1`（此处以 `sobolevIneq.HasExtension` 携带），
+`1 ≤ p < n`，`u ∈ W^{1,p}(U)`。则 `u ∈ L^{p*}(U)` 且
+
+`‖u‖_{L^{p*}(U)} ≤ C ‖u‖_{W^{1,p}(U)}`，
+
+`C` 只依赖 `p`、`n` 与 `U`。
+
+TODO(proof): 扩张 `u ↦ ū ∈ W^{1,p}(ℝⁿ)`（紧支撑），用光滑紧支撑函数逼近，
+在逼近序列上用 GNS 取极限（`L^{p*}` 的完备性），最后与延拓估计复合。 -/
+theorem sobolevIneq.w1p_estimate {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n)
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hU : sobolevIneq.HasExtension (ENNReal.ofReal p) 1 U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkpOn (ENNReal.ofReal p) 1 U u),
+      MemLp u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) (volume.restrict U) ∧
+      eLpNorm u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) (volume.restrict U) ≤
+        ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 1 U u hu := by
+  sorry
+
+/-- **`W^{1,p}_0` 的估计，`1 ≤ p < n`**（`theorem:ch05-W1p0估计`）。
+
+设 `U` 有界开，`u ∈ W^{1,p}_0(U)`，`1 ≤ p < n`。则对每个 `q ∈ [1, p*]` 有
+
+`‖u‖_{L^q(U)} ≤ C ‖Du‖_{L^p(U)}`，
+
+`C` 只依赖 `p`、`q`、`n` 与 `U`。
+
+TODO(proof): 由 GNS 得 `q = p*` 情形，再用 `L^q` 插值
+（`‖u‖_{L^q} ≤ ‖u‖_{L^p}^θ ‖u‖_{L^{p*}}^{1-θ}`，`1/q = θ/p + (1-θ)/p*`）
+过渡到 `1 ≤ q ≤ p*`。 -/
+theorem sobolevIneq.w1p0_estimate {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n)
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U) (hUb : Bornology.IsBounded U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkp0On (ENNReal.ofReal p) 1 U u) (q : ℝ), 1 ≤ q →
+      q ≤ sobolevIneq.conjugateExponent n p →
+      eLpNorm u (ENNReal.ofReal q) (volume.restrict U) ≤
+        ENNReal.ofReal C *
+          sobolevIneq.weakGradENorm (ENNReal.ofReal p) U u hu.toMemWkpOn := by
+  sorry
+
+/-! ## 七、Morrey 不等式（`n < p ≤ ∞`） -/
+
+/-- **Morrey 指数** `γ = 1 - n/p`（`theorem:Morrey不等式`）。 -/
+noncomputable def sobolevIneq.morreyExponent (n : ℕ) (p : ℝ) : ℝ :=
+  1 - (n : ℝ) / p
+
+/-- `n < p` 时 `γ > 0`。 -/
+theorem sobolevIneq.morreyExponent_pos {n : ℕ} {p : ℝ} (hn : (0 : ℝ) < n)
+    (hnp : (n : ℝ) < p) : 0 < sobolevIneq.morreyExponent n p := by
+  have hp : (0 : ℝ) < p := lt_trans hn hnp
+  rw [sobolevIneq.morreyExponent]
+  have h : (n : ℝ) / p < 1 := (div_lt_one hp).mpr hnp
+  linarith
+
+/-- `γ < 1`。 -/
+theorem sobolevIneq.morreyExponent_lt_one {n : ℕ} {p : ℝ} (hn : 0 < n) (hp : 0 < p) :
+    sobolevIneq.morreyExponent n p < 1 := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  rw [sobolevIneq.morreyExponent]
+  have h : 0 < (n : ℝ) / p := div_pos hn' hp
+  linarith
+
+/-- `n < p` 时 `γ ∈ (0,1)`。 -/
+theorem sobolevIneq.morreyExponent_mem_Ioo {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p) :
+    sobolevIneq.morreyExponent n p ∈ Set.Ioo (0 : ℝ) 1 := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp : (0 : ℝ) < p := lt_trans hn' hnp
+  exact ⟨sobolevIneq.morreyExponent_pos hn' hnp, sobolevIneq.morreyExponent_lt_one hn hp⟩
+
+/-- **`p → ∞` 时 `γ = 1 - n/p → 1`**：这正是 Morrey 不等式 `p = ∞` 情形
+（`sobolevIneq.morrey_top`）取 `γ = 1` 的定量依据。 -/
+theorem sobolevIneq.tendsto_morreyExponent (n : ℕ) :
+    Filter.Tendsto (fun p : ℝ => sobolevIneq.morreyExponent n p) Filter.atTop (𝓝 1) := by
+  have hinv : Filter.Tendsto (fun p : ℝ => p⁻¹) Filter.atTop (𝓝 0) := tendsto_inv_atTop_zero
+  have h1 : Filter.Tendsto (fun p : ℝ => (n : ℝ) / p) Filter.atTop (𝓝 0) := by
+    have h : Filter.Tendsto (fun p : ℝ => (n : ℝ) * p⁻¹) Filter.atTop (𝓝 ((n : ℝ) * 0)) :=
+      hinv.const_mul (n : ℝ)
+    simpa [div_eq_mul_inv] using h
+  have h2 : Filter.Tendsto (fun p : ℝ => (1 : ℝ) - (n : ℝ) / p) Filter.atTop (𝓝 (1 - 0)) := by
+    simpa using tendsto_const_nhds.sub h1
+  simpa [sobolevIneq.morreyExponent] using h2
+
+/-- **Morrey 不等式**（`theorem:Morrey不等式`，`eq::chapter05jipde`）。
+
+设 `n < p`（有限）。则存在只依赖 `p` 与 `n` 的常数 `C`，使对一切
+`u ∈ C^1(ℝⁿ)`（此处取 `C^∞`）有
+
+`‖u‖_{C^{0,γ}(ℝⁿ)} ≤ C ‖u‖_{W^{1,p}(ℝⁿ)}`，`γ = 1 - n/p`。
+
+结论按分量陈述：`u` Hölder 连续（`C^{0,γ}` 成员性），
+且一致范数与 Hölder 半范数分别被 `C(‖u‖_{L^p} + ‖Du‖_{L^p})` 控制。
+
+TODO(statement fixed): 原陈述缺少 `hD : eLpNorm (gradNorm u) p volume ≠ ⊤`，
+即 `‖Du‖_{L^p(ℝⁿ)} < ∞`，**为假**。`HolderOn` 要求一个**有限**常数
+`C₀`（`∃ C₀ ≥ 0, ∀ x y, |u x - u y| ≤ C₀ ‖x-y‖^γ`），而两条 `eLpNorm` 不等式在
+`‖u‖_{W^{1,p}} = ⊤` 时是平凡真（右端为 `⊤`）。取 `n = 1`、`p = 2`（`γ = \frac{1}{2}`）、
+`u x = x ^ 2`：`ContDiff ℝ ⊤ u` 成立，而 `‖u'‖_{L²(ℝ)} = ⊤`；此时
+`|u x - u 0| = x²` 不可能被 `C₀ |x|^{\frac{1}{2}}` 控制（`x → ∞` 时 `x^{3/2} → ∞`），
+故 `¬ HolderOn Set.univ (\frac{1}{2}) u`。
+补上 `‖Du‖_{L^p} < ∞` 后陈述为真：Morrey 的证明给出
+`|u x - u y| ≤ C |x-y|^{1-n/p} ‖Du‖_{L^p}`，故 `HolderOn` 成立
+（且 `holderSeminorm < ⊤`，与第三条一致）。注意 `‖u‖_{L^p} < ∞` **不需要**：
+一致范数那条在右端为 `⊤` 时平凡。
+
+TODO(proof): Evans 先证 `⨍_{B(x,r)} |u(y)-u(x)| dy ≤ (1/(nα(n))) ∫_{B(x,r)} |Du(y)|/|y-x|^{n-1} dy`
+（沿射线的微积分基本定理 + 极坐标），再用 Hölder 估计右端得
+`|u(x)-u(y)| ≤ C|x-y|^{1-n/p}‖Du‖_{L^p}`。形式化需要极坐标公式与
+`L^p` 上的 Hölder 估计。 -/
+theorem sobolevIneq.morrey {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : EuclideanSpace ℝ (Fin n) → ℝ,
+      ContDiff ℝ (↑(⊤ : ℕ∞)) u →
+        eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume ≠ ⊤ →
+        HolderOn Set.univ (sobolevIneq.morreyExponent n p) u ∧
+        supNormOn Set.univ u ≤ ENNReal.ofReal C *
+          (eLpNorm u (ENNReal.ofReal p) volume +
+            eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume) ∧
+        holderSeminorm Set.univ (sobolevIneq.morreyExponent n p) u ≤ ENNReal.ofReal C *
+          (eLpNorm u (ENNReal.ofReal p) volume +
+            eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume) := by
+  sorry
+
+/-- **连续函数的逐点值被 `L^∞` 半范数控制**（`morrey_top` 的关键引理）。
+
+对连续 `f`（在 `ℝⁿ` 上）与任意 `x`，`‖f x‖ₑ ≤ eLpNorm f ⊤ volume`。
+
+证明：`eLpNorm f ⊤ volume = essSup ‖f‖ₑ`，它几乎处处是 `‖f‖ₑ` 的上界
+（`ae_le_essSup`）；而 `{y | essSup ‖f‖ₑ < ‖f y‖ₑ}` 是开集（`‖f‖ₑ` 连续）
+且测度为零，故为空（非空开集在 `ℝⁿ` 上有正测度）。 -/
+theorem sobolevIneq.enorm_le_eLpNorm_top {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : Continuous f) (x : EuclideanSpace ℝ (Fin n)) :
+    ‖f x‖ₑ ≤ eLpNorm f (⊤ : ℝ≥0∞) volume := by
+  have hmeas : AEStronglyMeasurable f (volume : Measure (EuclideanSpace ℝ (Fin n))) :=
+    hf.aestronglyMeasurable
+  rw [eLpNorm_exponent_top hmeas, eLpNormEssSup_eq_essSup_eNorm]
+  set M : ℝ≥0∞ := essSup (fun y => ‖f y‖ₑ) (volume : Measure (EuclideanSpace ℝ (Fin n))) with hM
+  have hae : ∀ᵐ y ∂(volume : Measure (EuclideanSpace ℝ (Fin n))), ‖f y‖ₑ ≤ M := by
+    rw [hM]
+    exact ae_le_essSup (f := fun y => ‖f y‖ₑ)
+      ⟨⊤, Filter.Eventually.of_forall (fun _ => le_top)⟩
+  have hzero : volume {y : EuclideanSpace ℝ (Fin n) | ¬ ‖f y‖ₑ ≤ M} = 0 :=
+    MeasureTheory.ae_iff.mp hae
+  have hset : {y : EuclideanSpace ℝ (Fin n) | ¬ ‖f y‖ₑ ≤ M} = {y | M < ‖f y‖ₑ} := by
+    ext y
+    simp only [Set.mem_ofPred_eq, not_le]
+  have hemp : {y : EuclideanSpace ℝ (Fin n) | ¬ ‖f y‖ₑ ≤ M} = ∅ := by
+    by_contra hne
+    have hne' : ({y : EuclideanSpace ℝ (Fin n) | ¬ ‖f y‖ₑ ≤ M}).Nonempty :=
+      Set.nonempty_iff_ne_empty.mpr hne
+    have hopen : IsOpen {y : EuclideanSpace ℝ (Fin n) | ¬ ‖f y‖ₑ ≤ M} := by
+      rw [hset]
+      exact isOpen_lt continuous_const (continuous_eNorm.comp hf)
+    exact (hopen.measure_ne_zero (volume : Measure (EuclideanSpace ℝ (Fin n))) hne') hzero
+  have hmem : x ∉ {y : EuclideanSpace ℝ (Fin n) | ¬ ‖f y‖ₑ ≤ M} := by rw [hemp]; simp
+  simpa using hmem
+
+/-- **Morrey 不等式，`p = ∞` 情形**（`theorem:Morrey不等式` 的 `p = ∞` 分支）。
+
+此时 `γ = 1 - n/∞ = 1`，且常数可取 `C = 2`：
+
+`‖u‖_{C^{0,1}(ℝⁿ)} = ‖u‖_{L^∞} + [u]_{C^{0,1}} ≤ ‖u‖_{L^∞} + ‖Du‖_{L^∞} ≤ 2‖u‖_{W^{1,∞}}`。
+
+TODO(statement fixed): 原陈述缺少 `hgrad : eLpNorm (gradNorm u) ⊤ volume ≠ ⊤`
+（即 `‖Du‖_{L^∞} < ∞`），**为假**。`HolderOn Set.univ 1 u` 要求 `u` 有**有限**
+Lipschitz 常数，而 `‖Du‖_{L^∞} = ⊤` 时 `u` 一般不是 Lipschitz 的。
+反例：`u x = ‖x‖ ^ 2`（`ContDiff ℝ ⊤`），`|u x - u 0| = ‖x‖²` 不可能被
+`C ‖x‖` 控制；而两条 `eLpNorm` 不等式此时是平凡真（右端为 `⊤`）。
+补上 `‖Du‖_{L^∞} < ∞` 后陈述为真，且已证（见 `enorm_le_eLpNorm_top`）。
+顺带说明：参数 `n ≥ 1` 其实不必要（`n = 0` 时 `ℝⁿ` 是单点空间，三条结论都平凡
+成立），保留 `_hn` 只为与 LaTeX 陈述对齐。 -/
+theorem sobolevIneq.morrey_top {n : ℕ} (_hn : 1 ≤ n) :
+    ∀ u : EuclideanSpace ℝ (Fin n) → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) u →
+      eLpNorm (sobolevIneq.gradNorm u) (⊤ : ℝ≥0∞) volume ≠ ⊤ →
+      HolderOn Set.univ 1 u ∧
+      supNormOn Set.univ u ≤ 2 * eLpNorm u (⊤ : ℝ≥0∞) volume ∧
+      holderSeminorm Set.univ 1 u ≤ 2 * eLpNorm (sobolevIneq.gradNorm u) (⊤ : ℝ≥0∞) volume := by
+  intro u hu hgrad
+  set E : ℝ≥0∞ := eLpNorm (sobolevIneq.gradNorm u) (⊤ : ℝ≥0∞) volume with hE
+  have hEtop : E ≠ ⊤ := hgrad
+  set M : ℝ := E.toReal with hM
+  -- 梯度范数连续，故其逐点值被 `L^∞` 半范数控制
+  have hgcont : Continuous (sobolevIneq.gradNorm u) := by
+    have hfd : Continuous (fderiv ℝ u) := hu.continuous_fderiv (by simp)
+    exact continuous_norm.comp hfd
+  have hgle : ∀ x, sobolevIneq.gradNorm u x ≤ M := by
+    intro x
+    have h1 : ‖sobolevIneq.gradNorm u x‖ₑ ≤ E := sobolevIneq.enorm_le_eLpNorm_top hgcont x
+    have h2 : (‖sobolevIneq.gradNorm u x‖ₑ).toReal ≤ E.toReal :=
+      ENNReal.toReal_mono hEtop h1
+    rw [Real.eNorm_eq_ofReal_abs, ENNReal.toReal_ofReal (abs_nonneg _)] at h2
+    rwa [abs_of_nonneg (sobolevIneq.gradNorm_nonneg u x)] at h2
+  have hderiv : ∀ x, DifferentiableAt ℝ u x := fun x =>
+    (hu.differentiable (by simp)).differentiableAt
+  -- 中值定理
+  have hLip : ∀ x y, |u x - u y| ≤ M * ‖x - y‖ := by
+    intro x y
+    have h := Convex.norm_image_sub_le_of_norm_fderiv_le (s := Set.univ) (f := u)
+      (fun z _ => hderiv z) (fun z _ => hgle z) convex_univ (Set.mem_univ y) (Set.mem_univ x)
+    simpa [Real.norm_eq_abs] using h
+  have hHolder : HolderOn Set.univ 1 u := by
+    refine ⟨M, ENNReal.toReal_nonneg, ?_⟩
+    intro x _ y _
+    simpa [Real.rpow_one] using hLip x y
+  have hsup : supNormOn Set.univ u ≤ 2 * eLpNorm u (⊤ : ℝ≥0∞) volume := by
+    have h1 : supNormOn Set.univ u ≤ eLpNorm u (⊤ : ℝ≥0∞) volume := by
+      rw [supNormOn]
+      refine iSup_le (fun x => ?_)
+      rw [← Real.eNorm_eq_ofReal_abs]
+      exact sobolevIneq.enorm_le_eLpNorm_top hu.continuous x
+    calc supNormOn Set.univ u ≤ eLpNorm u (⊤ : ℝ≥0∞) volume := h1
+      _ ≤ 2 * eLpNorm u (⊤ : ℝ≥0∞) volume := le_mul_of_one_le_left bot_le one_le_two
+  have hsemi : holderSeminorm Set.univ 1 u ≤ 2 * E := by
+    rw [holderSeminorm]
+    refine sSup_le (fun a ha => ?_)
+    obtain ⟨r, hr, rfl⟩ := ha
+    obtain ⟨x, -, y, -, hxy, rfl⟩ := hr
+    have hnorm : (0 : ℝ) < ‖x - y‖ := by
+      rw [norm_pos_iff]
+      exact sub_ne_zero.mpr hxy
+    have hle : |u x - u y| / ‖x - y‖ ^ (1 : ℝ) ≤ M := by
+      rw [Real.rpow_one, div_le_iff₀ hnorm]
+      exact hLip x y
+    calc ENNReal.ofReal (|u x - u y| / ‖x - y‖ ^ (1 : ℝ)) ≤ ENNReal.ofReal M :=
+          ENNReal.ofReal_le_ofReal hle
+      _ = E := by rw [hM]; exact ENNReal.ofReal_toReal hEtop
+      _ ≤ 2 * E := le_mul_of_one_le_left bot_le one_le_two
+  exact ⟨hHolder, hsup, hsemi⟩
+
+/-- **`W^{1,p}` 的估计，`n < p ≤ ∞`**（`theorem:ch05-W1p有界估计`）。
+
+设 `U` 有界开、`∂U` 为 `C^1`（以 `sobolevIneq.HasExtension` 携带），`n < p`，
+`u ∈ W^{1,p}(U)`。则 `u` 有等价形 `u* ∈ C^{0,γ}(Ū)`，`γ = 1 - n/p`，且
+
+`‖u*‖_{C^{0,γ}(Ū)} ≤ C ‖u‖_{W^{1,p}(U)}`。
+
+（`definition:ch05-版本`：「`u = u*` a.e. 时称 `u*` 为 `u` 的等价形」。）
+
+TODO(proof): 扩张 + Morrey 不等式，再限制回 `U`；`C^{0,γ}` 范数用
+一致范数与 Hölder 半范数之和。 -/
+theorem sobolevIneq.w1p_bounded_estimate {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p)
+    {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hU : sobolevIneq.HasExtension (ENNReal.ofReal p) 1 U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkpOn (ENNReal.ofReal p) 1 U u),
+      ∃ u' : EuclideanSpace ℝ (Fin n) → ℝ,
+        u' =ᵐ[volume.restrict U] u ∧
+        HolderOn U (sobolevIneq.morreyExponent n p) u' ∧
+        supNormOn U u' ≤ ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 1 U u hu ∧
+        holderSeminorm U (sobolevIneq.morreyExponent n p) u' ≤
+          ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 1 U u hu := by
+  sorry
+
+/-- **Morrey 局部估计**（`corollary:ch05-Morrey局部估计`，
+`eq:ch05-Morrey局部估计`）。
+
+设 `n < p`，`x ∈ ℝⁿ`，`r > 0`。则存在只依赖 `n` 与 `p` 的常数 `C`，使得对每个
+`u ∈ W^{1,p}(B(x,2r))` 有
+
+`|u(y) - u(x)| ≤ C r^{1-n/p} ‖Du‖_{L^p(B(x,2r))}`
+
+对几乎所有的 `y ∈ B(x,r)` 成立。（LaTeX 还指出右端的 `B(x,2r)` 可换为 `B(x,r)`，
+即 `eq:ch05-Morrey局部估计-球内`。）
+
+TODO(statement fixed): 原陈述缺少 `ContinuousAt u x`，**为假**。左端逐点用到 `u x`，
+而 `MemWkpOn` 是 a.e. 概念：把 `W^{1,p}` 里的 `u` 在单点 `x` 处改动（不影响
+`MemWkpOn`、也不影响 `weakGradENorm`）即可破坏不等式。具体反例：取 `u₀ ≡ 0`，
+把 `u₀` 在 `x₀` 处的值改为 `1000` 得 `u`；则 `u =ᵐ u₀`，故
+`MemWkpOn (ofReal p) 1 (ball x₀ (2r)) u` 成立、`weakGradENorm = 0`（弱导数仍是
+a.e. 零），右端为 `0`，而 `|u y - u x₀| = 1000` 对 a.e. `y` 成立。
+补上 `ContinuousAt u x`（即取连续代表在该点的值）后陈述为真：`p > n` 时
+`u` 有连续代表 `u*`，`u = u*` a.e. 且两者在 `x` 处连续 ⟹ `u x = u* x`。
+
+TODO(proof): 对光滑 `u` 用 Morrey 证明中的估计，再用 `W^{1,p}` 逼近过渡。 -/
+theorem sobolevIneq.morrey_local {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : EuclideanSpace ℝ (Fin n)) (r : ℝ), 0 < r →
+      ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+        (hu : MemWkpOn (ENNReal.ofReal p) 1 (Metric.ball x (2 * r)) u),
+        ContinuousAt u x →
+        ∀ᵐ y ∂(volume.restrict (Metric.ball x r)),
+          ENNReal.ofReal |u y - u x| ≤
+            ENNReal.ofReal (C * r ^ sobolevIneq.morreyExponent n p) *
+              sobolevIneq.weakGradENorm (ENNReal.ofReal p) (Metric.ball x (2 * r)) u hu := by
+  sorry
+
+/-! ## 八、一般的 Sobolev 不等式 -/
+
+/-- **一般的 Sobolev 不等式，(i) `k < n/p`**（`theorem:ch05-一般Sobolev不等式`，
+`eq::::--328393838382349892jsdjsu`）。
+
+设 `U` 有界开、`∂U` 为 `C^1`（以 `sobolevIneq.HasExtension` 携带），`u ∈ W^{k,p}(U)`，
+且 `k < n/p`。则 `u ∈ L^q(U)`，`1/q = 1/p - k/n`，且
+
+`‖u‖_{L^q(U)} ≤ C ‖u‖_{W^{k,p}(U)}`。
+
+TODO(proof): 对 `k` 归纳：`k = 1` 用 GNS；归纳步对弱导数用 GNS 再「降阶」。 -/
+theorem sobolevIneq.general_sobolev_lt {n : ℕ} {k : ℕ} {p : ℝ} (hp : 1 ≤ p)
+    (hk : (k : ℝ) * p < (n : ℝ)) {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hU : sobolevIneq.HasExtension (ENNReal.ofReal p) k U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkpOn (ENNReal.ofReal p) k U u),
+      MemLp u (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U) ∧
+      eLpNorm u (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U) ≤
+        ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) k U u hu := by
+  sorry
+
+/-- **一般的 Sobolev 不等式，(ii) `k > n/p`，`n/p` 非整数**
+（`theorem:ch05-一般Sobolev不等式`）。
+
+设 `u ∈ W^{k,p}(U)`、`k > n/p`、`n/p` 非整数。则
+`u ∈ C^{k-[n/p]-1, γ}(Ū)`，其中 `γ = [n/p] + 1 - n/p`，且
+
+`‖u‖_{C^{k-[n/p]-1,γ}(Ū)} ≤ C ‖u‖_{W^{k,p}(U)}`。
+
+（结论按分量陈述：存在 a.e. 相等的代表元 `u*`，它是 `C^{k-[n/p]-1,γ}(Ū)` 的成员，
+且各阶一致范数与 Hölder 半范数被 `C‖u‖_{W^{k,p}}` 控制。）
+
+TODO(proof): 先对 `n/p < k` 用 Morrey 不等式处理最高阶，再对内层用 (i) 型估计，
+沿 `k` 归纳。 -/
+theorem sobolevIneq.general_sobolev_gt {n : ℕ} {k : ℕ} {p : ℝ} (hp : 1 ≤ p)
+    (hk : (n : ℝ) < (k : ℝ) * p) (hni : sobolevIneq.IsNonInteger n p)
+    {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hU : ∀ j : ℕ, sobolevIneq.HasExtension (ENNReal.ofReal p) j U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkpOn (ENNReal.ofReal p) k U u),
+      ∃ u' : EuclideanSpace ℝ (Fin n) → ℝ,
+        u' =ᵐ[volume.restrict U] u ∧
+        MemCkGamma (sobolevIneq.regularityOrder n k p) (sobolevIneq.gammaIndex n p) U u' ∧
+        (∀ α : MultiIndex n, α.length ≤ sobolevIneq.regularityOrder n k p →
+          supNormOn U (iterDeriv u' α) ≤
+            ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) k U u hu) ∧
+        (∀ α : MultiIndex n, α.length = sobolevIneq.regularityOrder n k p →
+          holderSeminorm U (sobolevIneq.gammaIndex n p) (iterDeriv u' α) ≤
+            ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) k U u hu) := by
+  sorry
+
+/-- **一般的 Sobolev 不等式，(ii) `k > n/p`，`n/p` 为整数**
+（`theorem:ch05-一般Sobolev不等式` 的第二种情形）。
+
+此时正则性阶数为 `k - n/p - 1`，而 Hölder 指数 `γ` 可以是**任一小于 1 的正数**。
+结论形式同上。 -/
+theorem sobolevIneq.general_sobolev_gt_integer {n : ℕ} {k : ℕ} {p : ℝ} (hp : 1 ≤ p)
+    (hk : (n : ℝ) < (k : ℝ) * p)
+    (hint : (n : ℝ) / p = (Nat.floor ((n : ℝ) / p) : ℝ))
+    {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ < 1)
+    {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hU : ∀ j : ℕ, sobolevIneq.HasExtension (ENNReal.ofReal p) j U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkpOn (ENNReal.ofReal p) k U u),
+      ∃ u' : EuclideanSpace ℝ (Fin n) → ℝ,
+        u' =ᵐ[volume.restrict U] u ∧
+        MemCkGamma (sobolevIneq.regularityOrder n k p) γ U u' ∧
+        (∀ α : MultiIndex n, α.length ≤ sobolevIneq.regularityOrder n k p →
+          supNormOn U (iterDeriv u' α) ≤
+            ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) k U u hu) ∧
+        (∀ α : MultiIndex n, α.length = sobolevIneq.regularityOrder n k p →
+          holderSeminorm U γ (iterDeriv u' α) ≤
+            ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) k U u hu) := by
+  sorry
+
+/-! ## 九、`W^{∞,p}(U)` 的光滑性 -/
+
+/-- `C^∞(Ū)`：对每个 `k` 都是 `C^k(Ū)` 的成员。 -/
+def sobolevIneq.MemCinftyClosure {n : ℕ} (U : Set (EuclideanSpace ℝ (Fin n)))
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∀ k : ℕ, MemCkClosure k U u
+
+/-- **`W^{∞,p}(U) ∩ C(U) ⊆ C^∞(U)`**（`theorem:ch05-Winfty光滑性` (1)）。
+
+设 `U` 非空开、`1 ≤ p ≤ ∞`，`u ∈ W^{∞,p}(U)` 且在 `U` 上连续。则 `u ∈ C^∞(U)`。
+
+TODO(statement fixed): 原陈述（无 `ContinuousOn u U`）**为假**。原因：
+`MemSobolevInftyOn p U u` 只约束 `u` 的 a.e. 等价类（`MemLp` 与弱导数都是 a.e.
+概念），而 `ContDiffOn` 是逐点性质。反例：取 `U = univ`、`p = 2`、`u₀ ≡ 0`
+（`MemSobolevInftyOn 2 univ u₀` 成立），把 `u₀` 在单点 `0` 处的值改成 `1` 得 `u`。
+则 `u =ᵐ[volume] u₀`，故 `MemSobolevInftyOn 2 univ u` 仍成立（弱导数只依赖 a.e.
+取值），但 `u` 在 `0` 处不连续，故 `¬ ContDiffOn ℝ ⊤ u univ`。
+补上 `huc : ContinuousOn u U` 后陈述为真：由
+`sobolevIneq.exists_memCinftyClosure_of_memSobolevInfty` 有 a.e. 相等的 `C^∞`
+代表 `u*`；`u - u*` 在开集 `U` 上连续且 a.e. 为零，故在 `U` 上恒为零
+（差集非空相对开集则有正测度），于是 `u = u*`。
+
+a.e. 形式（不需 `u` 连续）见
+`sobolevIneq.exists_memCinftyClosure_of_memSobolevInfty`。
+
+TODO(proof): 对 `x₀ ∈ U` 取球 `B ⊂⊂ U`，取 `k > n/p` 且 `k - [n/p] - 1 ≥ m`，
+用一般 Sobolev 不等式得 `u|_B ∈ C^m(B̄) ⊆ C^m(U)`；`m` 任意。
+（`p = ∞` 时 `n/p = 0`，取 `k ≥ m+1`。） -/
+theorem sobolevIneq.contDiffOn_of_memSobolevInfty {n : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemSobolevInftyOn p U u)
+    (huc : ContinuousOn u U) :
+    ContDiffOn ℝ (↑(⊤ : ℕ∞)) u U := by
+  sorry
+
+/-- **`U` 上「有界子集一致连续」蕴含 `U` 上连续**（`UniformContinuousOnBdd` 的反射）。 -/
+theorem UniformContinuousOnBdd.continuousOn {U : Set (EuclideanSpace ℝ (Fin n))}
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : UniformContinuousOnBdd U f) :
+    ContinuousOn f U := by
+  intro x hx
+  rw [Metric.continuousWithinAt_iff]
+  intro ε hε
+  obtain ⟨δ, hδ, hδb⟩ := hf (‖x‖ + 1) (by positivity) ε hε
+  refine ⟨min δ 1, lt_min hδ one_pos, ?_⟩
+  intro y hy hyx
+  have hx' : x ∈ U ∩ Metric.ball (0 : EuclideanSpace ℝ (Fin n)) (‖x‖ + 1) :=
+    ⟨hx, by rw [Metric.mem_ball, dist_zero_right]; linarith⟩
+  have hy' : y ∈ U ∩ Metric.ball (0 : EuclideanSpace ℝ (Fin n)) (‖x‖ + 1) := by
+    refine ⟨hy, ?_⟩
+    have h1 : dist y x < 1 := lt_of_lt_of_le hyx (min_le_right _ _)
+    rw [Metric.mem_ball, dist_zero_right]
+    have h2 : ‖y‖ ≤ ‖x‖ + ‖y - x‖ := by
+      calc ‖y‖ = ‖x + (y - x)‖ := by rw [show x + (y - x) = y by abel]
+        _ ≤ ‖x‖ + ‖y - x‖ := norm_add_le _ _
+    have h3 : ‖y - x‖ = dist y x := by rw [dist_eq_norm]
+    linarith
+  have hyx' : dist x y < min δ 1 := by rwa [dist_comm] at hyx
+  have h := hδb x hx' y hy' (lt_of_lt_of_le hyx' (min_le_left _ _))
+  rwa [dist_comm (f x) (f y)] at h
+
+/-- **有界集上「有界子集一致连续」的函数有界**。
+
+证明用紧性：若 `|f|` 在 `U` 上无界，取 `y k ∈ U` 使 `|f (y k)| > k`；`U` 有界故
+`closure U` 紧，`y` 有收敛子列，子列上任意两点最终距离 `< δ`，由一致连续性得
+`f` 在这些点上的值相差 `< 1`，与 `|f (y k)| > k` 矛盾。 -/
+theorem exists_bound_of_uniformContinuousOnBdd {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUb : Bornology.IsBounded U) {f : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : UniformContinuousOnBdd U f) : ∃ C : ℝ, ∀ x ∈ U, |f x| ≤ C := by
+  classical
+  obtain ⟨R, hRpos, hR⟩ := hUb.subset_ball_lt 0 (0 : EuclideanSpace ℝ (Fin n))
+  by_contra hcon
+  push Not at hcon
+  have hcon' : ∀ k : ℕ, ∃ x : EuclideanSpace ℝ (Fin n), x ∈ U ∧ (k : ℝ) < |f x| :=
+    fun k => hcon (k : ℝ)
+  choose y hyU hyb using hcon'
+  obtain ⟨δ, hδ, hδb⟩ := hf R hRpos.le (1 : ℝ) one_pos
+  have hyball : ∀ k : ℕ, y k ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R :=
+    fun k => Metric.ball_subset_closedBall (hR (hyU k))
+  obtain ⟨a, -, φ, hφ, hlim⟩ :=
+    (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) R).tendsto_subseq hyball
+  have hnear : ∀ᶠ k : ℕ in Filter.atTop, dist (y (φ k)) a < δ / 2 := by
+    have hb : Metric.ball a (δ / 2) ∈ 𝓝 a := Metric.ball_mem_nhds a (by positivity)
+    exact hlim.eventually hb
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hnear
+  have hkey : ∀ k : ℕ, N ≤ k → |f (y (φ k)) - f (y (φ N))| < 1 := by
+    intro k hk
+    have h1 : dist (y (φ k)) a < δ / 2 := hN k hk
+    have h2 : dist a (y (φ N)) < δ / 2 := by
+      rw [dist_comm]; exact hN N le_rfl
+    have hdist : dist (y (φ k)) (y (φ N)) < δ := by
+      calc dist (y (φ k)) (y (φ N)) ≤ dist (y (φ k)) a + dist a (y (φ N)) :=
+            dist_triangle _ _ _
+        _ < δ / 2 + δ / 2 := add_lt_add h1 h2
+        _ = δ := by ring
+    have h := hδb (y (φ k)) ⟨hyU _, hR (hyU _)⟩ (y (φ N)) ⟨hyU _, hR (hyU _)⟩ hdist
+    simpa only [Real.dist_eq] using h
+  obtain ⟨m, hm⟩ := exists_nat_gt (|f (y (φ N))| + 1)
+  have h1 := hkey (max N m) (le_max_left N m)
+  have h2 : (m : ℝ) ≤ ((max N m : ℕ) : ℝ) := by exact_mod_cast le_max_right N m
+  have h3 : ((max N m : ℕ) : ℝ) ≤ ((φ (max N m) : ℕ) : ℝ) := by
+    exact_mod_cast hφ.id_le (max N m)
+  have h4 : ((max N m : ℕ) : ℝ) < |f (y (φ (max N m)))| :=
+    lt_of_le_of_lt h3 (hyb (φ (max N m)))
+  have h5 : |f (y (φ (max N m)))| < |f (y (φ N))| + 1 := by
+    have h6 : |f (y (φ (max N m)))| =
+        |f (y (φ N)) + (f (y (φ (max N m))) - f (y (φ N)))| := by ring_nf
+    rw [h6]
+    calc |f (y (φ N)) + (f (y (φ (max N m))) - f (y (φ N)))|
+        ≤ |f (y (φ N))| + |f (y (φ (max N m))) - f (y (φ N))| := abs_add_le _ _
+      _ < |f (y (φ N))| + 1 := by linarith
+  linarith
+
+/-- **`C^∞(Ū) ⊆ W^{∞,p}(U)`**（`theorem:ch05-Winfty光滑性` (2) 的反向包含）。
+
+设 `U` 有界开（有限测度）。若 `v ∈ C^∞(Ū)`（各阶迭代导数在 `U` 上一致连续），
+且 `v` 的各阶经典迭代导数同时是它自己的**全局弱导数**，则 `v ∈ W^{∞,p}(U)`。
+
+TODO(statement fixed): 原陈述（只有 `MemCinftyClosure U v` 一条假设）**为假**，因为
+`U` 之外完全不受约束，而 `HasWeakDeriv` / `MemWkpOn` 用的都是**全局**弱导数
+（试验函数取遍 `C_c^∞(ℝⁿ)`）：
+1. `HasWeakDeriv u g i` 的定义里含 `LocallyIntegrable u volume`，是全局要求；
+2. 即使 `v` 局部可积，它的全局弱导数也依赖 `v` 在 `U` 外的取值。
+
+反例（`n = 1`）：`U = Set.Ioo 0 1`，`v x = 0`（`x ∈ U`），`v x = (x - 2)⁻¹ ^ 2`
+（`x ∉ U`）。`MemCinftyClosure U v` 成立（`v` 在 `U` 上恒为 `0`，各阶导数一致连续），
+但 `v` 在 `x = 2` 附近不可积，故 `¬ LocallyIntegrable v volume`，于是不存在任何
+`g` 使 `HasWeakDeriv v g i`，从而 `MemWkpOn p 1 U v` 为假。
+（注：只需一处 `v` 在 `U` 外不可积即可；`MemCinftyClosure` 对此毫无约束。）
+
+故补上缺的粘合假设 `hvw`。补上后陈述为真且已证：`MemCinftyClosure` 给出各阶迭代
+导数的**一致连续性**（`UniformContinuousOnBdd`），配合 `U` 有界即得它们在 `U` 上
+有界（`exists_bound_of_uniformContinuousOnBdd`），再用 `MemLp.of_bound` 得
+`D^α v ∈ L^p(U)`；测度有限性来自 `[IsFiniteMeasure (volume.restrict U)]`。
+
+全局 `C^∞` 版本见 `sobolevIneq.memSobolevInftyOn_of_bounded_iterDeriv`。 -/
+theorem sobolevIneq.memSobolevInftyOn_of_memCinftyClosure {n : ℕ} {p : ℝ≥0∞} (_hp : 1 ≤ p)
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U) (hUb : Bornology.IsBounded U)
+    [IsFiniteMeasure (volume.restrict U)]
+    {v : EuclideanSpace ℝ (Fin n) → ℝ} (hv : sobolevIneq.MemCinftyClosure U v)
+    (hvw : ∀ is : MultiIndex n, HasWeakDerivMulti v is (iterDeriv v is)) :
+    MemSobolevInftyOn p U v := by
+  intro k is his
+  have huc : ContinuousOn (iterDeriv v is) U :=
+    (hv k).2 is his |>.continuousOn
+  obtain ⟨C, hC⟩ := exists_bound_of_uniformContinuousOnBdd hUb ((hv k).2 is his)
+  exact ⟨iterDeriv v is, hvw is,
+    MemLp.of_bound (huc.aestronglyMeasurable hUo.measurableSet) C
+      (by
+        filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+        rw [Real.norm_eq_abs]
+        exact hC x hx)⟩
+
+/-- **各阶导数有界的光滑函数属于 `W^{∞,p}(U)`**（已证）。
+
+这是 `sobolevIneq.memSobolevInftyOn_of_memCinftyClosure` 的可证部分：
+若 `u` 在**全空间**上光滑、且各阶迭代导数在 `U` 上有界，`U` 开且测度有限，
+则 `u ∈ W^{∞,p}(U)`。直接由 `memWkpOn_of_bounded_iterDeriv`（`Sobolev.lean`）
+对每个阶数 `k` 应用。 -/
+theorem sobolevIneq.memSobolevInftyOn_of_bounded_iterDeriv {n : ℕ} {p : ℝ≥0∞}
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    [IsFiniteMeasure (volume.restrict U)] {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ (↑(⊤ : ℕ∞)) u)
+    (hb : ∀ is : MultiIndex n, ∃ C : ℝ, ∀ x ∈ U, |iterDeriv u is x| ≤ C) :
+    MemSobolevInftyOn p U u :=
+  fun _k => memWkpOn_of_bounded_iterDeriv hu hUo (fun is _ => hb is)
+
+/-- **`W^{∞,p}(U) = C^∞(Ū)`（作为集合）**（`theorem:ch05-Winfty光滑性` (2)）。
+
+设 `U` 有界开、`∂U` 为 `C^1`（以 `∀ k, HasExtension` 携带），`1 ≤ p ≤ ∞`。
+则 `W^{∞,p}(U)` 的每个等价类都有 `C^∞(Ū)` 的代表：
+
+`u ∈ W^{∞,p}(U) ⟹ ∃ u*, u* = u a.e. 且 u* ∈ C^∞(Ū)`。
+
+与 `sobolevIneq.memSobolevInftyOn_of_memCinftyClosure` 合起来即得
+`W^{∞,p}(U) = C^∞(Ū)`。
+
+TODO(proof): 对每个 `m` 用一般 Sobolev 不等式得 `u ∈ C^m(Ū)`；
+不同 `m` 的代表在 `U` 上 a.e. 相等且都连续，故给出同一个代表。 -/
+theorem sobolevIneq.exists_memCinftyClosure_of_memSobolevInfty {n : ℕ} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    (hUb : Bornology.IsBounded U)
+    (hExt : ∀ k : ℕ, sobolevIneq.HasExtension p k U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemSobolevInftyOn p U u) :
+    ∃ u' : EuclideanSpace ℝ (Fin n) → ℝ,
+      u' =ᵐ[volume.restrict U] u ∧ sobolevIneq.MemCinftyClosure U u' := by
+  sorry
+
+/-! ## 声明清单与状态
+
+### 定义（10 条，全部已实现）
+
+| 名称 | 含义 | LaTeX |
+|---|---|---|
+| `sobolevIneq.conjugateExponent` | `p* = np/(n-p)` | `definition:ch05-Sobolev共轭` |
+| `sobolevIneq.generalExponent` | `q = np/(n-kp)`，`1/q = 1/p - k/n` | `theorem:ch05-一般Sobolev不等式` |
+| `sobolevIneq.morreyExponent` | `γ = 1 - n/p` | `theorem:Morrey不等式` |
+| `sobolevIneq.regularityOrder` | `k - [n/p] - 1` | `theorem:ch05-一般Sobolev不等式` |
+| `sobolevIneq.gammaIndex` | `[n/p] + 1 - n/p` | 同上 |
+| `sobolevIneq.IsNonInteger` | `n/p ∉ ℤ` | 同上 |
+| `sobolevIneq.gradNorm` | `‖Du(x)‖` | 全节 |
+| `sobolevIneq.weakGradENorm` | 弱梯度 `‖Du‖_{L^p(Ω)}` | 全节 |
+| `sobolevIneq.HasExtension` | 扩张定理的结论（替代 `∂U` 为 `C^1`） | `theorem:ch05-扩张定理` |
+| `sobolevIneq.MemCinftyClosure` | `C^∞(Ū)` | `theorem:ch05-Winfty光滑性` |
+
+### 已证明（27 条，0 个 `sorry`）
+
+算术层：`conjugateExponent_pos`、`conjugateExponent_gt_self`、`conjugateExponent_gt_one`、
+`one_div_conjugateExponent`、`n_div_conjugateExponent`、`conjugateExponent_one`、
+`conjugateExponent_eq_zero`、`conjugateExponent_neg_of_gt`、
+`strictMonoOn_conjugateExponent`、`tendsto_conjugateExponent`（`p → n⁻` 时 `p* → +∞`）；
+`generalExponent_one`、`generalExponent_pos`、`generalExponent_gt_self`、
+`one_div_generalExponent`；
+`morreyExponent_pos`、`morreyExponent_lt_one`、`morreyExponent_mem_Ioo`、
+`tendsto_morreyExponent`（`p → ∞` 时 `γ → 1`）；
+`gammaIndex_mem_Ioo`。
+
+其它：`gradNorm_nonneg`、`gnsConstant_nonneg`、
+`memSobolevInftyOn_of_bounded_iterDeriv`、
+`UniformContinuousOnBdd.continuousOn`、`exists_bound_of_uniformContinuousOnBdd`
+（`UniformContinuousOnBdd` 的两个配套引理）、
+`enorm_le_eLpNorm_top`（连续函数的 `L^∞` 逐点控制）、
+`memSobolevInftyOn_of_memCinftyClosure`、`morrey_top`
+（后两条本轮由 `sorry` 转为已证）。
+
+### 仅陈述（12 条，`sorry`，均带 `TODO(proof)`）
+
+`gns`（GNS 不等式）、`sobolev_embedding_ln`（`p = n` 推论）、
+`w1p_estimate`、`w1p0_estimate`、
+`morrey`、`w1p_bounded_estimate`、`morrey_local`、
+`general_sobolev_lt`、`general_sobolev_gt`、`general_sobolev_gt_integer`、
+`contDiffOn_of_memSobolevInfty`、
+`exists_memCinftyClosure_of_memSobolevInfty`。
+
+### 陈述修正（5 条，均带 `TODO(statement fixed)`）
+
+本轮逐条核查了全部 14 条 `sorry` 陈述，发现 5 条**按原样为假**并做了最小修正：
+
+| 定理 | 原陈述的问题 | 修正 |
+|---|---|---|
+| `morrey` | `HolderOn` 需要**有限** Hölder 常数，而 `‖Du‖_{L^p} = ⊤` 时两条 `eLpNorm` 不等式平凡真；反例 `n=1, p=2, u=x²` | 加 `eLpNorm (gradNorm u) (ofReal p) volume ≠ ⊤` |
+| `morrey_top` | 同上（`p = ∞`）；反例 `u x = ‖x‖²` 在 `ℝⁿ` 上非 Lipschitz | 加 `eLpNorm (gradNorm u) ⊤ volume ≠ ⊤`；**已证** |
+| `morrey_local` | 左端逐点用 `u x`，但 `MemWkpOn` 是 a.e. 概念；在单点 `x` 改动 `u` 即破坏不等式 | 加 `ContinuousAt u x` |
+| `contDiffOn_of_memSobolevInfty` | 结论 `ContDiffOn` 是逐点性质，而 `MemSobolevInftyOn` 是 a.e. 性质；在单点改动零函数即得反例 | 加 `ContinuousOn u U` |
+| `memSobolevInftyOn_of_memCinftyClosure` | `U` 之外毫无约束，而 `HasWeakDeriv`/`MemWkpOn` 都是**全局**概念（还需 `LocallyIntegrable`）；`v` 在 `U` 外不可积即得反例 | 加 `∀ is, HasWeakDerivMulti v is (iterDeriv v is)`（经典导数即全局弱导数）；已借此证出 |
+
+未发现问题的陈述（逐条核对过 `1 ≤ p`、`p ≠ ⊤`、`n = 0`、`k = 0`、
+`U` 有界性、Hölder 不等式的方向与范数位置、`HasExtension` 是否被真正使用）：
+`gns`、`sobolev_embedding_ln`、`w1p_estimate`、`w1p0_estimate`、
+`w1p_bounded_estimate`、`general_sobolev_lt`、`general_sobolev_gt`、
+`general_sobolev_gt_integer`、`exists_memCinftyClosure_of_memSobolevInfty`。
+
+### 与 LaTeX 的差异（有意的弱化）
+
+1. 「`∂U` 为 `C^1`」未形式化（本库没有边界微分同胚的基础设施），
+   改用显式假设 `sobolevIneq.HasExtension`（扩张定理的结论）。这使
+   `w1p_estimate`、`w1p_bounded_estimate`、`general_sobolev_*`
+   成为「给定扩张性质」的条件定理，与 Evans 的证明结构一致
+   （Evans 正是先扩张、再用 GNS/Morrey）。
+2. `C_c^1` 加强为 `C_c^∞`（`ContDiff ℝ ↑⊤` + `HasCompactSupport`），
+   在这个方向上是弱化（结论对更小的函数类成立）；
+   `C^1_c` 情形可由稠密性得到，本库尚无该逼近定理。
+3. `‖u‖_{C^{k,γ}}` 未定义为单个范数，而是拆成 `supNormOn`（各阶一致范数）
+   与 `holderSeminorm`（Hölder 半范数）两条估计。
+4. `C^∞(Ū) ⊆ W^{∞,p}(U)` 的方向以「全局 `C^∞` + 各阶导数有界」的可证版本
+   `memSobolevInftyOn_of_bounded_iterDeriv` 给出；`MemCinftyClosure` 版本
+   `memSobolevInftyOn_of_memCinftyClosure` 现已证明，但需显式携带
+   「经典迭代导数就是全局弱导数」这一粘合假设（`hvw`），因为本库的
+   `hasWeakDeriv_of_contDiff` 只覆盖全局 `C^∞` 情形。
+5. `HasExtension` 在全部使用它的定理中都被真正需要（`U` 一般无界/无边界正则性时
+   结论不成立）；未被使用的假设只有 `memSobolevInftyOn_of_memCinftyClosure` 的
+   `_hp : 1 ≤ p`（`L^p` 成员性由有界性 + 有限测度对任意 `p` 直接得到，
+   保留该参数只为与 Evans 的 `1 ≤ p ≤ ∞` 陈述及本文件其它定理一致）。
+
+> 注：`Status.lean` 里的统计（§6 一行的「46 / 14」及第 134 行的
+> 「11 个 `sorry`」）是在本轮修正之前写的，可能已经过时；以本文件为准。
+-/
+
+end LeanProject.PDE

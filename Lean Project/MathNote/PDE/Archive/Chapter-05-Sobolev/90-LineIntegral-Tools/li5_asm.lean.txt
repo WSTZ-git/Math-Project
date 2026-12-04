@@ -1,0 +1,211 @@
+/-- **从 `bndParam` 方向的几乎处处性搬运到 `x` 方向**（`bndSplitEquiv'` 保测度）。 -/
+theorem ae_of_ae_bndParam {m : ℕ} {i : Fin (m + 1)} {P : bndParam m → Prop}
+    (hP : ∀ᵐ y ∂(volume : Measure (bndParam m)), P y) :
+    ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))), P (transCoord i x) := by
+  obtain ⟨s, hsub, hsmeas, hsnull⟩ := exists_measurable_superset_of_null (MeasureTheory.ae_iff.mp hP)
+  have hmp : MeasurePreserving (bndSplitEquiv' i) volume (volume.prod volume) :=
+    bnd_measurePreserving_split' i
+  have hpre : volume ((bndSplitEquiv' i) ⁻¹' (s ×ˢ Set.univ)) = 0 := by
+    rw [hmp.measure_preimage (hsmeas.prod MeasurableSet.univ).nullMeasurableSet,
+      Measure.prod_prod, hsnull]
+    simp
+  rw [MeasureTheory.ae_iff]
+  refine measure_mono_null ?_ hpre
+  intro x hx
+  simp only [Set.mem_ofPred_eq] at hx
+  simp only [Set.mem_preimage, Set.mem_prod, bndSplitEquiv'_apply]
+  exact ⟨hsub hx, Set.mem_univ _⟩
+
+/-- 连续函数若几乎处处等于常数，则处处等于该常数。 -/
+theorem eq_const_of_ae_eq_const {f : ℝ → ℝ} (hf : Continuous f) {c : ℝ}
+    (h : f =ᵐ[volume] (fun _ => c)) : ∀ t : ℝ, f t = c := by
+  have hnull : volume {t : ℝ | f t ≠ c} = 0 := h
+  intro t
+  by_contra hne
+  have hmemb : t ∈ {s : ℝ | f s ≠ c} := hne
+  have hopen : IsOpen {s : ℝ | f s ≠ c} :=
+    (isClosed_singleton.preimage hf).isOpen_compl
+  have hpos : 0 < volume {s : ℝ | f s ≠ c} := hopen.measure_pos volume ⟨t, hmemb⟩
+  rw [hnull] at hpos
+  exact lt_irrefl _ hpos
+
+/-- **Sobolev 线段公式**（连续代表元 + 弱导数形式）。
+
+若 `u` 连续、`g` 是 `u` 沿方向 `i` 的弱导数，则对几乎处处的 `x`，函数
+`t ↦ u (sliceAt i x t)` 绝对连续，且对**一切** `a b` 有线段公式
+
+`u (sliceAt i x b) - u (sliceAt i x a) = ∫_a^b g (sliceAt i x t) dt`。
+
+## 证明
+
+固定一个好的 `x`（弱恒等式 + 切片局部可积），记 `F = u ∘ sliceAt i x`、`G = g ∘ sliceAt i x`。
+
+1. 原函数 `H t = ∫_0^t G` 绝对连续（`IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral`）
+   且 `H' = G` 几乎处处（`LocallyIntegrable.ae_hasDerivAt_integral`）；
+2. 分部积分（`AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul`）给出
+   `∫ H ψ' = -∫ G ψ` 对一切试验函数 `ψ`，故 `∫ (F - H) ψ' = 0`；
+3. 一维变分引理 `ae_eq_const_of_forall_integral_mul_deriv_eq_zero` 给出 `F - H =ᵐ c`，
+   再由 `F - H` 连续（`eq_const_of_ae_eq_const`）得 `F - H ≡ c`；
+4. 对 `H` 用微积分基本定理（`lineIntegral_sub_eq_integral_of_hasDerivAt_ae`），
+   常数 `c` 在 `F b - F a = H b - H a` 中消去。 -/
+theorem lineIntegral_sub_eq_integral_of_hasWeakDerivTest {u g : EuclideanSpace ℝ (Fin n) → ℝ}
+    {i : Fin n} (h : HasWeakDeriv u g i) (hcont : Continuous u) :
+    ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))), ∀ a b : ℝ,
+      u (sliceAt i x b) - u (sliceAt i x a) = ∫ t in a..b, g (sliceAt i x t) := by
+  classical
+  cases n with
+  | zero => exact i.elim0
+  | succ m =>
+    -- 弱恒等式（a.e. 直线）
+    have hweak : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))), ∀ ψ : ℝ → ℝ,
+        ContDiff ℝ (↑(⊤ : ℕ∞)) ψ → HasCompactSupport ψ →
+        ∫ t, u (sliceAt i x t) * deriv ψ t = -(∫ t, g (sliceAt i x t) * ψ t) :=
+      lineIntegral_ae_slice_hasWeakDeriv h
+    -- 切片的局部可积性（先在 `bndParam` 方向证，再搬运）
+    have hgmeas : Measurable (h.2.1.aestronglyMeasurable.mk g) :=
+      h.2.1.aestronglyMeasurable.stronglyMeasurable_mk.measurable
+    have hgeq : g =ᵐ[volume] h.2.1.aestronglyMeasurable.mk g :=
+      h.2.1.aestronglyMeasurable.ae_eq_mk
+    have hlocg' : LocallyIntegrable (h.2.1.aestronglyMeasurable.mk g) volume :=
+      h.2.1.congr hgeq
+    have hInt' : ∀ᵐ y ∂(volume : Measure (bndParam m)), ∀ N : ℕ,
+        IntegrableOn (fun t : ℝ => h.2.1.aestronglyMeasurable.mk g
+          (bndPoint (n := m) i t y)) (Set.Icc (-(N : ℝ)) (N : ℝ)) volume :=
+      ae_slice_integrableOn_Icc hlocg' hgmeas i
+    have hEq' : ∀ᵐ y ∂(volume : Measure (bndParam m)),
+        (fun t => g (bndPoint (n := m) i t y)) =ᵐ[volume]
+          (fun t => h.2.1.aestronglyMeasurable.mk g (bndPoint (n := m) i t y)) :=
+      ae_slice_eq_of_ae_eq (m := m) (i := i) hgeq
+    have hInty : ∀ᵐ y ∂(volume : Measure (bndParam m)), ∀ N : ℕ,
+        IntegrableOn (fun t : ℝ => g (bndPoint (n := m) i t y))
+          (Set.Icc (-(N : ℝ)) (N : ℝ)) volume := by
+      filter_upwards [hInt', hEq'] with y h1 h2
+      intro N
+      exact (h1 N).congr (MeasureTheory.ae_mono Measure.restrict_le_self h2.symm)
+    have hIntx : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))), ∀ N : ℕ,
+        IntegrableOn (fun t : ℝ => g (sliceAt i x t)) (Set.Icc (-(N : ℝ)) (N : ℝ)) volume := by
+      filter_upwards [ae_of_ae_bndParam (i := i) hInty] with x hx
+      intro N
+      have hfun : (fun t => g (sliceAt i x t))
+          = fun t => g (bndPoint (n := m) i t (transCoord i x)) := by
+        funext t
+        rw [sliceAt_eq_bndPoint]
+      rw [hfun]
+      exact hx N
+    filter_upwards [hweak, hIntx] with x hxweak hxGint
+    -- 记号
+    set F : ℝ → ℝ := fun t => u (sliceAt i x t) with hFdef
+    set G : ℝ → ℝ := fun t => g (sliceAt i x t) with hGdef
+    have hFcont : Continuous F := hcont.comp (continuous_sliceAt i x)
+    -- `G` 的局部可积性
+    have hGloc : LocallyIntegrable G volume := by
+      rw [locallyIntegrable_iff]
+      intro K hK
+      obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : ℝ)
+      obtain ⟨N, hN⟩ : ∃ N : ℕ, R ≤ (N : ℝ) := ⟨⌈R⌉₊, Nat.le_ceil R⟩
+      refine (hxGint N).mono_set ?_
+      intro t ht
+      have h1 : |t| ≤ R := by
+        have h2 := hR ht
+        rwa [Metric.mem_closedBall, Real.dist_eq, sub_zero] at h2
+      rw [abs_le] at h1
+      rw [Set.mem_Icc]
+      constructor <;> linarith [h1.1, h1.2]
+    have hGII : ∀ a b : ℝ, IntervalIntegrable G volume a b := by
+      intro a b
+      rw [intervalIntegrable_iff]
+      exact (hGloc.integrableOn_isCompact isCompact_uIcc).mono_set uIoc_subset_uIcc
+    -- 原函数及其导数
+    have hHcont : Continuous fun t : ℝ => ∫ s in (0 : ℝ)..t, G s :=
+      intervalIntegral.continuous_primitive hGII 0
+    have hHderiv : ∀ᵐ t ∂(volume : Measure ℝ),
+        HasDerivAt (fun t : ℝ => ∫ s in (0 : ℝ)..t, G s) (G t) t := by
+      filter_upwards [LocallyIntegrable.ae_hasDerivAt_integral hGloc] with t ht
+      exact ht 0
+    -- 分部积分：`∫ H ψ' = -∫ G ψ`
+    have hparts : ∀ ψ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) ψ → HasCompactSupport ψ →
+        ∫ t, (∫ s in (0 : ℝ)..t, G s) * deriv ψ t = -(∫ t, G t * ψ t) := by
+      intro ψ hψ hψc
+      obtain ⟨N, hN⟩ := exists_Icc_of_hasCompactSupport hψc
+      have hNn : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+      set A : ℝ := -((N : ℝ)) - 1 with hAdef
+      set B : ℝ := (N : ℝ) + 1 with hBdef
+      have hA : A < -((N : ℝ)) := by rw [hAdef]; linarith
+      have hB : (N : ℝ) < B := by rw [hBdef]; linarith
+      have hAB : A ≤ B := by linarith
+      have htsupp : tsupport ψ ⊆ Set.Icc (-(N : ℝ)) (N : ℝ) :=
+        closure_minimal (fun t ht => by
+          by_contra hmem
+          exact (Function.mem_support.mp ht) (hN t hmem)) isClosed_Icc
+      have hψA : ψ A = 0 := hN A (by rw [Set.mem_Icc]; intro hc; linarith [hc.1])
+      have hψB : ψ B = 0 := hN B (by rw [Set.mem_Icc]; intro hc; linarith [hc.2])
+      have h0mem : (0 : ℝ) ∈ Set.uIcc A B := by
+        rw [Set.uIcc_of_le hAB]
+        exact ⟨by linarith, by linarith⟩
+      have hψC1 : ContDiffOn ℝ 1 ψ (Set.uIcc A B) := hψ.contDiffOn.of_le (by simp)
+      have hψAC : AbsolutelyContinuousOnInterval ψ A B := hψC1.absolutelyContinuousOnInterval
+      have hHAC : AbsolutelyContinuousOnInterval (fun t : ℝ => ∫ s in (0 : ℝ)..t, G s) A B :=
+        (hGII A B).absolutelyContinuousOnInterval_intervalIntegral (c := 0) h0mem
+      have hIBP := hHAC.integral_mul_deriv_eq_deriv_mul hψAC
+      have hderivcongr : ∫ x in A..B, deriv (fun t : ℝ => ∫ s in (0 : ℝ)..t, G s) x * ψ x
+          = ∫ x in A..B, G x * ψ x := by
+        refine intervalIntegral.integral_congr_ae ?_
+        filter_upwards [hHderiv] with t ht _
+        rw [ht.deriv]
+      have hout : ∀ t : ℝ, t ∉ Set.Ioc A B → t ∉ Set.Icc (-(N : ℝ)) (N : ℝ) := by
+        intro t ht
+        rw [Set.mem_Ioc, not_and_or, not_lt, not_le] at ht
+        rw [Set.mem_Icc, not_and_or, not_le, not_le]
+        rcases ht with h' | h'
+        · left; rw [hAdef] at h'; linarith
+        · right; rw [hBdef] at h'; linarith
+      have hsuppH : ∀ t : ℝ, t ∉ Set.Ioc A B → (∫ s in (0 : ℝ)..t, G s) * deriv ψ t = 0 := by
+        intro t ht
+        have hderiv0 : deriv ψ t = 0 :=
+          deriv_of_notMem_tsupport (fun hc => hout t ht (htsupp hc))
+        rw [hderiv0, mul_zero]
+      have hsuppG : ∀ t : ℝ, t ∉ Set.Ioc A B → G t * ψ t = 0 := by
+        intro t ht
+        rw [hN t (hout t ht), mul_zero]
+      have hglob1 : ∫ t, (∫ s in (0 : ℝ)..t, G s) * deriv ψ t
+          = ∫ t in A..B, (∫ s in (0 : ℝ)..t, G s) * deriv ψ t := by
+        rw [intervalIntegral.integral_of_le hAB,
+          ← setIntegral_eq_integral_of_forall_compl_eq_zero hsuppH]
+      have hglob2 : ∫ t, G t * ψ t = ∫ t in A..B, G t * ψ t := by
+        rw [intervalIntegral.integral_of_le hAB,
+          ← setIntegral_eq_integral_of_forall_compl_eq_zero hsuppG]
+      rw [hglob1, hglob2, hIBP, hderivcongr, hψA, hψB, mul_zero, mul_zero]
+      ring
+    -- `F - H` 的「弱导数」为零
+    have hPhi : ∀ ψ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) ψ → HasCompactSupport ψ →
+        ∫ t, (F t - ∫ s in (0 : ℝ)..t, G s) * deriv ψ t = 0 := by
+      intro ψ hψ hψc
+      have hψdcont : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
+      have hψdcs : HasCompactSupport (deriv ψ) := hψc.deriv
+      have h1 : Integrable fun t => F t * deriv ψ t :=
+        (hFcont.mul hψdcont).integrable_of_hasCompactSupport hψdcs.mul_left
+      have h2 : Integrable fun t => (∫ s in (0 : ℝ)..t, G s) * deriv ψ t :=
+        (hHcont.mul hψdcont).integrable_of_hasCompactSupport hψdcs.mul_left
+      have hsub : ∫ t, (F t - ∫ s in (0 : ℝ)..t, G s) * deriv ψ t
+          = (∫ t, F t * deriv ψ t) - ∫ t, (∫ s in (0 : ℝ)..t, G s) * deriv ψ t := by
+        rw [show (fun t => (F t - ∫ s in (0 : ℝ)..t, G s) * deriv ψ t)
+            = fun t => F t * deriv ψ t - (∫ s in (0 : ℝ)..t, G s) * deriv ψ t from by
+          funext t; ring]
+        exact integral_sub h1 h2
+      have hw : ∫ t, F t * deriv ψ t = -(∫ t, G t * ψ t) := by
+        simpa only [hFdef, hGdef] using hxweak ψ hψ hψc
+      rw [hsub, hw, hparts ψ hψ hψc]
+      ring
+    -- 一维变分引理
+    have hPhicont : Continuous fun t => F t - ∫ s in (0 : ℝ)..t, G s := hFcont.sub hHcont
+    obtain ⟨c, hc⟩ := ae_eq_const_of_forall_integral_mul_deriv_eq_zero
+      hPhicont.locallyIntegrable hPhi
+    have hconst : ∀ t : ℝ, F t - ∫ s in (0 : ℝ)..t, G s = c :=
+      eq_const_of_ae_eq_const hPhicont hc
+    -- 结论
+    intro a b
+    have key : (∫ s in (0 : ℝ)..b, G s) - (∫ s in (0 : ℝ)..a, G s) = ∫ t in a..b, G t :=
+      intervalIntegral.integral_interval_sub_left (hGII 0 b) (hGII 0 a)
+    have h1 : F b - ∫ s in (0 : ℝ)..b, G s = c := hconst b
+    have h2 : F a - ∫ s in (0 : ℝ)..a, G s = c := hconst a
+    linarith

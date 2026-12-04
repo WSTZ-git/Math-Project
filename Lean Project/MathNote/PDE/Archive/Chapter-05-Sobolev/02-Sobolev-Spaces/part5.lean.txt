@@ -1,0 +1,60 @@
+
+/-- **一般的 Sobolev 不等式，(i) k < n/p**（	heorem:ch05-一般Sobolev不等式，
+eq::::--328393838382349892jsdjsu）。
+
+设 U 有界开、∂U 为 C^1（以 sobolevIneq.HasExtension 携带），u ∈ W^{k,p}(U)，
+且 k < n/p。则 u ∈ L^q(U)，1/q = 1/p - k/n，且
+
+‖u‖_{L^q(U)} ≤ C ‖u‖_{W^{k,p}(U)}。
+
+证明（**本轮新证**）：对 k 归纳，但**不**照搬 Evans 的「换指数再降阶」路线
+（那需要 HasExtension 在**新指数** p* 下的版本，本库没有）。改为：
+
+* 先证整体版本 general_sobolev_lt_global：u 紧支撑时，在 univ 上对 k 归纳；
+* 归纳步用**已证的** w1p_univ_estimate（W^{1,p}(ℝⁿ) 的 GNS，弱导数 + 紧支撑）
+  作用于 **u 的每个 k 阶弱导数代表** D^α u（|α| ≤ k）：由
+  MemWkpOn.exists_compactSupport_jet 可取到紧支撑的代表，于是
+  ‖D^α u‖_{L^{p*}} ≤ C ‖D^α u‖_{W^{1,p}} ≤ C(n+1)‖u‖_{W^{k+1,p}}，
+  从而 u ∈ W^{k,p*}(ℝⁿ) 且半范数被控制；再用归纳假设（指数 p*、阶 k）
+  得 ‖u‖_{L^{P(k+1)}} 的界，其中 P (k+1) = generalExponent n k p*；
+* 最后用 HasExtension 把 u 换成紧支撑的 u'，再限制回 U
+  （e_eq_restrict_of_forall_mem）。 -/
+theorem sobolevIneq.general_sobolev_lt {n : ℕ} {k : ℕ} {p : ℝ} (hp : 1 ≤ p)
+    (hk : (k : ℝ) * p < (n : ℝ)) {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hU : sobolevIneq.HasExtension (ENNReal.ofReal p) k U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkpOn (ENNReal.ofReal p) k U u),
+      MemLp u (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U) ∧
+      eLpNorm u (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U) ≤
+        ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) k U u hu := by
+  obtain ⟨C₁, hC₁, hext⟩ := hU
+  obtain ⟨C₂, hC₂, hbound⟩ := general_sobolev_lt_global (n := n) k hp hk
+  refine ⟨C₂ * C₁, mul_nonneg hC₂ hC₁, ?_⟩
+  intro u hu
+  obtain ⟨u', hu'wkp, hagree, hcs, hnorm⟩ := hext u hu
+  have hmain : eLpNorm u' (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) volume ≤
+      ENNReal.ofReal C₂ * wkpENorm (ENNReal.ofReal p) k Set.univ u' hu'wkp :=
+    hbound u' hu'wkp hcs
+  have h1 : eLpNorm u (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U) =
+      eLpNorm u' (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U) := by
+    refine eLpNorm_congr_ae ?_
+    refine ae_eq_restrict_of_forall_mem ?_ ?_ (fun x hx => (hagree x hx).symm)
+    · obtain ⟨g0, hg0, hgm0⟩ := hu [] (by simp)
+      rw [show g0 = u from hg0] at hgm0
+      exact hgm0.aestronglyMeasurable
+    · obtain ⟨g0, hg0, hgm0⟩ := hu'wkp [] (by simp)
+      rw [show g0 = u' from hg0] at hgm0
+      simpa using hgm0.aestronglyMeasurable.restrict
+  have hfin : eLpNorm u (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U) ≤
+      ENNReal.ofReal (C₂ * C₁) * wkpENorm (ENNReal.ofReal p) k U u hu := by
+    rw [h1]
+    calc eLpNorm u' (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) (volume.restrict U)
+        ≤ eLpNorm u' (ENNReal.ofReal (sobolevIneq.generalExponent n k p)) volume :=
+          eLpNorm_mono_measure _ Measure.restrict_le_self
+      _ ≤ ENNReal.ofReal C₂ * wkpENorm (ENNReal.ofReal p) k Set.univ u' hu'wkp := hmain
+      _ ≤ ENNReal.ofReal C₂ * (ENNReal.ofReal C₁ * wkpENorm (ENNReal.ofReal p) k U u hu) := by
+          gcongr
+          exact hnorm hu'wkp
+      _ = ENNReal.ofReal (C₂ * C₁) * wkpENorm (ENNReal.ofReal p) k U u hu := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul hC₂]
+  exact ⟨lt_of_le_of_lt hfin (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (wkpENorm_lt_top hu)), hfin⟩

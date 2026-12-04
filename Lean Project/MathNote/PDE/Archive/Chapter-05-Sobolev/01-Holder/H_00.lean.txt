@@ -1,0 +1,47 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Holder
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+namespace HolderAux
+
+variable {n : ℕ}
+
+example (k m : ℕ) (h : m < k) : (((k - m - 1 : ℕ) : ℕ∞) : WithTop ℕ∞) + 1 = (((k - m : ℕ) : ℕ∞) : WithTop ℕ∞) := by
+  have hsub : k - m - 1 + 1 = k - m := Nat.sub_add_cancel (by omega)
+  rw [← hsub]
+  push_cast
+  ring
+
+example (k m : ℕ) (h : m < k) : (((k - m - 1 : ℕ) : ℕ∞) : WithTop ℕ∞) + 1 ≤ (((k - m : ℕ) : ℕ∞) : WithTop ℕ∞) := by
+  have hsub : k - m - 1 + 1 = k - m := Nat.sub_add_cancel (by omega)
+  rw [← hsub]
+  push_cast
+  ring_nf
+
+theorem clm_eq_sum_innerSL (T : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
+    T = ∑ i : Fin n, T (EuclideanSpace.single i 1) • innerSL ℝ (EuclideanSpace.single i 1) := by
+  ext v
+  have hv : (∑ i : Fin n, (v i) • EuclideanSpace.single i 1) = v := by
+    have h := (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr' v
+    simpa only [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, map_one,
+      one_mul] using h
+  have hL : T v = ∑ i : Fin n, (v i) * T (EuclideanSpace.single i 1) := by
+    rw [← hv, map_sum]
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    rw [map_smul, smul_eq_mul]
+  have hR : (∑ i : Fin n, T (EuclideanSpace.single i 1) • innerSL ℝ (EuclideanSpace.single i (1:ℝ))) v
+      = ∑ i : Fin n, (v i) * T (EuclideanSpace.single i 1) := by
+    rw [sum_apply]
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    simp only [ContinuousLinearMap.smul_apply, innerSL_apply_apply,
+      EuclideanSpace.inner_single_left, map_one, one_mul, smul_eq_mul]
+    ring
+  rw [hL, hR]
+
+end HolderAux
+end LeanProject.PDE

@@ -1,0 +1,58 @@
+import LeanProject.MathNote.PDE.GNS
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+set_option maxHeartbeats 1000000
+
+example (s : ℝ) : Measurable fun t : ℝ => ENNReal.ofReal (t ^ s) := by
+  fun_prop
+
+example (s : ℝ) : AEMeasurable (fun t : ℝ => ENNReal.ofReal (t ^ s))
+    (volume.restrict (Set.Ioc 0 1)) := by
+  fun_prop
+
+example (s : ℝ) : Measurable fun t : ℝ => ENNReal.ofReal (t ^ s) := by
+  apply Measurable.ennreal_ofReal
+  have hEq : (fun t : ℝ => t ^ s) = fun t => if t = 0 then 0 else Real.exp (Real.log t * s) := by
+    funext t
+    rcases eq_or_ne t 0 with rfl | ht
+    · rw [if_pos rfl]
+      exact Real.zero_rpow (s := s) (by norm_num)
+    · rw [if_neg ht, Real.rpow_def_of_ne_zero ht]
+    · exact Real.rpow_def_of_ne_zero ht
+  rw [hEq]
+  exact Measurable.ite (measurableSet_singleton 0) measurable_const
+    (Real.continuous_exp.measurable.comp (Real.measurable_log.mul measurable_const))
+
+#check @Real.rpow_def_of_ne_zero
+#check @Real.measurable_log
+#check @Real.zero_rpow
+#check @lintegral_const_mul''
+#check @Measurable.ite
+#check @AEMeasurable.eNorm
+#check @Continuous.aemeasurable
+#check @MeasureTheory.Measure.prod_mono
+#check @MeasureTheory.lintegral_mul_const
+#check @MeasureTheory.lintegral_const_mul
+#check @Real.rpow_intCast
+#check @Real.rpow_natCast
+#check @MeasureTheory.eLpNorm_mono_measure
+#check @MeasureTheory.Measure.restrict_apply_univ
+#check @Measurable.ennreal_ofReal
+#check @ContinuousLinearMap.le_opNorm
+#check @abs_sub_comm
+#check @Real.mul_rpow
+#check @Real.rpow_neg
+#check @Real.rpow_add
+#check @Real.rpow_one
+#check @Real.rpow_mul
+#check @Real.rpow_natCast
+#check @Real.rpow_pos_of_pos
+#check @Real.rpow_le_rpow
+#check @MeasureTheory.eLpNorm_lt_top
+#check @MeasureTheory.MemLp.eLpNorm_lt_top
+
+end LeanProject.PDE

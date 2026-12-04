@@ -1,0 +1,47 @@
+import Mathlib
+import LeanProject.MathNote.PDE.AdditionalTopics
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+-- probe: MemHs.mono
+example [NeZero n] (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ))
+    {s s' : ℝ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hss' : s' ≤ s) (h : MemHs 𝓕 s u) : MemHs 𝓕 s' u := by
+  unfold MemHs at *
+  set W : EuclideanSpace ℝ (Fin n) → ℝ := fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s / 2) with hW
+  set W' : EuclideanSpace ℝ (Fin n) → ℝ := fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s' / 2) with hW'
+  have hWpos : ∀ ξ, 0 < W ξ := fun ξ =>
+    Real.rpow_pos_of_pos (by positivity : (0:ℝ) < 1 + ‖ξ‖ ^ (2 : ℝ)) _
+  have hWmeas : Measurable W := by
+    apply Measurable.rpow_const
+    · fun_prop
+    · norm_num
+  have hW'meas : Measurable W' := by
+    apply Measurable.rpow_const
+    · fun_prop
+    · norm_num
+  have hFu : AEStronglyMeasurable (fun ξ => 𝓕 u ξ) volume := by
+    have h1 : AEStronglyMeasurable (fun ξ => (W ξ)⁻¹ * (W ξ * 𝓕 u ξ)) volume :=
+      (hWmeas.inv.aestronglyMeasurable).mul h.aestronglyMeasurable
+    refine h1.congr ?_
+    filter_upwards with ξ
+    field_simp
+  refine h.of_le ((hW'meas.mul hFu).aestronglyMeasurable) ?_
+  filter_upwards with ξ
+  rw [norm_mul, norm_mul]
+  have hbase : (1 : ℝ) ≤ 1 + ‖ξ‖ ^ (2 : ℝ) := by
+    have : (0:ℝ) ≤ ‖ξ‖ ^ (2 : ℝ) := by positivity
+    linarith
+  have hexp : s' / 2 ≤ s / 2 := by linarith
+  have hle : W' ξ ≤ W ξ := Real.rpow_le_rpow_of_exponent_le hbase hexp
+  have hW'nn : 0 ≤ W' ξ := (Real.rpow_pos_of_pos (by positivity) _).le
+  have hWnn : 0 ≤ W ξ := hWpos ξ |>.le
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hW'nn, abs_of_nonneg hWnn]
+  exact mul_le_mul_of_nonneg_right hle (norm_nonneg _)
+
+end LeanProject.PDE

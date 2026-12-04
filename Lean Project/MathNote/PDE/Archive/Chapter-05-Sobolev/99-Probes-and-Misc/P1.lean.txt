@@ -1,0 +1,57 @@
+import Mathlib
+import LeanProject.MathNote.PDE.OtherSpaces
+
+open MeasureTheory Filter
+open scoped Topology ENNReal RealInnerProductSpace
+
+namespace LeanProject.PDE
+namespace otherSpaces
+
+variable {n : ℕ}
+
+/-- ℓ² 乘积空间。 -/
+abbrev L2Prod (Ω : Set (EuclideanSpace ℝ (Fin n))) :=
+  PiLp 2 (fun _ : Fin (n + 1) => L2 Ω)
+
+noncomputable example (Ω : Set (EuclideanSpace ℝ (Fin n))) :
+    InnerProductSpace ℝ (L2Prod Ω) :=
+  inferInstance
+
+noncomputable example (Ω : Set (EuclideanSpace ℝ (Fin n))) : CompleteSpace (L2Prod Ω) :=
+  inferInstance
+
+theorem test_inner (Ω : Set (EuclideanSpace ℝ (Fin n))) (x y : L2Prod Ω) :
+    ⟪x, y⟫ = ∑ i, ⟪x.ofLp i, y.ofLp i⟫ :=
+  PiLp.inner_apply
+
+theorem test_norm (Ω : Set (EuclideanSpace ℝ (Fin n))) (x : L2Prod Ω) :
+    ‖x‖ = Real.sqrt (∑ i, ‖x.ofLp i‖ ^ 2) :=
+  PiLp.norm_eq_of_L2 x
+
+noncomputable def test_mk (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : ∀ _ : Fin (n + 1), L2 Ω) : L2Prod Ω :=
+  WithLp.toLp 2 f
+
+theorem test_mk_apply (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : ∀ _ : Fin (n + 1), L2 Ω) (i : Fin (n + 1)) :
+    (test_mk Ω f).ofLp i = f i := rfl
+
+noncomputable def test_cases (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (a : L2 Ω) (b : Fin n → L2 Ω) : ∀ _ : Fin (n + 1), L2 Ω :=
+  fun j => Fin.cases a b j
+
+theorem test_cases_zero (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (a : L2 Ω) (b : Fin n → L2 Ω) : test_cases Ω a b 0 = a := rfl
+
+theorem test_cases_succ (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (a : L2 Ω) (b : Fin n → L2 Ω) (i : Fin n) : test_cases Ω a b i.succ = b i := rfl
+
+-- 线性结构
+theorem test_add (Ω : Set (EuclideanSpace ℝ (Fin n))) (x y : L2Prod Ω) (i : Fin (n + 1)) :
+    (x + y).ofLp i = x.ofLp i + y.ofLp i := rfl
+
+theorem test_smul (Ω : Set (EuclideanSpace ℝ (Fin n))) (c : ℝ) (x : L2Prod Ω)
+    (i : Fin (n + 1)) : (c • x).ofLp i = c • x.ofLp i := rfl
+
+end otherSpaces
+end LeanProject.PDE

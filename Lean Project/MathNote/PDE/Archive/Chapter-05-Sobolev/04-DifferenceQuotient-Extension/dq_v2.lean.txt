@@ -1,0 +1,204 @@
+import LeanProject.MathNote.PDE.DifferenceQuotient
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 局部 Lipschitz 性 -/
+
+/-- 用球刻画的局部 Lipschitz 性。 -/
+def LocallyLip (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+    ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖
+
+/-- 局部 Lipschitz ⟹ 连续。 -/
+theorem LocallyLip.continuous {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : LocallyLip u) :
+    Continuous u := by
+  have hLL : LocallyLipschitz u := by
+    intro x
+    obtain ⟨ε, hε, C, hC, hb⟩ := h x
+    exact ⟨Real.toNNReal C, Metric.ball x ε, Metric.ball_mem_nhds x hε,
+      LipschitzOnWith.of_dist_le_mul fun y hy z hz => by
+        rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal C hC]
+        exact hb y hy z hz⟩
+  exact hLL.continuous
+
+/-- 局部 Lipschitz 函数在紧集上有一致的 Lipschitz 常数与半径。 -/
+theorem LocallyLip.exists_lipschitz_const_of_compact
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : LocallyLip u)
+    {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ δ : ℝ, 0 < δ ∧
+      ∀ y ∈ K, ∀ z, ‖z - y‖ < δ → |u z - u y| ≤ C * ‖z - y‖ := by
+  classical
+  by_cases hne : K.Nonempty
+  · have hex : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε : ℝ, ε > 0 ∧ ∃ C : ℝ, 0 ≤ C ∧
+        ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖ := h
+    choose ε hε Cv hCv hbv using hex
+    have hcov : K ⊆ ⋃ x : EuclideanSpace ℝ (Fin n), Metric.ball x (ε x / 2) := by
+      intro y hy
+      exact Set.mem_iUnion.2 ⟨y, Metric.mem_ball_self (by linarith [hε y])⟩
+    obtain ⟨t, ht⟩ := hK.elim_finite_subcover
+      (fun x : EuclideanSpace ℝ (Fin n) => Metric.ball x (ε x / 2))
+      (fun x => Metric.isOpen_ball) hcov
+    have htne : t.Nonempty := by
+      obtain ⟨y, hy⟩ := hne
+      obtain ⟨x, hx, _⟩ := Set.mem_iUnion₂.1 (ht hy)
+      exact ⟨x, hx⟩
+    have hpos : 0 < t.inf' htne (fun x => ε x / 2) :=
+      Finset.inf'_mem (Set.Ioi (0 : ℝ)) (fun a ha b hb => lt_min ha hb) t htne
+        (fun x => ε x / 2) (fun x _ => by linarith [hε x])
+    refine ⟨t.sup' htne Cv, ?_, t.inf' htne (fun x => ε x / 2), hpos, ?_⟩
+    · obtain ⟨x, hx⟩ := htne
+      exact le_trans (hCv x) (Finset.le_sup' Cv hx)
+    · intro y hy z hz
+      obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (ht hy)
+      have hδle : t.inf' htne (fun x => ε x / 2) ≤ ε x / 2 := Finset.inf'_le _ hxt
+      have hCx : Cv x ≤ t.sup' htne Cv := Finset.le_sup' Cv hxt
+      have hyx' : ‖y - x‖ < ε x / 2 := by
+        rw [Metric.mem_ball, dist_eq_norm] at hyx; exact hyx
+      have hzx : ‖z - x‖ < ε x := by
+        have h1 : ‖z - x‖ ≤ ‖z - y‖ + ‖y - x‖ := by
+          have h2 : z - x = (z - y) + (y - x) := by abel
+          rw [h2]; exact norm_add_le _ _
+        linarith
+      have h1 : z ∈ Metric.ball x (ε x) := by rwa [Metric.mem_ball, dist_eq_norm]
+      have h2 : y ∈ Metric.ball x (ε x) := by rwa [Metric.mem_ball, dist_eq_norm]
+      have h3 := hbv x z h1 y h2
+      have h4 : Cv x * ‖z - y‖ ≤ t.sup' htne Cv * ‖z - y‖ := by
+        have hnn := norm_nonneg (z - y); nlinarith
+      linarith
+  · refine ⟨0, le_refl 0, 1, one_pos, ?_⟩
+    intro y hy
+    exact absurd ⟨y, hy⟩ hne
+
+/-- 局部 Lipschitz 函数在闭球上满足统一的 Lipschitz 不等式。 -/
+theorem LocallyLip.exists_lipschitz_on_closedBall {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : LocallyLip u) (c : EuclideanSpace ℝ (Fin n)) {r : ℝ} (hr : 0 ≤ r) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ Metric.closedBall c r, ∀ y ∈ Metric.closedBall c r,
+      |u x - u y| ≤ C * ‖x - y‖ := by
+  obtain ⟨C₀, hC₀, δ, hδ, hb⟩ := h.exists_lipschitz_const_of_compact (isCompact_closedBall c r)
+  obtain ⟨M, hM⟩ := (isCompact_closedBall c r).exists_bound_of_continuousOn
+    h.continuous.continuousOn
+  have hM0 : 0 ≤ M := le_trans (norm_nonneg _) (hM c (Metric.mem_closedBall_self hr))
+  refine ⟨max C₀ (2 * M / δ), le_max_left _ _, fun x hx y hy => ?_⟩
+  by_cases hxy : ‖x - y‖ < δ
+  · have h1 := hb x hx y hxy
+    have h2 : C₀ ≤ max C₀ (2 * M / δ) := le_max_left _ _
+    nlinarith [norm_nonneg (x - y)]
+  · push_neg at hxy
+    have h2 : |u x - u y| ≤ 2 * M := by
+      have h1 : |u x - u y| ≤ |u x| + |u y| := by
+        have := abs_sub_le (u x) 0 (u y)
+        simpa using this
+      have h3 : |u x| ≤ M := by
+        rw [← Real.norm_eq_abs]; exact hM x hx
+      have h4 : |u y| ≤ M := by
+        rw [← Real.norm_eq_abs]; exact hM y hy
+      linarith
+    have h3 : 0 ≤ 2 * M / δ := div_nonneg (by linarith) (le_of_lt hδ)
+    have h4 : 2 * M ≤ (2 * M / δ) * ‖x - y‖ := by
+      have h5 : 2 * M = (2 * M / δ) * δ := by field_simp
+      rw [h5]
+      exact mul_le_mul_of_nonneg_left hxy h3
+    nlinarith
+
+/-- 局部 Lipschitz 函数在球上是 Lipschitz 的（本文件的 `LipschitzOn`）。 -/
+theorem LocallyLip.lipschitzOn_ball {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : LocallyLip u) (c : EuclideanSpace ℝ (Fin n)) {r : ℝ} (hr : 0 < r) :
+    LipschitzOn (Metric.ball c r) u := by
+  obtain ⟨C, hC0, hC⟩ := h.exists_lipschitz_on_closedBall c (le_of_lt hr)
+  exact ⟨C, hC0, fun x hx y hy =>
+    hC x (Metric.ball_subset_closedBall hx) y (Metric.ball_subset_closedBall hy)⟩
+
+/-- Lipschitz 函数的几乎处处可微性（不带 `NeZero n` 的 `rademacher`）。 -/
+theorem lipschitzOn_ae_differentiableAt {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ U, ∀ y ∈ U, |u x - u y| ≤ C * ‖x - y‖) :
+    ∀ᵐ x ∂(volume.restrict U), DifferentiableAt ℝ u x := by
+  obtain ⟨C, hC, hLip⟩ := hu
+  have hLip' : LipschitzOnWith (Real.toNNReal C) u U :=
+    LipschitzOnWith.of_dist_le_mul fun x hx y hy => by
+      rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal C hC]
+      exact hLip x hx y hy
+  filter_upwards [LipschitzOnWith.ae_differentiableWithinAt (μ := volume) hLip'
+      hUo.measurableSet, ae_restrict_mem hUo.measurableSet] with x hx hxU
+  exact hx.differentiableAt (hUo.mem_nhds hxU)
+
+/-- 局部 Lipschitz 函数几乎处处可微。 -/
+theorem LocallyLip.ae_differentiableAt {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : LocallyLip u) :
+    ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))), DifferentiableAt ℝ u x := by
+  rw [MeasureTheory.ae_iff]
+  have hEq : {x : EuclideanSpace ℝ (Fin n) | ¬ DifferentiableAt ℝ u x}
+      = ⋃ m : ℕ, {x : EuclideanSpace ℝ (Fin n) |
+          x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin n)) ((m : ℝ) + 1) ∧ ¬ DifferentiableAt ℝ u x} := by
+    ext x
+    simp only [Set.mem_setOf_eq, Set.mem_iUnion, Set.mem_ball, dist_zero_right]
+    constructor
+    · intro hx
+      obtain ⟨m, hm⟩ := exists_nat_gt ‖x‖
+      exact ⟨m, by linarith, hx⟩
+    · rintro ⟨m, -, hx⟩; exact hx
+  rw [hEq]
+  refine MeasureTheory.measure_iUnion_null fun m => ?_
+  have hrad : ∀ᵐ x ∂(volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) ((m : ℝ) + 1))),
+      DifferentiableAt ℝ u x :=
+    lipschitzOn_ae_differentiableAt Metric.isOpen_ball (u := u)
+      (h.lipschitzOn_ball 0 (by positivity))
+  have h := MeasureTheory.ae_iff.1 hrad
+  rw [Measure.restrict_apply
+    (measurableSet_of_differentiableAt (𝕜 := ℝ) (f := u)).compl] at h
+  simpa only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.setOf_mem_eq, Set.inter_comm] using h
+
+/-! ## 差商的逐点收敛 -/
+
+/-- 可微点处，差商沿 `𝓝[≠] 0` 收敛到方向导数。 -/
+theorem tendsto_diffQuot_nhdsNE {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    {x : EuclideanSpace ℝ (Fin n)} (hd : DifferentiableAt ℝ u x) (i : Fin n) :
+    Filter.Tendsto (fun h : ℝ => diffQuot i h u x) (𝓝[≠] (0 : ℝ))
+      (𝓝 ((fderiv ℝ u x) (EuclideanSpace.single i 1))) := by
+  have hcurve : HasDerivAt (fun t : ℝ => x + t • EuclideanSpace.single i 1)
+      (EuclideanSpace.single i 1) 0 := by
+    have h1 : HasDerivAt (fun t : ℝ => t • EuclideanSpace.single i 1)
+        ((1 : ℝ) • EuclideanSpace.single i 1) 0 :=
+      (hasDerivAt_id (x := (0 : ℝ)) (𝕜 := ℝ)).smul_const _
+    simpa using h1.const_add x
+  have hderiv : HasDerivAt (fun t : ℝ => u (x + t • EuclideanSpace.single i 1))
+      ((fderiv ℝ u x) (EuclideanSpace.single i 1)) 0 :=
+    hd.hasFDerivAt.comp_hasDerivAt 0 hcurve
+  refine hderiv.tendsto_slope.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with h _ _
+  rw [slope_def_field, diffQuot_def, sub_zero]
+  simp only [translate, shiftVec]
+
+/-- 向后差商与向前差商的符号关系。 -/
+theorem diffQuotBack_eq_diffQuot_neg (i : Fin n) (h : ℝ)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    diffQuotBack i h u x = diffQuot i (-h) u x := by
+  simp only [diffQuotBack, diffQuot, translate, shiftVec, neg_smul, neg_neg]
+  rw [show x + -(h • EuclideanSpace.single i 1) = x + (-h) • EuclideanSpace.single i 1 from by
+    rw [neg_smul]]
+  have : (-h) • EuclideanSpace.single i (1 : ℝ) = -(h • EuclideanSpace.single i 1) := neg_smul _ _
+  rw [this]
+  by_cases hh : h = 0
+  · simp [hh]
+  · field_simp
+    ring
+
+/-- 可微点处，向后差商沿 `𝓝[≠] 0` 收敛到方向导数。 -/
+theorem tendsto_diffQuotBack_nhdsNE {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    {x : EuclideanSpace ℝ (Fin n)} (hd : DifferentiableAt ℝ u x) (i : Fin n) :
+    Filter.Tendsto (fun h : ℝ => diffQuotBack i h u x) (𝓝[≠] (0 : ℝ))
+      (𝓝 ((fderiv ℝ u x) (EuclideanSpace.single i 1))) := by
+  have hneg : Filter.Tendsto (fun h : ℝ => -h) (𝓝[≠] (0 : ℝ)) (𝓝[≠] (0 : ℝ)) := by
+    rw [tendsto_nhdsWithin_iff]
+    exact ⟨by simpa using (tendsto_neg_nhds_zero (G := ℝ)).mono_left nhdsWithin_le_nhds,
+      Filter.Eventually.of_forall fun h hh => neg_ne_zero.mpr hh⟩
+  have hcomp := (tendsto_diffQuot_nhdsNE hd i).comp hneg
+  refine hcomp.congr' ?_
+  exact Filter.Eventually.of_forall fun h => (diffQuotBack_eq_diffQuot_neg i h u x).symm
+
+end LeanProject.PDE

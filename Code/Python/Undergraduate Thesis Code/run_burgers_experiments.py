@@ -79,7 +79,7 @@ def _empirical_maxdt(theta, nu, g, u0, nsteps=20000, max_abs=0.55,
     A grid-scale perturbation of size 1e-8 is added to the initial data so
     that the sawtooth mode is seeded.  The run is advanced for a fixed number
     of steps (not to a fixed physical time), because stability is a per-step
-    property.  For theta <= 1/2 the linear threshold is either a long-wave
+    property.  For theta <= \frac{1}{2} the linear threshold is either a long-wave
     condition (not represented on the small periodic domain) or a very weak
     grid-scale growth; in that case the routine returns None instead of a
     misleading finite number.
@@ -116,7 +116,7 @@ def exp_maxdt():
     nu = 1.0
     # Smooth large-scale perturbation plus a tiny grid-scale seed.  Without
     # the seed the sawtooth mode is not excited and the finite-time test
-    # overestimates the threshold for theta close to 1/2.
+    # overestimates the threshold for theta close to \frac{1}{2}.
     u0 = (0.5 + 1.0e-3 * np.sin(2.0 * np.pi * g.x)
           + 1.0e-8 * (-1.0) ** np.arange(g.N))
     thetas = np.linspace(0.0, 1.0, 101)
@@ -146,7 +146,7 @@ def exp_maxdt():
                 color=ps.C["red"], ms=5, label="非线性实验")
     ax.axvline(0.5, color="k", ls="--", lw=1.0)
     ax.axhline(g.dx, color=ps.C["grey"], ls=":", lw=0.9)
-    ax.text(0.505, 3.0e-1, r"$\theta=1/2$", fontsize=9)
+    ax.text(0.505, 3.0e-1, r"$\theta=\frac{1}{2}$", fontsize=9)
     ax.text(0.02, 1.2 * g.dx, r"$\Delta t=\Delta x$", fontsize=8,
             color=ps.C["grey"])
     ax.set_xlabel(r"分裂参数 $\theta$")

@@ -1,0 +1,23 @@
+import Mathlib
+
+open MeasureTheory Function
+open scoped Topology ENNReal ContDiff Manifold
+
+namespace Probe
+
+#check @tsum_eq_finsum
+#check @Function.HasFiniteSupport
+#check @Set.Finite.hasFiniteSupport
+#check @LocallyFinite.point_finite
+
+variable {n : ℕ}
+
+example {ι : Type} (f : SmoothPartitionOfUnity ι 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) (univ : Set (EuclideanSpace ℝ (Fin n))))
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ (univ : Set (EuclideanSpace ℝ (Fin n)))) :
+    ∑' i, (⇑(f i) : EuclideanSpace ℝ (Fin n) → ℝ) x = 1 := by
+  have hfin : Function.HasFiniteSupport (fun i => (⇑(f i) : EuclideanSpace ℝ (Fin n) → ℝ) x) :=
+    f.locallyFinite.point_finite x
+  rw [tsum_eq_finsum hfin]
+  exact f.sum_eq_one hx
+
+end Probe

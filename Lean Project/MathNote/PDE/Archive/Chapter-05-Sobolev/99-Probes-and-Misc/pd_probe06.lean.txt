@@ -1,0 +1,239 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Approximation
+import LeanProject.MathNote.PDE.SobolevInequality
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+set_option maxHeartbeats 2000000
+
+/-- 若 `f = g` 在 `U` 上逐点成立（`f`、`g` 对 `μ.restrict U` 均 a.e. 强可测），
+则 `f =ᵐ[μ.restrict U] g`。 -/
+theorem ae_eq_restrict_of_forall_mem {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {U : Set α} {f g : α → ℝ} (hf : AEStronglyMeasurable f (μ.restrict U))
+    (hg : AEStronglyMeasurable g (μ.restrict U))
+    (h : ∀ x ∈ U, f x = g x) : f =ᵐ[μ.restrict U] g := by
+  change ∀ᵐ x ∂(μ.restrict U), f x = g x
+  rw [MeasureTheory.ae_iff]
+  have hnull : NullMeasurableSet {x | ¬ f x = g x} (μ.restrict U) :=
+    (hf.nullMeasurableSet_eq_fun hg).compl
+  rw [MeasureTheory.Measure.restrict_apply₀ hnull]
+  have hdisj : {x | ¬ f x = g x} ∩ U = ∅ := by
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    rintro x ⟨hx, hxU⟩
+    exact hx (h x hxU)
+  rw [hdisj, measure_empty]
+
+/-- 有限个趋于 `0` 的 `ℝ≥0∞` 族之和仍趋于 `0`（任意滤子）。 -/
+theorem tendsto_sum_fin' {ι : Type*} {l : Filter ι} {m : ℕ} {F : Fin m → ι → ℝ≥0∞}
+    (h : ∀ i, Filter.Tendsto (F i) l (𝓝 0)) :
+    Filter.Tendsto (fun t => ∑ i, F i t) l (𝓝 0) := by
+  have key : ∀ s : Finset (Fin m),
+      Filter.Tendsto (fun t => ∑ i ∈ s, F i t) l (𝓝 (∑ i ∈ s, (0 : ℝ≥0∞))) := by
+    intro s
+    induction s using Finset.induction with
+    | empty => simp
+    | insert a s ha ih => simpa [Finset.sum_insert ha] using (h a).add ih
+  simpa using key Finset.univ
+
+/-- `W^{k,p}` 的任一弱导数代表的 `L^p` 半范数不超过 `wkpENorm`。 -/
+theorem wkpENorm_ge_choose {n : ℕ} {p : ℝ≥0∞} {k : ℕ}
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : MemWkpOn p k Ω u) (is : MultiIndex n) (his : is.length ≤ k) :
+    eLpNorm (Classical.choose (h is his)) p (volume.restrict Ω) ≤ wkpENorm p k Ω u h := by
+  rw [wkpENorm]
+  have hmem : (⟨is, mem_listsUpTo.mpr his⟩ : {l // l ∈ listsUpTo (n := n) k})
+      ∈ (listsUpTo (n := n) k).attach := by simp
+  have hsingle := Finset.single_le_sum
+    (f := fun (x : {l // l ∈ listsUpTo (n := n) k}) =>
+      eLpNorm (Classical.choose (h x.1 (mem_listsUpTo.mp x.2))) p (volume.restrict Ω))
+    (fun x _ => zero_le _) hmem
+  refine le_trans (le_of_eq ?_) hsingle
+  exact congrArg (fun hh => Classical.choose (h is hh)) (Subsingleton.elim _ his)
+
+theorem w1p_estimate_aux {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n)
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hU : sobolevIneq.HasExtension (ENNReal.ofReal p) 1 U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (hu : MemWkpOn (ENNReal.ofReal p) 1 U u),
+      MemLp u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) (volume.restrict U) ∧
+      eLpNorm u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) (volume.restrict U) ≤
+        ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 1 U u hu := by
+  obtain ⟨C₁, hC₁, hext⟩ := hU
+  have hp0 : (0 : ℝ) < p := lt_of_lt_of_le zero_lt_one hp
+  have hpe1 : 1 ≤ ENNReal.ofReal p := by
+    rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp
+  have hpe0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hp0
+  have hpetop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hd1 : 1 < sobolevIneq.conjugateExponent n p := sobolevIneq.conjugateExponent_gt_one hp hpn
+  have hd0 : (0 : ℝ) < sobolevIneq.conjugateExponent n p := lt_trans zero_lt_one hd1
+  have hγ : 0 ≤ p * ((n : ℝ) - 1) / ((n : ℝ) - p) := sobolevIneq.gnsConstant_nonneg hp hpn
+  refine ⟨(p * ((n : ℝ) - 1) / ((n : ℝ) - p)) * C₁, mul_nonneg hγ hC₁, ?_⟩
+  intro u hu
+  obtain ⟨u', hu'wkp, hagree, hcs, hbound⟩ := hext u hu
+  have hmem_u' : MemLp u' (ENNReal.ofReal p) volume := by
+    obtain ⟨g, hg, hgm⟩ := hu'wkp [] (by simp)
+    rw [show g = u' from hg] at hgm
+    simpa using hgm
+  have hLI : LocallyIntegrable u' volume := hmem_u'.locallyIntegrable hpe1
+  -- 各坐标弱导数
+  set G : Fin n → EuclideanSpace ℝ (Fin n) → ℝ :=
+    fun i => Classical.choose (hu'wkp [i] (by simp)) with hGdef
+  have hGeq : ∀ i, G i = Classical.choose (hu'wkp [i] (by simp)) := fun i => by rw [hGdef]
+  have hGspec : ∀ i, HasWeakDerivMulti u' [i] (G i) := fun i =>
+    (Classical.choose_spec (hu'wkp [i] (by simp))).1
+  have hGmem : ∀ i, MemLp (G i) (ENNReal.ofReal p) volume := fun i => by
+    have h := (Classical.choose_spec (hu'wkp [i] (by simp))).2
+    simpa using h
+  -- `B` 被 `wkpENorm` 控制
+  have hB : (∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) ≤
+      wkpENorm (ENNReal.ofReal p) 1 Set.univ u' hu'wkp := by
+    refine le_trans (le_of_eq ?_) (Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) =>
+      wkpENorm_ge_choose hu'wkp [i] (by simp)))
+    refine Finset.sum_congr rfl (fun i _ => ?_)
+    rw [hGeq i, Measure.restrict_univ]
+  have hB₂ : (∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) ≤
+      ENNReal.ofReal C₁ * wkpENorm (ENNReal.ofReal p) 1 U u hu :=
+    hB.trans (hbound hu'wkp)
+  -- 沿 `𝓝[>] 0` 的误差项
+  set A : ℝ → ℝ≥0∞ := fun ε =>
+    ∑ i : Fin n, eLpNorm (fun x => lpToolsMollify (n := n) ε (G i) x - G i x)
+      (ENNReal.ofReal p) volume with hAdef
+  -- 每一步的 GNS 估计
+  have hstep : ∀ (ε : ℝ) (hε : 0 < ε),
+      eLpNorm (mollify (n := n) ε hε u') (ENNReal.ofReal (sobolevIneq.conjugateExponent n p))
+        volume ≤
+      ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        (A ε + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) := by
+    intro ε hε
+    have hcd : ContDiff ℝ (↑(⊤ : ℕ∞)) (mollify (n := n) ε hε u') := mollify_contDiff hLI ε hε
+    have hcsc : HasCompactSupport (mollify (n := n) ε hε u') :=
+      mollify_hasCompactSupport hcs ε hε
+    have hgns := gns.gns_shadow hp hpn (mollify (n := n) ε hε u') hcd hcsc
+    have hgrad := sobolevIneq.eLpNorm_gradNorm_le_sum_iterDeriv
+      (μ := volume) (p := ENNReal.ofReal p) hpe1 hcd
+    have hsplit : ∀ i : Fin n,
+        eLpNorm (iterDeriv (mollify (n := n) ε hε u') [i]) (ENNReal.ofReal p) volume ≤
+          eLpNorm (fun x => lpToolsMollify (n := n) ε (G i) x - G i x)
+            (ENNReal.ofReal p) volume + eLpNorm (G i) (ENNReal.ofReal p) volume := by
+      intro i
+      rw [approx_iterDeriv_mollify [i] (hGspec i) ε hε, ← lpToolsMollify_of_pos hε]
+      have hadd := eLpNorm_add_le (μ := volume) (p := ENNReal.ofReal p)
+        (f := fun x => lpToolsMollify (n := n) ε (G i) x - G i x) (g := G i) hpe1
+      have heq : ((fun x => lpToolsMollify (n := n) ε (G i) x - G i x) + G i)
+          = lpToolsMollify (n := n) ε (G i) := by funext x; simp
+      rwa [heq] at hadd
+    calc eLpNorm (mollify (n := n) ε hε u')
+          (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) volume
+        ≤ ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+            eLpNorm (sobolevIneq.gradNorm (mollify (n := n) ε hε u'))
+              (ENNReal.ofReal p) volume := hgns
+      _ ≤ ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+            (∑ i : Fin n,
+              eLpNorm (iterDeriv (mollify (n := n) ε hε u') [i]) (ENNReal.ofReal p) volume) :=
+          mul_le_mul_left' hgrad _
+      _ ≤ ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) * (∑ i : Fin n,
+              (eLpNorm (fun x => lpToolsMollify (n := n) ε (G i) x - G i x)
+                  (ENNReal.ofReal p) volume
+                + eLpNorm (G i) (ENNReal.ofReal p) volume)) :=
+          mul_le_mul_left' (Finset.sum_le_sum (fun i _ => hsplit i)) _
+      _ = ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+            (A ε + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) := by
+          rw [hAdef, Finset.sum_add_distrib]
+  -- `A ε → 0`
+  have hA0 : Filter.Tendsto A (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    rw [hAdef]
+    exact tendsto_sum_fin' (fun i =>
+      lpTools_mollify_tendsto_Lp (n := n) hp hpetop (hGmem i))
+  -- 序列 `ε k = 1/(k+1)`
+  have hφpos : ∀ k : ℕ, (0 : ℝ) < 1 / ((k : ℝ) + 1) := fun k => by positivity
+  have hφtend : Filter.Tendsto (fun k : ℕ => 1 / ((k : ℝ) + 1)) Filter.atTop
+      (𝓝[>] (0 : ℝ)) := by
+    rw [tendsto_nhdsWithin_iff]
+    refine ⟨?_, Filter.Eventually.of_forall (fun k => hφpos k)⟩
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  -- `L^p` 收敛 ⟹ 依测度收敛 ⟹ a.e. 收敛子列
+  have hconv : Filter.Tendsto (fun k : ℕ => eLpNorm
+      (fun x => lpToolsMollify (n := n) (1 / ((k : ℝ) + 1)) u' x - u' x)
+      (ENNReal.ofReal p) volume) Filter.atTop (𝓝 0) := by
+    have h := (lpTools_mollify_tendsto_Lp (n := n) hp hpetop hmem_u').comp hφtend
+    simpa [Function.comp_def] using h
+  have hconv' : Filter.Tendsto (fun k : ℕ => eLpNorm
+      (fun x => mollify (n := n) (1 / ((k : ℝ) + 1)) (hφpos k) u' x - u' x)
+      (ENNReal.ofReal p) volume) Filter.atTop (𝓝 0) := by
+    refine Tendsto.congr' (Eventually.of_forall (fun k => ?_)) hconv
+    rw [lpToolsMollify_of_pos (hφpos k)]
+  have htends : TendstoInMeasure volume
+      (fun k : ℕ => mollify (n := n) (1 / ((k : ℝ) + 1)) (hφpos k) u')
+      Filter.atTop u' :=
+    tendstoInMeasure_of_tendsto_eLpNorm hpe0 hconv'
+  obtain ⟨ns, hns, hae⟩ := htends.exists_seq_tendsto_ae
+  have hψtend : Filter.Tendsto (fun k : ℕ => 1 / ((ns k : ℝ) + 1)) Filter.atTop
+      (𝓝[>] (0 : ℝ)) :=
+    hφtend.comp hns.tendsto_atTop
+  have hAψ : Filter.Tendsto (fun k : ℕ => A (1 / ((ns k : ℝ) + 1))) Filter.atTop (𝓝 0) :=
+    hA0.comp hψtend
+  have hClim : Filter.Tendsto
+      (fun k : ℕ => ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        (A (1 / ((ns k : ℝ) + 1)) + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume))
+      Filter.atTop
+      (𝓝 (ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        (0 + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume))) := by
+    have h2 : Filter.Tendsto
+        (fun k : ℕ => A (1 / ((ns k : ℝ) + 1)) +
+          ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume)
+        Filter.atTop (𝓝 (0 + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume)) :=
+      hAψ.add tendsto_const_nhds
+    exact (ENNReal.continuous_const_mul (a := ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)))
+      ENNReal.ofReal_ne_top).tendsto _ |>.comp h2
+  have hkey : eLpNorm u' (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) volume ≤
+      ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        (0 + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) :=
+    sobolevIneq.eLpNorm_le_of_tendsto_ae_of_eventually_le
+      (μ := volume)
+      (f := fun k : ℕ => mollify (n := n) (1 / ((ns k : ℝ) + 1)) (hφpos (ns k)) u')
+      (g := u') (p := sobolevIneq.conjugateExponent n p)
+      (C := fun k : ℕ => ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        (A (1 / ((ns k : ℝ) + 1)) + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume))
+      (Clim := ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        (0 + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume))
+      hd0 (fun k => (mollify_contDiff hLI _ (hφpos (ns k))).continuous.measurable)
+      hmem_u'.aestronglyMeasurable hae
+      (Eventually.of_forall (fun k => hstep _ (hφpos (ns k)))) hClim
+  -- 组装
+  have h1 : eLpNorm u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p))
+      (volume.restrict U) =
+      eLpNorm u' (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) (volume.restrict U) := by
+    refine eLpNorm_congr_ae ?_
+    refine ae_eq_restrict_of_forall_mem ?_ ?_ (fun x hx => hagree x hx)
+    · exact hmem_u'.aestronglyMeasurable.restrict
+    · obtain ⟨g0, hg0, hgm0⟩ := hu [] (by simp)
+      rw [show g0 = u from hg0] at hgm0
+      exact hgm0.aestronglyMeasurable
+  have hle : eLpNorm u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p))
+      (volume.restrict U) ≤
+      ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        (∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) := by
+    rw [h1]
+    calc eLpNorm u' (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) (volume.restrict U)
+        ≤ eLpNorm u' (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) volume :=
+          eLpNorm_mono_measure _ Measure.restrict_le_self
+      _ ≤ ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+            (0 + ∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) := hkey
+      _ = ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+            (∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) := by rw [zero_add]
+  refine ⟨?_, ?_⟩
+  · refine lt_of_le_of_lt hle (ENNReal.mul_lt_top ENNReal.ofReal_ne_top ?_)
+    exact (wkpENorm_lt_top hu).ne
+  · calc eLpNorm u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) (volume.restrict U)
+        ≤ ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+            (∑ i : Fin n, eLpNorm (G i) (ENNReal.ofReal p) volume) := hle
+      _ ≤ ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+            (ENNReal.ofReal C₁ * wkpENorm (ENNReal.ofReal p) 1 U u hu) :=
+          mul_le_mul_left' hB₂ _
+      _ = ENNReal.ofReal ((p * ((n : ℝ) - 1) / ((n : ℝ) - p)) * C₁) *
+            wkpENorm (ENNReal.ofReal p) 1 U u hu := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul hγ]
+
+end LeanProject.PDE

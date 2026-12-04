@@ -1,0 +1,48 @@
+import Mathlib
+import LeanProject.MathNote.PDE.AdditionalTopics
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+-- probe: MemHs.mono
+example [NeZero n] (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ))
+    {s s' : ℝ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hss' : s' ≤ s) (h : MemHs 𝓕 s u) : MemHs 𝓕 s' u := by
+  unfold MemHs at *
+  set W : EuclideanSpace ℝ (Fin n) → ℝ := fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s / 2) with hW
+  set W' : EuclideanSpace ℝ (Fin n) → ℝ := fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s' / 2) with hW'
+  have hbase_cont : Continuous (fun ξ : EuclideanSpace ℝ (Fin n) => 1 + ‖ξ‖ ^ (2 : ℝ)) :=
+    continuous_const.add (continuous_norm.rpow_const (fun _ => Or.inr (by norm_num)))
+  have hWmeas : Measurable W :=
+    (hbase_cont.rpow_const (fun ξ => Or.inl (by positivity))).measurable
+  have hW'meas : Measurable W' :=
+    (hbase_cont.rpow_const (fun ξ => Or.inl (by positivity))).measurable
+  have hWpos : ∀ ξ, 0 < W ξ := fun ξ =>
+    Real.rpow_pos_of_pos (by positivity : (0:ℝ) < 1 + ‖ξ‖ ^ (2 : ℝ)) _
+  have h' : MemLp (fun ξ => W ξ * 𝓕 u ξ) 2 volume := by simpa only [hW] using h
+  have hFu : AEStronglyMeasurable (fun ξ => 𝓕 u ξ) volume := by
+    have h1 : AEStronglyMeasurable (fun ξ => (W ξ)⁻¹ * (W ξ * 𝓕 u ξ)) volume :=
+      (hWmeas.inv.aestronglyMeasurable).mul h'.aestronglyMeasurable
+    refine h1.congr ?_
+    filter_upwards with ξ
+    rw [← mul_assoc, inv_mul_cancel₀ (ne_of_gt (hWpos ξ)), one_mul]
+  have hgoal : MemLp (fun ξ => W' ξ * 𝓕 u ξ) 2 volume := by
+    refine h'.of_le ((hW'meas.aestronglyMeasurable).mul hFu) ?_
+    filter_upwards with ξ
+    rw [norm_mul, norm_mul]
+    have hbase : (1 : ℝ) ≤ 1 + ‖ξ‖ ^ (2 : ℝ) := by
+      have : (0:ℝ) ≤ ‖ξ‖ ^ (2 : ℝ) := by positivity
+      linarith
+    have hexp : s' / 2 ≤ s / 2 := by linarith
+    have hle : W' ξ ≤ W ξ := Real.rpow_le_rpow_of_exponent_le hbase hexp
+    have hW'nn : 0 ≤ W' ξ := (Real.rpow_pos_of_pos (by positivity) _).le
+    have hWnn : 0 ≤ W ξ := (hWpos ξ).le
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hW'nn, abs_of_nonneg hWnn]
+    exact mul_le_mul_of_nonneg_right hle (norm_nonneg _)
+  simpa only [hW'] using hgoal
+
+end LeanProject.PDE

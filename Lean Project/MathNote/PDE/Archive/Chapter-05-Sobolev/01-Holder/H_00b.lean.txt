@@ -1,0 +1,16 @@
+import Mathlib
+open scoped NNReal
+
+example (δ : ℝ) (hδ2 : 0 < δ / 2) : (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0) ≠ 0 := by
+  exact ne_of_gt (show (0 : ℝ≥0) < ⟨δ / 2, le_of_lt hδ2⟩ from hδ2)
+
+example (δ : ℝ) (hδ2 : 0 < δ / 2) : (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0) ≠ 0 := by
+  intro h
+  have hv : δ / 2 = 0 := congrArg Subtype.val h
+  linarith
+
+example (δ : ℝ) (hδ2 : 0 < δ / 2) : (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0) ≠ 0 := by
+  intro h
+  have hv : (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0).val = (0 : ℝ≥0).val := congrArg Subtype.val h
+  simp only [NNReal.coe_zero] at hv
+  linarith

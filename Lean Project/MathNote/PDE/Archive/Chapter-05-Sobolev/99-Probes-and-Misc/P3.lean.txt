@@ -1,0 +1,31 @@
+
+/-- Morrey 证明中的核心指数恒等式（`t` 的幂次合成 `t^{-n/p}`）。 -/
+theorem gns.rpow_identity {n : ℕ} {p t r a : ℝ} (ht : 0 < t) (hr : 0 < r) (ha : 0 < a)
+    (hp : 0 < p) :
+    (t ^ n)⁻¹ * ((t * r) ^ n * a) ^ (1 - 1 / p) * r
+      = t ^ (-((n : ℝ) / p)) *
+        (r ^ ((n : ℝ) * (1 - 1 / p) + 1) * a ^ (1 - 1 / p)) := by
+  have h1 : ((t * r) ^ n * a) ^ (1 - 1 / p)
+      = t ^ ((n : ℝ) * (1 - 1 / p)) * (r ^ ((n : ℝ) * (1 - 1 / p)) * a ^ (1 - 1 / p)) := by
+    rw [Real.mul_rpow (by positivity : (0 : ℝ) ≤ (t * r) ^ n) ha.le,
+      ← Real.rpow_natCast (t * r) n, ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ t * r),
+      Real.mul_rpow ht.le hr.le]
+    ring
+  have h2 : (t ^ n)⁻¹ = t ^ (-(n : ℝ)) := by
+    rw [← Real.rpow_natCast t n, ← Real.rpow_neg ht.le]
+  have h3 : t ^ (-(n : ℝ)) * t ^ ((n : ℝ) * (1 - 1 / p)) = t ^ (-((n : ℝ) / p)) := by
+    rw [← Real.rpow_add ht]
+    congr 1
+    field_simp
+    ring
+  have h4 : r ^ ((n : ℝ) * (1 - 1 / p)) * r = r ^ ((n : ℝ) * (1 - 1 / p) + 1) := by
+    nth_rewrite 2 [← Real.rpow_one r]
+    rw [← Real.rpow_add hr]
+  rw [h1, h2]
+  have hre : t ^ (-(n : ℝ)) *
+        (t ^ ((n : ℝ) * (1 - 1 / p)) * (r ^ ((n : ℝ) * (1 - 1 / p)) * a ^ (1 - 1 / p))) * r
+      = (t ^ (-(n : ℝ)) * t ^ ((n : ℝ) * (1 - 1 / p))) *
+        (r ^ ((n : ℝ) * (1 - 1 / p)) * r) * a ^ (1 - 1 / p) := by
+    ring
+  rw [hre, h3, h4]
+  ring

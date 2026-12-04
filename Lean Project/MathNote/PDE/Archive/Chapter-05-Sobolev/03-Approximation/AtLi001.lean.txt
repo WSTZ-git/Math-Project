@@ -1,0 +1,26 @@
+import Mathlib
+import LeanProject.MathNote.PDE.LineIntegral
+import LeanProject.MathNote.PDE.BoundaryTools
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+-- probe: sliceAt equals bndPoint
+example {m : ℕ} (i : Fin (m + 1)) (x : EuclideanSpace ℝ (Fin (m + 1))) (t : ℝ) :
+    sliceAt i x t = bndPoint (n := m) i t (fun j => x (i.succAbove j)) := by
+  rw [sliceAt_apply, bndPoint_eq_add (n := m) i (x i) t (fun j => x (i.succAbove j)), sub_self,
+    zero_smul, add_zero]
+  congr 1
+  apply PiLp.ext
+  intro j
+  rcases Fin.eq_self_or_eq_succAbove (p := i) j with h | ⟨k, hk⟩
+  · rw [h]
+    simp
+  · rw [hk]
+    simp
+
+end LeanProject.PDE

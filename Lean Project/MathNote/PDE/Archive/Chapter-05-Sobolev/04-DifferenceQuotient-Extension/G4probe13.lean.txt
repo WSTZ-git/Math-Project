@@ -1,0 +1,368 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Trace
+import LeanProject.MathNote.PDE.DifferenceQuotient
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 辅助：开集上的零函数各阶迭代导数为零 -/
+
+theorem iterDeriv_eq_zero_of_eq_zero_on_open {u : traceRn n → ℝ} {s : Set (traceRn n)}
+    (hs : IsOpen s) (hu : ∀ x ∈ s, u x = 0) :
+    ∀ (is : MultiIndex n) (x : traceRn n), x ∈ s → iterDeriv u is x = 0 := by
+  intro is
+  induction is with
+  | nil => intro x hx; exact hu x hx
+  | cons i is ih =>
+      intro x hx
+      rw [iterDeriv_cons]
+      change (fderiv ℝ (iterDeriv u is) x) (EuclideanSpace.single i 1) = 0
+      have hev : iterDeriv u is =ᶠ[𝓝 x] (0 : traceRn n → ℝ) := by
+        filter_upwards [hs.mem_nhds hx] with y hy
+        exact ih y hy
+      rw [hev.fderiv_eq]
+      simp
+
+/-! ## 辅助：`t ↦ t^k (1-t)^k` -/
+
+/-- `tracePowerBump k` 的一元版本：`t ↦ t^k (1-t)^k`。 -/
+def bumpPoly (k : ℕ) : ℝ → ℝ := fun t => t ^ k * (1 - t) ^ k
+
+theorem contDiff_bumpPoly (k : ℕ) : ContDiff ℝ (↑(⊤ : ℕ∞)) (bumpPoly k) := by
+  unfold bumpPoly
+  fun_prop
+
+theorem tracePowerBump_eq (k : ℕ) :
+    tracePowerBump k = fun x : traceRn 1 => bumpPoly k (x 0) := rfl
+
+theorem iteratedDeriv_one_sub_pow {i k : ℕ} (hik : i < k) :
+    iteratedDeriv i (fun t : ℝ => (1 - t) ^ k) 1 = 0 := by
+  have h := iteratedDeriv_comp_const_sub (n := i) (f := fun t : ℝ => t ^ k) (s := (1 : ℝ))
+  have h1 := congrFun h 1
+  simp only [smul_eq_mul] at h1
+  rw [h1]
+  rw [show (1 : ℝ) - 1 = 0 from by norm_num]
+  rw [iteratedDeriv_pow]
+  rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero, mul_zero]
+
+theorem iteratedDeriv_bumpPoly_zero_of_lt {j k : ℕ} (hjk : j < k) :
+    iteratedDeriv j (bumpPoly k) 0 = 0 := by
+  have hmul : bumpPoly k = (fun t : ℝ => t ^ k) * (fun t : ℝ => (1 - t) ^ k) := rfl
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => t ^ k) (g := fun t : ℝ => (1 - t) ^ k)
+    (by fun_prop) (by fun_prop)]
+  refine Finset.sum_eq_zero (fun i hi => ?_)
+  rw [Finset.mem_range] at hi
+  have hik : i < k := by omega
+  have h1 : iteratedDeriv i (fun t : ℝ => t ^ k) 0 = 0 := by
+    rw [iteratedDeriv_pow]
+    rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero]
+  rw [h1, mul_zero, zero_mul]
+
+theorem iteratedDeriv_bumpPoly_one_of_lt {j k : ℕ} (hjk : j < k) :
+    iteratedDeriv j (bumpPoly k) 1 = 0 := by
+  have hmul : bumpPoly k = (fun t : ℝ => (1 - t) ^ k) * (fun t : ℝ => t ^ k) := by
+    funext t; simp [bumpPoly, mul_comm]
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => (1 - t) ^ k) (g := fun t : ℝ => t ^ k)
+    (by fun_prop) (by fun_prop)]
+  refine Finset.sum_eq_zero (fun i hi => ?_)
+  rw [Finset.mem_range] at hi
+  have hik : i < k := by omega
+  rw [iteratedDeriv_one_sub_pow hik, mul_zero, zero_mul]
+
+theorem iteratedDeriv_bumpPoly_zero (k : ℕ) :
+    iteratedDeriv k (bumpPoly k) 0 = (k.factorial : ℝ) := by
+  have hmul : bumpPoly k = (fun t : ℝ => t ^ k) * (fun t : ℝ => (1 - t) ^ k) := rfl
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => t ^ k) (g := fun t : ℝ => (1 - t) ^ k)
+    (by fun_prop) (by fun_prop)]
+  rw [Finset.sum_eq_single k]
+  · rw [iteratedDeriv_pow, Nat.descFactorial_self]
+    simp
+  · intro i hi hik
+    rw [Finset.mem_range] at hi
+    have h1 : iteratedDeriv i (fun t : ℝ => t ^ k) 0 = 0 := by
+      rw [iteratedDeriv_pow]
+      rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero]
+    rw [h1, mul_zero, zero_mul]
+  · intro hcon
+    exact absurd (Finset.mem_range.mpr (by omega)) hcon
+
+/-! ## 辅助：坐标投影下的迭代导数桥接 -/
+
+theorem iterDeriv_comp_coord' {h : ℝ → ℝ} (hh : Differentiable ℝ h) (x : traceRn 1) (i : Fin 1) :
+    fderiv ℝ (fun y : traceRn 1 => h (y 0)) x (EuclideanSpace.single i 1) = deriv h (x 0) := by
+  rw [show (fun y : traceRn 1 => h (y 0)) = (h ∘ fun y : traceRn 1 => y 0) from rfl]
+  have hfd : HasFDerivAt h (fderiv ℝ h (x 0)) ((fun y : traceRn 1 => y 0) x) :=
+    hh.differentiableAt.hasFDerivAt
+  have hin : HasFDerivAt (fun y : traceRn 1 => y 0)
+      (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) x :=
+    (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ).hasFDerivAt
+  have hcomp := hfd.comp x hin
+  rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
+  have h1 : (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) (EuclideanSpace.single i 1) = 1 := by
+    show (EuclideanSpace.single i (1:ℝ) : traceRn 1) 0 = 1
+    rw [show i = 0 from Subsingleton.elim i 0]
+    simp
+  rw [h1]
+  show (fderiv ℝ h (x 0)) 1 = deriv h (x 0)
+  rfl
+
+theorem iterDeriv_comp_coord (g : ℝ → ℝ) (hg : ContDiff ℝ (↑(⊤ : ℕ∞)) g) :
+    ∀ is : MultiIndex 1,
+      iterDeriv (fun x : traceRn 1 => g (x 0)) is
+        = fun x => iteratedDeriv is.length g (x 0) := by
+  intro is
+  induction is with
+  | nil => simp
+  | cons i is ih =>
+      rw [iterDeriv_cons, ih]
+      funext x
+      have hdiff : Differentiable ℝ (iteratedDeriv is.length g) := by
+        have hc : ContDiff ℝ (↑(⊤ : ℕ∞)) (iteratedDeriv is.length g) := by
+          rw [iteratedDeriv_eq_iterate]
+          exact ContDiff.iterate_deriv is.length hg
+        exact hc.differentiable (by simp)
+      rw [iterDeriv_comp_coord' hdiff x i]
+      show deriv (iteratedDeriv is.length g) (x 0) = iteratedDeriv (i :: is).length g (x 0)
+      rw [List.length_cons, ← iteratedDeriv_succ]
+
+/-! ## 单位区间的性质 -/
+
+theorem isOpen_traceUnitInterval : IsOpen traceUnitInterval := by
+  have h : traceUnitInterval = {x : traceRn 1 | 0 < x 0} ∩ {x : traceRn 1 | x 0 < 1} := rfl
+  rw [h]
+  exact IsOpen.inter (isOpen_lt continuous_const (by fun_prop))
+    (isOpen_lt (by fun_prop) continuous_const)
+
+theorem zero_notMem_traceUnitInterval : (0 : traceRn 1) ∉ traceUnitInterval := by
+  simp [traceUnitInterval]
+
+theorem frontier_traceUnitInterval_subset :
+    frontier traceUnitInterval ⊆ {x : traceRn 1 | x 0 = 0 ∨ x 0 = 1} := by
+  intro x hx
+  rw [frontier_eq_closure_inter_closure] at hx
+  obtain ⟨hx1, hx2⟩ := hx
+  by_contra h
+  rw [Set.mem_ofPred_eq] at h
+  push_neg at h
+  obtain ⟨h0, h1⟩ := h
+  rcases lt_or_gt_of_ne h0 with hlt | hgt
+  · -- `x 0 < 0`：`x` 落在与 `U` 不交的开集中，故不在 `closure U` 内
+    have hopen : IsOpen {y : traceRn 1 | y 0 < 0} := isOpen_lt (by fun_prop) continuous_const
+    have hsub : {y : traceRn 1 | y 0 < 0} ⊆ traceUnitIntervalᶜ := by
+      intro y hy
+      simp only [traceUnitInterval, Set.mem_ofPred_eq, Set.mem_compl_iff, not_and]
+      intro hy1
+      exact absurd hy1 (not_lt.mpr (le_of_lt hy))
+    have hmem : x ∈ interior traceUnitIntervalᶜ := interior_maximal hsub hopen hlt
+    rw [interior_compl] at hmem
+    exact hmem hx1
+  · rcases lt_or_gt_of_ne h1 with hlt1 | hgt1
+    · -- `0 < x 0 < 1`：`x ∈ U`，故不在 `closure Uᶜ` 内
+      have hopen : IsOpen traceUnitInterval := isOpen_traceUnitInterval
+      have hxU : x ∈ traceUnitInterval := ⟨hgt, hlt1⟩
+      have hmem : x ∈ interior traceUnitInterval := by
+        rw [hopen.interior_eq]; exact hxU
+      have h1 : interior traceUnitInterval = (closure (traceUnitIntervalᶜ))ᶜ := by
+        rw [← interior_compl (s := traceUnitIntervalᶜ), compl_compl]
+      exact (h1 ▸ hmem) hx2
+    · -- `1 < x 0`
+      have hopen : IsOpen {y : traceRn 1 | 1 < y 0} := isOpen_lt continuous_const (by fun_prop)
+      have hsub : {y : traceRn 1 | 1 < y 0} ⊆ traceUnitIntervalᶜ := by
+        intro y hy
+        simp only [traceUnitInterval, Set.mem_ofPred_eq, Set.mem_compl_iff, not_and]
+        intro _ hy2
+        exact absurd hy2 (not_lt.mpr (le_of_lt hy))
+      have hmem : x ∈ interior traceUnitIntervalᶜ := interior_maximal hsub hopen hgt1
+      rw [interior_compl] at hmem
+      exact hmem hx1
+
+
+/-! ## 单位区间的范数 -/
+
+theorem norm_traceRn_one (x : traceRn 1) : ‖x‖ = |x 0| := by
+  have h := PiLp.norm_sq_eq_of_L2 (fun _ : Fin 1 => ℝ) x
+  rw [Fin.sum_univ_one, Real.norm_eq_abs] at h
+  have h1 : 0 ≤ ‖x‖ := norm_nonneg x
+  have h2 : 0 ≤ |x 0| := abs_nonneg _
+  nlinarith [h, h1, h2]
+
+theorem isBounded_traceUnitInterval : Bornology.IsBounded traceUnitInterval := by
+  have hsub : traceUnitInterval ⊆ Metric.ball (0 : traceRn 1) 1 := by
+    intro x hx
+    rw [Metric.mem_ball, dist_zero_right, norm_traceRn_one, abs_lt]
+    exact ⟨by linarith [hx.1], hx.2⟩
+  exact Metric.isBounded_ball.subset hsub
+
+instance isFiniteMeasure_traceUnitInterval : IsFiniteMeasure (volume.restrict traceUnitInterval) := by
+  have h : volume traceUnitInterval < ⊤ := isBounded_traceUnitInterval.measure_lt_top
+  exact ⟨by simpa using h⟩
+
+/-! ## 主定理 -/
+
+theorem trace_linfty_kernel_strict' (k : ℕ) (hk : 1 ≤ k) :
+    MemWkpOn ⊤ k traceUnitInterval (tracePowerBump k) ∧
+      (∀ is : MultiIndex 1, is.length ≤ k - 1 →
+        iterDeriv (tracePowerBump k) is =ᵐ[traceSurfaceMeasure traceUnitInterval] 0) ∧
+      ¬ MemWkp0On ⊤ k traceUnitInterval (tracePowerBump k) := by
+  have hUo : IsOpen traceUnitInterval := isOpen_traceUnitInterval
+  have hu : ContDiff ℝ (↑(⊤ : ℕ∞)) (tracePowerBump k) := by
+    rw [tracePowerBump_eq]; exact contDiff_bumpPoly k
+  have hbridge0 : ∀ is : MultiIndex 1,
+      iterDeriv (fun x : traceRn 1 => bumpPoly k (x 0)) is
+        = fun x => iteratedDeriv is.length (bumpPoly k) (x 0) := by
+    intro is
+    exact iterDeriv_comp_coord (bumpPoly k) (contDiff_bumpPoly k) is
+  have hbridge : ∀ is : MultiIndex 1, iterDeriv (tracePowerBump k) is
+      = fun x => iteratedDeriv is.length (bumpPoly k) (x 0) := hbridge0
+  refine ⟨?_, ?_, ?_⟩
+  · -- (1) `MemWkpOn ⊤ k U u`
+    intro is his
+    refine ⟨iterDeriv (tracePowerBump k) is, hasWeakDerivMulti_iterDeriv hu is, ?_⟩
+    rw [hbridge is]
+    have hcφ : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun t : ℝ => iteratedDeriv is.length (bumpPoly k) t) := by
+      rw [iteratedDeriv_eq_iterate]
+      exact ContDiff.iterate_deriv is.length (contDiff_bumpPoly k)
+    obtain ⟨M, hM⟩ := (isCompact_Icc (a := (-1:ℝ)) (b := 1)).exists_bound_of_continuousOn hcφ.continuous.continuousOn
+    refine MemLp.of_bound ?_ M ?_
+    · exact (hcφ.continuous.comp (by fun_prop : Continuous fun x : traceRn 1 => x 0)).aestronglyMeasurable
+    · filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+      exact hM (x 0) ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  · -- (2) 各阶低阶导数在边界上 `σ`-a.e. 为零
+    intro is his
+    rw [hbridge is]
+    have hzero : ∀ x ∈ frontier traceUnitInterval,
+        iteratedDeriv is.length (bumpPoly k) (x 0) = 0 := by
+      intro x hx
+      have hj : is.length < k := by omega
+      rcases frontier_traceUnitInterval_subset hx with h | h
+      · rw [h]; exact iteratedDeriv_bumpPoly_zero_of_lt hj
+      · rw [h]; exact iteratedDeriv_bumpPoly_one_of_lt hj
+    show ∀ᵐ x ∂(traceSurfaceMeasure traceUnitInterval),
+        (fun x => iteratedDeriv is.length (bumpPoly k) (x 0)) x = 0
+    rw [show traceSurfaceMeasure traceUnitInterval
+        = Measure.restrict (Measure.hausdorffMeasure ((1 : ℝ) - 1)) (frontier traceUnitInterval)
+        from rfl]
+    rw [MeasureTheory.ae_restrict_iff' measurableSet_frontier]
+    filter_upwards with x hx using hzero x hx
+  · -- (3) 不属于 `W^{k,∞}_0`
+    intro h0
+    obtain ⟨-, uₘ, hTF, hconv⟩ := h0
+    set idx : MultiIndex 1 := List.replicate k (0 : Fin 1) with hidx
+    have hidx_len : idx.length = k := by simp [hidx]
+    obtain ⟨g, hg, htend⟩ := hconv idx (by rw [hidx_len])
+    have huα : HasWeakDerivMulti (tracePowerBump k) idx (iterDeriv (tracePowerBump k) idx) :=
+      hasWeakDerivMulti_iterDeriv hu idx
+    have hgae : g =ᵐ[volume] iterDeriv (tracePowerBump k) idx :=
+      HasWeakDerivMulti.ae_eq hg huα
+    have hUcont : Continuous (iterDeriv (tracePowerBump k) idx) := by
+      rw [hbridge idx]
+      have hc : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun t : ℝ => iteratedDeriv idx.length (bumpPoly k) t) := by
+        rw [iteratedDeriv_eq_iterate]
+        exact ContDiff.iterate_deriv idx.length (contDiff_bumpPoly k)
+      exact hc.continuous.comp (by fun_prop : Continuous fun x : traceRn 1 => x 0)
+    have hFcont : ∀ m, Continuous
+        (fun x : traceRn 1 => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x) :=
+      fun m => ((contDiff_iterDeriv (hTF m).contDiff idx).continuous).sub hUcont
+    -- 把 `g` 换成 `iterDeriv u idx`
+    have heq : ∀ m, eLpNorm (fun x => iterDeriv (uₘ m) idx x - g x) ⊤
+          (volume.restrict traceUnitInterval)
+        = eLpNorm (fun x => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x) ⊤
+          (volume.restrict traceUnitInterval) := by
+      intro m
+      refine eLpNorm_congr_ae ?_
+      filter_upwards [ae_restrict_of_ae hgae] with x hx
+      rw [hx]
+    have htend' : Filter.Tendsto
+        (fun m => eLpNorm (fun x => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x)
+          ⊤ (volume.restrict traceUnitInterval)) Filter.atTop (nhds 0) := by
+      rw [show (fun m => eLpNorm (fun x => iterDeriv (uₘ m) idx x - g x) ⊤
+            (volume.restrict traceUnitInterval))
+          = (fun m => eLpNorm (fun x => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x)
+              ⊤ (volume.restrict traceUnitInterval)) from funext heq] at htend
+      exact htend
+    -- 常数 `c = k!/2 > 0`
+    set c : ℝ := (k.factorial : ℝ) / 2 with hc_def
+    have hkfact : 0 < (k.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos k
+    have hcpos : 0 < c := by rw [hc_def]; linarith
+    -- `k` 阶导数在 `0` 附近有下界 `c`
+    have hφcont : Continuous (fun t : ℝ => iteratedDeriv k (bumpPoly k) t) := by
+      have hc : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun t : ℝ => iteratedDeriv k (bumpPoly k) t) := by
+        rw [iteratedDeriv_eq_iterate]
+        exact ContDiff.iterate_deriv k (contDiff_bumpPoly k)
+      exact hc.continuous
+    have hopen : IsOpen {t : ℝ | c < |iteratedDeriv k (bumpPoly k) t|} :=
+      isOpen_lt continuous_const hφcont.abs
+    have h0mem : (0 : ℝ) ∈ {t : ℝ | c < |iteratedDeriv k (bumpPoly k) t|} := by
+      rw [Set.mem_ofPred_eq, iteratedDeriv_bumpPoly_zero k, abs_of_pos hkfact]
+      rw [hc_def]; linarith
+    obtain ⟨δ, hδ, hδsub⟩ := Metric.isOpen_iff.mp hopen 0 h0mem
+    -- 每个试验函数在 `0` 的某邻域内消失
+    have hnear : ∀ m, ∃ d > 0, ∀ y : traceRn 1, ‖y‖ < d → iterDeriv (uₘ m) idx y = 0 := by
+      intro m
+      obtain ⟨d, hd, hdK⟩ := exists_dist_pos_of_isCompact_subset_open hUo
+        (hTF m).hasCompactSupport (hTF m).tsupport_subset
+      refine ⟨d, hd, fun y hy => ?_⟩
+      have hball : ∀ z ∈ Metric.ball (0 : traceRn 1) d, uₘ m z = 0 := by
+        intro z hz
+        rw [Metric.mem_ball, dist_zero_right] at hz
+        refine image_eq_zero_of_notMem_tsupport (fun hmem => ?_)
+        have h1 := hdK z hmem 0 zero_notMem_traceUnitInterval
+        rw [dist_zero_right] at h1
+        linarith
+      exact iterDeriv_eq_zero_of_eq_zero_on_open Metric.isOpen_ball hball idx y (by
+        rw [Metric.mem_ball, dist_zero_right]; exact hy)
+    -- 逐点下界 ⟹ 范数下界
+    have hbound : ∀ m, ENNReal.ofReal c ≤ eLpNorm
+        (fun x => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x) ⊤
+        (volume.restrict traceUnitInterval) := by
+      intro m
+      obtain ⟨d, hd, hd0⟩ := hnear m
+      set η : ℝ := min (min d δ) 1 / 2 with hη
+      have hinner : 0 < min (min d δ) 1 := lt_min (lt_min hd hδ) one_pos
+      have hηpos : 0 < η := by rw [hη]; linarith
+      have hηd : η < d := by
+        have h1 : min (min d δ) 1 ≤ d := le_trans (min_le_left _ _) (min_le_left _ _)
+        rw [hη]; linarith
+      have hηδ : η < δ := by
+        have h1 : min (min d δ) 1 ≤ δ := le_trans (min_le_left _ _) (min_le_right _ _)
+        rw [hη]; linarith
+      have hη1 : η < 1 := by
+        have h1 : min (min d δ) 1 ≤ 1 := min_le_right _ _
+        rw [hη]; linarith
+      set xv : traceRn 1 := EuclideanSpace.single (0 : Fin 1) η with hxv
+      have hxv0 : xv 0 = η := by simp [hxv]
+      have hxvnorm : ‖xv‖ = |η| := by rw [norm_traceRn_one, hxv0]
+      have hxvU : xv ∈ traceUnitInterval := by
+        exact ⟨by rw [hxv0]; exact hηpos, by rw [hxv0]; exact hη1⟩
+      have hvanish : iterDeriv (uₘ m) idx xv = 0 := by
+        refine hd0 xv ?_
+        rw [hxvnorm, abs_of_pos hηpos]; exact hηd
+      have hupper : ‖(fun x => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x) xv‖ₑ
+          ≤ eLpNorm (fun x => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x) ⊤
+            (volume.restrict traceUnitInterval) :=
+        bnd_enorm_le_eLpNorm_top_of_isOpen (n := 0) hUo (hFcont m) hxvU
+      have hval : (fun x => iterDeriv (uₘ m) idx x - iterDeriv (tracePowerBump k) idx x) xv
+          = - iteratedDeriv k (bumpPoly k) η := by
+        simp only [hvanish, hbridge idx, hidx_len, hxv0, Pi.sub_apply, Pi.zero_apply]
+        ring
+      rw [hval] at hupper
+      have hge : c ≤ |iteratedDeriv k (bumpPoly k) η| := by
+        have hmem : η ∈ Metric.ball (0 : ℝ) δ := by
+          rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hηpos]; exact hηδ
+        exact le_of_lt (hδsub hmem)
+      calc ENNReal.ofReal c ≤ ENNReal.ofReal |iteratedDeriv k (bumpPoly k) η| :=
+            ENNReal.ofReal_le_ofReal hge
+        _ = ‖- iteratedDeriv k (bumpPoly k) η‖ₑ := by
+            rw [Real.eNorm_eq_ofReal_abs, abs_neg]
+        _ ≤ _ := hupper
+    -- 取极限得 `c ≤ 0`
+    have hle : ENNReal.ofReal c ≤ 0 :=
+      ge_of_tendsto htend' (Filter.Eventually.of_forall hbound)
+    rw [le_zero_iff, ENNReal.ofReal_eq_zero] at hle
+    exact absurd hle (not_le.mpr hcpos)
+
+end LeanProject.PDE

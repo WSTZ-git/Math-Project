@@ -1,0 +1,49 @@
+set_option maxHeartbeats 2000000
+import Mathlib
+import LeanProject.MathNote.PDE.Holder
+
+/-!
+# `MemCkGamma.banach` 陈述的反例（关键事实的 Lean 验证）
+
+反例（`n = 1`, `k = 1`, `γ = 1`, `U = (0,1)`）：
+`u m x = sqrt ((x - 2)^2 + c_m^2) + x`，其中 `c_m = 1/(m+1)`。
+
+* 每个 `u m` 在 `U` 上光滑，`U` 上的各阶导数一致有界、最高阶导数一致 Hölder；
+* `u m` 逐点收敛到 `u₀ x = |x - 2| + x`；
+* `u₀` 在 `x = 2`（不在 `U` 内）不可微，故 `fderiv ℝ u₀ 2 = 0`（junk 值），
+  而 `iterDeriv (u m) [0] 2 = 1` 对所有 `m` 成立，极限为 `1 ≠ 0`。
+
+因此 `MemCkGamma.banach` 的结论（对**所有** `x : ℝⁿ` 都要求 `iterDeriv` 收敛到
+`u₀` 的对应导数）为假；把结论限制到 `x ∈ U` 才是正确的陈述。
+-/
+
+open MeasureTheory
+open scoped Topology
+
+namespace LeanProject.PDE
+
+/-- `x ↦ |x - 2| + x` 在 `x = 2` 处不可微。 -/
+theorem not_differentiableAt_abs_sub_add : ¬ DifferentiableAt ℝ (fun x : ℝ => |x - 2| + x) 2 := by
+  intro hd
+  have hx : DifferentiableAt ℝ (fun x : ℝ => x) 2 := differentiableAt_id
+  have h1 : DifferentiableAt ℝ (fun x : ℝ => |x - 2|) 2 := by
+    have := hd.sub hx
+    simpa using this
+  have h3 : DifferentiableAt ℝ (fun y : ℝ => y + 2) 0 := differentiableAt_id.add_const 2
+  have h1' : DifferentiableAt ℝ (fun x : ℝ => |x - 2|) ((fun y : ℝ => y + 2) 0) := by
+    simpa using h1
+  have h4 : DifferentiableAt ℝ ((fun x : ℝ => |x - 2|) ∘ (fun y : ℝ => y + 2)) 0 :=
+    h1'.comp 0 h3
+  have h5 : ((fun x : ℝ => |x - 2|) ∘ (fun y : ℝ => y + 2)) = fun y : ℝ => |y| := by
+    funext y
+    simp only [Function.comp]
+    rw [show y + 2 - 2 = y by ring]
+  rw [h5] at h4
+  exact not_differentiableAt_abs_zero h4
+
+/-- 结论所要求的「`u₀` 在 `x` 处的 `iterDeriv`」由 `fderiv` 给出，
+它在不可微点取 junk 值 `0`：这是反例的要害。 -/
+theorem fderiv_junk_at_kink : fderiv ℝ (fun x : ℝ => |x - 2| + x) 2 = 0 :=
+  fderiv_zero_of_not_differentiableAt not_differentiableAt_abs_sub_add
+
+end LeanProject.PDE

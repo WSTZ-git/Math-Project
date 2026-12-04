@@ -1,0 +1,42 @@
+import LeanProject.MathNote.PDE.Extension
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+theorem flattenCover_test [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hC1 : IsC1Boundary U) :
+    ∃ (m : ℕ) (Ψ : Fin m → OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n))
+        (EuclideanSpace ℝ (Fin n))) (V : Fin m → Set (EuclideanSpace ℝ (Fin n))),
+      (∀ i, IsOpen (V i)) ∧ frontier U ⊆ ⋃ i, V i ∧
+      (∀ i, V i ⊆ (Ψ i).source) := by
+  classical
+  have hbdd : Bornology.IsBounded (frontier U) :=
+    hUb.closure.subset frontier_subset_closure
+  have hcomp : IsCompact (frontier U) :=
+    Metric.isCompact_of_isClosed_isBounded isClosed_frontier hbdd
+  have hsel : ∀ x : EuclideanSpace ℝ (Fin n),
+      ∃ (V : Set (EuclideanSpace ℝ (Fin n)))
+        (Ψ : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n))),
+        IsOpen V ∧ x ∈ V ∧ V ⊆ Ψ.source := by
+    intro x
+    by_cases hx : x ∈ frontier U
+    · obtain ⟨V, hVo, hxV, Ψ, hsub, _, _, _⟩ := hC1 x hx
+      exact ⟨V, Ψ, hVo, hxV, hsub⟩
+    · exact ⟨Set.univ, OpenPartialHomeomorph.refl _,
+        isOpen_univ, Set.mem_univ x, Set.subset_univ _⟩
+  choose Vf Ψf hVfo hxV hVsub using hsel
+  have hcov : frontier U ⊆ ⋃ x, Vf x := fun x hx => Set.mem_iUnion.2 ⟨x, hxV x⟩
+  obtain ⟨t, ht⟩ := hcomp.elim_finite_subcover Vf hVfo hcov
+  refine ⟨Fintype.card ↥t, fun i => Ψf ↑((Fintype.equivFin ↥t).symm i),
+    fun i => Vf ↑((Fintype.equivFin ↥t).symm i), fun i => hVfo _, ?_, fun i => hVsub _⟩
+  intro x hx
+  obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.1 (ht hx)
+  refine Set.mem_iUnion.2 ⟨(Fintype.equivFin ↥t) ⟨y, hyt⟩, ?_⟩
+  show x ∈ Vf ↑((Fintype.equivFin ↥t).symm ((Fintype.equivFin ↥t) ⟨y, hyt⟩))
+  simpa using hxy
+
+end LeanProject.PDE

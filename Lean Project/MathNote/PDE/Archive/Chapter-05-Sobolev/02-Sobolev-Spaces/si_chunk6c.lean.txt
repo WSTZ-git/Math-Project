@@ -1,0 +1,47 @@
+/-! ### `limsup` 的 Hölder 型极限引理
+
+用于 `w1p_bounded_estimate`：一族一致有界、一致 Hölder 的函数列，其 `limsup`
+仍满足同样的界。 -/
+
+/-- **`limsup` 保持绝对值的上界**。 -/
+theorem abs_limsup_le {v : ℕ → ℝ} {R : ℝ} (h : ∀ i, |v i| ≤ R) :
+    |Filter.limsup v Filter.atTop| ≤ R := by
+  have hbdd : Filter.IsBoundedUnder (· ≤ ·) (Filter.atTop : Filter ℕ) v :=
+    ⟨R, Filter.Eventually.of_forall fun i => (abs_le.mp (h i)).2⟩
+  have hcobdd : Filter.IsCoboundedUnder (· ≤ ·) (Filter.atTop : Filter ℕ) v :=
+    ⟨-R, Filter.Eventually.of_forall fun i => (abs_le.mp (h i)).1⟩
+  refine abs_le.mpr ⟨?_, ?_⟩
+  · rw [Filter.le_limsup_iff hcobdd hbdd]
+    intro y hy
+    exact Filter.Eventually.frequently
+      (Filter.Eventually.of_forall fun i => lt_of_lt_of_le hy (abs_le.mp (h i)).1)
+  · rw [Filter.limsup_le_iff hcobdd hbdd]
+    intro y hy
+    exact Filter.Eventually.of_forall fun i => lt_of_le_of_lt (abs_le.mp (h i)).2 hy
+
+/-- **`limsup` 的差被逐点差的界控制**：若 `|u i - v i| ≤ K` 且两列都有界，
+则 `|limsup u - limsup v| ≤ K`。 -/
+theorem abs_limsup_sub_le {u v : ℕ → ℝ} {K : ℝ}
+    (hu : Filter.IsBoundedUnder (· ≤ ·) (Filter.atTop : Filter ℕ) u)
+    (huc : Filter.IsCoboundedUnder (· ≤ ·) (Filter.atTop : Filter ℕ) u)
+    (hv : Filter.IsBoundedUnder (· ≤ ·) (Filter.atTop : Filter ℕ) v)
+    (hvc : Filter.IsCoboundedUnder (· ≤ ·) (Filter.atTop : Filter ℕ) v)
+    (h : ∀ i, |u i - v i| ≤ K) :
+    |Filter.limsup u Filter.atTop - Filter.limsup v Filter.atTop| ≤ K := by
+  refine abs_le.mpr ⟨?_, ?_⟩
+  · rw [sub_le_iff_le_add, Filter.limsup_le_iff huc hu]
+    intro y hy
+    have h2 : Filter.limsup v Filter.atTop < y - K := by linarith
+    have h3 : ∀ᶠ i in (Filter.atTop : Filter ℕ), v i < y - K :=
+      Filter.eventually_lt_of_limsup_lt h2 hv
+    filter_upwards [h3] with i hi
+    have := (abs_le.mp (h i)).2
+    linarith
+  · rw [sub_le_iff_le_add', Filter.limsup_le_iff hvc hv]
+    intro y hy
+    have h2 : Filter.limsup u Filter.atTop < y - K := by linarith
+    have h3 : ∀ᶠ i in (Filter.atTop : Filter ℕ), u i < y - K :=
+      Filter.eventually_lt_of_limsup_lt h2 hu
+    filter_upwards [h3] with i hi
+    have := (abs_le.mp (h i)).1
+    linarith

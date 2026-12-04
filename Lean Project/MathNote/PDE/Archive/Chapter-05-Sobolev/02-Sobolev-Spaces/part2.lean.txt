@@ -1,0 +1,104 @@
+/-- **弱导数的紧支撑代表族**：紧支撑的 W^{k,p}(ℝⁿ) 函数有一族紧支撑的弱导数代表。 -/
+theorem MemWkpOn.exists_compactSupport_jet {n : ℕ} {p : ℝ≥0∞} {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn p k Set.univ u)
+    (hc : HasCompactSupport u) :
+    ∃ G : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ,
+      (∀ is : MultiIndex n, is.length ≤ k → HasWeakDerivMulti u is (G is)) ∧
+      (∀ is : MultiIndex n, HasCompactSupport (G is)) ∧
+      (∀ (is : MultiIndex n), is.length ≤ k → MemLp (G is) p volume) ∧
+      (∀ (is : MultiIndex n) (his : is.length ≤ k) (i : Fin n) (h : (i :: is).length ≤ k),
+        HasWeakDeriv (G is) (G (i :: is)) i) := by
+  classical
+  have hK : IsCompact (tsupport u) := hc
+  have hKcl : IsClosed (tsupport u) := isClosed_tsupport u
+  let G0 : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ := fun is =>
+    if h : is.length ≤ k then Classical.choose (hu is h) else 0
+  have hG0spec : ∀ (is : MultiIndex n) (his : is.length ≤ k), HasWeakDerivMulti u is (G0 is) := by
+    intro is his
+    have hdef : G0 is = Classical.choose (hu is his) := by
+      simp only [G0]
+      exact dite_eq_left his
+    rw [hdef]
+    exact (Classical.choose_spec (hu is his)).1
+  have hG0mem : ∀ (is : MultiIndex n) (his : is.length ≤ k), MemLp (G0 is) p volume := by
+    intro is his
+    have hdef : G0 is = Classical.choose (hu is his) := by
+      simp only [G0]
+      exact dite_eq_left his
+    rw [hdef]
+    simpa using (Classical.choose_spec (hu is his)).2
+  have key : ∀ (is : MultiIndex n) (g : EuclideanSpace ℝ (Fin n) → ℝ),
+      HasWeakDerivMulti u is g → g =ᵐ[volume.restrict (tsupport u)ᶜ] 0 := by
+    intro is
+    induction is with
+    | nil =>
+        intro g hg
+        rw [show g = u from hg]
+        filter_upwards [ae_restrict_mem hKcl.isOpen_compl.measurableSet] with x hx
+        exact image_eq_zero_of_notMem_tsupport hx
+    | cons i is ih =>
+        intro g hg
+        obtain ⟨h, hh, hhg⟩ := hg
+        exact hhg.ae_eq_zero_of_eq_zero_on_open hKcl.isOpen_compl (ih h hh)
+  have hae : ∀ (is : MultiIndex n) (his : is.length ≤ k),
+      G0 is =ᵐ[volume] (fun x => if x ∈ tsupport u then G0 is x else 0) := by
+    intro is his
+    have h1 : G0 is =ᵐ[volume.restrict (tsupport u)]
+        (fun x => if x ∈ tsupport u then G0 is x else 0) := by
+      filter_upwards [ae_restrict_mem hK.measurableSet] with x hx
+      show G0 is x = (if x ∈ tsupport u then G0 is x else 0)
+      rw [ite_eq_left hx]
+    have h2 : G0 is =ᵐ[volume.restrict (tsupport u)ᶜ]
+        (fun x => if x ∈ tsupport u then G0 is x else 0) := by
+      filter_upwards [key is (G0 is) (hG0spec is his),
+        ae_restrict_mem hKcl.isOpen_compl.measurableSet] with x hx hxmem
+      show G0 is x = (if x ∈ tsupport u then G0 is x else 0)
+      have hx' : x ∉ tsupport u := by simpa using hxmem
+      rw [ite_eq_right hx']
+      simpa using hx
+    exact ae_of_ae_restrict_of_ae_restrict_compl (tsupport u) h1 h2
+  have hweak : ∀ (is : MultiIndex n), is.length ≤ k →
+      HasWeakDerivMulti u is (fun x => if x ∈ tsupport u then G0 is x else 0) := by
+    intro is
+    induction is with
+    | nil =>
+        intro _
+        have hG0nil : G0 [] = u := hG0spec [] (by simp)
+        have hfun : (fun x => if x ∈ tsupport u then G0 [] x else 0) = u := by
+          funext x
+          rw [hG0nil]
+          by_cases hx : x ∈ tsupport u
+          · rw [ite_eq_left hx]
+          · rw [ite_eq_right hx, image_eq_zero_of_notMem_tsupport hx]
+        exact hfun
+    | cons i is ih =>
+        intro his
+        have his' : is.length ≤ k := by
+          simp only [List.length_cons] at his
+          omega
+        refine ⟨fun x => if x ∈ tsupport u then G0 is x else 0, ih his', ?_⟩
+        obtain ⟨h', hh', hg'⟩ := hG0spec (i :: is) his
+        have hae' : h' =ᵐ[volume] G0 is := HasWeakDerivMulti.ae_eq hh' (hG0spec is his')
+        have hstep : HasWeakDeriv (G0 is) (G0 (i :: is)) i :=
+          hg'.congr hae' (Filter.EventuallyEq.refl (ae volume) (G0 (i :: is)))
+        exact hstep.congr (hae is his') (hae (i :: is) his)
+  have hderiv : ∀ (is : MultiIndex n) (his : is.length ≤ k) (i : Fin n)
+      (h : (i :: is).length ≤ k),
+      HasWeakDeriv (fun x => if x ∈ tsupport u then G0 is x else 0)
+        (fun x => if x ∈ tsupport u then G0 (i :: is) x else 0) i := by
+    intro is his i h
+    obtain ⟨h', hh', hg'⟩ := hG0spec (i :: is) h
+    have hae' : h' =ᵐ[volume] G0 is := HasWeakDerivMulti.ae_eq hh' (hG0spec is his)
+    have hstep : HasWeakDeriv (G0 is) (G0 (i :: is)) i :=
+      hg'.congr hae' (Filter.EventuallyEq.refl (ae volume) (G0 (i :: is)))
+    exact hstep.congr (hae is his) (hae (i :: is) h)
+  exact ⟨fun is x => if x ∈ tsupport u then G0 is x else 0, hweak,
+    fun is => HasCompactSupport.intro hK (fun x hx => by
+      show (if x ∈ tsupport u then G0 is x else 0) = 0
+      rw [ite_eq_right hx]),
+    fun is his => by
+      show eLpNorm (fun x => if x ∈ tsupport u then G0 is x else 0) p volume < ⊤
+      rw [← eLpNorm_congr_ae (hae is his)]
+      exact hG0mem is his,
+    hderiv⟩
+

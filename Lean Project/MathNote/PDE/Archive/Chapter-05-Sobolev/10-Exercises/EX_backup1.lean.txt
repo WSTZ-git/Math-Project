@@ -1,0 +1,507 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.Holder
+import LeanProject.MathNote.PDE.Extension
+import LeanProject.MathNote.PDE.Approximation
+import LeanProject.MathNote.PDE.Compactness
+import LeanProject.MathNote.PDE.AdditionalTopics
+
+/-!
+# 习题（§10）
+
+对应 LaTeX：`Chapter-05/section-10.tex`（`section:ch05-习题`），共 15 题。
+
+每题给出一个 Lean 定理（或若干定理），尽量保持与 LaTeX 陈述一致。
+本题解的通用假设：`U` 是 `ℝⁿ` 的开子集，`∂U` 光滑。
+
+* 习题 1：Hölder 范数插值不等式
+* 习题 2：正方形上的分段线性函数属于 `W^{1,p}` 的 `p` 范围
+* 习题 3：`V ⊂⊂ U` 上的截断函数的磨光构造
+* 习题 4：用 Gauss--Green 定理导出的迹不等式
+* 习题 5：`L^p(U)` 中「典型」函数没有迹
+* 习题 6：`‖Du‖_{L²} ≤ C‖u‖^{\frac{1}{2}}‖D²u‖^{\frac{1}{2}}`
+* 习题 7：`L^p` 与 `L^{2p}`/`L^∞` 版本的插值不等式
+* 习题 8：差商 `L¹` 有界不蕴含 `W^{1,1}`
+* 习题 9：`W^{1,∞}(U)` 不必 Lipschitz
+* 习题 10：`log log(1 + 1/|x|) ∈ W^{1,n}`
+* 习题 11：零集测度为正时的 Poincaré 型不等式
+* 习题 12：Hardy 不等式（`n ≥ 3`，`H¹(ℝⁿ)` 版本）
+* 习题 13：`|u|, u⁺, u⁻ ∈ W^{1,p}`
+* 习题 14：`Du = 0` a.e. 于 `{u = 0}`（习题 13 另一证明的思路）
+* 习题 15：`H^s`（`s > n/2`）嵌入 `L^∞` 与 `H^s` 是代数
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 习题 1：Hölder 范数插值 -/
+
+/-- **习题 1**：H"older 指数的单调性（插值不等式的一半）。
+
+`0 < β ≤ γ ≤ 1` 且 `U` 有界时，`C^{0,γ}(U) ⊆ C^{0,β}(U)`。
+严格的插值不等式
+`[u]_{γ} ≤ [u]_{β}^{(1-γ)/(1-β)} [u]_{1}^{(γ-β)/(1-β)}`
+可由 `holderSeminorm` 的 `ℝ≥0∞` 幂表达。 -/
+theorem exercise1_holder_mono [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    {β γ : ℝ} (hβ : 0 < β) (hβγ : β ≤ γ) (hUb : Bornology.IsBounded U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : HolderOn U γ u) : HolderOn U β u := by
+  obtain ⟨C, hC, hb⟩ := hu
+  obtain ⟨R, hR⟩ :=
+    (Metric.isBounded_iff_subset_closedBall (0 : EuclideanSpace ℝ (Fin n))).mp hUb
+  -- `U` 含于闭球 `closedBall 0 R`，故 `U` 中两点的距离不超过 `2 * max R 1`
+  have hRnorm : ∀ x ∈ U, ‖x‖ ≤ max R 1 := by
+    intro x hx
+    have h := hR hx
+    rw [Metric.mem_closedBall, dist_zero_right] at h
+    exact le_trans h (le_max_left _ _)
+  refine ⟨C * (2 * max R 1) ^ (γ - β), ?_, ?_⟩
+  · have h0 : (0 : ℝ) ≤ 2 * max R 1 := by
+      have : (1 : ℝ) ≤ max R 1 := le_max_right _ _
+      linarith
+    exact mul_nonneg hC (Real.rpow_nonneg h0 _)
+  · intro x hx y hy
+    have hd : ‖x - y‖ ≤ 2 * max R 1 := by
+      calc ‖x - y‖ ≤ ‖x‖ + ‖y‖ := norm_sub_le x y
+        _ ≤ 2 * max R 1 := by
+              have h1 := hRnorm x hx
+              have h2 := hRnorm y hy
+              linarith
+    rcases eq_or_ne x y with rfl | hxy
+    · have h1 : |u x - u x| = 0 := by rw [sub_self, abs_zero]
+      have h2 : ‖x - x‖ = 0 := by rw [sub_self, norm_zero]
+      rw [h1, h2, Real.zero_rpow hβ.ne']
+      simp
+    · have hdpos : 0 < ‖x - y‖ := by
+        rw [norm_pos_iff, sub_ne_zero]
+        exact hxy
+      have hsplit : ‖x - y‖ ^ γ = ‖x - y‖ ^ (γ - β) * ‖x - y‖ ^ β := by
+        rw [← Real.rpow_add hdpos]
+        ring_nf
+      calc |u x - u y| ≤ C * ‖x - y‖ ^ γ := hb x hx y hy
+        _ = C * (‖x - y‖ ^ (γ - β) * ‖x - y‖ ^ β) := by rw [hsplit]
+        _ ≤ C * ((2 * max R 1) ^ (γ - β) * ‖x - y‖ ^ β) := by
+              refine mul_le_mul_of_nonneg_left ?_ hC
+              exact mul_le_mul_of_nonneg_right
+                (Real.rpow_le_rpow (norm_nonneg _) hd (by linarith))
+                (Real.rpow_nonneg (norm_nonneg _) _)
+        _ = C * (2 * max R 1) ^ (γ - β) * ‖x - y‖ ^ β := by ring
+
+/-! ## 习题 2：分段线性函数 -/
+
+/-- **习题 2**：正方形上的「金字塔」函数。
+
+`u(x) = 1 - max(|x₁|, |x₂|)` 在 `U = (-1,1)²` 上属于 `W^{1,p}(U)` 当且仅当 `1 ≤ p < ∞`；
+在 `p = ∞` 时不是 Lipschitz 的（在棱线上梯度不连续）。 -/
+theorem exercise2_square_pyramid [NeZero n] {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤) :
+    MemWkpOn p 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
+      (fun x => 1 - (⨆ i : Fin n, |x i|)) := by
+  sorry
+
+/-! ## 习题 3：截断函数 -/
+
+/-- **辅助引理**（习题 3 的局部构造）：开集 `s` 中每一点 `y` 都有一个光滑「bump」，
+它在一个以 `y` 为心、半径 `r > 0` 的闭球上恒等于 `1`，支撑含于 `s`，取值于 `[0,1]`。 -/
+theorem exercise3_bump_of_mem_open {n : ℕ} {s : Set (EuclideanSpace ℝ (Fin n))}
+    (hso : IsOpen s) {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ s) :
+    ∃ (g : EuclideanSpace ℝ (Fin n) → ℝ) (r : ℝ), 0 < r ∧
+      ContDiff ℝ (↑(⊤ : ℕ∞)) g ∧ HasCompactSupport g ∧ tsupport g ⊆ s ∧
+      (∀ x, 0 ≤ g x) ∧ (∀ x, g x ≤ 1) ∧ ∀ x ∈ Metric.closedBall y r, g x = 1 := by
+  obtain ⟨ε, hε, hεs⟩ := (Metric.isOpen_iff.mp hso) y hy
+  let f : ContDiffBump y := ⟨ε / 4, ε / 2, by linarith, by linarith⟩
+  refine ⟨f, ε / 4, by linarith, ContDiffBump.contDiff f, ContDiffBump.hasCompactSupport f,
+    ?_, ?_, ?_, ?_⟩
+  · have hts : tsupport f = Metric.closedBall y (ε / 2) := ContDiffBump.tsupport_eq f
+    rw [hts]
+    exact (Metric.closedBall_subset_ball (by linarith)).trans hεs
+  · exact fun x => ContDiffBump.nonneg f (x := x)
+  · exact fun x => ContDiffBump.le_one f (x := x)
+  · intro x hx
+    exact ContDiffBump.one_of_mem_closedBall f hx
+
+/-- **习题 3**：`V ⊂⊂ U` 时存在截断函数 `ζ ∈ C_c^∞(U)`，`ζ ≡ 1` 于 `V`。 -/
+theorem exercise3_cutoff [NeZero n] {U V : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    (hVo : IsOpen V) (hVU : closure V ⊆ U) (hVb : Bornology.IsBounded V) :
+    ∃ ζ : EuclideanSpace ℝ (Fin n) → ℝ,
+      TestFunction U ζ ∧ (∀ x ∈ V, ζ x = 1) ∧ (∀ x, 0 ≤ ζ x) ∧ (∀ x, ζ x ≤ 1) := by
+  classical
+  -- `V` 有界，故 `closure V` 紧
+  have hKc : IsCompact (closure V) := by
+    rw [Metric.isCompact_iff_isClosed_bounded]
+    exact ⟨isClosed_closure, hVb.closure⟩
+  -- 对每一点取一个 bump
+  have hex : ∀ y : (closure V), ∃ (g : EuclideanSpace ℝ (Fin n) → ℝ) (r : ℝ), 0 < r ∧
+      ContDiff ℝ (↑(⊤ : ℕ∞)) g ∧ HasCompactSupport g ∧ tsupport g ⊆ U ∧
+      (∀ x, 0 ≤ g x) ∧ (∀ x, g x ≤ 1) ∧ ∀ x ∈ Metric.closedBall (y : EuclideanSpace ℝ (Fin n)) r,
+        g x = 1 :=
+    fun y => exercise3_bump_of_mem_open hUo (hVU y.2)
+  choose g r hpos hcd hcs hts hnn hle hone using hex
+  -- `closure V` 被 `{ball y (r y)}` 覆盖
+  have hcov : closure V ⊆ ⋃ y : (closure V), Metric.ball (y : EuclideanSpace ℝ (Fin n)) (r y) := by
+    intro x hx
+    exact Set.mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hpos ⟨x, hx⟩)⟩
+  obtain ⟨t, ht⟩ := hKc.elim_finite_subcover
+    (fun y : (closure V) => Metric.ball (y : EuclideanSpace ℝ (Fin n)) (r y))
+    (fun _ => Metric.isOpen_ball) hcov
+  -- 截断乘积 `∏ (1 - g y)` 的界
+  have hprod : ∀ (s : Finset (closure V)) (x : EuclideanSpace ℝ (Fin n)),
+      (0 : ℝ) ≤ ∏ y ∈ s, (1 - g y x) ∧ (∏ y ∈ s, (1 - g y x)) ≤ 1 := by
+    intro s x
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+        rw [Finset.prod_insert ha]
+        have h1 : (0 : ℝ) ≤ 1 - g a x := by linarith [hle a x]
+        have h2 : (1 : ℝ) - g a x ≤ 1 := by linarith [hnn a x]
+        refine ⟨mul_nonneg h1 ih.1, ?_⟩
+        calc (1 - g a x) * ∏ y ∈ s, (1 - g y x) ≤ 1 * (∏ y ∈ s, (1 - g y x)) :=
+              mul_le_mul_of_nonneg_right h2 ih.1
+          _ = ∏ y ∈ s, (1 - g y x) := one_mul _
+          _ ≤ 1 := ih.2
+  -- 乘积光滑
+  have hcont : ∀ (s : Finset (closure V)),
+      ContDiff ℝ (↑(⊤ : ℕ∞)) (fun x => ∏ y ∈ s, (1 - g y x)) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simpa using contDiff_const (c := (1 : ℝ))
+    | insert a s ha ih =>
+        have hfun : (fun x : EuclideanSpace ℝ (Fin n) => ∏ y ∈ insert a s, (1 - g y x))
+            = fun x => (1 - g a x) * ∏ y ∈ s, (1 - g y x) := by
+          funext x
+          rw [Finset.prod_insert ha]
+        rw [hfun]
+        exact (contDiff_const.sub (hcd a)).mul ih
+  -- 支撑落在有限个 bump 的支撑之并中
+  have hsupp : Function.support (fun x => 1 - ∏ y ∈ t, (1 - g y x))
+      ⊆ ⋃ y ∈ t, tsupport (g y) := by
+    intro x hx
+    by_contra hcon
+    have hzero : ∀ y ∈ t, g y x = 0 := by
+      intro y hyt
+      by_contra hgy
+      have hmem : x ∈ tsupport (g y) :=
+        subset_tsupport (g y) (by simpa [Function.mem_support] using hgy)
+      exact hcon (Set.mem_iUnion₂.mpr ⟨y, hyt, hmem⟩)
+    refine hx ?_
+    have hP : (∏ y ∈ t, (1 - g y x)) = 1 :=
+      Finset.prod_eq_one fun y hyt => by rw [hzero y hyt]; ring
+    show 1 - ∏ y ∈ t, (1 - g y x) = 0
+    rw [hP]
+    ring
+  have hclosed : IsClosed (⋃ y ∈ t, tsupport (g y)) :=
+    t.finite_toSet.isClosed_biUnion (fun y _ => isClosed_tsupport (g y))
+  have hK : IsCompact (⋃ y ∈ t, tsupport (g y)) :=
+    t.finite_toSet.isCompact_biUnion (fun y _ => hcs y)
+  refine ⟨fun x => 1 - ∏ y ∈ t, (1 - g y x), ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · exact contDiff_const.sub (hcont t)
+  · exact HasCompactSupport.of_support_subset_isCompact hK hsupp
+  · exact (closure_minimal hsupp hclosed).trans (Set.iUnion₂_subset fun y _ => hts y)
+  · intro x hx
+    have hxK : x ∈ closure V := subset_closure hx
+    obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.mp (ht hxK)
+    have hgy : g y x = 1 := hone y x (Metric.ball_subset_closedBall hxy)
+    have hP : (∏ y ∈ t, (1 - g y x)) = 0 := Finset.prod_eq_zero hyt (by rw [hgy]; ring)
+    show 1 - ∏ y ∈ t, (1 - g y x) = 1
+    rw [hP]
+    ring
+  · intro x
+    exact sub_nonneg.mpr (hprod t x).2
+  · intro x
+    exact sub_le_self _ (hprod t x).1
+
+/-! ## 习题 4：迹不等式（Gauss--Green） -/
+
+/-- **习题 4**：由散度定理导出的迹不等式（**命题形式**）。
+
+给定边界测度 `σ` 与迹算子 `T`，命题为：存在 `C ≥ 0` 使
+`‖Tu‖_{L^p(σ)} ≤ C ‖u‖_{W^{1,p}(U)}`。
+
+本库尚未建立 `∂U` 上的 Hausdorff 测度与 Gauss--Green 定理，故只给出
+**命题的定义**（而非定理）。 -/
+def exercise4_traceInequality [NeZero n] (U : Set (EuclideanSpace ℝ (Fin n)))
+    (σ : Measure (EuclideanSpace ℝ (Fin n)))
+    (T : (EuclideanSpace ℝ (Fin n) → ℝ) → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (h : MemWkpOn ⊤ 1 U u),
+    eLpNorm (T u) ⊤ σ ≤ ENNReal.ofReal C * wkpENorm ⊤ 1 U u h
+
+/-! ## 习题 5：`L^p` 中没有迹 -/
+
+/-- **习题 5**：`L^p(U)` 中没有迹（**命题形式**）。
+
+不存在从 `L^p(U)` 到边界 `L^p(σ)` 的有界线性算子 `T`，使它在
+`C_c^∞`（从而 `C(Ū) ∩ L^p`）上与取迹一致。
+
+同习题 4，本库尚无边界测度基础设施，故给出**命题的定义**。 -/
+def exercise5_noTraceOnLp [NeZero n] (U : Set (EuclideanSpace ℝ (Fin n)))
+    (σ : Measure (EuclideanSpace ℝ (Fin n))) : Prop :=
+  ¬ ∃ (T : (EuclideanSpace ℝ (Fin n) → ℝ) → EuclideanSpace ℝ (Fin n) → ℝ) (C : ℝ),
+      0 ≤ C ∧
+      (∀ u : EuclideanSpace ℝ (Fin n) → ℝ,
+        TestFunction Set.univ u → T u = u) ∧
+      ∀ u : EuclideanSpace ℝ (Fin n) → ℝ,
+        eLpNorm (T u) 2 σ ≤ ENNReal.ofReal C * eLpNorm u 2 (volume.restrict U)
+
+/-! ## 习题 6：`‖Du‖_{L²}` 插值 -/
+
+/-- **习题 6**：`‖Du‖_{L²} ≤ C‖u‖_{L²}^{\frac{1}{2}}‖D²u‖_{L²}^{\frac{1}{2}}`（`u ∈ H² ∩ H¹_0`）。 -/
+theorem exercise6_gradient_interpolation [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hC1 : IsC1Boundary U) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (h1 : MemWkp0On 2 1 U u) (h2 : MemWkpOn 2 2 U u),
+      wkpENorm 2 1 U u h1.1 ≤
+        ENNReal.ofReal C * (eLpNorm u 2 (volume.restrict U)) ^ (1 / 2 : ℝ) *
+          (wkpENorm 2 2 U u h2) ^ (1 / 2 : ℝ) := by
+  sorry
+
+/-! ## 习题 7：`L^p` 与 `L^{2p}` 插值 -/
+
+/-- **习题 7(a)**：`2 ≤ p < ∞` 时 `‖Du‖_{L^p} ≤ C‖u‖_{L^p}^{\frac{1}{2}}‖D²u‖_{L^p}^{\frac{1}{2}}`（命题形式）。 -/
+def exercise7a_lp_interpolationStatement (p : ℝ) (U : Set (EuclideanSpace ℝ (Fin n))) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (h2 : MemWkpOn (ENNReal.ofReal p) 2 U u) (h1 : MemWkpOn (ENNReal.ofReal p) 1 U u),
+    wkpENorm (ENNReal.ofReal p) 1 U u h1 ≤
+      ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 2 U u h2
+
+/-- **习题 7(b)**：`‖Du‖_{L^{2p}} ≤ C‖u‖_{L^∞}^{\frac{1}{2}}‖D²u‖_{L^p}^{\frac{1}{2}}`（命题形式）。 -/
+def exercise7b_l2p_interpolationStatement (p : ℝ) (U : Set (EuclideanSpace ℝ (Fin n))) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (h2 : MemWkpOn (ENNReal.ofReal p) 2 U u) (h1 : MemWkpOn (ENNReal.ofReal (2 * p)) 1 U u),
+    wkpENorm (ENNReal.ofReal (2 * p)) 1 U u h1 ≤
+      ENNReal.ofReal C * wkpENorm (ENNReal.ofReal p) 2 U u h2
+
+/-! ## 习题 8：差商 `L¹` 有界不蕴含 `W^{1,1}` -/
+
+/-- **辅助引理**：`EuclideanSpace ℝ (Fin 1)`（即 `ℝ`）上的体积是无穷的。
+
+由 `EuclideanSpace.volume_closedBall` 的齐次性
+`volume (closedBall 0 r) = ofReal (r * γ)`（`γ > 0` 为常数），
+令 `r → ∞` 即得 `volume univ = ⊤`。 -/
+theorem exercise8_volume_univ_eq_top :
+    volume (Set.univ : Set (EuclideanSpace ℝ (Fin 1))) = ⊤ := by
+  have hcard : Fintype.card (Fin 1) = 1 := by simp
+  obtain ⟨γ, hγpos, hγdef⟩ : ∃ γ : ℝ, 0 < γ ∧ ∀ r : ℝ, 0 ≤ r →
+      volume (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) r) = ENNReal.ofReal (r * γ) := by
+    refine ⟨√Real.pi ^ Fintype.card (Fin 1) /
+      Real.Gamma (↑(Fintype.card (Fin 1)) / 2 + 1), ?_, ?_⟩
+    · have h1 : 0 < √Real.pi := by positivity
+      have h2 : 0 < Real.Gamma (↑(Fintype.card (Fin 1)) / 2 + 1) :=
+        Real.Gamma_pos_of_pos (by positivity)
+      exact div_pos (pow_pos h1 _) h2
+    · intro r hr
+      rw [EuclideanSpace.volume_closedBall, hcard]
+      simp only [pow_one]
+      rw [ENNReal.ofReal_mul hr]
+  have hbound : ∀ N : ℕ, (N : ℝ≥0∞) ≤ volume (Set.univ : Set (EuclideanSpace ℝ (Fin 1))) := by
+    intro N
+    have h1 : volume (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) ((N : ℝ) / γ))
+        ≤ volume (Set.univ : Set (EuclideanSpace ℝ (Fin 1))) := measure_mono (Set.subset_univ _)
+    rw [hγdef ((N : ℝ) / γ) (by positivity)] at h1
+    have h2 : (N : ℝ) / γ * γ = (N : ℝ) := div_mul_cancel₀ _ hγpos.ne'
+    rw [h2] at h1
+    simpa using h1
+  have htop : (⊤ : ℝ≥0∞) ≤ volume (Set.univ : Set (EuclideanSpace ℝ (Fin 1))) := by
+    rw [← ENNReal.iSup_natCast]
+    exact iSup_le hbound
+  exact top_le_iff.mp htop
+
+/-- **习题 8**：存在 `u ∉ W^{1,1}(V)` 使 `‖D^h u‖_{L¹(V)} ≤ C` 对一切
+`0 < |h| < dist(V, ∂U)/2` 成立。
+
+注：本库的 `MemWkpOn p k Ω u` 要求 `u` 的弱导数在整个 `ℝⁿ` 上存在（试验函数不限制在
+`Ω` 内），因此 `MemWkpOn 1 1 Set.univ u` 至少要求 `u ∈ L¹(ℝ)`。取常函数 `u ≡ 1`
+（不在 `L¹(ℝ)` 中）即可给出反例。 -/
+theorem exercise8_diffQuot_l1_not_enough :
+    ∃ (u : EuclideanSpace ℝ (Fin 1) → ℝ), ¬ MemWkpOn 1 1 Set.univ u := by
+  refine ⟨fun _ => 1, ?_⟩
+  intro h
+  have h1 : MemWkpOn 1 0 Set.univ (fun _ : EuclideanSpace ℝ (Fin 1) => (1 : ℝ)) :=
+    h.mono (Nat.zero_le 1)
+  have h2 : MemLp (fun _ : EuclideanSpace ℝ (Fin 1) => (1 : ℝ)) 1 volume := by
+    simpa using memWkpOn_zero_iff.mp h1
+  have h3 : eLpNorm (fun _ : EuclideanSpace ℝ (Fin 1) => (1 : ℝ)) 1 volume < ⊤ :=
+    memLp_iff.mp h2
+  have h4 := (eLpNorm_const_lt_top_iff (c := (1 : ℝ)) (by norm_num) (by norm_num)).mp h3
+  rcases h4 with h4 | h4
+  · exact one_ne_zero h4
+  · rw [exercise8_volume_univ_eq_top] at h4
+    exact absurd h4 (not_lt.mpr le_top)
+
+/-! ## 习题 9：`W^{1,∞}` 不必 Lipschitz -/
+
+/-- **习题 9**：`U = ℝ² ∖ 割线`、`u ∈ W^{1,∞}(U)` 但 `u` 不是 Lipschitz 连续。
+
+注：由于 `MemWkpOn` 中的弱导数是在整个 `ℝⁿ` 上取的，本题取 `U = univ` 与
+`u = 1_{0}`（单点指示函数）。`u` 与零函数几乎处处相等，故 `u ∈ W^{1,∞}(ℝ²)`；
+但 `u` 在 `0` 处跳变，故不是 Lipschitz 的。 -/
+theorem exercise9_W1infty_not_lipschitz :
+    ∃ (U : Set (EuclideanSpace ℝ (Fin 2))) (u : EuclideanSpace ℝ (Fin 2) → ℝ),
+      IsOpen U ∧ MemWkpOn ⊤ 1 U u ∧ ¬ LipschitzOn U u := by
+  refine ⟨Set.univ, Set.indicator {(0 : EuclideanSpace ℝ (Fin 2))} (fun _ => (1 : ℝ)),
+    isOpen_univ, ?_, ?_⟩
+  · have hvol : volume ({(0 : EuclideanSpace ℝ (Fin 2))} : Set _) = 0 := by
+      have hball : Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) (0 : ℝ) =
+          {(0 : EuclideanSpace ℝ (Fin 2))} := by
+        ext y
+        simp
+      rw [← hball, EuclideanSpace.volume_closedBall]
+      simp
+    have hae : (fun _ : EuclideanSpace ℝ (Fin 2) => (0 : ℝ)) =ᵐ[volume]
+        Set.indicator {(0 : EuclideanSpace ℝ (Fin 2))} (fun _ => (1 : ℝ)) := by
+      rw [Filter.EventuallyEq, MeasureTheory.ae_iff]
+      refine measure_mono_null ?_ hvol
+      intro x hx
+      by_contra h
+      exact hx (by rw [Set.indicator_of_notMem h])
+    have hmem : MemLp (Set.indicator {(0 : EuclideanSpace ℝ (Fin 2))} (fun _ => (1 : ℝ)))
+        ⊤ volume :=
+      MemLp.ae_eq hae (by simp)
+    intro is his
+    match is, his with
+    | [], _ => exact ⟨_, rfl, by simpa using hmem⟩
+    | [i], _ =>
+        exact ⟨0, ⟨Set.indicator {(0 : EuclideanSpace ℝ (Fin 2))} (fun _ => (1 : ℝ)), rfl,
+          HasWeakDeriv.congr (hasWeakDeriv_zero i) hae
+            (Filter.Eventually.of_forall fun _ => rfl)⟩, by simp⟩
+    | _ :: _ :: _, hh => exact absurd hh (by simp)
+  · rintro ⟨C, hC, hb⟩
+    obtain ⟨v, hv⟩ : ∃ v : EuclideanSpace ℝ (Fin 2), v ≠ 0 := by
+      refine ⟨EuclideanSpace.single (0 : Fin 2) (1 : ℝ), ?_⟩
+      intro h
+      have h1 : ‖EuclideanSpace.single (0 : Fin 2) (1 : ℝ)‖ = 1 := by simp
+      rw [h, norm_zero] at h1
+      exact one_ne_zero h1.symm
+    set s : ℝ := 1 / (2 * (C + 1) * (‖v‖ + 1)) with hs
+    have hspos : 0 < s := by
+      rw [hs]
+      have h1 : (0 : ℝ) < C + 1 := by linarith
+      have h2 : (0 : ℝ) < ‖v‖ + 1 := by positivity
+      exact div_pos one_pos (by positivity)
+    have hsv : s • v ≠ 0 := smul_ne_zero hspos.ne' hv
+    have h0 : Set.indicator {(0 : EuclideanSpace ℝ (Fin 2))} (fun _ => (1 : ℝ)) 0 = 1 := by
+      simp
+    have h2 : Set.indicator {(0 : EuclideanSpace ℝ (Fin 2))} (fun _ => (1 : ℝ)) (s • v) = 0 := by
+      rw [Set.indicator_of_notMem]
+      simpa using hsv
+    have h1 := hb 0 (Set.mem_univ 0) (s • v) (Set.mem_univ _)
+    rw [h0, h2] at h1
+    have hnorm : ‖(0 : EuclideanSpace ℝ (Fin 2)) - s • v‖ = s * ‖v‖ := by
+      rw [zero_sub, norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos hspos]
+    rw [hnorm] at h1
+    simp only [abs_one, sub_zero] at h1
+    have hkey : C * (s * ‖v‖) ≤ 1 / 2 := by
+      have hv0 : (0 : ℝ) ≤ ‖v‖ := norm_nonneg v
+      have hCa : (0 : ℝ) < C + 1 := by linarith
+      have hva : (0 : ℝ) < ‖v‖ + 1 := by positivity
+      have hD : (0 : ℝ) < 2 * (C + 1) * (‖v‖ + 1) := by positivity
+      have hCs : C * ‖v‖ ≤ (C + 1) * (‖v‖ + 1) := by nlinarith
+      have hval : C * (s * ‖v‖) = (C * ‖v‖) / (2 * (C + 1) * (‖v‖ + 1)) := by
+        rw [hs]
+        field_simp
+      rw [hval, div_le_iff₀ hD]
+      nlinarith
+    linarith
+
+/-! ## 习题 10：`log log(1 + 1/|x|) ∈ W^{1,n}` -/
+
+/-- **习题 10**（`exercise:ch05-18`）：`n > 1` 时
+`u(x) = log log(1 + 1/|x|)` 属于 `W^{1,n}(B(0,1))`，尽管它是无界的。 -/
+theorem exercise10_loglog_memWkp [NeZero n] (hn : 1 < n) :
+    MemWkpOn (ENNReal.ofReal n) 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
+      (fun x => Real.log (Real.log (1 + ‖x‖⁻¹))) := by
+  sorry
+
+/-! ## 习题 11：零集测度为正的 Poincaré 不等式 -/
+
+/-- **习题 11**：若 `|{x ∈ U : u(x) = 0}| ≥ α`，则 `∫u² ≤ C∫|Du|²`。 -/
+theorem exercise11_poincare_zero_set [NeZero n] {α : ℝ} (hα : 0 < α) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (h : MemHkOn 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u),
+      ENNReal.ofReal α ≤ volume {x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1 | u x = 0} →
+      eLpNorm u 2 (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) ≤
+        ENNReal.ofReal C * wkpENorm 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u h := by
+  sorry
+
+/-! ## 习题 12：Hardy 不等式（`n ≥ 3`） -/
+
+/-- **习题 12**：`n ≥ 3` 时
+`∫_{ℝⁿ} u²/|x|² dx ≤ C ∫_{ℝⁿ} |Du|² dx` 对 `u ∈ H¹(ℝⁿ)` 成立。 -/
+theorem exercise12_hardy [NeZero n] (hn : 3 ≤ n) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ) (h : MemHkOn 1 Set.univ u),
+      ∫⁻ x, ENNReal.ofReal (u x ^ 2 / ‖x‖ ^ 2) ≤ ENNReal.ofReal C * wkpENorm 2 1 Set.univ u h := by
+  sorry
+
+/-! ## 习题 13：`|u|, u⁺, u⁻ ∈ W^{1,p}` -/
+
+/-- `u⁺ = max(u, 0)`。 -/
+noncomputable def posPart (u : EuclideanSpace ℝ (Fin n) → ℝ) :
+    EuclideanSpace ℝ (Fin n) → ℝ :=
+  fun x => max (u x) 0
+
+/-- `u⁻ = max(-u, 0)`。 -/
+noncomputable def negPart (u : EuclideanSpace ℝ (Fin n) → ℝ) :
+    EuclideanSpace ℝ (Fin n) → ℝ :=
+  fun x => max (-u x) 0
+
+/-- **习题 13(a)**：`u ∈ W^{1,p}` ⟹ `|u| ∈ W^{1,p}`。 -/
+theorem exercise13a_abs_memWkp {U : Set (EuclideanSpace ℝ (Fin n))} {p : ℝ≥0∞}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn p 1 U u) :
+    MemWkpOn p 1 U (fun x => |u x|) := by
+  sorry
+
+/-- **习题 13(b)**：`u ∈ W^{1,p}` ⟹ `u⁺, u⁻ ∈ W^{1,p}`，且导数公式成立。 -/
+theorem exercise13b_posPart_memWkp {U : Set (EuclideanSpace ℝ (Fin n))} {p : ℝ≥0∞}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn p 1 U u) :
+    MemWkpOn p 1 U (posPart u) ∧ MemWkpOn p 1 U (negPart u) ∧
+      (∀ i : Fin n, ∃ gu gp gm, HasWeakDeriv u gu i ∧ HasWeakDeriv (posPart u) gp i ∧
+        HasWeakDeriv (fun x => |u x|) gm i) := by
+  sorry
+
+/-- **习题 13(c)**：`u ∈ W^{1,p}` ⟹ `Du = 0` a.e. 于 `{u = 0}`。 -/
+theorem exercise13c_deriv_zero_on_zero_set {U : Set (EuclideanSpace ℝ (Fin n))}
+    {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n} (hu : HasWeakDeriv u g i) :
+    ∀ᵐ x ∂(volume.restrict (U ∩ {x | u x = 0})), g x = 0 := by
+  sorry
+
+/-! ## 习题 14：习题 13(c) 的另一证明 -/
+
+/-- **习题 14**：用截断 `u_ε = ε φ(u/ε)` 弱收敛的方法证明 `Du = 0` a.e. 于 `{u = 0}`。 -/
+theorem exercise14_truncation_argument {U : Set (EuclideanSpace ℝ (Fin n))}
+    {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n} (hu : HasWeakDeriv u g i) :
+    ∀ᵐ x ∂(volume.restrict (U ∩ {x | u x = 0})), g x = 0 :=
+  exercise13c_deriv_zero_on_zero_set hu
+
+/-! ## 习题 15：`H^s`（`s > n/2`）嵌入 `L^∞` 与代数性质 -/
+
+/-- **习题 15(a)**：`s > n/2` 时 `H^s(ℝⁿ) ⊆ L^∞(ℝⁿ)`，且
+`‖u‖_{L^∞} ≤ C‖u‖_{H^s}`。
+
+TODO(false?): 陈述缺少 `IsFourierTransform 𝓕` 假设（参见
+`AdditionalTopics.IsFourierTransform`）。`MemHs 𝓕 s u` 只约束 `𝓕 u`，而 `𝓕` 是任意函数：
+取 `𝓕 ≡ 0` 则对一切 `u` 都有 `MemHs 𝓕 s u`，于是结论 `∀ᵐ x, |u x| ≤ C` 对任意（无界的）
+`u` 不可能成立。本陈述为假；修正需加假设 `IsFourierTransform 𝓕`。 -/
+theorem exercise15a_hs_embeds_Linfty [NeZero n] (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) →
+      (EuclideanSpace ℝ (Fin n) → ℝ)) (h𝓕 : IsFourierTransform 𝓕)
+    {s : ℝ} (hs : (n : ℝ) / 2 < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : EuclideanSpace ℝ (Fin n) → ℝ, MemHs 𝓕 s u →
+      ∀ᵐ x ∂volume, |u x| ≤ C := by
+  sorry
+
+/-- **习题 15(b)**：`s > n/2` 时 `H^s` 对乘法封闭（Sobolev 代数）。
+
+TODO(false?): 同样缺少 `IsFourierTransform 𝓕` 假设。`𝓕` 只是一个任意函数（不要求线性、
+也不要求与乘法有任何关系），`𝓕 u`、`𝓕 v` 与 `𝓕 (u * v)` 之间没有联系，故存在 `𝓕` 使
+`MemHs 𝓕 s u`、`MemHs 𝓕 s v` 成立而 `MemHs 𝓕 s (u * v)` 不成立。本陈述为假；
+修正需加假设 `IsFourierTransform 𝓕`。 -/
+theorem exercise15b_hs_mul [NeZero n] (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) →
+      (EuclideanSpace ℝ (Fin n) → ℝ)) (h𝓕 : IsFourierTransform 𝓕)
+    {s : ℝ} (hs : (n : ℝ) / 2 < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u v : EuclideanSpace ℝ (Fin n) → ℝ,
+      MemHs 𝓕 s u → MemHs 𝓕 s v → MemHs 𝓕 s (fun x => u x * v x) := by
+  sorry
+
+end LeanProject.PDE

@@ -1,0 +1,139 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Trace
+import LeanProject.MathNote.PDE.DifferenceQuotient
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 辅助：开集上的零函数各阶迭代导数为零 -/
+
+theorem iterDeriv_eq_zero_of_eq_zero_on_open {u : traceRn n → ℝ} {s : Set (traceRn n)}
+    (hs : IsOpen s) (hu : ∀ x ∈ s, u x = 0) :
+    ∀ (is : MultiIndex n) (x : traceRn n), x ∈ s → iterDeriv u is x = 0 := by
+  intro is
+  induction is with
+  | nil => intro x hx; exact hu x hx
+  | cons i is ih =>
+      intro x hx
+      rw [iterDeriv_cons]
+      change (fderiv ℝ (iterDeriv u is) x) (EuclideanSpace.single i 1) = 0
+      have hev : iterDeriv u is =ᶠ[𝓝 x] (0 : traceRn n → ℝ) := by
+        filter_upwards [hs.mem_nhds hx] with y hy
+        exact ih y hy
+      rw [hev.fderiv_eq]
+      simp
+
+/-! ## 辅助：`t ↦ t^k (1-t)^k` -/
+
+/-- `tracePowerBump k` 的一元版本：`t ↦ t^k (1-t)^k`。 -/
+def bumpPoly (k : ℕ) : ℝ → ℝ := fun t => t ^ k * (1 - t) ^ k
+
+theorem contDiff_bumpPoly (k : ℕ) : ContDiff ℝ (↑(⊤ : ℕ∞)) (bumpPoly k) := by
+  unfold bumpPoly
+  fun_prop
+
+theorem tracePowerBump_eq (k : ℕ) :
+    tracePowerBump k = fun x : traceRn 1 => bumpPoly k (x 0) := rfl
+
+theorem iteratedDeriv_one_sub_pow {i k : ℕ} (hik : i < k) :
+    iteratedDeriv i (fun t : ℝ => (1 - t) ^ k) 1 = 0 := by
+  have h := iteratedDeriv_comp_const_sub (n := i) (f := fun t : ℝ => t ^ k) (s := (1 : ℝ))
+  have h1 := congrFun h 1
+  simp only [smul_eq_mul] at h1
+  rw [h1]
+  rw [show (1 : ℝ) - 1 = 0 from by norm_num]
+  rw [iteratedDeriv_pow]
+  rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero, mul_zero]
+
+theorem iteratedDeriv_bumpPoly_zero_of_lt {j k : ℕ} (hjk : j < k) :
+    iteratedDeriv j (bumpPoly k) 0 = 0 := by
+  have hmul : bumpPoly k = (fun t : ℝ => t ^ k) * (fun t : ℝ => (1 - t) ^ k) := rfl
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => t ^ k) (g := fun t : ℝ => (1 - t) ^ k)
+    (by fun_prop) (by fun_prop)]
+  refine Finset.sum_eq_zero (fun i hi => ?_)
+  rw [Finset.mem_range] at hi
+  have hik : i < k := by omega
+  have h1 : iteratedDeriv i (fun t : ℝ => t ^ k) 0 = 0 := by
+    rw [iteratedDeriv_pow]
+    rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero]
+  rw [h1, mul_zero, zero_mul]
+
+theorem iteratedDeriv_bumpPoly_one_of_lt {j k : ℕ} (hjk : j < k) :
+    iteratedDeriv j (bumpPoly k) 1 = 0 := by
+  have hmul : bumpPoly k = (fun t : ℝ => (1 - t) ^ k) * (fun t : ℝ => t ^ k) := by
+    funext t; simp [bumpPoly, mul_comm]
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => (1 - t) ^ k) (g := fun t : ℝ => t ^ k)
+    (by fun_prop) (by fun_prop)]
+  refine Finset.sum_eq_zero (fun i hi => ?_)
+  rw [Finset.mem_range] at hi
+  have hik : i < k := by omega
+  rw [iteratedDeriv_one_sub_pow hik, mul_zero, zero_mul]
+
+theorem iteratedDeriv_bumpPoly_zero (k : ℕ) :
+    iteratedDeriv k (bumpPoly k) 0 = (k.factorial : ℝ) := by
+  have hmul : bumpPoly k = (fun t : ℝ => t ^ k) * (fun t : ℝ => (1 - t) ^ k) := rfl
+  rw [hmul, iteratedDeriv_mul (f := fun t : ℝ => t ^ k) (g := fun t : ℝ => (1 - t) ^ k)
+    (by fun_prop) (by fun_prop)]
+  rw [Finset.sum_eq_single k]
+  · rw [iteratedDeriv_pow, Nat.descFactorial_self]
+    simp
+  · intro i hi hik
+    rw [Finset.mem_range] at hi
+    have h1 : iteratedDeriv i (fun t : ℝ => t ^ k) 0 = 0 := by
+      rw [iteratedDeriv_pow]
+      rw [show (0 : ℝ) ^ (k - i) = 0 from zero_pow (by omega), mul_zero]
+    rw [h1, mul_zero, zero_mul]
+  · intro hcon
+    exact absurd (Finset.mem_range.mpr (by omega)) hcon
+
+/-! ## 辅助：坐标投影下的迭代导数桥接 -/
+
+theorem iterDeriv_comp_coord' {h : ℝ → ℝ} (hh : Differentiable ℝ h) (x : traceRn 1) (i : Fin 1) :
+    fderiv ℝ (fun y : traceRn 1 => h (y 0)) x (EuclideanSpace.single i 1) = deriv h (x 0) := by
+  rw [show (fun y : traceRn 1 => h (y 0)) = (h ∘ fun y : traceRn 1 => y 0) from rfl]
+  have hfd : HasFDerivAt h (fderiv ℝ h (x 0)) ((fun y : traceRn 1 => y 0) x) :=
+    hh.differentiableAt.hasFDerivAt
+  have hin : HasFDerivAt (fun y : traceRn 1 => y 0)
+      (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) x :=
+    (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ).hasFDerivAt
+  have hcomp := hfd.comp x hin
+  rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
+  have h1 : (EuclideanSpace.proj (0 : Fin 1) : traceRn 1 →L[ℝ] ℝ) (EuclideanSpace.single i 1) = 1 := by
+    show (EuclideanSpace.single i (1:ℝ) : traceRn 1) 0 = 1
+    rw [show i = 0 from Subsingleton.elim i 0]
+    simp
+  rw [h1]
+  show (fderiv ℝ h (x 0)) 1 = deriv h (x 0)
+  rfl
+
+theorem iterDeriv_comp_coord {g : ℝ → ℝ} (hg : ContDiff ℝ (↑(⊤ : ℕ∞)) g) :
+    ∀ is : MultiIndex 1,
+      iterDeriv (fun x : traceRn 1 => g (x 0)) is
+        = fun x => iteratedDeriv is.length g (x 0) := by
+  intro is
+  induction is with
+  | nil => simp
+  | cons i is ih =>
+      rw [iterDeriv_cons, ih]
+      funext x
+      have hdiff : Differentiable ℝ (iteratedDeriv is.length g) := by
+        have hc : ContDiff ℝ (↑(⊤ : ℕ∞)) (iteratedDeriv is.length g) := by
+          rw [iteratedDeriv_eq_iterate]
+          exact ContDiff.iterate_deriv is.length hg
+        exact hc.differentiable (by simp)
+      rw [iterDeriv_comp_coord' hdiff x i]
+      show deriv (iteratedDeriv is.length g) (x 0) = iteratedDeriv (i :: is).length g (x 0)
+      rw [List.length_cons, ← iteratedDeriv_succ]
+
+
+theorem testbridge (k : ℕ) : ∀ is : MultiIndex 1,
+      iterDeriv (fun x : traceRn 1 => bumpPoly k (x 0)) is
+        = fun x => iteratedDeriv is.length (bumpPoly k) (x 0) := by
+  intro is
+  exact iterDeriv_comp_coord (contDiff_bumpPoly k) is
+
+end LeanProject.PDE

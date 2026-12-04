@@ -1,0 +1,115 @@
+/-- **磨光的局部相容性**：若 `g` 与 `g'` 在 `B(x,2ε)` 上相等，则 `g^ε(x) = g'^ε(x)`。
+（磨光核的支撑在 `B(0,2ε)` 内，`molKernel_eq_zero_of_le_dist`。） -/
+theorem mollify_congr_of_eq_on_ball {n : ℕ} {g g' : EuclideanSpace ℝ (Fin n) → ℝ}
+    {ε : ℝ} (hε : 0 < ε) {x : EuclideanSpace ℝ (Fin n)}
+    (h : ∀ y, ‖x - y‖ < 2 * ε → g y = g' y) :
+    mollify (n := n) ε hε g x = mollify (n := n) ε hε g' x := by
+  simp only [mollify]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+  by_cases hy : ‖x - y‖ < 2 * ε
+  · rw [h y hy]
+  · rw [molKernel_eq_zero_of_le_dist ε hε (le_of_not_gt hy), zero_mul, zero_mul]
+
+/-- **磨光的局部 `Lᵖ` 压缩**：`‖g^ε‖_{L^p(B(c,d))} ≤ ‖g‖_{L^p(B(c,d+2ε))}`。
+
+整体版本 `lpTools_eLpNorm_mollify_le` 只在 `volume` 上给压缩；这里把它局部化到球上：
+对 `x ∈ B(c,d)`，`η_ε(x-y) ≠ 0` 迫使 `‖x-y‖ < 2ε`，从而 `y ∈ B(c,d+2ε)`。
+证明结构与整体版本相同（逐点 Jensen `lpTools_eLpNorm_mollify_pointwise` + Tonelli）。 -/
+theorem localMollifyContraction {n : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ⊤)
+    {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : MemLp g p volume)
+    {ε : ℝ} (hε : 0 < ε) (c : EuclideanSpace ℝ (Fin n)) {d : ℝ} (hd : 0 < d) :
+    eLpNorm (mollify (n := n) ε hε g) p (volume.restrict (Metric.ball c d)) ≤
+      eLpNorm g p (volume.restrict (Metric.ball c (d + 2 * ε))) := by
+  have hr : 1 ≤ p.toReal := by
+    have h := ENNReal.toReal_mono hp_top hp
+    simpa using h
+  have hr0 : 0 < p.toReal := lt_of_lt_of_le zero_lt_one hr
+  have hp0 : p ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hp)
+  have hloc : LocallyIntegrable g volume := hg.locallyIntegrable hp
+  have hmeas : AEStronglyMeasurable (mollify (n := n) ε hε g) volume :=
+    (mollify_contDiff hloc ε hε).continuous.aestronglyMeasurable
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hmeas.restrict,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hg.aestronglyMeasurable]
+  refine ENNReal.rpow_le_rpow ?_ (le_of_lt (one_div_pos.mpr hr0))
+  -- 逐点估计 + Tonelli
+  have hAEM : AEMeasurable (Function.uncurry (fun x y : EuclideanSpace ℝ (Fin n) =>
+      ENNReal.ofReal (molKernel (n := n) ε hε (x - y)) * ‖g y‖ₑ ^ p.toReal))
+      ((volume.restrict (Metric.ball c d)).prod volume) := by
+    have h1 : AEMeasurable (Function.uncurry (fun x y : EuclideanSpace ℝ (Fin n) =>
+        ENNReal.ofReal (molKernel (n := n) ε hε (x - y))))
+        ((volume.restrict (Metric.ball c d)).prod volume) := by
+      have hc : Continuous (fun pq : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) =>
+          molKernel (n := n) ε hε (pq.1 - pq.2)) :=
+        (continuous_molKernel ε hε).comp (continuous_fst.sub continuous_snd)
+      exact (hc.aemeasurable (μ := (volume.restrict (Metric.ball c d)).prod volume)).ennreal_ofReal
+    have h2 : AEMeasurable (Function.uncurry (fun x y : EuclideanSpace ℝ (Fin n) =>
+        ‖g y‖ₑ ^ p.toReal)) ((volume.restrict (Metric.ball c d)).prod volume) := by
+      have hc : AEMeasurable (fun y : EuclideanSpace ℝ (Fin n) => ‖g y‖ₑ ^ p.toReal) volume :=
+        (hg.aestronglyMeasurable.aemeasurable.eNorm).pow_const _
+      exact hc.comp_snd
+    exact h1.mul h2
+  -- 内层积分 ≤ 指示函数
+  have hinner : ∀ y : EuclideanSpace ℝ (Fin n),
+      ∫⁻ x in Metric.ball c d, ENNReal.ofReal (molKernel (n := n) ε hε (x - y))
+        ≤ (Metric.ball c (d + 2 * ε)).indicator (fun _ => (1 : ℝ≥0∞)) y := by
+    intro y
+    by_cases hy : y ∈ Metric.ball c (d + 2 * ε)
+    · rw [Set.indicator_of_mem hy]
+      calc ∫⁻ x in Metric.ball c d, ENNReal.ofReal (molKernel (n := n) ε hε (x - y))
+          ≤ ∫⁻ x, ENNReal.ofReal (molKernel (n := n) ε hε (x - y)) :=
+            lintegral_mono' Measure.restrict_le_self le_rfl
+        _ = 1 := by
+            rw [lintegral_sub_right_eq_self
+                (fun z => ENNReal.ofReal (molKernel (n := n) ε hε z)) y,
+              ← ofReal_integral_eq_lintegral_ofReal (integrable_molKernel ε hε)
+                (Eventually.of_forall (molKernel_nonneg ε hε)),
+              integral_molKernel]
+            simp
+    · rw [Set.indicator_of_notMem hy]
+      have hy' : d + 2 * ε ≤ dist y c := by
+        simpa only [Metric.mem_ball, not_lt] using hy
+      have hzero : ∀ x, x ∈ Metric.ball c d →
+          molKernel (n := n) ε hε (x - y) = 0 := by
+        intro x hx
+        refine molKernel_eq_zero_of_le_dist ε hε (le_of_not_gt ?_)
+        intro hcon
+        have h1 : dist y c ≤ dist y x + dist x c := dist_triangle _ _ _
+        have h2 : dist x c < d := hx
+        have h4 : dist y x = ‖x - y‖ := by rw [dist_eq_norm, norm_sub_rev]
+        linarith
+      refine le_of_eq ?_
+      calc ∫⁻ x in Metric.ball c d, ENNReal.ofReal (molKernel (n := n) ε hε (x - y))
+          = ∫⁻ x in Metric.ball c d, (0 : ℝ≥0∞) := by
+            refine lintegral_congr_ae ?_
+            filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
+            rw [hzero x hx, ENNReal.ofReal_zero]
+        _ = 0 := by simp
+  calc ∫⁻ x in Metric.ball c d, ‖mollify (n := n) ε hε g x‖ₑ ^ p.toReal
+      ≤ ∫⁻ x in Metric.ball c d, ∫⁻ y, ENNReal.ofReal (molKernel (n := n) ε hε (x - y)) *
+          ‖g y‖ₑ ^ p.toReal := by
+        refine lintegral_mono fun x => ?_
+        exact lpTools_eLpNorm_mollify_pointwise ε hε hp hp_top hg x
+    _ = ∫⁻ y, ∫⁻ x in Metric.ball c d,
+          ENNReal.ofReal (molKernel (n := n) ε hε (x - y)) * ‖g y‖ₑ ^ p.toReal :=
+        lintegral_lintegral_swap hAEM
+    _ = ∫⁻ y, (∫⁻ x in Metric.ball c d, ENNReal.ofReal (molKernel (n := n) ε hε (x - y))) *
+          ‖g y‖ₑ ^ p.toReal := by
+        refine lintegral_congr fun y => ?_
+        have hker_meas : AEMeasurable (fun x : EuclideanSpace ℝ (Fin n) =>
+            ENNReal.ofReal (molKernel (n := n) ε hε (x - y))) volume :=
+          ((continuous_molKernel ε hε).comp
+            (continuous_id.sub continuous_const)).aemeasurable.ennreal_ofReal
+        exact lintegral_mul_const'' _ hker_meas
+    _ ≤ ∫⁻ y, (Metric.ball c (d + 2 * ε)).indicator (fun _ => (1 : ℝ≥0∞)) y *
+          ‖g y‖ₑ ^ p.toReal := by
+        refine lintegral_mono fun y => ?_
+        exact mul_le_mul_right (hinner y) _
+    _ = ∫⁻ y in Metric.ball c (d + 2 * ε), ‖g y‖ₑ ^ p.toReal := by
+        have hind : (fun y => (Metric.ball c (d + 2 * ε)).indicator (fun _ => (1 : ℝ≥0∞)) y *
+            ‖g y‖ₑ ^ p.toReal)
+            = (Metric.ball c (d + 2 * ε)).indicator (fun y => ‖g y‖ₑ ^ p.toReal) := by
+          funext y
+          by_cases hy : y ∈ Metric.ball c (d + 2 * ε)
+          · rw [Set.indicator_of_mem hy, Set.indicator_of_mem hy, one_mul]
+          · rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hy, zero_mul]
+        rw [hind, lintegral_indicator measurableSet_ball]

@@ -1,0 +1,19 @@
+
+/-! ### 主定理 -/
+
+/-- **径向奇异函数**（`example:ch05-径向奇异`）。
+
+`u(x) = ‖x‖^{-α}` 在单位球 `B(0,1)` 上属于 `W^{1,2}`，只要 `0 < α < n/2 - 1`。
+弱导数由经典公式 `∇(‖x‖^{-α}) = -α ‖x‖^{-α-2} x` 给出（在 `ℝⁿ∖{0}` 上经典成立，
+用光滑化核 `x ↦ (‖x‖²+ε²)^{-α/2}` 逼近并令 `ε → 0` 取极限得到弱导数恒等式）。
+
+两个 `L²` 条件是紧的：`‖x‖^{-α} ∈ L²` 需要 `2α < n`，`‖x‖^{-α-1} ∈ L²` 需要
+`2α + 2 < n`，后者即 `α < n/2 - 1`（`memLp_radial_norm`、`memLp_radial_grad`）。 -/
+theorem radial_singular_memWkp [NeZero n] {α : ℝ} (hα : 0 < α)
+    (h : α < (n : ℝ) / 2 - 1) :
+    MemWkpOn 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
+      (fun x => ‖x‖ ^ (-α)) := by
+  rw [memWkpOn_one_iff]
+  exact ⟨memLp_radial_norm h, fun i =>
+    ⟨fun x => -α * ‖x‖ ^ (-α - 2) * x i, radial_hasWeakDeriv hα h i,
+      memLp_radial_grad (α := α) hα h i⟩⟩

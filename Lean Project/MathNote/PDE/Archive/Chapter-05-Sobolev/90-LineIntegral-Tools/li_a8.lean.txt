@@ -1,0 +1,481 @@
+import Mathlib
+
+open scoped Polynomial Topology
+open MeasureTheory Filter Set
+
+namespace ScratchLI
+
+/-! ## 多项式原函数 -/
+
+/-- 多项式原函数。 -/
+noncomputable def polyAnti (p : ℝ[X]) : ℝ[X] :=
+  p.sum fun n a => Polynomial.C (a / (n + 1)) * Polynomial.X ^ (n + 1)
+
+theorem derivative_mono_term (n : ℕ) (a : ℝ) :
+    Polynomial.derivative (Polynomial.C (a / (n + 1)) * Polynomial.X ^ (n + 1))
+      = Polynomial.C a * Polynomial.X ^ n := by
+  rw [Polynomial.derivative_C_mul, Polynomial.derivative_X_pow]
+  rw [show n + 1 - 1 = n from by omega]
+  rw [← mul_assoc, ← Polynomial.C_mul]
+  congr 1
+  have hn : ((n : ℝ) + 1) ≠ 0 := by positivity
+  push_cast
+  field_simp
+
+theorem sum_C_coeff_eq (p : ℝ[X]) :
+    (∑ n ∈ p.support, Polynomial.C (p.coeff n) * Polynomial.X ^ n) = p := by
+  simpa only [Polynomial.sum_def] using Polynomial.sum_C_mul_X_pow_eq p
+
+set_option maxHeartbeats 800000 in
+theorem derivative_polyAnti (p : ℝ[X]) : (polyAnti p).derivative = p := by
+  have h1 : (polyAnti p).derivative
+      = ∑ n ∈ p.support, Polynomial.C (p.coeff n) * Polynomial.X ^ n := by
+    rw [polyAnti, Polynomial.sum_def, Polynomial.derivative_sum]
+    exact Finset.sum_congr rfl fun n _ => derivative_mono_term n (p.coeff n)
+  rw [h1, sum_C_coeff_eq]
+
+theorem hasDerivAt_polyAnti (p : ℝ[X]) (t : ℝ) :
+    HasDerivAt (fun s => (polyAnti p).eval s) (p.eval t) t := by
+  have h := (polyAnti p).hasDerivAt t
+  rwa [derivative_polyAnti] at h
+
+set_option maxHeartbeats 800000 in
+theorem contDiff_polyAnti (p : ℝ[X]) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (fun s => (polyAnti p).eval s) := by
+  have h := Polynomial.contDiff_aeval (𝕜 := ℝ) (f := polyAnti p) (n := (↑(⊤ : ℕ∞) : WithTop ℕ∞))
+  simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using h
+
+theorem continuous_polyAnti (p : ℝ[X]) : Continuous (fun s => (polyAnti p).eval s) :=
+  (contDiff_polyAnti p).continuous
+
+/-! ## 有理系数多项式提升 -/
+
+/-- 有理系数多项式提升为实系数多项式。 -/
+noncomputable def ratToReal (q : ℚ[X]) : ℝ[X] := q.map (algebraMap ℚ ℝ)
+
+/-! ## 光滑截断 -/
+
+/-- 中心在 `0`、内半径 `R`、外半径 `2R` 的光滑截断。 -/
+noncomputable def cutAt (R : ℝ) (hR : 0 < R) : ℝ → ℝ :=
+  ⇑(⟨R, 2 * R, hR, by linarith⟩ : ContDiffBump (0 : ℝ))
+
+theorem cutAt_contDiff (R : ℝ) (hR : 0 < R) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (cutAt R hR) :=
+  ContDiffBump.contDiff (f := ⟨R, 2 * R, hR, by linarith⟩) (n := ⊤)
+
+theorem cutAt_one (R : ℝ) (hR : 0 < R) {t : ℝ} (ht : |t| ≤ R) : cutAt R hR t = 1 := by
+  apply ContDiffBump.one_of_mem_closedBall
+  simpa [Metric.mem_closedBall, Real.dist_eq, cutAt] using ht
+
+theorem cutAt_zero (R : ℝ) (hR : 0 < R) {t : ℝ} (ht : 2 * R ≤ |t|) : cutAt R hR t = 0 := by
+  apply ContDiffBump.zero_of_le_dist
+  rw [Real.dist_eq, sub_zero]
+  exact ht
+
+theorem cutAt_nonneg (R : ℝ) (hR : 0 < R) (t : ℝ) : 0 ≤ cutAt R hR t :=
+  ContDiffBump.nonneg (f := ⟨R, 2 * R, hR, by linarith⟩) (x := t)
+
+theorem cutAt_le_one (R : ℝ) (hR : 0 < R) (t : ℝ) : cutAt R hR t ≤ 1 :=
+  ContDiffBump.le_one (f := ⟨R, 2 * R, hR, by linarith⟩) (x := t)
+
+theorem hasCompactSupport_cutAt (R : ℝ) (hR : 0 < R) : HasCompactSupport (cutAt R hR) :=
+  ContDiffBump.hasCompactSupport (f := ⟨R, 2 * R, hR, by linarith⟩)
+
+theorem cutAt_deriv_zero (R : ℝ) (hR : 0 < R) {t : ℝ} (ht : 2 * R < |t|) :
+    deriv (cutAt R hR) t = 0 := by
+  have hopen : IsOpen {s : ℝ | 2 * R < |s|} := isOpen_lt continuous_const continuous_abs
+  have h : (cutAt R hR) =ᶠ[𝓝 t] (fun _ => (0 : ℝ)) := by
+    filter_upwards [hopen.mem_nhds ht] with s hs
+    exact cutAt_zero R hR (le_of_lt hs)
+  rw [h.deriv_eq, deriv_const]
+
+theorem cutAt_deriv_zero_of_lt (R : ℝ) (hR : 0 < R) {t : ℝ} (ht : |t| < R) :
+    deriv (cutAt R hR) t = 0 := by
+  have hball : Metric.ball (0 : ℝ) R ∈ 𝓝 t := by
+    apply Metric.isOpen_ball.mem_nhds
+    simpa [Metric.mem_ball, Real.dist_eq, dist_eq_norm] using ht
+  have h : (cutAt R hR) =ᶠ[𝓝 t] (fun _ => (1 : ℝ)) := by
+    filter_upwards [hball] with s hs
+    refine cutAt_one R hR ?_
+    have h1 : |s| < R := by simpa [Metric.mem_ball, Real.dist_eq, dist_eq_norm] using hs
+    exact le_of_lt h1
+  rw [h.deriv_eq, deriv_const]
+
+theorem exists_bound_deriv_cutAt (R : ℝ) (hR : 0 < R) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, |deriv (cutAt R hR) t| ≤ C := by
+  have hcont : Continuous (deriv (cutAt R hR)) :=
+    (cutAt_contDiff R hR).continuous_deriv (by simp)
+  have hsupp : HasCompactSupport (deriv (cutAt R hR)) :=
+    hasCompactSupport_cutAt R hR |>.deriv
+  obtain ⟨C, hC⟩ := hsupp.exists_bound_of_continuousOn hcont.continuousOn
+  refine ⟨max C 0, le_max_right _ _, fun t => ?_⟩
+  by_cases ht : t ∈ tsupport (deriv (cutAt R hR))
+  · have h1 : ‖deriv (cutAt R hR) t‖ ≤ C := hC t ht
+    rw [Real.norm_eq_abs] at h1
+    exact le_trans h1 (le_max_left _ _)
+  · rw [image_eq_zero_of_notMem_tsupport ht, abs_zero]
+    exact le_max_right _ _
+
+/-! ## 试验函数族 -/
+
+/-- 可数试验函数族成员：`β_R(t) * ((polyAnti q)(t) + c)`。 -/
+noncomputable def testFamily (M : ℕ) (q : ℚ[X]) (c : ℚ) : ℝ → ℝ :=
+  fun t => cutAt ((M : ℝ) + 1) (by positivity) t * ((polyAnti (ratToReal q)).eval t + (c : ℝ))
+
+set_option maxHeartbeats 800000 in
+theorem contDiff_testFamily (M : ℕ) (q : ℚ[X]) (c : ℚ) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (testFamily M q c) := by
+  unfold testFamily
+  exact (cutAt_contDiff _ _).mul ((contDiff_polyAnti _).add contDiff_const)
+
+theorem hasCompactSupport_testFamily (M : ℕ) (q : ℚ[X]) (c : ℚ) :
+    HasCompactSupport (testFamily M q c) := by
+  have h1 : HasCompactSupport (cutAt ((M : ℝ) + 1) (by positivity)) :=
+    hasCompactSupport_cutAt _ _
+  unfold testFamily
+  exact h1.mul_right
+
+/-! ## 有理系数多项式逼近 -/
+
+theorem exists_rat_abs_sub_lt (x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ q : ℚ, |x - (q : ℝ)| < δ := by
+  obtain ⟨q, h1, h2⟩ := exists_rat_btwn (show x - δ < x + δ by linarith)
+  exact ⟨q, by rw [abs_lt]; constructor <;> linarith⟩
+
+set_option maxHeartbeats 1600000 in
+/-- 实系数多项式在紧区间上可被有理系数多项式一致逼近。 -/
+theorem exists_rat_poly_near (p : ℝ[X]) {K ε : ℝ} (hε : 0 < ε) :
+    ∃ q : ℚ[X], ∀ t : ℝ, |t| ≤ K → |p.eval t - (ratToReal q).eval t| < ε := by
+  classical
+  set T : ℝ := max 1 |K| with hT
+  have hT1 : (1 : ℝ) ≤ T := le_max_left _ _
+  have hT0 : (0 : ℝ) < T := lt_of_lt_of_le one_pos hT1
+  set D : ℝ := (p.support.card : ℝ) * T ^ p.natDegree with hD
+  have hD0 : (0 : ℝ) ≤ D := by positivity
+  set δ : ℝ := ε / (2 * D + 2) with hδdef
+  have hδ : 0 < δ := by positivity
+  choose m hm using fun n : ℕ => exists_rat_abs_sub_lt (p.coeff n) hδ
+  refine ⟨∑ n ∈ p.support, Polynomial.C (m n) * Polynomial.X ^ n, ?_⟩
+  have hmap : ratToReal (∑ n ∈ p.support, Polynomial.C (m n) * Polynomial.X ^ n)
+      = ∑ n ∈ p.support, Polynomial.C (m n : ℝ) * Polynomial.X ^ n := by
+    simp [ratToReal, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_pow]
+  intro t ht
+  have hpt : p.eval t = ∑ n ∈ p.support, p.coeff n * t ^ n := by
+    conv_lhs => rw [← sum_C_coeff_eq p]
+    rw [Polynomial.eval_finsetSum]
+    simp
+  have hqt : (ratToReal (∑ n ∈ p.support, Polynomial.C (m n) * Polynomial.X ^ n)).eval t
+      = ∑ n ∈ p.support, (m n : ℝ) * t ^ n := by
+    rw [hmap, Polynomial.eval_finsetSum]
+    simp
+  rw [hpt, hqt, ← Finset.sum_sub_distrib]
+  have hterm : ∀ n ∈ p.support, |(p.coeff n * t ^ n - (m n : ℝ) * t ^ n)| ≤ δ * T ^ p.natDegree := by
+    intro n hn
+    have h1 : |p.coeff n * t ^ n - (m n : ℝ) * t ^ n| = |p.coeff n - (m n : ℝ)| * |t| ^ n := by
+      rw [← sub_mul, abs_mul, abs_pow]
+    have h2 : |p.coeff n - (m n : ℝ)| < δ := hm n
+    have h3 : |t| ^ n ≤ T ^ p.natDegree := by
+      have htT : |t| ≤ T := le_trans (le_trans ht (le_abs_self K)) (le_max_right _ _)
+      have hnle : n ≤ p.natDegree := by
+        by_contra h
+        push_neg at h
+        exact absurd (Polynomial.coeff_eq_zero_of_natDegree_lt h) (Polynomial.mem_support_iff.mp hn)
+      calc |t| ^ n ≤ T ^ n := pow_le_pow_left₀ (abs_nonneg t) htT n
+        _ ≤ T ^ p.natDegree := pow_le_pow_right₀ hT1 hnle
+    rw [h1]
+    exact mul_le_mul (le_of_lt h2) h3 (by positivity) (le_of_lt hδ)
+  have hsum : |∑ n ∈ p.support, (p.coeff n * t ^ n - (m n : ℝ) * t ^ n)|
+      ≤ ∑ n ∈ p.support, δ * T ^ p.natDegree := by
+    calc |∑ n ∈ p.support, (p.coeff n * t ^ n - (m n : ℝ) * t ^ n)|
+        ≤ ∑ n ∈ p.support, |p.coeff n * t ^ n - (m n : ℝ) * t ^ n| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ n ∈ p.support, δ * T ^ p.natDegree := Finset.sum_le_sum hterm
+  have hcard : ∑ _n ∈ p.support, δ * T ^ p.natDegree = δ * D := by
+    rw [Finset.sum_const, hD, nsmul_eq_mul]
+    ring
+  have hfin : δ * D ≤ ε / 2 := by
+    rw [hδdef, div_mul_eq_mul_div]
+    have h2D : (0 : ℝ) < 2 * D + 2 := by positivity
+    field_simp
+    nlinarith [hD0, hε.le]
+  calc |∑ n ∈ p.support, (p.coeff n * t ^ n - (m n : ℝ) * t ^ n)|
+      ≤ ∑ n ∈ p.support, δ * T ^ p.natDegree := hsum
+    _ = δ * D := hcard
+    _ ≤ ε / 2 := hfin
+    _ < ε := by linarith
+
+/-! ## 区间积分的简单界 -/
+
+theorem abs_intervalIntegral_le_of_bound {f : ℝ → ℝ} (hf : Continuous f) {a b C : ℝ}
+    (hab : a ≤ b) (hC : ∀ s ∈ Set.Icc a b, |f s| ≤ C) :
+    |∫ s in a..b, f s| ≤ C * (b - a) := by
+  have h1 : |∫ s in a..b, f s| ≤ ∫ s in a..b, |f s| :=
+    intervalIntegral.abs_integral_le_integral_abs hab
+  have h2 : ∫ s in a..b, |f s| ≤ ∫ s in a..b, C := by
+    refine intervalIntegral.integral_mono_on hab ?_ intervalIntegrable_const ?_
+    · exact hf.abs.intervalIntegrable a b
+    · intro x hx
+      exact hC x hx
+  have h3 : (∫ s in a..b, C) = C * (b - a) := by
+    rw [intervalIntegral.integral_const, smul_eq_mul, mul_comm]
+  calc |∫ s in a..b, f s| ≤ ∫ s in a..b, |f s| := h1
+    _ ≤ ∫ s in a..b, C := h2
+    _ = C * (b - a) := h3
+
+/-! ## 主引理：可数试验函数族的稠密性 -/
+
+set_option maxHeartbeats 3200000 in
+/-- 任意紧支撑光滑函数可被试验函数族的成员在 `C¹` 意义下逼近。 -/
+theorem exists_testFamily_near (ψ : ℝ → ℝ) (hψ : ContDiff ℝ (↑(⊤ : ℕ∞)) ψ)
+    (hψc : HasCompactSupport ψ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (M : ℕ) (q : ℚ[X]) (c : ℚ),
+      (∀ t, |ψ t - testFamily M q c t| < ε) ∧
+      (∀ t, |deriv ψ t - deriv (testFamily M q c) t| < ε) := by
+  classical
+  -- 1. 支撑有界
+  obtain ⟨Rb, hRb⟩ := hψc.isBounded.subset_closedBall (0 : ℝ)
+  have hRb' : ∀ x : ℝ, x ∈ tsupport ψ → |x| ≤ Rb := by
+    intro x hx
+    have h1 := hRb hx
+    simpa using h1
+  -- 2. 半径 `r = M + 1`
+  set M : ℕ := ⌈max Rb 0⌉₊ + 1 with hMdef
+  set r : ℝ := (M : ℝ) + 1 with hrdef
+  have hMr : (M : ℝ) = r - 1 := by rw [hrdef]; ring
+  have hr2 : (2 : ℝ) ≤ r := by
+    have h1 : (0 : ℝ) ≤ (⌈max Rb 0⌉₊ : ℝ) := Nat.cast_nonneg _
+    rw [hrdef, hMdef]
+    push_cast
+    linarith
+  have hr0 : (0 : ℝ) < r := by linarith
+  have hRr : Rb ≤ r - 2 := by
+    have h1 : (⌈max Rb 0⌉₊ : ℝ) = r - 2 := by
+      rw [hrdef, hMdef]; push_cast; ring
+    have h2 : Rb ≤ (⌈max Rb 0⌉₊ : ℝ) := le_trans (le_max_left _ _) (Nat.le_ceil _)
+    linarith
+  have hRr' : Rb < r := by linarith
+  -- 3. 截断函数与基本性质
+  set β : ℝ → ℝ := cutAt r hr0 with hβ
+  have hβ1 : ∀ t : ℝ, |t| ≤ r → β t = 1 := fun t ht => cutAt_one r hr0 ht
+  have hβ0 : ∀ t : ℝ, 2 * r ≤ |t| → β t = 0 := fun t ht => cutAt_zero r hr0 ht
+  have hψzero : ∀ t : ℝ, r ≤ |t| → ψ t = 0 := by
+    intro t ht
+    by_contra hne
+    have hmem : t ∈ tsupport ψ := subset_tsupport _ (by simpa [Function.mem_support] using hne)
+    have h1 := hRb' t hmem
+    linarith
+  have hψderiv0 : ∀ t : ℝ, r ≤ |t| → deriv ψ t = 0 := by
+    intro t ht
+    have hmem : t ∉ tsupport ψ := by
+      intro h
+      have h1 := hRb' t h
+      linarith
+    have h : ψ =ᶠ[𝓝 t] (fun _ => (0 : ℝ)) := by
+      have hopen : IsOpen (tsupport ψ)ᶜ := isClosed_tsupport ψ |>.isOpen_compl
+      filter_upwards [hopen.mem_nhds hmem] with s hs
+      exact image_eq_zero_of_notMem_tsupport hs
+    rw [h.deriv_eq, deriv_const]
+  -- 4. 误差常数
+  obtain ⟨Cb, hCb0, hCb⟩ := exists_bound_deriv_cutAt r hr0
+  set K : ℝ := (1 + Cb) * (2 + 8 * r) + 1 with hKdef
+  have hKC : 1 + Cb ≤ K := by
+    rw [hKdef]
+    nlinarith [hCb0, hr0, mul_nonneg hCb0 (by linarith : (0:ℝ) ≤ 2 + 8 * r)]
+  have hKr : 2 + 8 * r ≤ K := by
+    rw [hKdef]; nlinarith [hCb0, hr0, mul_nonneg hCb0 (by linarith : (0:ℝ) ≤ 2 + 8 * r)]
+  have hKC2 : (1 + Cb) * (2 + 8 * r) ≤ K := by rw [hKdef]; linarith
+  have hK2 : (2 : ℝ) ≤ K := by
+    rw [hKdef]
+    have h1 : (0:ℝ) ≤ Cb := hCb0
+    nlinarith [mul_nonneg h1 (by linarith : (0:ℝ) ≤ 2 + 8 * r), hr0]
+  set δ : ℝ := ε / (8 * K) with hδdef
+  have hδ : 0 < δ := by rw [hδdef]; positivity
+  have hδK : δ * K = ε / 8 := by
+    rw [hδdef]; field_simp
+  -- 5. Weierstrass 与有理逼近
+  have hcont : ContinuousOn (deriv ψ) (Set.Icc (-(2 * r)) (2 * r)) :=
+    (hψ.continuous_deriv (by simp)).continuousOn
+  obtain ⟨p, hp⟩ := exists_polynomial_near_of_continuousOn (-(2 * r)) (2 * r) (deriv ψ) hcont δ hδ
+  obtain ⟨q, hq⟩ := exists_rat_poly_near p (K := 2 * r) hδ
+  -- 6. 常数偏移
+  obtain ⟨c, hc⟩ := exists_rat_abs_sub_lt (ψ (-(2 * r)) - (polyAnti (ratToReal q)).eval (-(2 * r))) hδ
+  -- 7. 记号
+  set Q : ℝ → ℝ := fun t => (polyAnti (ratToReal q)).eval t + (c : ℝ) with hQ
+  have hQderiv : ∀ t : ℝ, HasDerivAt Q ((ratToReal q).eval t) t := by
+    intro t
+    have h1 : HasDerivAt (fun s => (polyAnti (ratToReal q)).eval s) ((ratToReal q).eval t) t :=
+      hasDerivAt_polyAnti _ t
+    have h2 : HasDerivAt (fun s : ℝ => ((polyAnti (ratToReal q)).eval s + (c : ℝ)))
+        ((ratToReal q).eval t) t := h1.add_const _
+    simpa [hQ] using h2
+  have hQcont : Continuous Q := (continuous_polyAnti _).add continuous_const
+  have hqm : ∀ t : ℝ, |t| ≤ 2 * r → |(ratToReal q).eval t - deriv ψ t| < 2 * δ := by
+    intro t ht
+    have h1 : |p.eval t - deriv ψ t| < δ := hp t (by
+      rw [Set.mem_Icc]
+      constructor <;> linarith [abs_le.mp ht])
+    have h2 : |p.eval t - (ratToReal q).eval t| < δ := hq t ht
+    calc |(ratToReal q).eval t - deriv ψ t|
+        = |((ratToReal q).eval t - p.eval t) + (p.eval t - deriv ψ t)| := by ring_nf
+      _ ≤ |(ratToReal q).eval t - p.eval t| + |p.eval t - deriv ψ t| := abs_add_le (α := ℝ) _ _
+      _ = |p.eval t - (ratToReal q).eval t| + |p.eval t - deriv ψ t| := by rw [abs_sub_comm]
+      _ < δ + δ := add_lt_add h2 h1
+      _ = 2 * δ := by ring
+  have hQm : |Q (-(2 * r)) - ψ (-(2 * r))| < δ := by
+    have h1 : |ψ (-(2 * r)) - (polyAnti (ratToReal q)).eval (-(2 * r)) - (c : ℝ)| < δ := hc
+    have h2 : |Q (-(2 * r)) - ψ (-(2 * r))|
+        = |ψ (-(2 * r)) - (polyAnti (ratToReal q)).eval (-(2 * r)) - (c : ℝ)| := by
+      rw [hQ]
+      rw [show (polyAnti (ratToReal q)).eval (-(2 * r)) + (c : ℝ) - ψ (-(2 * r))
+          = -(ψ (-(2 * r)) - (polyAnti (ratToReal q)).eval (-(2 * r)) - (c : ℝ)) by ring]
+      rw [abs_neg]
+    rw [h2]
+    exact h1
+  -- 8. 基本估计：`|Q - ψ|` 在 `[-2r, 2r]` 上
+  have hQdiff : ∀ t ∈ Set.Icc (-(2 * r)) (2 * r), |Q t - ψ t| ≤ δ * (2 + 8 * r) := by
+    intro t ht
+    set G : ℝ → ℝ := fun s => Q s - ψ s with hG
+    have hGderiv : ∀ s : ℝ, HasDerivAt G ((ratToReal q).eval s - deriv ψ s) s := by
+      intro s
+      exact (hQderiv s).sub ((hψ.differentiable (by simp)).differentiableAt.hasDerivAt)
+    have hGcont : Continuous fun s : ℝ => (ratToReal q).eval s - deriv ψ s :=
+      (Polynomial.continuous _).sub (hψ.continuous_deriv (by simp))
+    have hFTC : G t - G (-(2 * r)) = ∫ s in (-(2 * r))..t, ((ratToReal q).eval s - deriv ψ s) :=
+      (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hGderiv s)
+        (hGcont.intervalIntegrable _ _)).symm
+    have ht2 : -(2 * r) ≤ t := ht.1
+    have hbound : ∀ s ∈ Set.Icc (-(2 * r)) t,
+        |(ratToReal q).eval s - deriv ψ s| ≤ 2 * δ := by
+      intro s hs
+      refine le_of_lt (hqm s ?_)
+      rw [abs_le]
+      exact ⟨by linarith [hs.1], by linarith [hs.2, ht.2]⟩
+    have hint : |∫ s in (-(2 * r))..t, ((ratToReal q).eval s - deriv ψ s)|
+        ≤ (2 * δ) * (t - (-(2 * r))) :=
+      abs_intervalIntegral_le_of_bound hGcont ht2 hbound
+    have h1 : |G t - G (-(2 * r))| ≤ (2 * δ) * (t - (-(2 * r))) := by
+      rw [hFTC]; exact hint
+    have h2 : |G t - G (-(2 * r))| ≤ δ * (1 + 8 * r) := by
+      have hlen : t - (-(2 * r)) ≤ 4 * r := by linarith [ht.2]
+      calc |G t - G (-(2 * r))| ≤ (2 * δ) * (t - (-(2 * r))) := h1
+        _ ≤ (2 * δ) * (4 * r) := by nlinarith [hδ]
+        _ = 8 * r * δ := by ring
+        _ ≤ δ * (1 + 8 * r) := by nlinarith [hδ]
+    have h3 : |G (-(2 * r))| < δ := by
+      rw [hG]
+      simpa using hQm
+    have habs : |Q t - ψ t| ≤ |G t - G (-(2 * r))| + |G (-(2 * r))| := by
+      have hGG : Q t - ψ t = (G t - G (-(2 * r))) + G (-(2 * r)) := by
+        simp only [hG]; ring
+      rw [hGG]
+      exact abs_add_le (α := ℝ) _ _
+    calc |Q t - ψ t| ≤ |G t - G (-(2 * r))| + |G (-(2 * r))| := habs
+      _ ≤ δ * (1 + 8 * r) + δ := add_le_add h2 (le_of_lt h3)
+      _ = δ * (2 + 8 * r) := by ring
+  -- 9. 值估计
+  have hval : ∀ t : ℝ, |ψ t - testFamily M q c t| < ε := by
+    intro t
+    have htf : testFamily M q c t = β t * Q t := by
+      simp only [testFamily, hβ, hQ, ← hrdef]
+    rw [htf]
+    have h1 : ψ t - β t * Q t = (1 - β t) * ψ t + β t * (ψ t - Q t) := by ring
+    rw [h1]
+    have h2 : (1 - β t) * ψ t = 0 := by
+      by_cases ht : |t| ≤ r
+      · rw [hβ1 t ht]; ring
+      · push_neg at ht
+        rw [hψzero t (le_of_lt ht), mul_zero]
+    rw [h2, zero_add]
+    have h3 : |β t * (ψ t - Q t)| < ε := by
+      by_cases ht : |t| ≤ 2 * r
+      · have hb1 : |β t| ≤ 1 := by
+          rw [abs_of_nonneg (cutAt_nonneg r hr0 t)]
+          exact cutAt_le_one r hr0 t
+        have h4 : |ψ t - Q t| ≤ δ * (2 + 8 * r) := by
+          rw [abs_sub_comm]
+          exact hQdiff t (by rw [Set.mem_Icc]; constructor <;> linarith [abs_le.mp ht])
+        calc |β t * (ψ t - Q t)| = |β t| * |ψ t - Q t| := abs_mul _ _
+          _ ≤ 1 * (δ * (2 + 8 * r)) := by gcongr
+          _ = δ * (2 + 8 * r) := by ring
+          _ ≤ δ * K := by nlinarith [hδ, hKr]
+          _ = ε / 8 := hδK
+          _ < ε := by linarith
+      · push_neg at ht
+        rw [hβ0 t (le_of_lt ht), zero_mul, abs_zero]
+        exact hε
+    exact h3
+  -- 10. 导数估计
+  have hder : ∀ t : ℝ, |deriv ψ t - deriv (testFamily M q c) t| < ε := by
+    intro t
+    have htf : testFamily M q c = fun s => β s * Q s := by
+      funext s
+      simp only [testFamily, hβ, hQ, ← hrdef]
+    have hderivφ : deriv (testFamily M q c) t = deriv β t * Q t + β t * (ratToReal q).eval t := by
+      rw [htf]
+      have h1 : HasDerivAt β (deriv β t) t :=
+        ((cutAt_contDiff r hr0).differentiable (by simp)).differentiableAt.hasDerivAt
+      exact (h1.mul (hQderiv t)).deriv
+    have h2 : (1 - β t) * deriv ψ t = 0 := by
+      by_cases ht : |t| ≤ r
+      · rw [hβ1 t ht]; ring
+      · push_neg at ht
+        rw [hψderiv0 t (le_of_lt ht), mul_zero]
+    have h4 : deriv β t * ψ t = 0 := by
+      by_cases ht : |t| < r
+      · rw [cutAt_deriv_zero_of_lt r hr0 ht, zero_mul]
+      · push_neg at ht
+        rw [hψzero t ht, mul_zero]
+    have h3 : |β t| * |deriv ψ t - (ratToReal q).eval t| ≤ 2 * δ := by
+      by_cases ht : |t| ≤ 2 * r
+      · have hb1 : |β t| ≤ 1 := by
+          rw [abs_of_nonneg (cutAt_nonneg r hr0 t)]
+          exact cutAt_le_one r hr0 t
+        have h5 : |deriv ψ t - (ratToReal q).eval t| ≤ 2 * δ := le_of_lt (by
+          have := hqm t ht
+          rwa [abs_sub_comm] at this)
+        calc |β t| * |deriv ψ t - (ratToReal q).eval t|
+          _ ≤ 1 * (2 * δ) := by gcongr
+          _ = 2 * δ := by ring
+      · push_neg at ht
+        rw [hβ0 t (le_of_lt ht), abs_zero, zero_mul]
+        positivity
+    have h6 : |deriv β t| * |Q t - ψ t| ≤ Cb * (δ * (2 + 8 * r)) := by
+      by_cases ht : |t| ≤ 2 * r
+      · have h7 : |Q t - ψ t| ≤ δ * (2 + 8 * r) :=
+          hQdiff t (by rw [Set.mem_Icc]; constructor <;> linarith [abs_le.mp ht])
+        calc |deriv β t| * |Q t - ψ t|
+          _ ≤ Cb * (δ * (2 + 8 * r)) := by gcongr; exact hCb t
+      · push_neg at ht
+        rw [cutAt_deriv_zero r hr0 ht, abs_zero, zero_mul]
+        positivity
+    have hsplit : deriv ψ t - deriv (testFamily M q c) t
+        = (1 - β t) * deriv ψ t + β t * (deriv ψ t - (ratToReal q).eval t)
+          - deriv β t * (Q t - ψ t) - deriv β t * ψ t := by
+      rw [hderivφ]; ring
+    have hmid : |β t * (deriv ψ t - (ratToReal q).eval t) - deriv β t * (Q t - ψ t)|
+        ≤ |β t| * |deriv ψ t - (ratToReal q).eval t| + |deriv β t| * |Q t - ψ t| := by
+      have h1 : |β t * (deriv ψ t - (ratToReal q).eval t) - deriv β t * (Q t - ψ t)|
+          ≤ |β t * (deriv ψ t - (ratToReal q).eval t)| + |deriv β t * (Q t - ψ t)| := by
+        simpa only [abs_mul, abs_neg, sub_eq_add_neg] using abs_add_le (α := ℝ)
+          (β t * (deriv ψ t - (ratToReal q).eval t)) (-(deriv β t * (Q t - ψ t)))
+      simpa only [abs_mul] using h1
+    rw [hsplit, h2, h4]
+    have hsimp : (0 : ℝ) + β t * (deriv ψ t - (ratToReal q).eval t)
+        - deriv β t * (Q t - ψ t) - 0
+        = β t * (deriv ψ t - (ratToReal q).eval t) - deriv β t * (Q t - ψ t) := by ring
+    rw [hsimp]
+    refine lt_of_le_of_lt (le_trans hmid (add_le_add h3 h6)) ?_
+    have heq : 2 * δ + Cb * (δ * (2 + 8 * r)) = δ * (2 + Cb * (2 + 8 * r)) := by ring
+    rw [heq]
+    have h8 : 2 + Cb * (2 + 8 * r) ≤ 2 * K := by
+      have h9 : Cb * (2 + 8 * r) ≤ (1 + Cb) * (2 + 8 * r) := by
+        nlinarith [hCb0, hr0]
+      nlinarith [h9, hKC2, hK2]
+    have h10 : δ * (2 + Cb * (2 + 8 * r)) ≤ δ * (2 * K) := by gcongr
+    calc δ * (2 + Cb * (2 + 8 * r)) ≤ δ * (2 * K) := h10
+      _ = 2 * (δ * K) := by ring
+      _ = 2 * (ε / 8) := by rw [hδK]
+      _ < ε := by linarith
+  exact ⟨M, q, c, hval, hder⟩
+
+end ScratchLI

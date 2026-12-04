@@ -1,0 +1,140 @@
+/-- **Gagliardo 步骤**：对光滑紧支撑 `u` 与实指数 `Γ > 1`，
+
+`(‖u‖_{L^{Γn'}})^Γ ≤ Γ (‖u‖_{L^{(Γ-1)n'}})^{Γ-1} ‖Du‖_{L^n}`，`n' = n/(n-1)`。
+
+由 `p = 1` 的 Gagliardo 不等式（`gns.gagliardo_eLpNorm`）作用于 `v = ‖u‖^Γ`，
+再对 `(‖u‖^{Γ-1}, ‖Du‖)` 用 Hölder（共轭指数 `n'`、`n`）得到。 -/
+theorem sobolevIneq.gagliardo_step {n : ℕ} (hn : 2 ≤ n)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ (↑(⊤ : ℕ∞)) u) (hc : HasCompactSupport u)
+    {Γ : ℝ} (hΓ : 1 < Γ) :
+    eLpNorm u (ENNReal.ofReal (Γ * ((n : ℝ) / ((n : ℝ) - 1)))) volume ^ Γ ≤
+      ENNReal.ofReal Γ *
+        eLpNorm u (ENNReal.ofReal ((Γ - 1) * ((n : ℝ) / ((n : ℝ) - 1)))) volume ^
+          (Γ - 1) *
+        eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal n) volume := by
+  have hn1 : (1 : ℝ) < (n : ℝ) := by exact_mod_cast (show 1 < n by omega)
+  have hnpos : (0 : ℝ) < (n : ℝ) := by linarith
+  have hnd : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+  have hΓ0 : (0 : ℝ) < Γ := lt_trans zero_lt_one hΓ
+  have hΓm0 : (0 : ℝ) < Γ - 1 := by linarith
+  have hN'pos : 0 < (n : ℝ) / ((n : ℝ) - 1) := div_pos hnpos hnd
+  -- 供 `eNorm_fderiv_norm_rpow_le` 使用的 `ℝ≥0` 版本指数（只在一点用到）
+  set G : NNReal := ⟨Γ, hΓ0.le⟩ with hGdef
+  have hGcoe : (G : ℝ) = Γ := rfl
+  have hG1 : (1 : NNReal) < G := by
+    rw [← NNReal.coe_lt_coe, hGcoe]; simpa using hΓ
+  have hcoe : ((G : NNReal) : ℝ≥0∞) = ENNReal.ofReal Γ := by
+    rw [← hGcoe, (ENNReal.ofReal_coe_nnreal (p := G)).symm]
+  set v : EuclideanSpace ℝ (Fin n) → ℝ := fun x => ‖u x‖ ^ Γ with hvdef
+  have hv_cont : ContDiff ℝ 1 v := by
+    rw [hvdef]
+    exact (hu.of_le (by simp)).norm_rpow hΓ
+  have hv_supp : HasCompactSupport v := by
+    rw [hvdef]
+    exact hc.norm.rpow_const hΓ0.ne'
+  have hdiff : Differentiable ℝ u := (hu.of_le (by simp)).differentiable one_ne_zero
+  have hgag := gns.gagliardo_eLpNorm hv_cont hv_supp hn
+  -- 左端
+  have hLHS : eLpNorm v (ENNReal.ofReal ((n : ℝ) / ((n : ℝ) - 1))) volume =
+      eLpNorm u (ENNReal.ofReal (Γ * ((n : ℝ) / ((n : ℝ) - 1)))) volume ^ Γ := by
+    have hGN'pos : 0 < Γ * ((n : ℝ) / ((n : ℝ) - 1)) := mul_pos hΓ0 hN'pos
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_ne_zero_iff.mpr hN'pos)
+      ENNReal.ofReal_ne_top hv_cont.continuous.aestronglyMeasurable,
+      ENNReal.toReal_ofReal hN'pos.le]
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_ne_zero_iff.mpr hGN'pos)
+      ENNReal.ofReal_ne_top hu.continuous.aestronglyMeasurable,
+      ENNReal.toReal_ofReal hGN'pos.le]
+    rw [← ENNReal.rpow_mul]
+    have hexp : 1 / (Γ * ((n : ℝ) / ((n : ℝ) - 1))) * Γ = 1 / ((n : ℝ) / ((n : ℝ) - 1)) := by
+      field_simp
+    rw [hexp]
+    congr 1
+    refine lintegral_congr (fun x => ?_)
+    show ‖v x‖ₑ ^ ((n : ℝ) / ((n : ℝ) - 1)) =
+      ‖u x‖ₑ ^ (Γ * ((n : ℝ) / ((n : ℝ) - 1)))
+    have h1 : ‖v x‖ₑ = ‖u x‖ₑ ^ Γ := by
+      rw [hvdef]
+      show ‖‖u x‖ ^ Γ‖ₑ = ‖u x‖ₑ ^ Γ
+      rw [Real.eNorm_rpow_of_nonneg (norm_nonneg _) hΓ0.le]
+      congr 1
+      rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _), ofReal_norm]
+    rw [h1, ← ENNReal.rpow_mul]
+  -- 右端
+  have hmeas1 : Measurable (fun x : EuclideanSpace ℝ (Fin n) => ‖u x‖ₑ ^ (Γ - 1)) :=
+    (measurable_eNorm.comp hu.continuous.measurable).pow_const _
+  have hmeas2 : Measurable (fun x : EuclideanSpace ℝ (Fin n) => ‖fderiv ℝ u x‖ₑ) :=
+    measurable_eNorm.comp (hu.continuous_fderiv (by simp)).measurable
+  have hmeasG : AEMeasurable (fun x : EuclideanSpace ℝ (Fin n) =>
+      ‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ) volume :=
+    (hmeas1.mul hmeas2).aemeasurable
+  have hpt : ∀ x : EuclideanSpace ℝ (Fin n),
+      ‖fderiv ℝ v x‖ₑ ≤ ENNReal.ofReal Γ * (‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ) := by
+    intro x
+    have h := eNorm_fderiv_norm_rpow_le hdiff hG1 (f := u) (x := x)
+    rw [hcoe] at h
+    rw [hvdef]
+    calc ‖fderiv ℝ (fun x => ‖u x‖ ^ Γ) x‖ₑ
+        ≤ ENNReal.ofReal Γ * ‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ := h
+      _ = ENNReal.ofReal Γ * (‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ) := by ring
+  have hstep1 : ∫⁻ x, ‖fderiv ℝ v x‖ₑ ≤
+      ENNReal.ofReal Γ * ∫⁻ x, ‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ := by
+    calc ∫⁻ x, ‖fderiv ℝ v x‖ₑ
+        ≤ ∫⁻ x, ENNReal.ofReal Γ * (‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ) :=
+          lintegral_mono hpt
+      _ = ENNReal.ofReal Γ * ∫⁻ x, ‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ :=
+          lintegral_const_mul _ (hmeas1.mul hmeas2)
+  -- Hölder
+  have hholder : ∫⁻ x, ‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ
+      ≤ (∫⁻ x, ‖u x‖ₑ ^ ((Γ - 1) * ((n : ℝ) / ((n : ℝ) - 1)))) ^
+          (1 / ((n : ℝ) / ((n : ℝ) - 1))) *
+        (∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n : ℝ)) ^ (1 / (n : ℝ)) := by
+    have hconj : Real.HolderConjugate ((n : ℝ) / ((n : ℝ) - 1)) (n : ℝ) :=
+      (Real.HolderConjugate.conjExponent hn1).symm
+    have hmain := ENNReal.lintegral_mul_le_Lp_mul_Lq
+      (volume : Measure (EuclideanSpace ℝ (Fin n))) hconj hmeas1.aemeasurable hmeas2.aemeasurable
+    refine le_trans hmain (le_of_eq ?_)
+    congr 2
+    refine lintegral_congr (fun x => ?_)
+    rw [← ENNReal.rpow_mul]
+  -- 与 `eLpNorm` 对齐
+  have hA1eq : eLpNorm u (ENNReal.ofReal ((Γ - 1) * ((n : ℝ) / ((n : ℝ) - 1)))) volume ^
+        (Γ - 1) =
+      (∫⁻ x, ‖u x‖ₑ ^ ((Γ - 1) * ((n : ℝ) / ((n : ℝ) - 1)))) ^
+        (1 / ((n : ℝ) / ((n : ℝ) - 1))) := by
+    have hpos : 0 < (Γ - 1) * ((n : ℝ) / ((n : ℝ) - 1)) := mul_pos hΓm0 hN'pos
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_ne_zero_iff.mpr hpos)
+      ENNReal.ofReal_ne_top hu.continuous.aestronglyMeasurable, ENNReal.toReal_ofReal hpos.le]
+    rw [← ENNReal.rpow_mul]
+    congr 1
+    field_simp
+  have hB1eq : eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal n) volume =
+      (∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n : ℝ)) ^ (1 / (n : ℝ)) := by
+    rw [show sobolevIneq.gradNorm u = (fun x => ‖fderiv ℝ u x‖) from rfl]
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_ne_zero_iff.mpr hnpos)
+      ENNReal.ofReal_ne_top (hu.continuous_fderiv (by simp)).norm.aestronglyMeasurable,
+      ENNReal.toReal_ofReal hnpos.le]
+    congr 1
+    refine lintegral_congr (fun x => ?_)
+    rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _), ofReal_norm]
+  have hgag' : eLpNorm v (ENNReal.ofReal ((n : ℝ) / ((n : ℝ) - 1))) volume ≤
+      ∫⁻ x, ‖fderiv ℝ v x‖ₑ := by
+    refine le_trans hgag (le_of_eq ?_)
+    rw [eLpNorm_one_eq_lintegral_eNorm (μ := volume)
+      (f := fun x : EuclideanSpace ℝ (Fin n) => ‖fderiv ℝ v x‖)
+      (continuous_norm.comp (contDiff_one_iff_fderiv.mp hv_cont).2).aestronglyMeasurable]
+    refine lintegral_congr (fun x => ?_)
+    rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _), ofReal_norm]
+  rw [← hLHS]
+  calc eLpNorm v (ENNReal.ofReal ((n : ℝ) / ((n : ℝ) - 1))) volume
+      ≤ ∫⁻ x, ‖fderiv ℝ v x‖ₑ := hgag'
+    _ ≤ ENNReal.ofReal Γ * ∫⁻ x, ‖u x‖ₑ ^ (Γ - 1) * ‖fderiv ℝ u x‖ₑ := hstep1
+    _ ≤ ENNReal.ofReal Γ *
+          ((∫⁻ x, ‖u x‖ₑ ^ ((Γ - 1) * ((n : ℝ) / ((n : ℝ) - 1)))) ^
+            (1 / ((n : ℝ) / ((n : ℝ) - 1))) *
+          (∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n : ℝ)) ^ (1 / (n : ℝ))) := mul_le_mul' le_rfl hholder
+    _ = ENNReal.ofReal Γ *
+          eLpNorm u (ENNReal.ofReal ((Γ - 1) * ((n : ℝ) / ((n : ℝ) - 1)))) volume ^
+            (Γ - 1) *
+          eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal n) volume := by
+        rw [hA1eq, hB1eq, mul_assoc]

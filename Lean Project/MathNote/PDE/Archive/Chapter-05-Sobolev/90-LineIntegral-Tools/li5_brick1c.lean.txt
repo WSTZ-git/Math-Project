@@ -1,0 +1,63 @@
+import LeanProject.MathNote.PDE.LineIntegral
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+/-- **零积分试验函数的原函数**（一维）。
+
+若 `φ` 是 `C^∞` 紧支撑函数且 `∫ φ = 0`，则存在 `C^∞` 紧支撑的 `ψ` 使 `ψ' = φ`。
+
+这是「一维变分引理」缺失的那块砖：`∫ Φ ψ' = 0` 对一切试验函数 `ψ` 成立时，
+用它可以把「任意零积分试验函数」写成某个试验函数的导数，从而应用变分法基本引理。 -/
+theorem exists_contDiff_deriv_eq_of_integral_eq_zero {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ (↑(⊤ : ℕ∞)) φ) (hc : HasCompactSupport φ) (h0 : ∫ t, φ t = 0) :
+    ∃ ψ : ℝ → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) ψ ∧ HasCompactSupport ψ ∧
+      ∀ t : ℝ, HasDerivAt ψ (φ t) t := by
+  classical
+  obtain ⟨N, hN⟩ := exists_Icc_of_hasCompactSupport hc
+  have hNpos : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+  set A : ℝ := -((N : ℝ)) - 1 with hAdef
+  have hA : A < -((N : ℝ)) := by rw [hAdef]; linarith
+  have hderiv : ∀ t : ℝ, HasDerivAt (fun t => ∫ s in A..t, φ s) (φ t) t := by
+    intro t
+    exact intervalIntegral.integral_hasDerivAt_right
+      (hφ.continuous.intervalIntegrable A t) (hφ.continuous.stronglyMeasurableAtFilter volume (𝓝 t))
+      hφ.continuous.continuousAt
+  refine ⟨fun t => ∫ s in A..t, φ s, ?_, ?_, hderiv⟩
+  · -- 光滑性：`deriv ψ = φ`
+    rw [contDiff_infty_iff_deriv]
+    exact ⟨fun t => (hderiv t).differentiableAt, by
+      rw [show deriv (fun t => ∫ s in A..t, φ s) = φ from funext fun t => (hderiv t).deriv]
+      exact hφ⟩
+  · -- 紧支撑：`support ψ ⊆ Icc A N`
+    have hsupp : Function.support (fun t => ∫ s in A..t, φ s) ⊆ Set.Icc A (N : ℝ) := by
+      intro t ht
+      simp only [Function.mem_support] at ht
+      by_contra hmem
+      rw [Set.mem_Icc, not_and_or, not_le, not_le] at hmem
+      rcases hmem with hlt | hgt
+      · -- `t < A`：区间 `[t, A]` 上 `φ ≡ 0`
+        refine ht ?_
+        have hz : ∫ x in Set.Ioc t A, φ x = 0 := by
+          rw [setIntegral_congr_fun measurableSet_Ioc (g := fun _ => 0) (fun x hx => ?_)]
+          · simp
+          · rw [Set.mem_Ioc] at hx
+            exact hN x (by rw [Set.mem_Icc]; intro h; linarith [h.1, hx.2, hA])
+        rw [intervalIntegral.integral_of_ge hlt.le, hz, neg_zero]
+      · -- `N < t`：区间 `[A, t]` 覆盖了 `φ` 的支撑
+        refine ht ?_
+        have hz : ∫ s in A..t, φ s = 0 := by
+          rw [intervalIntegral.integral_of_le (by linarith)]
+          rw [setIntegral_eq_integral_of_forall_compl_eq_zero (fun s hs => ?_), h0]
+          rw [Set.mem_Ioc, not_and_or] at hs
+          rcases hs with hs | hs
+          · exact hN s (by rw [Set.mem_Icc]; intro h; linarith [h.1, not_lt.mp hs, hA])
+          · exact hN s (by rw [Set.mem_Icc]; intro h; linarith [h.2, not_le.mp hs, hgt])
+        exact hz
+    show IsCompact (tsupport fun t => ∫ s in A..t, φ s)
+    exact isCompact_Icc.of_isClosed_subset (isClosed_tsupport _)
+      (closure_minimal hsupp isClosed_Icc)
+
+end LeanProject.PDE

@@ -1,0 +1,155 @@
+import Mathlib
+import LeanProject.MathNote.PDE.SobolevBasic
+
+open MeasureTheory Filter
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 径向奇异函数的 `W^{1,2}` 归属 -/
+
+/-- 光滑化核 `x ↦ (‖x‖² + ε²)^{-α/2}` 是 `C^∞` 的。 -/
+theorem contDiff_radial_smooth {α : ℝ} {ε : ℝ} (hε : 0 < ε) :
+    ContDiff ℝ (↑(⊤ : ℕ∞))
+      (fun x : EuclideanSpace ℝ (Fin n) => (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2)) := by
+  have hne : ∀ x : EuclideanSpace ℝ (Fin n), ‖x‖ ^ 2 + ε ^ 2 ≠ 0 := by
+    intro x
+    have : (0 : ℝ) < ‖x‖ ^ 2 + ε ^ 2 := by positivity
+    exact ne_of_gt this
+  have hsq : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2) :=
+    contDiff_norm_sq (𝕜 := ℝ) (n := (⊤ : ℕ∞))
+  exact (hsq.add contDiff_const).rpow_const_of_ne hne
+
+/-- 上述核的（Fréchet）导数。 -/
+theorem hasFDerivAt_radial_smooth {α : ℝ} {ε : ℝ} (hε : 0 < ε)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (-α / 2))
+      (((-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1)) • (2 • innerSL ℝ x)) x := by
+  have hsq : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2) :=
+    contDiff_norm_sq (𝕜 := ℝ) (n := (⊤ : ℕ∞))
+  have h1 : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2)
+      (2 • innerSL ℝ x) x := by
+    have h := (hsq.differentiable (by simp) x).hasFDerivAt
+    rwa [fderiv_norm_sq_apply] at h
+  have h2 : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2 + ε ^ 2)
+      (2 • innerSL ℝ x) x := by
+    simpa using h1.add_const (ε ^ 2)
+  have hne : (‖x‖ ^ 2 + ε ^ 2) ≠ 0 := by positivity
+  exact h2.rpow_const (Or.inl hne)
+
+/-- 上述核沿坐标方向的经典一阶导数。 -/
+theorem iterDeriv_radial_smooth {α : ℝ} {ε : ℝ} (hε : 0 < ε) (i : Fin n)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    iterDeriv (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (-α / 2)) [i] x
+      = (-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * x i) := by
+  have h := hasFDerivAt_radial_smooth (n := n) (α := α) hε x
+  simp only [iterDeriv_cons, iterDeriv_nil]
+  rw [h.fderiv]
+  simp only [smul_apply, smul_eq_mul, innerSL_apply_apply, EuclideanSpace.inner_single_right,
+    one_mul]
+  simp
+
+/-! ### 幂次的算术 -/
+
+theorem norm_sq_rpow_eq {x : EuclideanSpace ℝ (Fin n)} (s : ℝ) :
+    (‖x‖ ^ 2 : ℝ) ^ s = ‖x‖ ^ (2 * s) := by
+  have h : (‖x‖ ^ 2 : ℝ) = ‖x‖ ^ (2 : ℝ) := (Real.rpow_natCast ‖x‖ 2).symm
+  rw [h, ← Real.rpow_mul (norm_nonneg x)]
+
+theorem norm_rpow_add_one {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) (a : ℝ) :
+    ‖x‖ ^ a * ‖x‖ = ‖x‖ ^ (a + 1) := by
+  rw [Real.rpow_add (norm_pos_iff.mpr hx), Real.rpow_one]
+
+theorem norm_rpow_add_two {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) (a : ℝ) :
+    ‖x‖ ^ a * ‖x‖ ^ 2 = ‖x‖ ^ (a + 2) := by
+  rw [Real.rpow_add (norm_pos_iff.mpr hx), Real.rpow_two]
+
+/-! ### 核的逐点极限 -/
+
+theorem tendsto_radial_smooth {α : ℝ} {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
+    Filter.Tendsto (fun ε : ℝ => (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2)) (𝓝 0) (𝓝 (‖x‖ ^ (-α))) := by
+  have hpos : (0 : ℝ) < ‖x‖ ^ 2 + (0 : ℝ) ^ 2 := by
+    rw [zero_pow (by norm_num : 2 ≠ 0), add_zero]
+    exact pow_pos (norm_pos_iff.mpr hx) 2
+  have hcont : ContinuousAt (fun ε : ℝ => (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2)) 0 := by
+    have hb : ContinuousAt (fun ε : ℝ => ‖x‖ ^ 2 + ε ^ 2) 0 := by fun_prop
+    exact hb.rpow_const (Or.inl (ne_of_gt hpos))
+  have h0 : (‖x‖ ^ 2 + (0 : ℝ) ^ 2) ^ (-α / 2) = ‖x‖ ^ (-α) := by
+    rw [zero_pow (by norm_num : 2 ≠ 0), add_zero, norm_sq_rpow_eq]
+    ring_nf
+  simpa only [h0] using hcont.tendsto
+
+theorem tendsto_iterDeriv_radial {α : ℝ} (i : Fin n) {x : EuclideanSpace ℝ (Fin n)}
+    (hx : x ≠ 0) :
+    Filter.Tendsto (fun ε : ℝ => (-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * x i))
+      (𝓝 0) (𝓝 (-α * ‖x‖ ^ (-α - 2) * x i)) := by
+  have hpos : (0 : ℝ) < ‖x‖ ^ 2 + (0 : ℝ) ^ 2 := by
+    rw [zero_pow (by norm_num : 2 ≠ 0), add_zero]
+    exact pow_pos (norm_pos_iff.mpr hx) 2
+  have hcont : ContinuousAt (fun ε : ℝ => (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1)) 0 := by
+    have hb : ContinuousAt (fun ε : ℝ => ‖x‖ ^ 2 + ε ^ 2) 0 := by fun_prop
+    exact hb.rpow_const (Or.inl (ne_of_gt hpos))
+  have hval : (‖x‖ ^ 2 + (0 : ℝ) ^ 2) ^ (-α / 2 - 1) = ‖x‖ ^ (-α - 2) := by
+    rw [zero_pow (by norm_num : 2 ≠ 0), add_zero, norm_sq_rpow_eq]
+    congr 1
+    ring
+  have hlim := hcont.tendsto
+  rw [hval] at hlim
+  have h2 := hlim.const_mul ((-α / 2) * (2 * x i))
+  have heq : (fun ε : ℝ => (-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * x i))
+      = fun ε : ℝ => ((-α / 2) * (2 * x i)) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) := by
+    funext ε
+    ring
+  have hL : ((-α / 2) * (2 * x i)) * ‖x‖ ^ (-α - 2) = -α * ‖x‖ ^ (-α - 2) * x i := by ring
+  rw [heq]
+  simpa only [hL] using h2
+
+/-- 核的导数被 `α ‖x‖^{-α-1}` 控制（关键的 Domination 估计）。 -/
+theorem abs_iterDeriv_radial_le {α : ℝ} (hα : 0 < α) {ε : ℝ} (hε : 0 < ε) (i : Fin n)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    |(-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * x i)| ≤ α * ‖x‖ ^ (-α - 1) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · have h0 : ‖(0 : EuclideanSpace ℝ (Fin n))‖ = 0 := norm_zero
+    simp [h0, Real.zero_rpow (by linarith : -α - 1 ≠ 0)]
+  · have hpos : (0 : ℝ) < ‖x‖ := norm_pos_iff.mpr hx
+    have hsq : (0 : ℝ) < ‖x‖ ^ 2 := pow_pos hpos 2
+    have hbase : (0 : ℝ) ≤ ‖x‖ ^ 2 + ε ^ 2 := by positivity
+    have hle : (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) ≤ (‖x‖ ^ 2) ^ (-α / 2 - 1) :=
+      Real.rpow_le_rpow_of_nonpos hsq (by nlinarith [sq_nonneg ε]) (by linarith)
+    rw [norm_sq_rpow_eq] at hle
+    have hle' : (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) ≤ ‖x‖ ^ (-α - 2) := by
+      convert hle using 2
+      ring
+    have hxi : |x i| ≤ ‖x‖ := by
+      have h := PiLp.norm_apply_le (p := 2) x i
+      simpa [Real.norm_eq_abs] using h
+    have hpow : (0 : ℝ) ≤ (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) := Real.rpow_nonneg hbase _
+    have he1 : |(-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * x i)|
+        = (α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * |x i|) := by
+      rw [abs_mul, abs_mul, abs_mul, abs_two,
+        abs_of_nonneg hpow]
+      have h1 : |(-α / 2)| = α / 2 := by
+        rw [abs_of_neg (by linarith)]
+        ring
+      rw [h1]
+    rw [he1]
+    have hab : (α / 2) * (2 * |x i|) ≤ (α / 2) * (2 * ‖x‖) := by
+      have h2 : (0 : ℝ) ≤ 2 * |x i| := by positivity
+      nlinarith [hxi, hα]
+    have hmain : (α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * |x i|)
+        ≤ (α / 2) * ‖x‖ ^ (-α - 2) * (2 * ‖x‖) := by
+      calc (α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * |x i|)
+          = ((α / 2) * (2 * |x i|)) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) := by ring
+        _ ≤ ((α / 2) * (2 * ‖x‖)) * ‖x‖ ^ (-α - 2) := by
+            exact mul_le_mul hab hle' hpow (by positivity)
+        _ = (α / 2) * ‖x‖ ^ (-α - 2) * (2 * ‖x‖) := by ring
+    refine hmain.trans_eq ?_
+    calc (α / 2) * ‖x‖ ^ (-α - 2) * (2 * ‖x‖) = α * (‖x‖ ^ (-α - 2) * ‖x‖) := by ring
+      _ = α * ‖x‖ ^ (-α - 1) := by
+          rw [norm_rpow_add_one hx]
+          have hexp : -α - 2 + 1 = -α - 1 := by ring
+          rw [hexp]
+
+end LeanProject.PDE

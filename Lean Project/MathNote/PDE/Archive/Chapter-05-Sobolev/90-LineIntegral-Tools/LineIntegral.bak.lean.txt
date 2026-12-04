@@ -1,0 +1,437 @@
+import Mathlib
+import LeanProject.MathNote.PDE.SobolevBasic
+
+/-!
+# 一维积分基础：坐标切片、微积分基本定理与线段公式
+
+对应 LaTeX：`Chapter-05/section-05.tex`（Sobolev 不等式）、`Chapter-05/section-06.tex`（GNS）。
+
+Sobolev 不等式（GNS、迹定理、Morrey）的全部证明都归结为**一维**的事实：函数沿一条
+平行于坐标轴的直线做微积分基本定理。本文件把这些一维砖块单独抽出来：
+
+* `sliceAt i x`：沿第 `i` 个坐标方向过点 `x` 的直线（仿射映射 `t ↦ x + (t - xᵢ)eᵢ`）；
+* 一维微积分基本定理，绝对连续版本（`lineIntegral_integral_deriv_eq_sub`）；
+* 光滑函数沿直线的线段公式（`lineIntegral_contDiff_sub_eq_integral`）；
+* 紧支撑函数在直线远处的取零性（`lineIntegral_exists_sliceAt_eq_zero`）；
+* 由线段公式导出的点值估计 `lineIntegral_abs_le_lintegral`——这正是 GNS 证明中
+  `|u(x)| ≤ ∫ |Dᵢu|` 那一步。
+
+## 记号约定
+
+底空间固定为 `EuclideanSpace ℝ (Fin n)`，第 `i` 个方向向量是
+`EuclideanSpace.single i 1`，它是单位向量（`‖single i 1‖ = 1`）。
+
+沿直线 `sliceAt i x` 的导数用 `deriv`（一维）或 `(fderiv ℝ u y) (single i 1)`（高维）。
+
+## 关于「点值 vs 几乎处处」
+
+弱导数只决定函数**几乎处处**的取值，因此「u 沿某条直线的线段公式」对任意代表元
+**不成立**（可以在零测集上改动 u 而不改变弱导数）。本文件中：
+
+* 对 `C¹` 函数（`ContDiff ℝ 1 u`）线段公式对**一切** `x, a, b` 成立，
+  见 `lineIntegral_contDiff_sub_eq_integral`；
+* 对弱导数情形，正确的陈述必须带「几乎处处」或「绝对连续」假设，
+  见 `lineIntegral_sub_eq_integral_of_hasDerivAt_ae` 与
+  `lineIntegral_ae_slice_hasWeakDeriv`（后者含 `TODO(proof)`）。
+-/
+
+open MeasureTheory
+open Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 1. 坐标切片 `sliceAt` -/
+
+/-- 沿第 `i` 个坐标方向过点 `x` 的直线（参数化）。
+
+`sliceAt i x t = x + (t - x i) • eᵢ`，其中 `eᵢ = EuclideanSpace.single i 1`。
+它满足 `sliceAt i x (x i) = x`，且第 `i` 个坐标为 `t`、其余坐标与 `x` 相同。 -/
+noncomputable def sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    ℝ → EuclideanSpace ℝ (Fin n) :=
+  fun t => x + (t - x i) • EuclideanSpace.single i 1
+
+/-- `sliceAt` 的展开式（定义性等式）。 -/
+theorem sliceAt_apply (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    sliceAt i x t = x + (t - x i) • EuclideanSpace.single i 1 := rfl
+
+/-- 直线过点 `x`：参数取 `x i` 时回到 `x`。 -/
+@[simp] theorem sliceAt_self (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    sliceAt i x (x i) = x := by
+  simp [sliceAt]
+
+/-- 直线上点的第 `i` 个坐标就是参数 `t`。 -/
+@[simp] theorem sliceAt_coord (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    (sliceAt i x t) i = t := by
+  simp [sliceAt]
+
+/-- 直线上点的其余坐标与 `x` 相同。 -/
+theorem sliceAt_coord_of_ne {i j : Fin n} (h : j ≠ i) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    (sliceAt i x t) j = x j := by
+  simp [sliceAt, h]
+
+/-- `sliceAt` 的连续性（关于参数 `t`）。 -/
+theorem continuous_sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    Continuous (sliceAt i x) := by
+  unfold sliceAt
+  fun_prop
+
+/-- `sliceAt` 的可测性。 -/
+theorem measurable_sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    Measurable (sliceAt i x) :=
+  (continuous_sliceAt i x).measurable
+
+/-- `sliceAt` 作为 `ℝ → EuclideanSpace ℝ (Fin n)` 的导数是常向量 `eᵢ`。 -/
+theorem hasDerivAt_sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    HasDerivAt (sliceAt i x) (EuclideanSpace.single i 1) t := by
+  unfold sliceAt
+  have h : HasDerivAt (fun s : ℝ => x + (s - x i) • EuclideanSpace.single i 1)
+      ((1 : ℝ) • EuclideanSpace.single i 1) t :=
+    (hasDerivAt_id t).sub_const (x i) |>.smul_const _
+      |>.const_add x
+  simpa using h
+
+/-- 不同的参数给出不同的点：`sliceAt i x` 是单射。 -/
+theorem sliceAt_injective (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    Function.Injective (sliceAt i x) := by
+  intro s t h
+  have h' := congrArg (fun y : EuclideanSpace ℝ (Fin n) => y i) h
+  simpa using h'
+
+/-- 沿同一条直线的两次切片可以合并：`sliceAt i (sliceAt i x t) s = sliceAt i x s`。 -/
+theorem sliceAt_sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (s t : ℝ) :
+    sliceAt i (sliceAt i x t) s = sliceAt i x s := by
+  ext j
+  by_cases hj : j = i
+  · subst hj
+    simp
+  · rw [sliceAt_coord_of_ne hj, sliceAt_coord_of_ne hj, sliceAt_coord_of_ne hj]
+
+/-- 直线上的点到基点 `x` 的距离恰好是参数的差：`dist (sliceAt i x t) x = |t - xᵢ|`。
+
+这条引理把「直线上的远处」翻译成「参数远离 `x i`」，是紧支撑论证的关键。 -/
+theorem dist_sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    dist (sliceAt i x t) x = |t - x i| := by
+  rw [dist_eq_norm]
+  have hsub : sliceAt i x t - x = (t - x i) • EuclideanSpace.single i 1 := by
+    rw [sliceAt_apply]
+    abel
+  rw [hsub, norm_smul]
+  simp [Real.norm_eq_abs]
+
+/-- 直线上的点到原点的距离下界（用于支撑集论证）。 -/
+theorem norm_sliceAt_ge (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    ‖sliceAt i x t‖ ≥ |t - x i| - ‖x‖ := by
+  have h2 : |t - x i| ≤ ‖sliceAt i x t‖ + ‖x‖ := by
+    calc |t - x i| = dist (sliceAt i x t) x := (dist_sliceAt i x t).symm
+      _ ≤ dist (sliceAt i x t) 0 + dist 0 x := dist_triangle _ _ _
+      _ = ‖sliceAt i x t‖ + ‖x‖ := by simp
+  linarith
+
+/-! ## 2. 一维微积分基本定理
+
+Mathlib 已有一维 FTC 的两个层次：
+* `intervalIntegral.integral_eq_sub_of_hasDerivAt`：导数处处存在且可积；
+* `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub`：`f` 绝对连续（更弱，
+  只要求 `f'` 几乎处处存在且可积）。
+
+下面把它们包装成本文件的命名，并给出 `L¹` 估计形式。 -/
+
+/-- **一维微积分基本定理**（`HasDerivAt` 形式）。
+
+若 `f` 在 `[a,b]` 上每点可导且导数由 `f'` 给出，且 `f'` 在 `[a,b]` 上可积，
+则 `∫_a^b f' = f b - f a`。 -/
+theorem lineIntegral_integral_eq_sub_of_hasDerivAt {f f' : ℝ → ℝ} {a b : ℝ}
+    (hderiv : ∀ t ∈ uIcc a b, HasDerivAt f (f' t) t)
+    (hint : IntervalIntegrable f' volume a b) :
+    ∫ t in a..b, f' t = f b - f a :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
+
+/-- **一维微积分基本定理**（绝对连续形式）。
+
+这正是 Sobolev 语境下需要的版本：弱导数只给出「几乎处处等于某个可积函数」，
+而绝对连续恰好是「弱导数可积」的一维等价刻画。 -/
+theorem lineIntegral_integral_deriv_eq_sub {f : ℝ → ℝ} {a b : ℝ}
+    (hf : AbsolutelyContinuousOnInterval f a b) :
+    ∫ t in a..b, deriv f t = f b - f a :=
+  hf.integral_deriv_eq_sub
+
+/-- 绝对连续函数的增量被导数的 `L¹` 范数控制（GNS 中反复使用的估计）。 -/
+theorem lineIntegral_abs_sub_le_integral_abs_deriv {f : ℝ → ℝ} {a b : ℝ}
+    (hab : a ≤ b) (hf : AbsolutelyContinuousOnInterval f a b) :
+    |f b - f a| ≤ ∫ t in a..b, |deriv f t| := by
+  rw [← hf.integral_deriv_eq_sub]
+  exact intervalIntegral.abs_integral_le_integral_abs hab
+
+/-- **「绝对连续 + 导数由 `G` 给出」形式的线段公式**。
+
+若 `F` 在 `[a,b]` 上绝对连续，且 `F' = G` 几乎处处成立，则 `F b - F a = ∫_a^b G`。
+这是把（弱）导数信息转成积分等式的标准桥梁：绝对连续性处理「几乎处处」的歧义，
+因为绝对连续函数由它的导数几乎处处决定。 -/
+theorem lineIntegral_sub_eq_integral_of_hasDerivAt_ae {F G : ℝ → ℝ} {a b : ℝ}
+    (hF : AbsolutelyContinuousOnInterval F a b)
+    (hG : ∀ᵐ t ∂(volume : Measure ℝ), t ∈ uIcc a b → HasDerivAt F (G t) t) :
+    F b - F a = ∫ t in a..b, G t := by
+  rw [← hF.integral_deriv_eq_sub]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [hG] with t ht hmem
+  exact (ht (uIoc_subset_uIcc hmem)).deriv
+
+/-! ## 3. 光滑函数沿直线的线段公式
+
+这一段是线段公式的**无歧义**版本：`u` 是 `C¹` 函数时，沿直线的微积分基本定理
+不需要任何假设（不需要紧支撑、不需要可积性，因为导数在紧区间上连续故可积）。
+`C_c¹` 情形的线段公式就是 Evans 在 GNS 证明 Step 1 中使用的形式。 -/
+
+/-- **光滑函数沿直线的线段公式**。
+
+若 `u : EuclideanSpace ℝ (Fin n) → ℝ` 是 `C¹` 的，则对任意基点 `x`、任意方向 `i`
+与任意 `a b : ℝ`，
+
+`u (sliceAt i x b) - u (sliceAt i x a) = ∫_a^b (D u)(sliceAt i x t) · eᵢ dt`。
+
+这是 Sobolev 线段公式的原型：对 `u ∈ C¹`，方向导数沿直线的积分就是函数值的增量。 -/
+theorem lineIntegral_contDiff_sub_eq_integral {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ 1 u) (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (a b : ℝ) :
+    u (sliceAt i x b) - u (sliceAt i x a)
+      = ∫ t in a..b, (fderiv ℝ u (sliceAt i x t)) (EuclideanSpace.single i 1) := by
+  -- 一元函数 `t ↦ u (sliceAt i x t)` 的导数由链式法则给出。
+  have hderiv : ∀ t : ℝ, HasDerivAt (fun s => u (sliceAt i x s))
+      ((fderiv ℝ u (sliceAt i x t)) (EuclideanSpace.single i 1)) t := by
+    intro t
+    have h1 : HasDerivAt (sliceAt i x) (EuclideanSpace.single i 1) t :=
+      hasDerivAt_sliceAt i x t
+    have h2 : HasFDerivAt u (fderiv ℝ u (sliceAt i x t)) (sliceAt i x t) :=
+      (hu.differentiable (by decide)).differentiableAt.hasFDerivAt
+    exact h2.comp_hasDerivAt t h1
+  -- 方向导数沿直线连续，故在紧区间上可积。
+  have hcont : Continuous fun t : ℝ =>
+      (fderiv ℝ u (sliceAt i x t)) (EuclideanSpace.single i 1) :=
+    ((hu.continuous_fderiv (by simp)).comp (continuous_sliceAt i x)).clm_apply continuous_const
+  exact (intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => hderiv t) (hcont.intervalIntegrable a b)).symm
+
+/-! ## 4. 紧支撑函数沿直线的远处取零
+
+若 `u` 紧支撑，则沿任意直线，参数离开 `x i` 足够远之后 `u` 取零。这是把
+`(-∞, +∞)` 上的积分截断到有限区间的依据。 -/
+
+/-- 紧支撑函数沿直线的远处取零。
+
+存在 `R ≥ 0`，使得当 `R < |t - x i|` 时 `u (sliceAt i x t) = 0`。 -/
+theorem lineIntegral_exists_sliceAt_eq_zero {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : HasCompactSupport u) (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    ∃ R : ℝ, 0 ≤ R ∧ ∀ t : ℝ, R < |t - x i| → u (sliceAt i x t) = 0 := by
+  -- 紧支撑的集合有界：存在 `r` 使 `tsupport u ⊆ closedBall 0 r`。
+  obtain ⟨r, hr⟩ := hu.exists_bound_of_continuousOn (continuous_norm.continuousOn)
+  refine ⟨|r| + ‖x‖, by positivity, fun t ht => ?_⟩
+  have hnot : sliceAt i x t ∉ tsupport u := by
+    intro hmem
+    have hb : ‖sliceAt i x t‖ ≤ r := by simpa using hr _ hmem
+    have hge : |t - x i| - ‖x‖ ≤ ‖sliceAt i x t‖ := norm_sliceAt_ge i x t
+    have hle : r ≤ |r| := le_abs_self r
+    linarith
+  have hnot' : sliceAt i x t ∉ Function.support u :=
+    fun h => hnot (subset_closure h)
+  simpa [Function.mem_support] using hnot'
+
+/-- 紧支撑函数沿直线的远处取零（`Icc` 形式：区间之外恒为零）。 -/
+theorem lineIntegral_eq_zero_of_notMem_Icc {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : HasCompactSupport u) (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
+    ∃ R : ℝ, 0 ≤ R ∧ ∀ t : ℝ, t ∉ Set.Icc (x i - R) (x i + R) → u (sliceAt i x t) = 0 := by
+  obtain ⟨R, hR0, hR⟩ := lineIntegral_exists_sliceAt_eq_zero hu i x
+  refine ⟨R, hR0, fun t ht => hR t ?_⟩
+  simp only [Set.mem_Icc, not_and_or, not_le] at ht
+  rcases ht with h | h
+  · rw [abs_of_neg (by linarith)]
+    linarith
+  · rw [abs_of_pos (by linarith)]
+    linarith
+
+/-! ## 5. 线段公式的推论：点值估计（GNS 用）
+
+GNS 证明的第一步是：若 `u` 紧支撑且沿第 `i` 条直线的线段公式成立，则
+
+`|u x| ≤ ∫ |Dᵢu|`（沿该直线）
+
+本段先证明**带「端点取零」假设**的纯实值版本（无需紧支撑），
+再结合第 4 段给出 `lintegral` 形式的整条直线估计。 -/
+
+/-- **线段公式 + 端点取零 ⟹ 点值估计**（实值、有限区间形式）。
+
+若沿第 `i` 条直线（基点 `x`）的线段公式成立，且 `u` 在参数 `a ≤ x i` 处取零，
+则 `|u x|` 被 `|g|` 在 `[a, x i]` 上的积分控制。 -/
+theorem lineIntegral_abs_le_integral_abs {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hline : ∀ a b : ℝ,
+      u (sliceAt i x b) - u (sliceAt i x a) = ∫ t in a..b, g (sliceAt i x t))
+    {a : ℝ} (hax : a ≤ x i) (ha : u (sliceAt i x a) = 0) :
+    |u x| ≤ ∫ t in a..(x i), |g (sliceAt i x t)| := by
+  have h := hline a (x i)
+  rw [sliceAt_self, ha, sub_zero] at h
+  rw [h]
+  exact intervalIntegral.abs_integral_le_integral_abs hax
+
+/-- 非负实函数的区间积分被 `lintegral` 控制（无需可积性）。
+
+这是把实值估计转成 `ℝ≥0∞` 估计的技术引理：可积时用
+`ofReal_integral_eq_lintegral_ofReal`，不可积时左边为 `0`。 -/
+theorem lineIntegral_ofReal_integral_le_lintegral_of_nonneg {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : 0 ≤ᵐ[μ] f) :
+    ENNReal.ofReal (∫ a, f a ∂μ) ≤ ∫⁻ a, ENNReal.ofReal (f a) ∂μ := by
+  by_cases h : Integrable f μ
+  · rw [ofReal_integral_eq_lintegral_ofReal h hf]
+  · rw [integral_undef h, ENNReal.ofReal_zero]
+    positivity
+
+/-- `lineIntegral_ofReal_integral_le_lintegral_of_nonneg` 的区间版本。 -/
+theorem lineIntegral_ofReal_integral_le_lintegral {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hf : 0 ≤ᵐ[(volume : Measure ℝ)] f) :
+    ENNReal.ofReal (∫ t in a..b, f t) ≤ ∫⁻ t in Ioc a b, ENNReal.ofReal (f t) := by
+  rw [intervalIntegral.integral_of_le hab]
+  by_cases h : Integrable f (volume.restrict (Ioc a b))
+  · rw [ofReal_integral_eq_lintegral_ofReal h (MeasureTheory.ae_mono Measure.restrict_le_self hf)]
+  · rw [integral_undef h, ENNReal.ofReal_zero]
+    positivity
+
+/-- **GNS 的点值估计（整条直线的 `lintegral` 形式）**。
+
+设 `u` 紧支撑，`g` 是 `u` 沿方向 `i` 的弱导数，且沿过 `x` 的第 `i` 条直线线段公式成立。
+则
+
+`|u x| ≤ ∫ ‖g(sliceAt i x t)‖ dt`（整条直线上的 `lintegral`，即 `L¹` 范数）。
+
+这正是 Evans 5.6.1（GNS）Step 1 中对每个 `i = 1,…,n` 所使用的不等式：
+它把 `|u|` 的逐点值用 `|Dᵢu|` 沿直线的积分控制住，随后对 `i` 连乘即得 GNS。
+用 `lintegral` 陈述避免了「`g` 不可积时实值积分为 `0`」的 Lean 约定陷阱。 -/
+theorem lineIntegral_abs_le_lintegral {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    {x : EuclideanSpace ℝ (Fin n)}
+    (hline : ∀ a b : ℝ,
+      u (sliceAt i x b) - u (sliceAt i x a) = ∫ t in a..b, g (sliceAt i x t))
+    (hu : HasCompactSupport u) :
+    ENNReal.ofReal |u x| ≤ ∫⁻ t, ENNReal.ofReal ‖g (sliceAt i x t)‖ := by
+  -- 在紧支撑之外 `u` 沿直线取零，故可以把积分截断到 `[x i - (R+1), x i]`。
+  obtain ⟨R, hR0, hR⟩ := lineIntegral_exists_sliceAt_eq_zero hu i x
+  have hax : x i - (R + 1) ≤ x i := by linarith
+  have hazero : u (sliceAt i x (x i - (R + 1))) = 0 := by
+    apply hR
+    have h1 : x i - (R + 1) - x i = -(R + 1) := by ring
+    rw [h1, abs_neg, abs_of_pos (by linarith)]
+    linarith
+  have h1 : |u x| ≤ ∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)| :=
+    lineIntegral_abs_le_integral_abs hline hax hazero
+  have h2 : ENNReal.ofReal |u x|
+      ≤ ENNReal.ofReal (∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)|) :=
+    ENNReal.ofReal_le_ofReal h1
+  have h3 : ENNReal.ofReal (∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)|)
+      ≤ ∫⁻ t in Ioc (x i - (R + 1)) (x i), ENNReal.ofReal |g (sliceAt i x t)| :=
+    lineIntegral_ofReal_integral_le_lintegral hax
+      (Filter.Eventually.of_forall fun t => abs_nonneg _)
+  have h4 : ∫⁻ t in Ioc (x i - (R + 1)) (x i), ENNReal.ofReal |g (sliceAt i x t)|
+      ≤ ∫⁻ t, ENNReal.ofReal |g (sliceAt i x t)| :=
+    lintegral_mono' (μ := volume.restrict (Ioc (x i - (R + 1)) (x i))) (ν := volume)
+      Measure.restrict_le_self le_rfl
+  calc ENNReal.ofReal |u x|
+      ≤ ENNReal.ofReal (∫ t in (x i - (R + 1))..(x i), |g (sliceAt i x t)|) := h2
+    _ ≤ ∫⁻ t in Ioc (x i - (R + 1)) (x i), ENNReal.ofReal |g (sliceAt i x t)| := h3
+    _ ≤ ∫⁻ t, ENNReal.ofReal |g (sliceAt i x t)| := h4
+    _ = ∫⁻ t, ENNReal.ofReal ‖g (sliceAt i x t)‖ := by
+        simp only [Real.norm_eq_abs]
+
+/-! ## 5'. 光滑紧支撑情形：GNS 点值估计的无条件版本 -/
+
+/-- **`C¹` 紧支撑函数的 GNS 点值估计**。
+
+若 `u : EuclideanSpace ℝ (Fin n) → ℝ` 是 `C¹` 且有紧支撑，则对**每个** `x` 与每个方向 `i`，
+
+`|u x| ≤ ∫ ‖Dᵢu (sliceAt i x t)‖ dt`（整条直线上的 `lintegral`）。
+
+与 `lineIntegral_abs_le_lintegral` 相比，这里把「线段公式」从假设升级为定理
+（`lineIntegral_contDiff_sub_eq_integral`），因此是**无条件**的。Evans 5.6.1（GNS）
+Step 1 正是在 `C_c¹` 函数上使用这条不等式；补上 `C_c^∞` 在 `W^{1,p}_0` 中的稠密性后
+即可推广到弱导数情形。 -/
+theorem lineIntegral_contDiff_abs_le_lintegral {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) (i : Fin n)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    ENNReal.ofReal |u x|
+      ≤ ∫⁻ t, ENNReal.ofReal ‖(fderiv ℝ u (sliceAt i x t)) (EuclideanSpace.single i 1)‖ :=
+  lineIntegral_abs_le_lintegral
+    (u := u) (g := fun y => (fderiv ℝ u y) (EuclideanSpace.single i 1)) (i := i) (x := x)
+    (fun a b => lineIntegral_contDiff_sub_eq_integral hu i x a b) hc
+
+/-- **`TestFunction` 版本（供 GNS 直接使用）**。
+
+`TestFunction Ω φ`（`C_c^∞(Ω)`）的成员满足 `ContDiff ℝ ⊤`，故 `C¹` 点值估计直接可用；
+这是 Evans 5.6.1 中对 `C_c^1(Ω)` 函数使用的形式。 -/
+theorem lineIntegral_testFunction_abs_le_lintegral {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {φ : EuclideanSpace ℝ (Fin n) → ℝ} (hφ : TestFunction Ω φ) (i : Fin n)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    ENNReal.ofReal |φ x|
+      ≤ ∫⁻ t, ENNReal.ofReal ‖(fderiv ℝ φ (sliceAt i x t)) (EuclideanSpace.single i 1)‖ :=
+  lineIntegral_contDiff_abs_le_lintegral
+    (hφ.contDiff.of_le (by simp)) hφ.hasCompactSupport i x
+
+/-- `C¹` 函数沿直线、在函数取零的两个端点之间的方向导数积分为零。
+
+（Evans 中「紧支撑函数的导数积分为零」的一维局部形式。） -/
+theorem lineIntegral_contDiff_integral_eq_zero {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ 1 u) (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) {a b : ℝ}
+    (ha : u (sliceAt i x a) = 0) (hb : u (sliceAt i x b) = 0) :
+    ∫ t in a..b, (fderiv ℝ u (sliceAt i x t)) (EuclideanSpace.single i 1) = 0 := by
+  have h := lineIntegral_contDiff_sub_eq_integral hu i x a b
+  rw [hb, ha, sub_zero] at h
+  exact h.symm
+
+/-! ## 6. Sobolev 线段公式（弱导数形式）
+
+这一段陈述真正需要的定理 B：`u ∈ W^{1,p}`、`g = Dᵢu` 弱导数时，`u` 沿直线的
+一维弱导数就是 `g` 沿直线的限制。证明需要把高维弱导数恒等式沿 `i` 方向做
+Fubini 分解，详见下面的 `TODO(proof)`。 -/
+
+/-- **一维化：弱导数沿直线的限制**（`TODO(proof)`）。
+
+若 `g` 是 `u` 沿方向 `i` 的弱导数（Evans 5.2.1 的整体定义），则对**几乎处处**的点 `x`，
+一元函数 `t ↦ u (sliceAt i x t)` 的弱导数就是 `t ↦ g (sliceAt i x t)`。
+
+证明要点（尚未完成的部分）：
+1. 取乘积型试验函数 `Φ y = ψ (y i) * θ y`，其中 `θ` 沿 `i` 方向为常数
+   （即 `fderiv ℝ θ y (single i 1) = 0`），则 `∂ᵢΦ y = deriv ψ (y i) * θ y`，
+   代入 `HasWeakDeriv` 得
+   `∫ y, u y * deriv ψ (y i) * θ y = -∫ y, g y * ψ (y i) * θ y`；
+2. 对 `y = (y i, y_{-i})` 做 Fubini 分解（`MeasureTheory.Measure.pi` +
+   `measurePreserving_piFinSuccAbove`），把上式化为
+   `∫ θ (y_{-i}) [∫ t, u(sliceAt i x t) * deriv ψ t] = -∫ θ (y_{-i}) [∫ t, g(sliceAt i x t) * ψ t]`；
+3. 由 `θ` 的任意性（变分法基本引理，横向变量上）得到对几乎每个 `x_{-i}`
+   括号内的等式成立；
+4. 用可数稠密的试验函数族 `ψ` 把「几乎处处」同时化。
+
+阻塞点：本项目尚未建立 `EuclideanSpace ℝ (Fin n)` 与 `Measure.pi`（坐标乘积测度）
+之间的 Fubini 桥接，也没有 `C_c^∞` 在横向变量上的变分法基本引理。 -/
+theorem lineIntegral_ae_slice_hasWeakDeriv {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (h : HasWeakDeriv u g i) :
+    ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))), ∀ ψ : ℝ → ℝ,
+      ContDiff ℝ (↑(⊤ : ℕ∞)) ψ → HasCompactSupport ψ →
+      ∫ t, u (sliceAt i x t) * deriv ψ t = -∫ t, g (sliceAt i x t) * ψ t := by
+  sorry
+
+/-- **Sobolev 线段公式**（连续代表元 + 弱导数形式，`TODO(proof)`）。
+
+若 `u` 连续、`g` 是 `u` 沿方向 `i` 的弱导数，则对几乎处处的 `x`，函数
+`t ↦ u (sliceAt i x t)` 绝对连续，且对**一切** `a b` 有线段公式
+
+`u (sliceAt i x b) - u (sliceAt i x a) = ∫_a^b g (sliceAt i x t) dt`。
+
+「对一切 `a b`」之所以可能，是因为 `u` 连续：绝对连续函数与连续函数若几乎处处相等
+则处处相等。
+
+证明依赖 `lineIntegral_ae_slice_hasWeakDeriv` 与一维刻画
+「弱导数可积 ⟹ 绝对连续（在零测集上修正后）」。 -/
+theorem lineIntegral_sub_eq_integral_of_hasWeakDeriv {u g : EuclideanSpace ℝ (Fin n) → ℝ}
+    {i : Fin n} (h : HasWeakDeriv u g i) (hcont : Continuous u) :
+    ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))), ∀ a b : ℝ,
+      u (sliceAt i x b) - u (sliceAt i x a) = ∫ t in a..b, g (sliceAt i x t) := by
+  sorry
+
+end LeanProject.PDE

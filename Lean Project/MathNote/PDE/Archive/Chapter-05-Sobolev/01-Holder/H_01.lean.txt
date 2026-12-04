@@ -1,0 +1,98 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Holder
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+namespace HolderAux
+
+variable {n : ℕ}
+
+/-- 连续线性泛函在 `single` 对偶基下的展开。 -/
+theorem clm_eq_sum_innerSL (T : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
+    T = ∑ i : Fin n, T (EuclideanSpace.single i 1) • innerSL ℝ (EuclideanSpace.single i 1) := by
+  ext v
+  have hv : (∑ i : Fin n, (v i) • EuclideanSpace.single i 1) = v := by
+    have h := (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr' v
+    simpa only [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, map_one,
+      one_mul] using h
+  have hL : T v = ∑ i : Fin n, (v i) * T (EuclideanSpace.single i 1) := by
+    conv_lhs => rw [← hv, map_sum]
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    rw [map_smul, smul_eq_mul]
+  have hR : (∑ i : Fin n, T (EuclideanSpace.single i 1) • innerSL ℝ (EuclideanSpace.single i (1:ℝ))) v
+      = ∑ i : Fin n, (v i) * T (EuclideanSpace.single i 1) := by
+    rw [sum_apply]
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    simp only [ContinuousLinearMap.smul_apply, innerSL_apply_apply,
+      EuclideanSpace.inner_single_left, map_one, one_mul, smul_eq_mul]
+    ring
+  rw [hL, hR]
+
+/-- `fderiv (iterDeriv g α)` 在 `single` 对偶基下的展开。 -/
+theorem fderiv_iterDeriv_eq_sum (g : EuclideanSpace ℝ (Fin n) → ℝ) (α : MultiIndex n)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    fderiv ℝ (iterDeriv g α) x =
+      ∑ i : Fin n, iterDeriv g (i :: α) x • innerSL ℝ (EuclideanSpace.single i (1 : ℝ)) :=
+  clm_eq_sum_innerSL (fderiv ℝ (iterDeriv g α) x)
+
+/-- `fderiv (iterDeriv g α)` 的算子范数上界。 -/
+theorem norm_fderiv_iterDeriv_le (g : EuclideanSpace ℝ (Fin n) → ℝ) (α : MultiIndex n)
+    (x : EuclideanSpace ℝ (Fin n)) (C : Fin n → ℝ) (hC : ∀ i, |iterDeriv g (i :: α) x| ≤ C i) :
+    ‖fderiv ℝ (iterDeriv g α) x‖ ≤ ∑ i : Fin n, C i := by
+  rw [fderiv_iterDeriv_eq_sum]
+  refine (norm_sum_le _ _).trans ?_
+  apply Finset.sum_le_sum
+  intro i _
+  have h1 : ‖innerSL ℝ (EuclideanSpace.single i (1 : ℝ))‖ = 1 := by
+    rw [innerSL_apply_norm]
+    simp
+  calc ‖iterDeriv g (i :: α) x • innerSL ℝ (EuclideanSpace.single i (1 : ℝ))‖
+      = ‖iterDeriv g (i :: α) x‖ * ‖innerSL ℝ (EuclideanSpace.single i (1 : ℝ))‖ := norm_smul _ _
+    _ = ‖iterDeriv g (i :: α) x‖ * 1 := by rw [h1]
+    _ = ‖iterDeriv g (i :: α) x‖ := mul_one _
+    _ ≤ C i := by
+        rw [Real.norm_eq_abs]; exact hC i
+
+/-- 迭代导数的分级正则性：若 `g` 在开集 `U` 上 `C^k`，则 `iterDeriv g α` 在 `U` 上
+`C^{k-|α|}`。 -/
+theorem contDiffOn_iterDeriv {k : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))} (hU : IsOpen U)
+    {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : ContDiffOn ℝ (k : ℕ∞) g U) :
+    ∀ (α : MultiIndex n), α.length ≤ k →
+      ContDiffOn ℝ ((k - α.length : ℕ) : ℕ∞) (iterDeriv g α) U := by
+  intro α
+  induction α with
+  | nil =>
+      intro _
+      simpa using hg
+  | cons i α ih =>
+      intro hα
+      have hα' : α.length ≤ k := by
+        simp only [List.length_cons] at hα
+        omega
+      have hlt : α.length < k := by
+        simp only [List.length_cons] at hα
+        omega
+      have hk1 : (((k - α.length - 1 : ℕ) : ℕ∞) : WithTop ℕ∞) + 1
+          = (((k - α.length : ℕ) : ℕ∞) : WithTop ℕ∞) := by
+        have hsub : k - α.length - 1 + 1 = k - α.length :=
+          Nat.sub_add_cancel (by omega : 1 ≤ k - α.length)
+        rw [← hsub]
+        push_cast
+        ring
+      have hfd := (ih hα').fderiv_of_isOpen hU
+        (m := ((k - α.length - 1 : ℕ) : ℕ∞)) (le_of_eq hk1)
+      have h2 : ContDiffOn ℝ ((k - α.length - 1 : ℕ) : ℕ∞)
+          (fun x => (fderiv ℝ (iterDeriv g α) x) (EuclideanSpace.single i (1 : ℝ))) U :=
+        hfd.clm_apply (contDiffOn_const (c := EuclideanSpace.single i (1 : ℝ)) (s := U) (𝕜 := ℝ))
+      have hkm : k - (i :: α).length = k - α.length - 1 := by
+        simp only [List.length_cons]
+        omega
+      rw [← hkm] at h2
+      simpa only [iterDeriv_cons] using h2
+
+end HolderAux
+end LeanProject.PDE

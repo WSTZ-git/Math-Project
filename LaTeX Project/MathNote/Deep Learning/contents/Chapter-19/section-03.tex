@@ -1,58 +1,56 @@
 \documentclass[../../main.tex]{subfiles}
+
 \graphicspath{{../../image/}{../../figure/}}
+
 \begin{document}
 
 \section{习题}\label{section:ch19-习题}
 
 \begin{exercise}\label{exercise:ch19-01}
-（★★）证明对于任何分布 $q(\bm{z}\mid\bm{\phi})$ 和任何函数 $G(\bm{z})$，以下关系成立：
+（$\star\star$）证明对于任何分布 $q(\bm{z}\mid\bm{\phi})$ 和任何函数 $G(\bm{z})$，以下关系成立：
 \begin{align}
-\nabla_{\bm{\phi}}\int q(\bm{z}\mid\bm{\phi})G(\bm{z})\,\mathrm{d}\bm{z}=\int q(\bm{z}\mid\bm{\phi})G(\bm{z})\nabla_{\bm{\phi}}\ln q(\bm{z}\mid\bm{\phi})\,\mathrm{d}\bm{z}.
-\label{align:ch19-得分恒等式}
+\nabla_{\bm{\phi}}\int q(\bm{z}\mid\bm{\phi})G(\bm{z})\,\mathrm{d}\bm{z}=\int q(\bm{z}\mid\bm{\phi})G(\bm{z})\nabla_{\bm{\phi}}\ln q(\bm{z}\mid\bm{\phi})\,\mathrm{d}\bm{z}.\label{align:ch19-得分恒等式}
 \end{align}
-证明\eqref{align:ch19-得分恒等式}左侧的部分可以通过以下 Monte Carlo 估计器来近似：
+说明\eqref{align:ch19-得分恒等式}左侧的部分可以通过以下蒙特卡洛估计器来近似：
 \begin{align}
-\nabla_{\bm{\phi}}\int q(\bm{z}\mid\bm{\phi})G(\bm{z})\,\mathrm{d}\bm{z}\approx\sum_{i}G(\bm{z}^{(i)})\nabla_{\bm{\phi}}\ln q(\bm{z}^{(i)}\mid\bm{\phi}),
-\label{align:ch19-得分估计}
+\nabla_{\bm{\phi}}\int q(\bm{z}\mid\bm{\phi})G(\bm{z})\,\mathrm{d}\bm{z}\approx\frac{1}{L}\sum_{l=1}^{L}G\bigl(\bm{z}^{(l)}\bigr)\nabla_{\bm{\phi}}\ln q\bigl(\bm{z}^{(l)}\mid\bm{\phi}\bigr),\label{align:ch19-得分估计}
 \end{align}
-其中样本集 $\{\bm{z}^{(i)}\}$ 是独立地从分布 $q(\bm{z}\mid\bm{\phi})$ 中抽取的。验证这个估计器是无偏的，即\eqref{align:ch19-得分估计}右侧部分的平均值在样本分布上取平均后等于\eqref{align:ch19-得分估计}左侧部分。原则上，通过设置 $G(\bm{z})=p(\bm{x}\mid\bm{z},\bm{w})$，这个结果将允许在不使用重参数化技巧的情况下计算\eqref{align:ch19-逐点elbo拆分}右侧第二项关于 $\bm{\phi}$ 的梯度。另外，由于这种方法是无偏的，因此它能够在无限数量的样本极限下给出精确答案。然而，重参数化技巧更有效率，因为可以直接计算 $\bm{\phi}$ 的改变而导致 $\bm{z}$ 的改变所引起的 $p(\bm{x}\mid\bm{z},\bm{w})$ 的变化，这意味着只需要更少的样本就能获得良好的准确度。
+其中样本集 $\{\bm{z}^{(l)}\}_{l=1}^{L}$ 独立地从分布 $q(\bm{z}\mid\bm{\phi})$ 中抽取。验证这个估计器是无偏的，即\eqref{align:ch19-得分估计}右侧部分的平均值在样本分布上取平均后等于\eqref{align:ch19-得分估计}左侧部分。原则上，通过设置 $G(\bm{z})=\ln p(\bm{x}\mid\bm{z},\bm{w})$，这个结果将允许在不使用重参数化技巧的情况下计算\eqref{align:ch19-逐点elbo拆分}右侧第一项关于 $\bm{\phi}$ 的梯度。另外，由于这种方法是无偏的，因此它能够在无限数量的样本极限下给出精确答案；然而，重参数化技巧更有效率，因为可以直接计算 $\bm{\phi}$ 的改变而导致 $\bm{z}$ 的改变所引起的 $p(\bm{x}\mid\bm{z},\bm{w})$ 的变化，这意味着只需要更少的样本就能获得良好的准确度。
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch19-02}
-（★）验证如果 $\varepsilon$ 具有零均值、单位方差的 Gauss 分布，则\eqref{align:ch19-重参数化采样}中的变量 $z$ 将具有均值为 $\mu$、方差为 $\sigma^{2}$ 的 Gauss 分布。
+（$\star$）验证如果 $\varepsilon$ 具有零均值、单位方差的高斯分布，则\eqref{align:ch19-重参数化采样}中的变量 $z$ 将具有均值为 $\mu$、方差为 $\sigma^{2}$ 的高斯分布。
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch19-03}
-（★★）将具有对角协方差矩阵的 VAE 编码器网络 [式\eqref{align:ch19-编码器}] 扩展成一个具有一般协方差矩阵的网络。考虑一个从简单 Gauss 分布中抽取的 $K$ 维随机向量：
+（$\star\star$）将具有对角协方差矩阵的 VAE 编码器网络\eqref{align:ch19-编码器}扩展成一个具有一般协方差矩阵的网络。考虑一个从简单高斯分布中抽取的 $K$ 维随机向量：
 \begin{align}
-\bm{\varepsilon}\sim\mathcal{N}(\bm{0},\bm{I}),
-\label{align:ch19-标准正态}
+\bm{\varepsilon}\sim\mathcal{N}(\bm{0},\bm{I}),\label{align:ch19-标准正态}
 \end{align}
 然后使用下面的关系对其进行线性变换：
 \begin{align}
-\bm{z}=\bm{\mu}+\bm{L}\bm{\varepsilon},
-\label{align:ch19-线性变换}
+\bm{z}=\bm{\mu}+\bm{L}\bm{\varepsilon},\label{align:ch19-线性变换}
 \end{align}
-其中 $\bm{L}$ 是一个下三角矩阵（即一个 $K\times K$ 矩阵，其中主对角线以上所有的元素都是零）。证明 $\bm{z}$ 具有分布 $\mathcal{N}(\bm{z}\mid\bm{\mu},\bm{\Sigma})$，并写出 $\bm{\Sigma}$ 关于 $\bm{L}$ 的表达式，解释为什么 $\bm{L}$ 的对角元素必须是非负的。描述 $\bm{\mu}$ 和 $\bm{L}$ 如何能够作为神经网络的输出，并讨论适合的输出单元激活函数。
+其中 $\bm{L}$ 是一个下三角矩阵（即一个 $K\times K$ 矩阵，其中主对角线以上所有的元素都是零）。证明 $\bm{z}$ 具有分布 $\mathcal{N}(\bm{z}\mid\bm{\mu},\bm{\Sigma})$，并写出 $\bm{\Sigma}$ 关于 $\bm{L}$ 的表达式，解释为什么 $\bm{L}$ 的对角元素必须是非负的。描述 $\bm{\mu}$ 和 $\bm{L}$ 如何才能够作为神经网络的输出，并讨论适合的输出单元激活函数。
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch19-04}
-（★★）计算\eqref{align:ch19-逐点elbo拆分}中的 KL 散度项，并计算这一项相对于 $\bm{w}$ 和 $\bm{\phi}$ 的梯度，以便训练编码器网络和解码器网络。
+（$\star\star$）计算\eqref{align:ch19-逐点elbo拆分}中的 KL 散度项，并计算这一项相对于 $\bm{w}$ 和 $\bm{\phi}$ 的梯度，以便训练编码器网络和解码器网络。
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch19-05}
-（★）\eqref{align:ch19-逐点elbo}给出的证据下界可以写成\eqref{align:ch19-逐点elbo拆分}的形式，证明其也可以写成如下形式：
+（$\star$）\eqref{align:ch19-逐点elbo}给出的证据下界可以写成\eqref{align:ch19-逐点elbo拆分}的形式，证明它也可以写成如下形式：
 \begin{align}
-\mathcal{L}_n(\bm{w},\bm{\phi})=\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln\big\{p(\bm{x}_n\mid\bm{z}_n,\bm{w})\,p(\bm{z}_n)\big\}\mathrm{d}\bm{z}_n-\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\,\mathrm{d}\bm{z}_n.
-\label{align:ch19-elbo形式一}
+\mathcal{L}_n(\bm{w},\bm{\phi})&=\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln\bigl\{p(\bm{x}_n\mid\bm{z}_n,\bm{w})\,p(\bm{z}_n)\bigr\}\,\mathrm{d}\bm{z}_n\nonumber\\
+&\quad-\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\,\mathrm{d}\bm{z}_n.\label{align:ch19-elbo形式一}
 \end{align}
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch19-06}
-（★）证明\eqref{align:ch19-逐点elbo}给出的证据下界可以写成如下形式：
+（$\star$）证明\eqref{align:ch19-逐点elbo}给出的证据下界可以写成如下形式：
 \begin{align}
-\mathcal{L}_n(\bm{w},\bm{\phi})=\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln p(\bm{z}_n)\,\mathrm{d}\bm{z}_n+\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln\Big\{\frac{p(\bm{x}_n\mid\bm{z}_n,\bm{w})}{q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})}\Big\}\mathrm{d}\bm{z}_n.
-\label{align:ch19-elbo形式二}
+\mathcal{L}_n(\bm{w},\bm{\phi})&=\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln p(\bm{z}_n)\,\mathrm{d}\bm{z}_n\nonumber\\
+&\quad+\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln\Bigl\{\frac{p(\bm{x}_n\mid\bm{z}_n,\bm{w})}{q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})}\Bigr\}\,\mathrm{d}\bm{z}_n.\label{align:ch19-elbo形式二}
 \end{align}
 \end{exercise}
 

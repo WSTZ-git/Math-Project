@@ -1,0 +1,120 @@
+import Mathlib
+
+open scoped Polynomial Topology
+open MeasureTheory Filter
+
+namespace ScratchLI
+
+/-! ## 多项式原函数 -/
+
+/-- 多项式原函数。 -/
+noncomputable def polyAnti (p : ℝ[X]) : ℝ[X] :=
+  p.sum fun n a => Polynomial.C (a / (n + 1)) * Polynomial.X ^ (n + 1)
+
+theorem derivative_mono_term (n : ℕ) (a : ℝ) :
+    Polynomial.derivative (Polynomial.C (a / (n + 1)) * Polynomial.X ^ (n + 1))
+      = Polynomial.C a * Polynomial.X ^ n := by
+  rw [Polynomial.derivative_C_mul, Polynomial.derivative_X_pow]
+  rw [show n + 1 - 1 = n from by omega]
+  rw [← mul_assoc, ← Polynomial.C_mul]
+  congr 1
+  have hn : ((n : ℝ) + 1) ≠ 0 := by positivity
+  push_cast
+  field_simp
+
+theorem sum_C_coeff_eq (p : ℝ[X]) :
+    (∑ n ∈ p.support, Polynomial.C (p.coeff n) * Polynomial.X ^ n) = p := by
+  simpa only [Polynomial.sum_def] using Polynomial.sum_C_mul_X_pow_eq p
+
+set_option maxHeartbeats 800000 in
+theorem derivative_polyAnti (p : ℝ[X]) : (polyAnti p).derivative = p := by
+  have h1 : (polyAnti p).derivative
+      = ∑ n ∈ p.support, Polynomial.C (p.coeff n) * Polynomial.X ^ n := by
+    rw [polyAnti, Polynomial.sum_def, Polynomial.derivative_sum]
+    exact Finset.sum_congr rfl fun n _ => derivative_mono_term n (p.coeff n)
+  rw [h1, sum_C_coeff_eq]
+
+theorem hasDerivAt_polyAnti (p : ℝ[X]) (t : ℝ) :
+    HasDerivAt (fun s => (polyAnti p).eval s) (p.eval t) t := by
+  have h := (polyAnti p).hasDerivAt t
+  rwa [derivative_polyAnti] at h
+
+set_option maxHeartbeats 800000 in
+theorem contDiff_polyAnti (p : ℝ[X]) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (fun s => (polyAnti p).eval s) := by
+  have h := Polynomial.contDiff_aeval (𝕜 := ℝ) (f := polyAnti p) (n := (↑(⊤ : ℕ∞) : WithTop ℕ∞))
+  simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using h
+
+/-! ## 有理系数多项式提升 -/
+
+/-- 有理系数多项式提升为实系数多项式。 -/
+noncomputable def ratToReal (q : ℚ[X]) : ℝ[X] := q.map (algebraMap ℚ ℝ)
+
+/-! ## 光滑截断 -/
+
+/-- 中心在 `0`、内半径 `R`、外半径 `2R` 的光滑截断。 -/
+noncomputable def cutAt (R : ℝ) (hR : 0 < R) : ℝ → ℝ :=
+  ⇑(⟨R, 2 * R, hR, by linarith⟩ : ContDiffBump (0 : ℝ))
+
+theorem cutAt_contDiff (R : ℝ) (hR : 0 < R) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (cutAt R hR) :=
+  ContDiffBump.contDiff (f := ⟨R, 2 * R, hR, by linarith⟩) (n := ⊤)
+
+theorem cutAt_one (R : ℝ) (hR : 0 < R) {t : ℝ} (ht : |t| ≤ R) : cutAt R hR t = 1 := by
+  apply ContDiffBump.one_of_mem_closedBall
+  simpa [Metric.mem_closedBall, Real.dist_eq, cutAt] using ht
+
+theorem cutAt_zero (R : ℝ) (hR : 0 < R) {t : ℝ} (ht : 2 * R ≤ |t|) : cutAt R hR t = 0 := by
+  apply ContDiffBump.zero_of_le_dist
+  rw [Real.dist_eq, sub_zero]
+  exact ht
+
+theorem cutAt_nonneg (R : ℝ) (hR : 0 < R) (t : ℝ) : 0 ≤ cutAt R hR t :=
+  ContDiffBump.nonneg (f := ⟨R, 2 * R, hR, by linarith⟩) (x := t)
+
+theorem hasCompactSupport_cutAt (R : ℝ) (hR : 0 < R) : HasCompactSupport (cutAt R hR) :=
+  ContDiffBump.hasCompactSupport (f := ⟨R, 2 * R, hR, by linarith⟩)
+
+theorem cutAt_deriv_zero (R : ℝ) (hR : 0 < R) {t : ℝ} (ht : 2 * R < |t|) :
+    deriv (cutAt R hR) t = 0 := by
+  have hopen : IsOpen {s : ℝ | 2 * R < |s|} := isOpen_lt continuous_const continuous_abs
+  have h : (cutAt R hR) =ᶠ[𝓝 t] (fun _ => (0 : ℝ)) := by
+    filter_upwards [hopen.mem_nhds ht] with s hs
+    exact cutAt_zero R hR (le_of_lt hs)
+  rw [h.deriv_eq, deriv_const]
+
+theorem exists_bound_deriv_cutAt (R : ℝ) (hR : 0 < R) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, |deriv (cutAt R hR) t| ≤ C := by
+  have hcont : Continuous (deriv (cutAt R hR)) :=
+    (cutAt_contDiff R hR).continuous_deriv (by simp)
+  have hsupp : HasCompactSupport (deriv (cutAt R hR)) :=
+    hasCompactSupport_cutAt R hR |>.deriv
+  obtain ⟨C, hC⟩ := hsupp.exists_bound_of_continuousOn hcont.continuousOn
+  refine ⟨max C 0, le_max_right _ _, fun t => ?_⟩
+  by_cases ht : t ∈ tsupport (deriv (cutAt R hR))
+  · have h1 : ‖deriv (cutAt R hR) t‖ ≤ C := hC t ht
+    rw [Real.norm_eq_abs] at h1
+    exact le_trans h1 (le_max_left _ _)
+  · rw [image_eq_zero_of_notMem_tsupport ht, abs_zero]
+    exact le_max_right _ _
+
+/-! ## 试验函数族 -/
+
+/-- 可数试验函数族成员：`β_R(t) * ((polyAnti q)(t) + c)`。 -/
+noncomputable def testFamily (M : ℕ) (q : ℚ[X]) (c : ℚ) : ℝ → ℝ :=
+  fun t => cutAt ((M : ℝ) + 1) (by positivity) t * ((polyAnti (ratToReal q)).eval t + (c : ℝ))
+
+set_option maxHeartbeats 800000 in
+theorem contDiff_testFamily (M : ℕ) (q : ℚ[X]) (c : ℚ) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) (testFamily M q c) := by
+  unfold testFamily
+  exact (cutAt_contDiff _ _).mul ((contDiff_polyAnti _).add contDiff_const)
+
+theorem hasCompactSupport_testFamily (M : ℕ) (q : ℚ[X]) (c : ℚ) :
+    HasCompactSupport (testFamily M q c) := by
+  have h1 : HasCompactSupport (cutAt ((M : ℝ) + 1) (by positivity)) :=
+    hasCompactSupport_cutAt _ _
+  unfold testFamily
+  exact h1.mul_right
+
+end ScratchLI

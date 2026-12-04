@@ -1,0 +1,9 @@
+import LeanProject.MathNote.PDE.LineIntegral
+open MeasureTheory Set
+open scoped Topology ENNReal
+namespace LeanProject.PDE
+example {φ : ℝ → ℝ} (hφ : ContDiff ℝ (↑(⊤ : ℕ∞)) φ) (A t : ℝ) :
+    HasDerivAt (fun u => ∫ s in A..u, φ s) (φ t) t :=
+  intervalIntegral.integral_hasDerivAt_right (hφ.continuous.intervalIntegrable A t)
+    (hφ.continuous.stronglyMeasurableAtFilter volume (𝓝 t)) hφ.continuous.continuousAt
+end LeanProject.PDE

@@ -6,223 +6,291 @@
 
 \section{梯度下降优化}\label{section:ch07-梯度下降优化}
 
-对于神经网络这种具有复杂结构的误差函数而言，试图找到方程 $\nabla E(\mathbf{w})=\mathbf{0}$ 的解析解是不现实的，因此我们需要借助于迭代式的数值优化方法。连续非线性函数的优化问题一直是学术界广泛研究的课题，有大量的文献详细阐述了各种高效求解的方法。大多数优化技术首先要为权重向量选取一个初始值 $\mathbf{w}^{(0)}$，然后按照如下所示的迭代规则在权重空间中逐步搜索：
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 可微。迭代优化算法从初始权重向量 $\boldsymbol{w}^{(0)}\in\Omega$ 出发，按
 \begin{align}
-\mathbf{w}^{(\tau)} = \mathbf{w}^{(\tau-1)}+\Delta\mathbf{w}^{(\tau-1)},
+\boldsymbol{w}^{(\tau)}=\boldsymbol{w}^{(\tau-1)}+\Delta\boldsymbol{w}^{(\tau-1)},
+\qquad \tau=1,2,\cdots
 \label{align:ch07-迭代规则}
 \end{align}
-其中 $\tau$ 标记了迭代步骤。不同的算法对权重向量如何更新 $\Delta\mathbf{w}^{(\tau)}$ 有不同选择。
+生成权重序列，其中 $\tau$ 标记迭代步数。
 
-除了最简单的神经网络模型之外，绝大多数神经网络的误差曲面都具有极其复杂的形态，因此最终求得的解将会很大程度上依赖于初始参数值 $\mathbf{w}^{(0)}$ 的选取等因素。为了获得一个足够好的解，通常需要多次运行基于梯度的优化算法，每次运行都选用一个不同的随机初始点，最终通过在一个独立的验证集上进行性能评估来确定最优解。
+\begin{definition}[权重更新量]\label{definition:ch07-权重更新量}
+设 $W\in\mathbb{N}$，$\{\boldsymbol{w}^{(\tau)}\}_{\tau\geqslant0}\subseteq\mathbb{R}^{W}$。对 $\tau\geqslant0$，称
+\begin{align}
+\Delta\boldsymbol{w}^{(\tau)}:=\boldsymbol{w}^{(\tau+1)}-\boldsymbol{w}^{(\tau)}
+\label{align:ch07-权重更新量}
+\end{align}
+为第 $\tau$ 步的\textbf{权重更新量}。
+\end{definition}
 
 \subsection{梯度信息的使用}\label{subsection:ch07-梯度信息的使用}
 
-深度神经网络的误差函数梯度可以通过误差反向传播技术高效计算（参见\cref{section:ch08-梯度计算}），应用这些梯度信息可以显著提高网络训练速度。请看下面的解释。
+误差函数的梯度可由反向传播高效计算（\cref{section:ch08-梯度计算}）。
 
-在\eqref{align:ch07-Taylor展开}所给出的误差函数二次近似表达式中，误差曲面的形态由向量 $\mathbf{b}$ 和矩阵 $\mathbf{H}$ 共同决定，它们总共包含了 $W(W+3)/2$ 个独立的元素（由于矩阵 $\mathbf{H}$ 具有对称性）（参见\cref{exercise:ch07-07}），其中 $W$ 表示权重向量 $\mathbf{w}$ 的维度（即网络中可学习参数的总数）。因此，该二次近似所对应的最小值位置取决于 $O(W^{2})$ 个参数，这意味着我们至少需要收集到 $O(W^{2})$ 个相互独立的信息片段，才能准确定位到该最小值。如果不考虑梯度信息，我们预计需要进行 $O(W^{2})$ 次误差函数的数值评估，而每一次评估又需要进行 $O(W)$ 步计算操作。这样一来，采用这种策略来寻找最小值所需的总计算量将高达 $O(W^{3})$。
-
-现在，我们将上述情况与利用梯度信息的优化算法进行对比。由于梯度向量 $\nabla E$ 的长度为 $W$，因此每次计算 $\nabla E$ 都能提供 $W$ 个独立的信息片段。据此推断，我们有望仅通过 $O(W)$ 次梯度评估操作就能找到函数的最小值（参见\cref{section:ch08-梯度计算}）。正如后续章节将要展示的那样，利用误差反向传播算法，每次梯度评估的计算复杂度仅为 $O(W)$，因此，现在我们能够在 $O(W^{2})$ 的总计算复杂度内找到最小值。尽管二次近似的有效性仅局限于最小值点附近的局部区域，但这种效率上的提升是具有普遍性的。正是基于这一关键优势，利用梯度信息成了当前所有实用的神经网络训练算法的基础。
-
-\subsection{批量梯度下降}\label{subsection:ch07-批量梯度下降}
-
-利用梯度信息指导权重更新的一种最朴素的方法是在\eqref{align:ch07-迭代规则}中按照负梯度方向进行小步长的迭代调整，即
+\begin{proposition}[二次近似的独立参数个数]\label{proposition:ch07-二次近似参数}
+设 $W\in\mathbb{N}$，$\boldsymbol{b}\in\mathbb{R}^{W}$，$\boldsymbol{H}$ 为 $W$ 阶实对称矩阵。则二次函数
 \begin{align}
-\mathbf{w}^{(\tau)} = \mathbf{w}^{(\tau-1)}-\eta\,\nabla E(\mathbf{w}^{(\tau-1)}),
-\label{align:ch07-批量梯度下降}
+Q(\boldsymbol{w})=\boldsymbol{w}^{\mathsf T}\boldsymbol{b}
++\frac{1}{2}\boldsymbol{w}^{\mathsf T}\boldsymbol{H}\boldsymbol{w}
+\label{align:ch07-二次型一般式}
 \end{align}
-其中参数 $\eta$（$\eta>0$）被定义为学习率（learning rate）。在完成每次权重更新后，需要基于新的权重向量 $\mathbf{w}^{(\tau)}$ 重新计算梯度，并重复上述过程。在每一次迭代过程中，权重向量都朝着当前位置处误差函数下降最快的方向进行更新。
-
-\begin{definition}[学习率]\label{definition:ch07-学习率}
-设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 一阶连续可微，权重更新按\eqref{align:ch07-批量梯度下降}进行。其中决定每一步沿负梯度方向移动幅度的正参数 $\eta>0$ 称为\textbf{学习率}（learning rate）；$\eta$ 的量纲使乘积 $\eta\nabla E(\mathbf{w}^{(\tau-1)})$ 与 $\mathbf{w}$ 具有相同的量纲。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch07-学习率; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-学习率是梯度下降中唯一不由误差函数本身决定的正参数，因而也是最重要的超参数。它的量纲必须与“梯度乘以参数”的量纲相消，所以固定 $\eta$ 的做法隐含了一种尺度约定：当误差函数整体乘以常数、或参数被重新缩放时，合适的 $\eta$ 会随之改变，这正是\cref{subsection:ch07-数据归一化}要讨论输入归一化的原因之一。$\eta$ 过小会使每一步的下降量被二阶项淹没，收敛缓慢；$\eta$ 过大会使迭代在极小值两侧来回跳跃甚至发散。本章\cref{section:ch07-收敛}将在二次近似下给出定量边界 $\eta<2/\lambda_{\max}$，其中 $\lambda_{\max}$ 是黑塞矩阵的最大特征值，这个边界说明了“学习率必须与曲率匹配”的确切含义。
-\end{remark}
-
-\begin{definition}[梯度下降与最速下降]\label{definition:ch07-梯度下降}
-设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 一阶连续可微，$\mathbf{w}^{(0)}\in\Omega$ 为初始权重，学习率 $\eta>0$。若对 $\tau=1,2,\cdots$ 按\eqref{align:ch07-批量梯度下降}迭代，即每一步沿当前位置 $\mathbf{w}^{(\tau-1)}$ 的负梯度方向移动长度 $\eta\|\nabla E(\mathbf{w}^{(\tau-1)})\|$，且迭代保持在 $\Omega$ 内，则该迭代方法称为\textbf{梯度下降}（gradient descent），也称\textbf{最速下降}（steepest descent）。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch07-梯度下降; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-“最速下降”这一名称来自如下事实：在所有单位长度的方向 $\mathbf{d}$ 中，方向导数 $\mathbf{d}^{\mathsf T}\nabla E$ 在 $\mathbf{d}=-\nabla E/\|\nabla E\|$ 处取到最小值，因此负梯度方向是局部下降最快的方向。但“局部最快”不等于“全局最优路径”：\cref{figure:ch07-山谷}所示的狭长山谷中，负梯度方向几乎垂直于通向极小值的方向，于是梯度下降会在山谷两侧来回振荡而沿谷底前进极慢。理解这一点是理解动量法、Adam 等改进算法的前提：它们改动的都不是“下降方向最快”这一局部性质，而是对该局部性质的累积与修正。
-\end{remark}
-
-\begin{definition}[批处理方法]\label{definition:ch07-批处理}
-设训练集为 $\{(\mathbf{x}_{n},t_{n})\}_{n=1}^{N}$，整体误差函数为 $E(\mathbf{w})=\sum_{n=1}^{N}E_{n}(\mathbf{w})$。若每次计算误差函数值或其梯度 $\nabla E(\mathbf{w})$ 都遍历全部 $N$ 个训练样本、且所得梯度是整体梯度的精确值，则该计算方式称为\textbf{批处理}（batch）方法；相应地，每一步更新使用全部样本的梯度下降称为批梯度下降。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch07-批处理; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-由于误差函数是基于整个训练集定义的（见\eqref{align:ch07-误差分解}），批处理是\eqref{align:ch07-批量梯度下降}最直接的实现方式，它给出的梯度是误差函数梯度的精确值，不含随机误差。代价是单次迭代的计算量与训练集规模 $N$ 成正比：当 $N$ 达到 $10^{6}$ 量级时，一次参数更新就要处理上百万个样本，这在数据规模增长时很快变得不可接受。批处理的这一缺点直接催生了后面的随机梯度下降与小批量方法；反过来，当数据集很小或需要精确梯度（例如做数值诊断）时，批处理仍是首选。
-\end{remark}
-
-\subsection{随机梯度下降}\label{subsection:ch07-随机梯度下降}
-
-深度学习方法的性能通常会随着训练数据集规模的扩大而显著提升。然而，当训练集中包含海量数据时，批处理方法的效率会急剧下降，因为每一次误差函数或梯度的计算都需要遍历整个数据集。为了寻求一种更为高效的优化策略，我们注意到，对于一组独立同分布的观测样本，基于最大似然估计构建的误差函数可以自然地分解为每个数据点对应项的和：
+由 $\boldsymbol{b}$ 的 $W$ 个分量与 $\boldsymbol{H}$ 的 $W(W+1)/2$ 个上三角元素唯一确定，独立参数总数为
 \begin{align}
-E(\mathbf{w}) = \sum_{n=1}^{N}E_n(\mathbf{w}).
-\label{align:ch07-误差分解}
-\end{align}
-在处理大规模数据集时，应用最为广泛的训练算法是基于梯度下降的一种称为随机梯度下降（Stochastic Gradient Descent, SGD）的逐次迭代算法（Bottou, 2010）。该算法每次仅基于一个数据点来更新权重向量，具体的更新规则如下：
-\begin{align}
-\mathbf{w}^{(\tau)} = \mathbf{w}^{(\tau-1)}-\eta\,\nabla E_n(\mathbf{w}^{(\tau-1)}),
-\label{align:ch07-随机梯度下降}
-\end{align}
-其中索引 $n$ 在每次迭代后循环递增。
-
-\begin{definition}[随机梯度下降]\label{definition:ch07-随机梯度下降}
-设训练集为 $\{(\mathbf{x}_{n},t_{n})\}_{n=1}^{N}$，整体误差函数分解为 $E(\mathbf{w})=\sum_{n=1}^{N}E_{n}(\mathbf{w})$，各 $E_{n}$ 一阶连续可微，学习率 $\eta>0$，初始权重 $\mathbf{w}^{(0)}\in\mathbb{R}^{W}$。若第 $\tau$ 步按下标 $n=n(\tau)$ 仅用单个数据点的误差函数 $E_{n}$ 计算梯度，即按\eqref{align:ch07-随机梯度下降}更新权重，则该方法称为\textbf{随机梯度下降}（Stochastic Gradient Descent, SGD）。其中索引 $n$ 按 $1,2,\cdots,N$ 循环递增，或每步从 $\{1,\cdots,N\}$ 中独立均匀抽取；对整个训练集的一次完整遍历称为一个\textbf{训练轮次}（epoch）；当数据以流的形式持续生成、$N$ 未知时，该技术也称为\textbf{在线梯度下降}（online gradient descent）。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch07-随机梯度下降; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-随机梯度下降的合理性在于 $\nabla E_n$ 是 $\nabla E$ 的无偏估计：若 $n$ 从 $\{1,\cdots,N\}$ 中均匀抽取，则 $\mathbb{E}[\nabla E_n(\mathbf{w})]=\frac{1}{N}\sum_n\nabla E_n(\mathbf{w})=\nabla E(\mathbf{w})$。因此单步梯度虽然带有随机噪声，但其期望指向真实梯度方向，噪声在迭代平均中会被部分抵消。这一性质依赖“数据点独立同分布”这一前提（见\eqref{align:ch07-误差分解}上方）；若数据高度相关，单点梯度会产生系统性偏差，此时必须先打乱数据（见\cref{subsection:ch07-小批量方法}）。另外，单个数据点对应的误差函数 $E_n$ 与整体误差函数 $E$ 的驻点一般不同，正是这一差异使 SGD 的噪声具有逃离较浅局部极小值的作用，这一点与批处理梯度下降有本质区别。
-\end{remark}
-
-上述更新过程通过循环遍历训练集中的数据点来反复执行。对整个训练集进行一次完整的遍历称为一个训练轮次（epoch）。当数据以流的形式持续生成时，这种技术有时也称为在线梯度下降（online gradient descent）。下面的算法对随机梯度下降做了总结。
-
-\begin{center}
-\setlength{\fboxsep}{7pt}%
-\fbox{\begin{minipage}{0.8\textwidth}
-\centering\textbf{算法 7.1\quad 随机梯度下降}\par
-\vspace{5pt}
-\begin{flushleft}
-\textbf{Input:} 由 $n\in\{1,\cdots,N\}$ 索引的数据点构成的训练集\\
-\hspace*{1.5em}每个数据点的误差函数 $E_n(\mathbf{w})$\\
-\hspace*{1.5em}学习率参数 $\eta$\\
-\hspace*{1.5em}初始权重向量 $\mathbf{w}$\\
-\textbf{Output:} 最终的权重向量 $\mathbf{w}$\\
-$n\leftarrow 1$\\
-\textbf{repeat}\\
-\hspace*{1.5em}$\mathbf{w}\leftarrow\mathbf{w}-\eta\nabla E_n(\mathbf{w})$ \quad // 更新权重向量\\
-\hspace*{1.5em}$n\leftarrow n+1\ (\mathrm{mod}\ N)$ \quad // 遍历所有数据\\
-\textbf{until} 收敛\\
-\textbf{return} $\mathbf{w}$
-\end{flushleft}
-\end{minipage}}
-\end{center}
-
-\begin{example}[ 数据冗余下的计算量对比]\label{example:ch07-数据冗余}
-考虑一个极端的例子：复制某数据集的每一个数据点，把它的规模扩大一倍。此时比较批处理梯度下降与随机梯度下降完成同样多“有效”更新所需的工作量。
-\end{example}
-\begin{solution}
-设原数据集含 $N$ 个数据点，复制后含 $2N$ 个。复制不改变数据的经验分布，因此整体误差函数满足 $E_{\text{新}}(\mathbf{w})=2E_{\text{旧}}(\mathbf{w})$，其梯度也恰好是原来的两倍。对批处理梯度下降，把学习率取为原来的一半即可保持更新量不变，然而评估一次批梯度所需遍历的样本数由 $N$ 变成 $2N$，单次更新的计算量随之加倍，故完成同样多迭代的总计算量加倍。对随机梯度下降，每次更新只用到单个数据点，更新规则\eqref{align:ch07-随机梯度下降}与 $N$ 无关；若把遍历顺序安排为在每个原始数据点及其副本上各更新一次，则相邻两次更新的梯度相同（因为 $E_n$ 被复制），其效果等价于把原数据集上的那一步重复执行两次，而单步代价不变。故随机梯度下降的单步代价与数据冗余无关，重复数据带来的额外计算并不增加每一步的开销。
-\end{solution}
-
-随机梯度下降的另一个重要特性是其具备逃离局部极小值的能力，因为整个数据集的误差函数的驻点，通常并不会是每个单独数据点对应误差函数的驻点。
-
-\subsection{小批量方法}\label{subsection:ch07-小批量方法}
-
-随机梯度下降的一个缺点是，基于单个数据点计算出的梯度，可能大大偏离整个数据集上误差函数的梯度。为了兼顾计算效率和估计精度，我们折衷一下，每次迭代时使用一小批数据点（称为小批量，mini-batch）来估计梯度。在确定小批量的合适大小时，需要注意，利用 $N$ 个样本估计均值的误差为 $\sigma/\sqrt{N}$（参见\cref{exercise:ch07-08}），其中 $\sigma$ 为生成这些数据的分布的标准差。这表明，通过增加小批量的规模来提升梯度估计精度的收益是递减的。例如，将小批量的规模增加 100 倍，估计误差仅能降低到原先的十分之一。选择小批量规模时还需要考虑的另一个因素是，充分利用运行代码的底层硬件架构。例如，在某些硬件平台上，小批量的规模如果是 2 的幂次（如 64、128、256 等）就可以获得更好的性能。
-
-\begin{definition}[小批量]\label{definition:ch07-小批量}
-设训练集含 $N$ 个数据点，整体误差函数为 $E(\mathbf{w})=\sum_{n=1}^{N}E_{n}(\mathbf{w})$，批量规模 $B\in\mathbb{N}$ 满足 $1\leqslant B\leqslant N$。若第 $\tau$ 步从 $\{1,\cdots,N\}$ 中随机抽取 $B$ 个指标构成集合 $\mathcal{B}_{\tau}$（无放回均匀抽取），并以小批量误差 $E_{\mathcal{B}_{\tau}}(\mathbf{w})=\sum_{n\in\mathcal{B}_{\tau}}E_{n}(\mathbf{w})$ 的梯度代替整体梯度、按 $\mathbf{w}^{(\tau)}=\mathbf{w}^{(\tau-1)}-\eta\nabla E_{\mathcal{B}_{\tau}}(\mathbf{w}^{(\tau-1)})$ 更新权重，则 $\mathcal{B}_{\tau}$ 所含的数据点称为一个\textbf{小批量}（mini-batch），$B$ 称为批量规模（batch size）。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch07-小批量; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-小批量方法在批处理与单点 SGD 之间插值：批量规模 $B=1$ 时退化为\eqref{align:ch07-随机梯度下降}，$B=N$ 时退化为批处理。它的两个极端分别对应“梯度噪声大、但单步代价低”和“梯度精确、但单步代价高”，而 $B$ 取中间值时，梯度估计的方差按 $1/B$ 下降，单步代价按 $B$ 增长，二者的乘积大致不变——这正是“收益递减”的确切含义：把 $B$ 扩大 100 倍只能把标准差降到 $1/10$。定义中“随机抽取”不是可有可无的措辞：若数据按类别或时间排序，连续取出的 $B$ 个样本会高度相关，梯度估计将产生系统偏差，因此实践中必须先打乱数据，并在每个训练轮次重新打乱。
-\end{remark}
-
-在使用小批量方法时，要注意，数据点应当从整个数据集中随机选取。因为在原始数据集中，由于数据采集方式（例如数据点是按照字母顺序或日期排序），相邻的数据点之间可能存在相关性。为了消除这种相关性的影响，通常的做法是先将整个数据集进行随机打乱，然后按顺序划分为多个小批量。此外，在每次完整遍历数据集后，还可以再次进行数据打乱，以确保每个小批量的数据组合都是全新的，这有助于模型跳出局部最优解。下面的算法总结了这种算法的变体。值得注意的是，即使采用了小批量方法，这种学习算法通常仍被称为“随机梯度下降”。
-
-\begin{center}
-\setlength{\fboxsep}{7pt}%
-\fbox{\begin{minipage}{0.8\textwidth}
-\centering\textbf{算法 7.2\quad 带有小批量的随机梯度下降}\par
-\vspace{5pt}
-\begin{flushleft}
-\textbf{Input:} 由 $n\in\{1,\cdots,N\}$ 索引的数据点构成的训练集\\
-\hspace*{1.5em}批量规模 $B$\\
-\hspace*{1.5em}每个小批量的误差函数 $E_{n:n+B-1}(\mathbf{w})$\\
-\hspace*{1.5em}学习率参数 $\eta$\\
-\hspace*{1.5em}初始权重向量 $\mathbf{w}$\\
-\textbf{Output:} 最终的权重向量 $\mathbf{w}$\\
-$n\leftarrow 1$\\
-\textbf{repeat}\\
-\hspace*{1.5em}$\mathbf{w}\leftarrow\mathbf{w}-\eta\nabla E_{n:n+B-1}(\mathbf{w})$ \quad // 更新权重向量\\
-\hspace*{1.5em}$n\leftarrow n+B$\\
-\hspace*{1.5em}\textbf{if} $n>N$ \textbf{then}\\
-\hspace*{3em}打乱数据\\
-\hspace*{3em}$n\leftarrow 1$\\
-\hspace*{1.5em}\textbf{end if}\\
-\textbf{until} 收敛\\
-\textbf{return} $\mathbf{w}$
-\end{flushleft}
-\end{minipage}}
-\end{center}
-
-\subsection{参数初始化}\label{subsection:ch07-参数初始化}
-
-像梯度下降这样的迭代式优化算法，都要求我们为需要学习的参数设定初始值。参数初始化的具体策略会对算法收敛的速度以及训练得到的网络的泛化能力产生显著的影响。遗憾的是，目前还没有能够系统性地指导参数初始化过程的完善理论。
-
-尽管如此，在参数初始化过程中一个关键的考虑因素是对称性破缺（symmetry breaking）。考虑网络中的一组隐藏单元或输出单元，它们都接收相同的输入信号。如果这些单元的所有参数都被赋予了相同的值，例如全部初始化为零，那么这些单元的参数在训练过程中将始终步调一致地进行更新，并且每个单元都计算出相同的函数，导致功能上的冗余。为了解决这一问题，可以从某个预先定义的分布中随机采样来初始化参数，以打破这种对称性。在计算资源允许的情况下，可以采用不同的随机初始化策略来多次训练网络，最终选择在独立验证集上性能最佳的模型。
-
-\begin{definition}[对称性破缺]\label{definition:ch07-对称性破缺}
-设网络中含一组单元 $\{u_{1},\cdots,u_{K}\}$，它们接收相同的输入信号且结构上可互换，即把任一单元的参数向量与另一单元的相交换不改变网络函数。若参数初始化时对这些单元赋予互不相同的随机参数值，使它们的预激活、梯度与参数在训练中不再保持相同，则该初始化做法称为\textbf{对称性破缺}（symmetry breaking）。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch07-对称性破缺; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-对称性的根源是网络函数对隐藏单元的置换不变（见\cref{subsection:ch06-权重空间的对称性}）：若同一层的两个单元具有完全相同的输入连接与参数，则它们的输出相同，反向传播传给它们的梯度也相同，于是无论训练多久二者始终保持相同。此时这两个单元在功能上等价于一个单元，网络的表达能力被白白浪费。随机初始化只是打破对称性的一种手段，其要点是“各不相同”而非“接近零”：初始化值过大同样会破坏训练，因为过大的预激活会使 sigmoid、tanh 等饱和激活函数的导数趋近于零（参见\cref{subsection:ch07-批量归一化}关于梯度消失的讨论）。初始化尺度与激活函数、网络深度之间的定量关系由下面的 He 初始化给出。
-\end{remark}
-
-用于初始化权重的分布通常要么是范围为 $[-\varepsilon,\varepsilon]$ 的均匀分布，要么是形式为 $\mathcal{N}(0,\varepsilon^{2})$ 的零均值 Gauss 分布。$\varepsilon$ 值的选择很重要，在各种经验方法中，He 初始化（He et al., 2015b）得到了广泛使用。考虑一个网络，其中第 $l$ 层计算以下转换：
-\begin{align}
-a_i^{(l)} = \sum_{j=1}^{M}w_{ij}^{(l)}z_j^{(l-1)},
-\label{align:ch07-前向计算}
-\end{align}
-\begin{align}
-z_i^{(l)} = \mathrm{ReLU}\bigl(a_i^{(l)}\bigr),
-\label{align:ch07-激活函数}
-\end{align}
-其中 $M$ 是发送连接到单元 $i$ 的单元数，ReLU 激活函数由\eqref{align:ch06-relu}给出。假设我们使用 Gauss 分布 $\mathcal{N}(0,\varepsilon^{2})$ 初始化权重，并假设第 $(l-1)$ 层的预激活 $a_j^{(l-1)}$ 具有零均值和方差 $\lambda^{2}$（参见\cref{exercise:ch07-09}），则可以容易地证明
-\begin{align}
-\mathbb{E}\bigl[a_i^{(l)}\bigr] = 0,
-\label{align:ch07-初始化均值}
-\end{align}
-\begin{align}
-\mathrm{var}\bigl[a_i^{(l)}\bigr] = \frac{M}{2}\varepsilon^{2}\lambda^{2}.
-\label{align:ch07-初始化方差}
-\end{align}
-
-\begin{proposition}[He 初始化的方差传播]\label{proposition:ch07-初始化方差}
-设 $l\geqslant2$、$M\in\mathbb{N}$；第 $l-1$ 层的预激活 $\{a_{j}^{(l-1)}\}_{j=1}^{M}$ 相互独立，其公共分布关于原点对称，且 $\mathbb{E}[a_{j}^{(l-1)}]=0$、$\mathrm{var}[a_{j}^{(l-1)}]=\lambda^{2}<\infty$；设 $z_{j}^{(l-1)}=\mathrm{ReLU}(a_{j}^{(l-1)})$，且 $\{z_{j}^{(l-1)}\}$ 相互独立并与权重独立；设权重 $\{w_{ij}^{(l)}\}_{j=1}^{M}$ 相互独立、同服从 $\mathcal{N}(0,\varepsilon^{2})$ 且与 $\{z_{j}^{(l-1)}\}$ 独立，第 $l$ 层的预激活由\eqref{align:ch07-前向计算}给出。则\eqref{align:ch07-初始化均值}与\eqref{align:ch07-初始化方差}成立；特别地，若要求第 $l$ 层的预激活也具有方差 $\lambda^{2}$，即 $\mathrm{var}[a_{i}^{(l)}]=\lambda^{2}$，则初始化分布的标准差应取
-\begin{align}
-\varepsilon = \sqrt{\frac{2}{M}}.
-\label{align:ch07-初始化尺度}
+W+\frac{W(W+1)}{2}=\frac{W(W+3)}{2}.
+\label{align:ch07-二次近似参数个数}
 \end{align}
 \end{proposition}
 \begin{proof}
-由 $\mathbb{E}[w_{ij}^{(l)}]=0$ 及独立性，
+$\boldsymbol{H}$ 对称，故 $H_{ij}=H_{ji}$，只需给出 $i\leqslant j$ 的 $H_{ij}$；这样的元素个数为
 \begin{align*}
-\mathbb{E}\bigl[a_i^{(l)}\bigr] = \sum_{j=1}^{M}\mathbb{E}\bigl[w_{ij}^{(l)}\bigr]\mathbb{E}\bigl[z_j^{(l-1)}\bigr] = 0,
+\sum_{i=1}^{W}(W-i+1)=\frac{W(W+1)}{2}.
 \end{align*}
-即\eqref{align:ch07-初始化均值}。再由各项独立且均值为零，
-\begin{align*}
-\mathrm{var}\bigl[a_i^{(l)}\bigr] = \sum_{j=1}^{M}\mathrm{var}\bigl(w_{ij}^{(l)}z_j^{(l-1)}\bigr)
-= \sum_{j=1}^{M}\mathbb{E}\bigl[(w_{ij}^{(l)})^{2}\bigr]\mathbb{E}\bigl[(z_j^{(l-1)})^{2}\bigr]
-= M\varepsilon^{2}\,\mathbb{E}\bigl[(z_j^{(l-1)})^{2}\bigr].
-\end{align*}
-由于 $z_j^{(l-1)}=\mathrm{ReLU}(a_j^{(l-1)})$，而 $a=a_j^{(l-1)}$ 的分布关于原点对称，故 $a$ 与 $-a$ 同分布；又 $\mathrm{ReLU}(a)^{2}=a^{2}$ 当 $a>0$、为 $0$ 当 $a\leqslant0$，于是
-\begin{align*}
-\mathbb{E}\bigl[\mathrm{ReLU}(a)^{2}\bigr] = \frac{1}{2}\mathbb{E}\bigl[a^{2}\bigr] = \frac{1}{2}\lambda^{2},
-\end{align*}
-其中最后一步用到 $\mathbb{E}[a]=0$。于是 $\mathrm{var}[a_i^{(l)}]=M\varepsilon^{2}\lambda^{2}/2$，即\eqref{align:ch07-初始化方差}。令其等于 $\lambda^{2}$ 并解出 $\varepsilon$，即得\eqref{align:ch07-初始化尺度}。
+加上 $\boldsymbol{b}$ 的 $W$ 个分量，得\eqref{align:ch07-二次近似参数个数}。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch07-初始化方差; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-推导中每一步的条件都不可省。独立性保证方差可以逐项相加，且交叉项 $\mathbb{E}[w_{ij}z_jw_{ik}z_k]=\mathbb{E}[w_{ij}]\mathbb{E}[w_{ik}]\mathbb{E}[z_jz_k]$ 因零均值而消失；$\mathbb{E}[w_{ij}^{(l)}]=0$ 使 $\mathbb{E}[wz]=0$，从而 $\mathrm{var}(wz)=\mathbb{E}[w^{2}]\mathbb{E}[z^{2}]$；$a_j^{(l-1)}$ 的分布关于原点对称则是因子 $1/2$ 的来源——ReLU 把负半边截成零，恰有一半的概率质量被保留，故 $\mathbb{E}[\mathrm{ReLU}(a)^{2}]=\mathbb{E}[a^{2}]/2$。若把激活函数换成 tanh 或恒等映射，该因子变为 $1$，相应的尺度是 $\sqrt{1/M}$ 型（Glorot 初始化的取值即介于 $\sqrt{1/M}$ 与 $\sqrt{2/M}$ 之间，由前后层单元数决定）。原书把 $\lambda^{2}$ 归于第 $l-1$ 层单元的输出 $z_j^{(l-1)}$；由于 ReLU 输出的二阶矩只有预激活二阶矩的一半，因子 $1/2$ 只有在把 $\lambda^{2}$ 理解为预激活方差时才成立，这里按后一理解陈述，二者在 $\mathbb{E}[z]\approx0$ 的近似下一致。结论的实际意义是：若每层都按\eqref{align:ch07-初始化尺度}初始化，则前向传播中预激活的方差逐层保持不变；若 $\varepsilon$ 偏小，方差逐层衰减到零，信号无法传到深层；若 $\varepsilon$ 偏大，方差逐层放大，最终饱和或溢出。这正是“既不衰减也不爆炸”的定量表述，也是后面\cref{subsection:ch07-批量归一化}讨论梯度消失与梯度爆炸的出发点。需要注意，推导假定各层之间严格独立同分布，真实网络中这一假定只是近似，因此\eqref{align:ch07-初始化尺度}应视为尺度选择的指导而非精确公式。
+原书由此推断定位二次近似的最小值需要 $O(W^{2})$ 个独立信息、进而比较 $O(W^{3})$ 与 $O(W^{2})$ 的计算量；独立参数个数\eqref{align:ch07-二次近似参数个数}是精确的，但“每次函数评估提供 $O(W)$ 个独立信息”只是启发式计数，不构成复杂度定理。
 \end{remark}
 
-理想情况下，我们希望确保在从一层传播到下一层时，预激活的方差既不会衰减到零，也不会显著增长。如果我们因此要求第 $l$ 层的单元也具有方差 $\lambda^{2}$，那么对于一个具有 $M$ 个输入的单元，用于初始化其权重的 Gauss 分布的标准差由\eqref{align:ch07-初始化尺度}给出。
+\subsection{批量梯度下降}\label{subsection:ch07-批量梯度下降}
 
-我们还可以将初始化分布的尺度 $\varepsilon$ 视为一个超参数，并在多次训练中探索不同的 $\varepsilon$ 值。偏置参数通常设置为小的正值，以确保大多数预激活在学习开始时处于激活状态。这对 ReLU 特别有帮助，我们希望预激活为正值，以便有非零的梯度来驱动学习过程。
+取权重更新量沿负梯度方向、步长由 $\eta$ 控制，得
+\begin{align}
+\boldsymbol{w}^{(\tau)}
+=\boldsymbol{w}^{(\tau-1)}
+-\eta\nabla E\bigl(\boldsymbol{w}^{(\tau-1)}\bigr).
+\label{align:ch07-批量梯度下降}
+\end{align}
 
-除了上述方法之外，另一类重要的神经网络参数初始化策略，是利用在其他相关任务上预训练得到的网络权重，或者利用各种无监督学习方法。这些技术都属于迁移学习（transfer learning）的范畴（参见\cref{subsection:ch06-迁移学习}）。
+\begin{definition}[学习率]\label{definition:ch07-学习率}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 可微，$\eta\in\mathbb{R}$。若 $\eta>0$ 且权重序列由\eqref{align:ch07-批量梯度下降}生成，则称 $\eta$ 为\textbf{学习率}（learning rate）。
+\end{definition}
+
+\begin{definition}[梯度下降与最速下降]\label{definition:ch07-梯度下降}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\Omega$ 上连续可微，$\boldsymbol{w}^{(0)}\in\Omega$，$\eta>0$，且由\eqref{align:ch07-批量梯度下降}生成的序列满足 $\boldsymbol{w}^{(\tau)}\in\Omega$ 对一切 $\tau\geqslant0$。则称该迭代方法为\textbf{梯度下降}（gradient descent），也称\textbf{最速下降}（steepest descent）。
+\end{definition}
+
+\begin{remark}
+“最速下降”的名称来自\cref{proposition:ch07-梯度方向}：$-\nabla E(\boldsymbol{w})$ 是使一阶方向导数最小的单位方向。它不表示在固定步长 $\eta$ 下 $E(\boldsymbol{w}-\eta\nabla E(\boldsymbol{w}))$ 对一切 $\eta>0$ 都最小；有限步长的下降性只对充分小的 $\eta$ 成立（\cref{proposition:ch07-负梯度下降}）。
+\end{remark}
+
+\begin{definition}[批量梯度下降]\label{definition:ch07-批量梯度下降}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E$ 为基于整个训练集定义的误差函数。若\eqref{align:ch07-批量梯度下降}中的 $\nabla E(\boldsymbol{w}^{(\tau-1)})$ 在每次迭代时都遍历全部训练样本计算，则称该算法为\textbf{批量梯度下降}（batch gradient descent）。
+\end{definition}
+
+\begin{definition}[批处理]\label{definition:ch07-批处理}
+设训练集含 $N\in\mathbb{N}$ 个数据点，$A$ 为一种迭代优化算法。若 $A$ 在每次计算误差函数或其梯度时都对全部 $N$ 个数据点求和或求平均，则称 $A$ 使用\textbf{批处理}（batch）方法。
+\end{definition}
+
+\subsection{随机梯度下降}\label{subsection:ch07-随机梯度下降}
+
+设训练集含 $N$ 个数据点，第 $n$ 个数据点对应的误差函数为 $E_{n}$，总误差函数为
+\begin{align}
+E(\boldsymbol{w})=\sum_{n=1}^{N}E_{n}(\boldsymbol{w}).
+\label{align:ch07-误差分解}
+\end{align}
+
+\begin{definition}[随机梯度下降]\label{definition:ch07-随机梯度下降}
+设 $N\in\mathbb{N}$，$W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E_{1},\cdots,E_{N}:\Omega\to\mathbb{R}$ 可微，$E=\sum_{n=1}^{N}E_{n}$，$\eta>0$，$\boldsymbol{w}^{(0)}\in\Omega$，且 $\{n_{\tau}\}_{\tau\geqslant1}\subseteq\{1,\cdots,N\}$。由
+\begin{align}
+\boldsymbol{w}^{(\tau)}
+=\boldsymbol{w}^{(\tau-1)}
+-\eta\nabla E_{n_{\tau}}\bigl(\boldsymbol{w}^{(\tau-1)}\bigr),
+\qquad \tau=1,2,\cdots
+\label{align:ch07-随机梯度下降}
+\end{align}
+生成的迭代算法称为\textbf{随机梯度下降}（stochastic gradient descent，SGD）。
+\end{definition}
+
+\begin{definition}[训练轮次]\label{definition:ch07-训练轮次}
+在\cref{definition:ch07-随机梯度下降}中，若指标序列 $n_{1},\cdots,n_{N}$ 是 $\{1,\cdots,N\}$ 的一个排列，则称这 $N$ 次更新为一个\textbf{训练轮次}（epoch）。
+\end{definition}
+
+\begin{definition}[在线梯度下降]\label{definition:ch07-在线梯度下降}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$\eta>0$，$\boldsymbol{w}^{(0)}\in\Omega$；数据以流的形式依次到达，第 $\tau$ 步到达的数据点对应可微误差函数 $E_{\tau}:\Omega\to\mathbb{R}$。若权重按
+\begin{align}
+\boldsymbol{w}^{(\tau)}
+=\boldsymbol{w}^{(\tau-1)}
+-\eta\nabla E_{\tau}\bigl(\boldsymbol{w}^{(\tau-1)}\bigr),
+\qquad \tau=1,2,\cdots
+\label{align:ch07-在线梯度下降}
+\end{align}
+更新且每个数据点只使用一次，则称该算法为\textbf{在线梯度下降}（online gradient descent）。
+\end{definition}
+
+\begin{remark}
+原书对随机梯度下降给出两点直观说明：把每个数据点复制一遍使数据集规模加倍时，总误差函数加倍，调整学习率后仍可使用原来的误差函数；批处理的计算量随数据量加倍，而随机梯度下降每次只用一个数据点，计算量不变。原书还指出随机梯度下降可能逃离局部极小值，因为整个数据集误差函数的驻点通常不是每个单点误差函数的驻点。这些是启发式说明，不构成本节的定理。
+\end{remark}
+
+\begin{proposition}[误差函数的分解]\label{proposition:ch07-误差分解}
+设 $W,N\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$\boldsymbol{x}_{1},\cdots,\boldsymbol{x}_{N}$ 为观测数据，$p(\cdot\mid\boldsymbol{w})$ 为给定参数 $\boldsymbol{w}\in\Omega$ 时数据的概率密度，且 $p(\boldsymbol{x}_{n}\mid\boldsymbol{w})>0$ 对一切 $n$ 成立。定义
+\begin{align}
+E_{n}(\boldsymbol{w})&:=-\ln p(\boldsymbol{x}_{n}\mid\boldsymbol{w}),
+\label{align:ch07-单点误差}\\
+E(\boldsymbol{w})&:=-\ln\prod_{n=1}^{N}p(\boldsymbol{x}_{n}\mid\boldsymbol{w}).
+\label{align:ch07-负对数似然}
+\end{align}
+则\eqref{align:ch07-误差分解}成立。
+\end{proposition}
+\begin{proof}
+由对数的性质，
+\begin{align*}
+E(\boldsymbol{w})
+=-\ln\prod_{n=1}^{N}p(\boldsymbol{x}_{n}\mid\boldsymbol{w})
+=-\sum_{n=1}^{N}\ln p(\boldsymbol{x}_{n}\mid\boldsymbol{w})
+=\sum_{n=1}^{N}E_{n}(\boldsymbol{w}).
+\end{align*}
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch07-误差分解}只用到似然的乘积形式与 $p(\boldsymbol{x}_{n}\mid\boldsymbol{w})>0$；独立同分布假设用于把联合密度写成乘积，从而赋予 $E$ 负对数似然的解释，并非逐项相加的必要条件。
+\end{remark}
+
+\begin{proposition}[随机梯度的无偏性]\label{proposition:ch07-随机梯度无偏}
+设 $W,N\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E_{n}:\Omega\to\mathbb{R}$，$E=\sum_{n=1}^{N}E_{n}$，各 $E_{n}$ 在 $\boldsymbol{w}\in\Omega$ 处可微，指标 $n$ 在 $\{1,\cdots,N\}$ 上均匀分布。则
+\begin{align}
+\mathbb{E}\bigl[\nabla E_{n}(\boldsymbol{w})\bigr]
+=\frac{1}{N}\sum_{n=1}^{N}\nabla E_{n}(\boldsymbol{w})
+=\frac{1}{N}\nabla E(\boldsymbol{w}).
+\label{align:ch07-随机梯度期望}
+\end{align}
+\end{proposition}
+\begin{proof}
+由均匀分布的定义，
+\begin{align*}
+\mathbb{E}\bigl[\nabla E_{n}(\boldsymbol{w})\bigr]
+=\sum_{n=1}^{N}\frac{1}{N}\nabla E_{n}(\boldsymbol{w})
+=\frac{1}{N}\sum_{n=1}^{N}\nabla E_{n}(\boldsymbol{w})
+=\frac{1}{N}\nabla E(\boldsymbol{w}).
+\end{align*}
+\end{proof}
+
+\begin{remark}
+在\eqref{align:ch07-误差分解}的约定 $E=\sum_{n}E_{n}$ 下，随机梯度 $\nabla E_{n}$ 是 $\frac{1}{N}\nabla E$ 的无偏估计，而非 $\nabla E$ 的无偏估计；因此\eqref{align:ch07-随机梯度下降}的期望更新为 $-\frac{\eta}{N}\nabla E(\boldsymbol{w})$，相当于学习率为 $\eta/N$ 的批量梯度下降。若改取 $E=\frac{1}{N}\sum_{n}E_{n}$，则 $\mathbb{E}[\nabla E_{n}]=\nabla E$。原书未区分这两种归一化，学习率的尺度随之改变。
+\end{remark}
+
+\subsection{小批量方法}\label{subsection:ch07-小批量方法}
+
+\begin{definition}[小批量与批量规模]\label{definition:ch07-小批量}
+设 $N\in\mathbb{N}$，$B\in\{1,\cdots,N\}$，$\mathcal{B}\subseteq\{1,\cdots,N\}$ 且 $\lvert\mathcal{B}\rvert=B$。称 $\mathcal{B}$ 为一个\textbf{小批量}（mini-batch），称 $B$ 为\textbf{批量规模}（batch size）；记
+\begin{align}
+E_{\mathcal{B}}(\boldsymbol{w}):=\sum_{n\in\mathcal{B}}E_{n}(\boldsymbol{w}).
+\label{align:ch07-小批量误差}
+\end{align}
+\end{definition}
+
+\begin{proposition}[小批量梯度的无偏性]\label{proposition:ch07-小批量无偏}
+设 $W,N\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$B\in\{1,\cdots,N\}$，$\mathcal{B}$ 从 $\{1,\cdots,N\}$ 的全部 $B$ 元子集中均匀随机选取，$E_{n}:\Omega\to\mathbb{R}$，$E=\sum_{n=1}^{N}E_{n}$，各 $E_{n}$ 在 $\boldsymbol{w}\in\Omega$ 处可微。则
+\begin{align}
+\mathbb{E}\bigl[\nabla E_{\mathcal{B}}(\boldsymbol{w})\bigr]
+=\frac{B}{N}\nabla E(\boldsymbol{w}).
+\label{align:ch07-小批量期望}
+\end{align}
+\end{proposition}
+\begin{proof}
+对每个 $n\in\{1,\cdots,N\}$，含 $n$ 的 $B$ 元子集占全部 $\binom{N}{B}$ 个子集的比例为 $B/N$，故 $\mathbb{P}(n\in\mathcal{B})=B/N$。由期望的线性性，
+\begin{align*}
+\mathbb{E}\bigl[\nabla E_{\mathcal{B}}(\boldsymbol{w})\bigr]
+=\sum_{n=1}^{N}\mathbb{P}(n\in\mathcal{B})\nabla E_{n}(\boldsymbol{w})
+=\frac{B}{N}\sum_{n=1}^{N}\nabla E_{n}(\boldsymbol{w})
+=\frac{B}{N}\nabla E(\boldsymbol{w}).
+\end{align*}
+\end{proof}
+
+\begin{remark}
+与\cref{proposition:ch07-随机梯度无偏}相同，\eqref{align:ch07-小批量期望}的右端含因子 $B/N$；把学习率乘以 $N/B$ 可使其成为 $\nabla E$ 的无偏估计。原书把小批量误差函数直接记为 $E_{n:n+B-1}$ 并沿用同一学习率，等价于把该因子并入学习率。
+\end{remark}
+
+\begin{proposition}[样本均值的均方误差]\label{proposition:ch07-样本均值误差}
+设 $X_{1},\cdots,X_{N}$ 独立同分布，$\mathbb{E}[X_{1}]=\mu$，$\operatorname{var}(X_{1})=\sigma^{2}<\infty$，$\overline{X}:=\frac{1}{N}\sum_{n=1}^{N}X_{n}$。则
+\begin{align}
+\mathbb{E}\bigl[(\overline{X}-\mu)^{2}\bigr]=\frac{\sigma^{2}}{N}.
+\label{align:ch07-样本均值误差}
+\end{align}
+\end{proposition}
+\begin{proof}
+$\mathbb{E}[\overline{X}]=\mu$，故 $\mathbb{E}[(\overline{X}-\mu)^{2}]=\operatorname{var}(\overline{X})$。由独立性，
+\begin{align*}
+\operatorname{var}(\overline{X})
+=\frac{1}{N^{2}}\sum_{n=1}^{N}\operatorname{var}(X_{n})
+=\frac{1}{N^{2}}\cdot N\sigma^{2}
+=\frac{\sigma^{2}}{N}.
+\end{align*}
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch07-样本均值误差}说明用 $N$ 个样本来估计均值的均方根误差为 $\sigma/\sqrt{N}$，这就是原书所说“增加小批量规模的收益递减”的定量依据：规模增大 $100$ 倍，均方根误差只降为原来的 $1/10$。\cref{proposition:ch07-样本均值误差}即\cref{exercise:ch07-08}。
+\end{remark}
+
+\subsection{参数初始化}\label{subsection:ch07-参数初始化}
+
+\begin{definition}[对称初始化与对称性破缺]\label{definition:ch07-对称初始化}
+设某层有 $M$ 个单元，第 $i$ 个单元的参数为 $(\boldsymbol{w}_{i},b_{i})\in\mathbb{R}^{M}\times\mathbb{R}$。若存在 $i\neq j$ 使 $\boldsymbol{w}_{i}^{(0)}=\boldsymbol{w}_{j}^{(0)}$ 且 $b_{i}^{(0)}=b_{j}^{(0)}$，则称该初始参数在第 $i,j$ 个单元间是\textbf{对称}的；若对一切 $i\neq j$ 都有 $(\boldsymbol{w}_{i}^{(0)},b_{i}^{(0)})\neq(\boldsymbol{w}_{j}^{(0)},b_{j}^{(0)})$，则称该初始化实现\textbf{对称性破缺}（symmetry breaking）。
+\end{definition}
+
+\begin{proposition}[对称初始化的对称性保持]\label{proposition:ch07-对称性保持}
+设两个单元 $i,j$ 的初始参数相同，且对每个 $\tau\geqslant0$，二者接收相同的输入向量；设激活函数与误差函数可微，梯度下降对两个单元给出相同的参数更新函数。则对一切 $\tau\geqslant0$，
+\begin{align}
+\boldsymbol{w}_{i}^{(\tau)}=\boldsymbol{w}_{j}^{(\tau)},
+\qquad
+b_{i}^{(\tau)}=b_{j}^{(\tau)}.
+\label{align:ch07-对称性保持}
+\end{align}
+\end{proposition}
+\begin{proof}
+对 $\tau$ 归纳。$\tau=0$ 由假设成立。设 $\tau$ 时二者参数相同。由于二者接收相同输入且参数相同，其预激活、激活值与误差函数对参数的偏导数都相同，故梯度下降给出的更新量相同；于是 $\tau+1$ 时二者参数仍相同。
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch07-对称性保持}说明全零或全同初始化会使一组单元在整个训练过程中保持相同的函数，形成功能冗余；从分布中随机采样初始化即可破坏这一对称性。若损失函数非光滑（如 ReLU 在 $0$ 处），需先约定次梯度或可微点处的更新规则；在相同的更新规则下结论仍成立。
+\end{remark}
+
+\begin{definition}[何恺明初始化]\label{definition:ch07-何恺明初始化}
+设某层有 $M$ 个输入单元，第 $i$ 个单元的权重 $w_{ij}$（$j=1,\cdots,M$）相互独立且同分布于 $\mathcal{N}(0,\varepsilon^{2})$，其中
+\begin{align}
+\varepsilon=\sqrt{\frac{2}{M}}.
+\label{align:ch07-初始化尺度}
+\end{align}
+若偏置取小的正数，则称该权重初始化为何恺明初始化（He initialization）。
+\end{definition}
+
+\begin{proposition}[初始化后的均值与方差]\label{proposition:ch07-初始化矩}
+设 $M\in\mathbb{N}$，$w_{ij}$（$i=1,\cdots,M$，$j=1,\cdots,M$）相互独立，$\mathbb{E}[w_{ij}]=0$，$\operatorname{var}(w_{ij})=\varepsilon^{2}<\infty$；设 $z_{1},\cdots,z_{M}$ 相互独立，且 $z_{j}$ 与 $\{w_{ij}\}$ 独立，$\mathbb{E}[z_{j}^{2}]=\lambda^{2}/2$，其中 $\lambda>0$。令
+\begin{align}
+a_{i}^{(l)}&=\sum_{j=1}^{M}w_{ij}^{(l)}z_{j}^{(l-1)},\label{align:ch07-前向计算}\\
+z_{i}^{(l)}&=\operatorname{ReLU}\bigl(a_{i}^{(l)}\bigr),\label{align:ch07-激活函数}
+\end{align}
+其中 $\operatorname{ReLU}(a)=\max\{a,0\}$。则
+\begin{align}
+\mathbb{E}\bigl[a_{i}^{(l)}\bigr]&=0,\label{align:ch07-初始化均值}\\
+\operatorname{var}\bigl(a_{i}^{(l)}\bigr)&=\frac{M}{2}\varepsilon^{2}\lambda^{2}.\label{align:ch07-初始化方差}
+\end{align}
+若进一步要求 $\operatorname{var}(a_{i}^{(l)})=\lambda^{2}$，则 $\varepsilon=\sqrt{2/M}$。
+\end{proposition}
+\begin{proof}
+由 $w_{ij}$ 与 $z_{j}$ 独立、$\mathbb{E}[w_{ij}]=0$ 及 $\mathbb{E}[z_{j}]$ 有限，
+\begin{align*}
+\mathbb{E}[a_{i}^{(l)}]
+=\sum_{j=1}^{M}\mathbb{E}[w_{ij}^{(l)}]\mathbb{E}[z_{j}^{(l-1)}]=0.
+\end{align*}
+再由独立性，
+\begin{align*}
+\operatorname{var}(a_{i}^{(l)})
+&=\sum_{j=1}^{M}\operatorname{var}\bigl(w_{ij}^{(l)}z_{j}^{(l-1)}\bigr)\\
+&=\sum_{j=1}^{M}\Bigl(\mathbb{E}\bigl[(w_{ij}^{(l)})^{2}\bigr]\mathbb{E}\bigl[(z_{j}^{(l-1)})^{2}\bigr]
+-\bigl(\mathbb{E}[w_{ij}^{(l)}]\mathbb{E}[z_{j}^{(l-1)}]\bigr)^{2}\Bigr)\\
+&=\sum_{j=1}^{M}\varepsilon^{2}\cdot\frac{\lambda^{2}}{2}
+=\frac{M}{2}\varepsilon^{2}\lambda^{2}.
+\end{align*}
+令 $\frac{M}{2}\varepsilon^{2}\lambda^{2}=\lambda^{2}$，由 $\lambda>0$ 得 $\varepsilon^{2}=2/M$；又 $\varepsilon>0$，故 $\varepsilon=\sqrt{2/M}$，即\eqref{align:ch07-初始化尺度}。
+\end{proof}
+
+\begin{remark}
+原书设第 $l-1$ 层输出 $z_{j}^{(l-1)}$ 的方差为 $\lambda^{2}$，并说因子 $1/2$ 来自 ReLU；严格地说，若 $z=\operatorname{ReLU}(a)$ 且 $a$ 的分布关于 $0$ 对称、方差为 $\lambda^{2}$，则 $\mathbb{E}[z^{2}]=\frac{1}{2}\lambda^{2}$。\cref{proposition:ch07-初始化矩}把这一条件明确写成 $\mathbb{E}[z_{j}^{2}]=\lambda^{2}/2$，以免把“方差为 $\lambda^{2}$”误用于 $z_{j}$ 本身。
+\end{remark}
+
+\begin{remark}
+偏置取小正数的做法使 ReLU 单元在训练初期多数处于激活状态，从而有非零梯度；它不是\cref{proposition:ch07-初始化矩}的数学结论。另一类初始化策略是使用在其他任务上预训练的权重，属于迁移学习（\cref{subsection:ch06-迁移学习}）。
+\end{remark}
 
 \end{document}

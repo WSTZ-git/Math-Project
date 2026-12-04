@@ -1,0 +1,95 @@
+import LeanProject.MathNote.PDE.Extension
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-! ## 基础设施：(1) a.e. 相等保持 `MemWkpOn` -/
+
+theorem hasWeakDerivMulti_exists_congr_ae_test {u u' : EuclideanSpace ℝ (Fin n) → ℝ}
+    {is : MultiIndex n} {g : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : HasWeakDerivMulti u is g) (hu : u =ᵐ[volume] u') :
+    ∃ g', HasWeakDerivMulti u' is g' ∧ g' =ᵐ[volume] g := by
+  induction is generalizing g with
+  | nil =>
+      exact ⟨u', rfl, by rw [show g = u from h]; exact hu.symm⟩
+  | cons i is ih =>
+      obtain ⟨h₀, hh₀, hg₀⟩ := h
+      obtain ⟨h₁, hh₁, hh₁eq⟩ := ih hh₀
+      exact ⟨g, ⟨h₁, hh₁, hg₀.congr hh₁eq.symm Filter.EventuallyEq.rfl⟩,
+        Filter.EventuallyEq.rfl⟩
+
+theorem memWkpOn_congr_ae_test {p : ℝ≥0∞} {k : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))}
+    {u u' : EuclideanSpace ℝ (Fin n) → ℝ} (hu : u =ᵐ[volume] u')
+    (h : MemWkpOn p k U u) : MemWkpOn p k U u' := by
+  intro is his
+  obtain ⟨g, hg, hlp⟩ := h is his
+  obtain ⟨g', hg', hge⟩ := hasWeakDerivMulti_exists_congr_ae_test hg hu
+  exact ⟨g', hg', MemLp.ae_eq (ae_restrict_of_ae hge.symm) hlp⟩
+
+/-! ## 主定理：`W^{k,∞}` 的 `C^{k-1,1}` 刻画（可证方向） -/
+
+theorem wkintfty_test [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (_hC1 : IsC1Boundary U) {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hv : ∃ v, v =ᵐ[volume] u ∧
+      ∀ α : MultiIndex n, α.length ≤ k - 1 → LocallyLip (iterDeriv v α)) :
+    MemWkpOn ⊤ k U u := by
+  obtain ⟨v, hvae, hlip⟩ := hv
+  have hfin : IsFiniteMeasure (volume.restrict U) := ⟨by simpa using hUb.measure_lt_top⟩
+  have hbdd_cont : ∀ f : EuclideanSpace ℝ (Fin n) → ℝ, Continuous f →
+      MemLp f ⊤ (volume.restrict U) := by
+    intro f hf
+    obtain ⟨M, hM⟩ := hUb.isCompact_closure.exists_bound_of_continuousOn hf.continuousOn
+    refine MemLp.of_bound hf.aestronglyMeasurable M ?_
+    filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+    exact hM x ((subset_closure : U ⊆ closure U) hx)
+  have hA : ∀ is : MultiIndex n, is.length ≤ k - 1 →
+      HasWeakDerivMulti v is (iterDeriv v is) := by
+    intro is
+    induction is with
+    | nil => intro _; exact rfl
+    | cons i is ih =>
+        intro hlen
+        have hlen' : is.length ≤ k - 1 := by
+          rw [List.length_cons] at hlen; omega
+        exact ⟨iterDeriv v is, ih hlen', by
+          rw [iterDeriv_cons]
+          exact hasWeakDeriv_fderiv_of_lipschitzOn (hlip is hlen') i⟩
+  have hB : ∀ is : MultiIndex n, is.length ≤ k →
+      ∃ g, HasWeakDerivMulti v is g ∧ MemLp g ⊤ (volume.restrict U) := by
+    intro is his
+    rcases Nat.lt_or_ge is.length k with hlt | hge
+    · have hlen : is.length ≤ k - 1 := by omega
+      exact ⟨iterDeriv v is, hA is hlen, hbdd_cont _ (hlip is hlen).continuous⟩
+    · have hEq : is.length = k := le_antisymm his hge
+      rcases is with _ | ⟨i, is'⟩
+      · -- `is = []`，故 `k = 0`：见证就是 `v` 本身
+        exact ⟨v, rfl, hbdd_cont v (hlip [] (by rw [List.length_nil]; omega)).continuous⟩
+      · have hlen' : is'.length = k - 1 := by
+          rw [List.length_cons] at hEq; omega
+        have hl : LocallyLip (iterDeriv v is') := hlip is' (by omega)
+        obtain ⟨C, hC0, del, hdel, hb⟩ :=
+          hl.exists_lipschitz_const_of_compact hUb.isCompact_closure
+        have hnorm : ∀ x ∈ closure U, ‖fderiv ℝ (iterDeriv v is') x‖ ≤ C := by
+          intro x hx
+          refine norm_fderiv_le_of_lip' ℝ hC0 ?_
+          filter_upwards [Metric.ball_mem_nhds x hdel] with y hy
+          exact hb x hx y hy
+        refine ⟨fun x => (fderiv ℝ (iterDeriv v is') x) (EuclideanSpace.single i 1),
+          ⟨iterDeriv v is', hA is' (by omega),
+            hasWeakDeriv_fderiv_of_lipschitzOn hl i⟩, ?_⟩
+        refine MemLp.of_bound
+          (measurable_fderiv_apply_const ℝ (iterDeriv v is') _).aestronglyMeasurable C ?_
+        filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+        calc ‖(fderiv ℝ (iterDeriv v is') x) (EuclideanSpace.single i 1)‖
+            ≤ ‖fderiv ℝ (iterDeriv v is') x‖ * ‖EuclideanSpace.single i (1 : ℝ)‖ :=
+              ContinuousLinearMap.le_opNorm _ _
+          _ = ‖fderiv ℝ (iterDeriv v is') x‖ := by rw [PiLp.norm_single, norm_one, mul_one]
+          _ ≤ C := hnorm x ((subset_closure : U ⊆ closure U) hx)
+  exact memWkpOn_congr_ae_test hvae (fun is his => hB is his)
+
+end LeanProject.PDE

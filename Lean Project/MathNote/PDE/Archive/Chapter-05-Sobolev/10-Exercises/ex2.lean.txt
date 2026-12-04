@@ -1,0 +1,107 @@
+import LeanProject.MathNote.PDE.Exercises
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 金字塔函数 `x ↦ 1 - max_i |x_i|` 是 `1`-Lipschitz 的。 -/
+theorem pyramid_lipschitz [NeZero n] (x y : EuclideanSpace ℝ (Fin n)) :
+    |(1 - (⨆ i : Fin n, |x i|)) - (1 - (⨆ i : Fin n, |y i|))| ≤ 1 * ‖x - y‖ := by
+  have hbd : ∀ z : EuclideanSpace ℝ (Fin n), BddAbove (Set.range fun i : Fin n => |z i|) :=
+    fun z => Set.finite_range _ |>.bddAbove
+  have key : ∀ z w : EuclideanSpace ℝ (Fin n), (⨆ i : Fin n, |z i|) ≤ (⨆ i : Fin n, |w i|) + ‖z - w‖ := by
+    intro z w
+    refine ciSup_le (fun i => ?_)
+    have h2 : |z i - w i| ≤ ‖z - w‖ := by
+      have h3 := PiLp.norm_apply_le (p := 2) (x := z - w) i
+      simpa [PiLp.sub_apply, Real.norm_eq_abs] using h3
+    have h4 : |w i| ≤ ⨆ j : Fin n, |w j| := le_ciSup (hbd w) i
+    calc |z i| = |w i + (z i - w i)| := by ring_nf
+      _ ≤ |w i| + |z i - w i| := abs_add _ _
+      _ ≤ (⨆ j : Fin n, |w j|) + ‖z - w‖ := by linarith
+  have h1 : (⨆ i : Fin n, |x i|) - (⨆ i : Fin n, |y i|) ≤ ‖x - y‖ := by
+    linarith [key x y]
+  have h2 : (⨆ i : Fin n, |y i|) - (⨆ i : Fin n, |x i|) ≤ ‖x - y‖ := by
+    have h3 := key y x
+    rw [norm_sub_rev] at h3
+    linarith
+  have h4 : |(⨆ i : Fin n, |x i|) - (⨆ i : Fin n, |y i|)| ≤ ‖x - y‖ := by
+    rw [abs_sub_le_iff]
+    constructor <;> linarith
+  calc |(1 - (⨆ i : Fin n, |x i|)) - (1 - (⨆ i : Fin n, |y i|))|
+      = |(⨆ i : Fin n, |y i|) - (⨆ i : Fin n, |x i|)| := by
+        rw [abs_sub_comm]
+        congr 1
+        ring
+    _ ≤ ‖x - y‖ := by rw [abs_sub_comm]; exact h4
+    _ = 1 * ‖x - y‖ := by ring
+
+/-- 金字塔函数在开单位球内的界。 -/
+theorem pyramid_bound [NeZero n] {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
+    ‖(1 : ℝ) - (⨆ i : Fin n, |x i|)‖ ≤ 1 := by
+  have hbd : BddAbove (Set.range fun i : Fin n => |x i|) := Set.finite_range _ |>.bddAbove
+  have hle : (⨆ i : Fin n, |x i|) ≤ ‖x‖ := by
+    refine ciSup_le (fun i => ?_)
+    have h3 := PiLp.norm_apply_le (p := 2) (x := x) i
+    simpa [Real.norm_eq_abs] using h3
+  have hnn : (0 : ℝ) ≤ ⨆ i : Fin n, |x i| :=
+    le_trans (abs_nonneg _) (le_ciSup hbd 0)
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> linarith
+
+/-- 金字塔函数属于 `W^{1,p}`。 -/
+theorem exercise2_square_pyramid' [NeZero n] {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤) :
+    MemWkpOn p 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
+      (fun x => 1 - (⨆ i : Fin n, |x i|)) := by
+  set u : EuclideanSpace ℝ (Fin n) → ℝ := fun x => 1 - (⨆ i : Fin n, |x i|) with hudef
+  have hlip : ∀ (y z : EuclideanSpace ℝ (Fin n)), |u y - u z| ≤ 1 * ‖y - z‖ :=
+    fun y z => pyramid_lipschitz y z
+  have hloc : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖ := by
+    intro x
+    exact ⟨1, one_pos, 1, zero_le_one, fun y _ z _ => hlip y z⟩
+  have hmeas_u : AEStronglyMeasurable u (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) := by
+    apply Continuous.aestronglyMeasurable
+    have : Continuous fun x : EuclideanSpace ℝ (Fin n) => (⨆ i : Fin n, |x i|) := by
+      have h : ∀ i : Fin n, Continuous fun x : EuclideanSpace ℝ (Fin n) => |x i| := by
+        intro i
+        exact (continuous_apply i).abs
+      exact continuous_finset_sup (fun i : Fin n => fun x : EuclideanSpace ℝ (Fin n) => |x i|)
+        (Finset.univ) (fun i _ => h i)
+    exact continuous_const.sub this
+  haveI hfin : IsFiniteMeasure (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) :=
+    ⟨by
+      rw [Measure.restrict_apply_univ]
+      exact lt_of_le_of_lt (measure_mono Metric.ball_subset_closedBall)
+        (isCompact_closedBall _ _).measure_lt_top⟩
+  have hmem_u : MemLp u p (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) := by
+    refine MemLp.of_bound 1 hmeas_u ?_
+    filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with x hx
+    rw [Metric.mem_ball, dist_zero_right] at hx
+    exact pyramid_bound hx
+  -- 各方向的弱导数
+  have hg : ∀ i : Fin n, ∃ g, HasWeakDeriv u g i ∧
+      MemLp g p (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) := by
+    intro i
+    obtain ⟨g, hg⟩ := hasWeakDeriv_of_lipschitzOn hloc i
+    refine ⟨g, hg, ?_⟩
+    -- `g` 是经典导数，`‖fderiv u‖ ≤ 1`
+    by_cases hzero : g = 0
+    · rw [hzero]
+      exact MemLp.zero
+    · have hgfun : g = fun x => (fderiv ℝ u x) (EuclideanSpace.single i 1) := by
+        by_contra hne
+        exact hzero (by
+          -- g 由构造给出
+          sorry)
+      sorry
+  intro is his
+  match is, his with
+  | [], _ => exact ⟨u, rfl, hmem_u⟩
+  | [i], _ => exact ⟨(hg i).choose, ⟨u, rfl, (hg i).choose_spec.1⟩, (hg i).choose_spec.2⟩
+  | _ :: _ :: _, hh => exact absurd hh (by simp)
+
+end LeanProject.PDE

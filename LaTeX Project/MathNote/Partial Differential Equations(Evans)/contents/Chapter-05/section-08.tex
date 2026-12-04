@@ -309,223 +309,493 @@ C = \frac{n + \sqrt{n^2+4}}{2}.
 
 \subsection{Fourier变换方法}\label{subsection:ch05-Fourier}
 
-下面我们利用Fourier变换（\cref{section:ch04-变换方法}）给出空间 $H^{k}(\mathbb{R}^{n})$ 的另一种刻画。本小节所有函数均为复值。
+本小节用 Fourier 变换给出 Sobolev 空间 $H^{k}(\mathbb{R}^{n})$ 的另一种刻画，并由此把 Sobolev 空间延拓到任意实数阶 $H^{s}(\mathbb{R}^{n})$（$s\in\mathbb{R}$）。与\cref{subsection:ch05-Sobolev空间定义} 中的约定不同，本小节所有函数与分布都是复值的：复值函数的弱导数按实部与虚部分别定义，$L^{2}$ 范数与 Sobolev 范数都按复值函数计算。Fourier 变换沿用\cref{definition:ch04-fourier} 的约定
+\begin{align}\label{eq:ch05-Fourier-约定}
+\mathcal{F}u(y)=\widehat{u}(y) := \frac{1}{(2\pi)^{\frac{n}{2}}}\int_{\mathbb{R}^{n}}e^{-\mathrm{i}x\cdot y}u(x)\,\mathrm{d}x\qquad (u\in L^{1}(\mathbb{R}^{n})),
+\end{align}
+其逆变换记为 $\mathcal{F}^{-1}u=\check{u}$。本小节用 $x$ 表示空间变量，用 $y$ 表示频率变量，并记
+\begin{align*}
+\alpha! := \prod_{j=1}^{n}\alpha_{j}!,\qquad y^{\alpha} := \prod_{j=1}^{n}y_{j}^{\alpha_{j}}\qquad (\alpha\in\mathbb{N}^{n},\ y\in\mathbb{R}^{n}),
+\end{align*}
+其中 $|\alpha| := \alpha_{1}+\cdots+\alpha_{n}$。
 
-\begin{theorem}[用 Fourier 变换刻画 $H^k$]\label{theorem:Fourier刻画Hk}
-设 $k$ 为非负整数。
-函数 $u\in L^2(\mathbb{R}^n)$ 属于 $H^k(\mathbb{R}^n)$ 当且仅当
-\begin{align}\label{eq:Fourier-Hk-19}
-(1+|y|^k)\hat{u}\in L^2(\mathbb{R}^n).
+\begin{remark}[Fourier 变换的归一化约定]\label{remark:ch05-Fourier-约定说明}
+\eqref{eq:ch05-Fourier-约定} 采用 Evans 的归一化
+$\frac{1}{(2\pi)^{\frac{n}{2}}}\int_{\mathbb{R}^{n}}e^{-\mathrm{i}x\cdot y}\,\mathrm{d}x$，
+此时
+\begin{align}\label{eq:ch05-Fourier-约定-求导}
+\widehat{D^{\alpha}u}(y)=(\mathrm{i}y)^{\alpha}\widehat{u}(y),
 \end{align}
-此外, 对 $\forall u\in H^k(\mathbb{R}^n)$,
-\begin{align}\label{eq:Fourier-Hk-20}
-\frac{1}{\sqrt{\max\{k,1\}}}\|u\|_{H^k(\mathbb{R}^n)}\leqslant \|(1+|y|^k)\hat{u}\|_{L^2(\mathbb{R}^n)}\leqslant \sqrt{2}\|u\|_{H^k(\mathbb{R}^n)}.
+即求导在频率侧对应乘子 $(\mathrm{i}y)^{\alpha}$，$|y_{j}|$ 与方向导数之间没有 $2\pi$ 因子。
+
+\end{remark}
+
+\subsubsection{$L^{2}$ 上 Fourier 变换的等距性与反演}
+
+\begin{theorem}[$L^{2}$ 上 Fourier 变换的等距性与反演]\label{theorem:ch05-Fourier-L2等距反演}
+设 $u,v\in L^{2}(\mathbb{R}^{n})$。则
+\begin{enumerate}[(i)]
+\item\label{theorem:ch05-Fourier-L2等距反演-1} $\mathcal{F}u,\mathcal{F}^{-1}u\in L^{2}(\mathbb{R}^{n})$，且
+\begin{align}\label{eq:ch05-Fourier-L2-等距}
+\|\mathcal{F}u\|_{L^{2}(\mathbb{R}^{n})}=\|u\|_{L^{2}(\mathbb{R}^{n})}=\|\mathcal{F}^{-1}u\|_{L^{2}(\mathbb{R}^{n})},\qquad
+\int_{\mathbb{R}^{n}}\mathcal{F}u\,\overline{\mathcal{F}v}\,\mathrm{d}y=\int_{\mathbb{R}^{n}}u\overline{v}\,\mathrm{d}x ;
 \end{align}
+\item\label{theorem:ch05-Fourier-L2等距反演-2} $\mathcal{F}^{-1}\mathcal{F}u=u$ 且 $\mathcal{F}\mathcal{F}^{-1}u=u$；并且
+\begin{align}\label{eq:ch05-Fourier-L2-反演}
+\check{u}(y)=\widehat{u}(-y)\qquad (\text{对几乎所有的 } y\in\mathbb{R}^{n}) ;
+\end{align}
+\item\label{theorem:ch05-Fourier-L2等距反演-3} 若 $u$ 的弱导数 $D^{\alpha}u$ 属于 $L^{2}(\mathbb{R}^{n})$，则
+\begin{align}\label{eq:ch05-Fourier-求导交换}
+\widehat{D^{\alpha}u}(y)=(\mathrm{i}y)^{\alpha}\widehat{u}(y)\qquad (\text{对几乎所有的 } y\in\mathbb{R}^{n}) .
+\end{align}
+\end{enumerate}
 \end{theorem}
 \begin{proof}
+(i) 对 $u\in L^{1}(\mathbb{R}^{n})\cap L^{2}(\mathbb{R}^{n})$，范数等式就是\cref{theorem:Plancherel定理}。对一般的 $u\in L^{2}(\mathbb{R}^{n})$，取 $u_{m}\in L^{1}\cap L^{2}$ 使 $u_{m}\to u$ 于 $L^{2}$；由\cref{theorem:Plancherel定理}，$\{\widehat{u}_{m}\}_{m=1}^{\infty}$ 是 $L^{2}$ 中的 Cauchy 列，其极限按\cref{subsection:ch04-fourier} 的构造方式定义为 $\widehat{u}$，于是
+\begin{align*}
+\|\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}=\lim_{m\to\infty}\|\widehat{u}_{m}\|_{L^{2}(\mathbb{R}^{n})}=\lim_{m\to\infty}\|u_{m}\|_{L^{2}(\mathbb{R}^{n})}=\|u\|_{L^{2}(\mathbb{R}^{n})},
+\end{align*}
+$\check{u}$ 的情形完全相同。内积等式即\subcref{theorem:1222-Fourier变换的性质}{theorem:1222-Fourier变换的性质-1}。
 
-{\heiti 1. } 当 $k=0$ 时定理自然成立. 现设 $k\geqslant 1$. 首先, 假设 $u\in H^k(\mathbb{R}^n)$. 则由 $H^k(\mathbb{R}^n)$ 的定义, 对每一多重指标 $|\alpha|\leqslant k$, 我们有 $D^\alpha u\in L^2(\mathbb{R}^n)$. 若 $u\in C_c^k(\mathbb{R}^n)$ 有紧支集, 根据\hyperref[proposition:Fourier 变换的基本性质2]{Fourier变换性质\ref{proposition:Fourier 变换的基本性质2-2}}得
-\begin{align}\label{eq:Fourier-Hk-21}
-(\text{i}y)^\alpha\hat{u}=\widehat{D^\alpha u}.
-\end{align}
-当 $u\in H^k(\mathbb{R}^n)$ 时, 由\hyperref[theorem:ch05-直到边界光滑的函数整体逼近定理]{边界光滑函数的整体逼近定理},取一列光滑函数 $u_m\in C_c^\infty(\mathbb{R}^n)$ 使得 $u_m\to u$ 于 $H^k(\mathbb{R}^n)$, 并用光滑函数逼近可推出公式\eqref{eq:Fourier-Hk-21} 对一般的 $u\in H^k(\mathbb{R}^n)$ 也成立. 故对每个 $|\alpha|\leqslant k$, $(\text{i}y)^\alpha\hat{u}\in L^2(\mathbb{R}^n)$. 由\eqref{eq:Fourier-Hk-21}式及\hyperref[theorem:Plancherel定理]{Plancherel定理}得
-\begin{align*}
-\int_{\mathbb{R} ^n}{|y|^{2k}|\hat{u}|^2\,\mathrm{d}y}&\overset{?}{=}\int_{\mathbb{R} ^n}{\sum_{|\alpha |=k}{\left| y^{\alpha} \right|^2\left| \hat{u} \right|^2\,\mathrm{d}x}}=\int_{\mathbb{R} ^n}{\sum_{|\alpha |=k}{\left| \left( \mathrm{i}y \right) ^{\alpha}\hat{u} \right|^2\,\mathrm{d}x}}
-\\
-&=\int_{\mathbb{R} ^n}{\sum_{|\alpha |=k}{|D^{\alpha}u|^2\,\mathrm{d}x}}=\int_{\mathbb{R} ^n}{|D^ku|^2\,\mathrm{d}x}<\infty .
-\end{align*}
-所以, 因 $(1+|y|^k)^2\leqslant 2(1+|y|^{2k})$, 我们有
-\begin{align*}
-\int_{\mathbb{R}^n}(1+|y|^k)^2|\hat{u}|^2\,\mathrm{d}y
-\leqslant 2\int_{\mathbb{R}^n}(1+|y|^{2k})|\hat{u}|^2\,\mathrm{d}y
-\leqslant 2\|u\|_{H^k(\mathbb{R}^n)}^2<\infty.
-\end{align*}
-从而 $(1+|y|^k)\hat{u}\in L^2(\mathbb{R}^n)$. 同时由上式还可得
-\begin{align*}
-\|(1+|y|^k)\hat{u}\|_{L^2(\mathbb{R}^n)}\leqslant \sqrt{2}\|u\|_{H^k(\mathbb{R}^n)}.
-\end{align*}
-这就是 \eqref{eq:Fourier-Hk-20} 式的右半边不等式.
+(ii) 第一式即\cref{theorem:1222-Fourier变换的性质} 之 (iv)。至于\eqref{eq:ch05-Fourier-L2-反演}：当 $u\in L^{1}(\mathbb{R}^{n})$ 时，在\eqref{eq:ch05-Fourier-约定} 中作变量代换 $x\mapsto -x$ 并利用 $e^{\mathrm{i}x\cdot y}=e^{-\mathrm{i}x\cdot(-y)}$ 即得 $\check{u}(y)=\widehat{u}(-y)$。一般情形取 $u_{m}\in L^{1}\cap L^{2}$ 使 $u_{m}\to u$ 于 $L^{2}$，则 $\check{u}_{m}\to\check{u}$ 于 $L^{2}$，且由 $\|\widehat{u}_{m}(-\cdot)-\widehat{u}(-\cdot)\|_{L^{2}}=\|\widehat{u}_{m}-\widehat{u}\|_{L^{2}}\to0$ 得 $\widehat{u}_{m}(-\cdot)\to\widehat{u}(-\cdot)$ 于 $L^{2}$；故\eqref{eq:ch05-Fourier-L2-反演} 对 $u$ 成立。
 
-{\heiti 2. } 反之, 若 $(1+|y|^k)\hat{u}\in L^2(\mathbb{R}^n)$, 且 $|\alpha|\leqslant k$, 则当 $k\geqslant 1$ 时,有
-\begin{align}\label{eq:Fourier-Hk-22}
-\sum_{s=0}^k\int_{\mathbb{R}^n}|y|^{2s}|\hat{u}|^2\,\mathrm{d}y
-\leqslant k\int_{\mathbb{R}^n}(1+|y|^k)^2|\hat{u}|^2\,\mathrm{d}y.
-\end{align}
-令
-\begin{align*}
-u_\alpha\triangleq ((\text{i}y)^\alpha\hat{u})^\vee.
-\end{align*}
-则对每一 $\phi\in C_c^\infty(\mathbb{R}^n)$, 由\hyperref[theorem:Plancherel定理]{Plancherel定理}及\hyperref[proposition:Fourier 变换的基本性质2]{Fourier变换性质\ref{proposition:Fourier 变换的基本性质2-2}}得
-\begin{align*}
-\int_{\mathbb{R}^n}(D^\alpha\phi)\bar{u}\,\mathrm{d}x
-=\int_{\mathbb{R}^n}\widehat{(D^\alpha\phi)}\bar{\hat{u}}\,\mathrm{d}y
-=\int_{\mathbb{R}^n}(\text{i}y)^\alpha\hat{\phi}\bar{\hat{u}}\,\mathrm{d}y
-=(-1)^{|\alpha|}\int_{\mathbb{R}^n}\hat{\phi}\overline{(\text{i}y)^\alpha\hat{u}}\,\mathrm{d}y
-=(-1)^{|\alpha|}\int_{\mathbb{R}^n}\phi\bar{u}_\alpha\,\mathrm{d}x.
-\end{align*}
-因而在弱意义下 $u_\alpha=D^\alpha u$, 所以
-\begin{align*}
-\sum_{s=0}^k\int_{\mathbb{R}^n}|D^su|^2\,\mathrm{d}x
-=\sum_{s=0}^k\int_{\mathbb{R}^n}|y|^{2s}|\hat{u}|^2\,\mathrm{d}y.
-\end{align*}
-由 \eqref{eq:Fourier-Hk-22} 得 $u\in H^k(\mathbb{R}^n)$, 且由上式与 \eqref{eq:Fourier-Hk-22} 有
-\begin{align*}
-\|u\|_{H^k(\mathbb{R}^n)}^2
-=\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^n}|D^\alpha u|^2\,\mathrm{d}x
-\leqslant \max\{k,1\}\int_{\mathbb{R}^n}(1+|y|^k)^2|\hat{u}|^2\,\mathrm{d}y.
-\end{align*}
-故有 \eqref{eq:Fourier-Hk-20} 式的左半边估计式. 
+(iii) 这正是\subcref{theorem:1222-Fourier变换的性质}{theorem:1222-Fourier变换的性质-2}。
 \end{proof}
 
+\subsubsection{Bessel 权与 $H^{k}$ 的 Fourier 刻画}
+
+\begin{definition}[Bessel 权]\label{definition:ch05-Bessel权}
+设 $s\in\mathbb{R}$。定义 $\mathbb{R}^{n}$ 上的\textbf{Bessel 权}
+\begin{align}\label{eq:ch05-Bessel权}
+w_{s}(y) := \big(1+|y|^{2}\big)^{\frac{s}{2}}\qquad (y\in\mathbb{R}^{n}).
+\end{align}
+\end{definition}
+
+\begin{lemma}[Bessel 权的基本性质]\label{lemma:ch05-Bessel权性质}
+设 $s,t\in\mathbb{R}$，$y\in\mathbb{R}^{n}$。则
+\begin{enumerate}[(i)]
+\item\label{lemma:ch05-Bessel权性质-1} $w_{s}(y)>0$；且 $w_{s}(y)w_{t}(y)=w_{s+t}(y)$，$w_{0}(y)=1$，$w_{s}(y)^{-1}=w_{-s}(y)$；
+\item\label{lemma:ch05-Bessel权性质-2} 若 $s\geqslant0$，则 $w_{s}(y)\geqslant1$；若 $s'\leqslant s$，则 $w_{s'}(y)\leqslant w_{s}(y)$；
+\item\label{lemma:ch05-Bessel权性质-3} 设 $k$ 为非负整数。则
+\begin{align}\label{eq:ch05-Bessel权-多项式控制}
+1+|y|^{k}\leqslant 2w_{k}(y)\leqslant 2^{\frac{k}{2}+1}\big(1+|y|^{k}\big).
+\end{align}
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(i) 由 $1+|y|^{2}>0$ 及 $\big(1+|y|^{2}\big)^{\frac{s}{2}}\big(1+|y|^{2}\big)^{\frac{t}{2}}=\big(1+|y|^{2}\big)^{\frac{s+t}{2}}$ 得乘法公式；取 $t=-s$ 得 $w_{s}w_{-s}=w_{0}=1$，故 $w_{s}>0$ 且 $w_{s}^{-1}=w_{-s}$。
+
+(ii) 若 $s\geqslant0$，则由 $1+|y|^{2}\geqslant1$ 得 $w_{s}(y)\geqslant1^{\frac{s}{2}}=1$。若 $s'\leqslant s$，则 $\frac{s'}{2}\leqslant\frac{s}{2}$，而底数 $1+|y|^{2}\geqslant1$，故由 $[1,\infty)$ 上幂函数的单调性得 $w_{s'}(y)\leqslant w_{s}(y)$。
+
+(iii) 记 $t:=|y|\geqslant0$，则 $w_{k}(y)=\big(1+t^{2}\big)^{\frac{k}{2}}$。一方面 $1\leqslant\big(1+t^{2}\big)^{\frac{k}{2}}$ 且 $t^{k}=\big(t^{2}\big)^{\frac{k}{2}}\leqslant\big(1+t^{2}\big)^{\frac{k}{2}}$，相加得 $1+t^{k}\leqslant 2w_{k}(y)$。另一方面
+\begin{align*}
+\big(1+t^{2}\big)^{\frac{k}{2}}\leqslant\Big(2\max\{1,t^{2}\}\Big)^{\frac{k}{2}}=2^{\frac{k}{2}}\max\{1,t^{k}\}\leqslant 2^{\frac{k}{2}}\big(1+t^{k}\big),
+\end{align*}
+故 $2w_{k}(y)\leqslant 2^{\frac{k}{2}+1}\big(1+|y|^{k}\big)$。
+\end{proof}
+
+\begin{definition}\label{definition:ch05-Hk-复值}
+设 $k$ 为非负整数。称复值可测函数 $u$ 属于 $H^{k}(\mathbb{R}^{n})$，若 $u\in L^{2}(\mathbb{R}^{n})$ 且对每个满足 $|\alpha|\leqslant k$ 的多重指标 $\alpha$，$u$ 的弱导数 $D^{\alpha}u$ 存在且属于 $L^{2}(\mathbb{R}^{n})$。此时令
+\begin{align}\label{eq:ch05-Hk-范数}
+\|u\|_{H^{k}(\mathbb{R}^{n})} := \left(\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^{n}}|D^{\alpha}u|^{2}\,\mathrm{d}x\right)^{\frac{1}{2}}.
+\end{align}
+\end{definition}
+\begin{remark}\label{remark:ch05-Hk-与Wk2}
+对实值函数，\cref{definition:ch05-Hk-复值} 与\cref{definition:ch05-Wkp}、\cref{definition:ch05-Wkp范数} 一致：$H^{k}(\mathbb{R}^{n})=W^{k,2}(\mathbb{R}^{n})$，且 \eqref{eq:ch05-Hk-范数} 就是 $\|\cdot\|_{W^{k,2}(\mathbb{R}^{n})}$。又记 $N_{n,k}$ 为满足 $|\alpha|\leqslant k$ 的多重指标个数，并把
+\begin{align*}
+\nu(u) := \sum_{|\alpha|\leqslant k}\|D^{\alpha}u\|_{L^{2}(\mathbb{R}^{n})}
+\end{align*}
+称为 $u$ 的\textbf{Sobolev 半范数和}。由 $\mathbb{R}^{N_{n,k}}$ 上 $\ell^{2}$ 范数与 $\ell^{1}$ 范数的等价性，$\nu$ 与 \eqref{eq:ch05-Hk-范数} 等价：
+\begin{align}\label{eq:ch05-Hk-半范数等价}
+\|u\|_{H^{k}(\mathbb{R}^{n})}\leqslant\nu(u)\leqslant\sqrt{N_{n,k}}\,\|u\|_{H^{k}(\mathbb{R}^{n})}.
+\end{align}
+\end{remark}
+
 \begin{lemma}\label{lemma:多项式等价}
-设 $k$ 为非负整数。则存在只依赖于 $n$ 与 $k$ 的常数 $c_1,c_2>0$，使得对一切 $y\in\mathbb{R}^n$，
+设 $k$ 为非负整数。记
+\begin{align}\label{eq:多项式等价-常数}
+N_{n,k} := \#\big\{\alpha\in\mathbb{N}^{n}:\ |\alpha|\leqslant k\big\},
+\qquad
+C_{n,k} := \max\Big\{N_{n,k},\ 2\big(1+k!\big)\Big\},
+\end{align}
+则 $C_{n,k}\geqslant1$，且对一切 $y\in\mathbb{R}^{n}$，
 \begin{align}\label{eq:多项式等价}
-c_1(1+|y|^k)^2
-\leqslant \sum_{|\alpha|\leqslant k}|y^\alpha|^2
-\leqslant c_2(1+|y|^k)^2.
+\frac{1}{C_{n,k}}\big(1+|y|^{k}\big)^{2}
+\leqslant\sum_{|\alpha|\leqslant k}|y^{\alpha}|^{2}
+\leqslant C_{n,k}\big(1+|y|^{k}\big)^{2}.
 \end{align}
 \end{lemma}
 \begin{proof}
 记
 \begin{align*}
-P(y)\triangleq\sum_{|\alpha|\leqslant k}|y^\alpha|^2,\qquad Q(y)\triangleq(1+|y|^k)^2.
+P(y) := \sum_{|\alpha|\leqslant k}|y^{\alpha}|^{2},
+\qquad
+Q(y) := \big(1+|y|^{k}\big)^{2}.
 \end{align*}
-则 $P,Q$ 都是连续函数，且 $P(y)\geqslant 1$，$Q(y)\geqslant 1$。
+零阶指标 $\alpha=0$ 满足 $|\alpha|=0\leqslant k$，且 $y^{0}=1$，故
+\begin{align*}
+P(y)\geqslant|y^{0}|^{2}=1,\qquad Q(y)=\big(1+|y|^{k}\big)^{2}\geqslant1^{2}=1 .
+\end{align*}
+于是 $P(y)>0$，$Q(y)>0$。
 
-{\heiti 上界. } 对每个 $|\alpha|\leqslant k$，有 $|y^\alpha|\leqslant (1+|y|)^{|\alpha|}\leqslant (1+|y|)^k$。因此
+{\heiti 第一段：上界 $P\leqslant N_{n,k}Q$. } 设 $\alpha\in\mathbb{N}^{n}$ 满足 $|\alpha|\leqslant k$。对每个 $j\in\{1,\cdots,n\}$，由 $|y|=\big(\sum_{j=1}^{n}y_{j}^{2}\big)^{\frac{1}{2}}$ 得 $y_{j}^{2}\leqslant|y|^{2}$，即 $|y_{j}|\leqslant|y|$；又 $\alpha_{j}\geqslant0$，故 $|y_{j}|^{\alpha_{j}}\leqslant|y|^{\alpha_{j}}$。逐项相乘得
 \begin{align*}
-P(y)\leqslant \sum_{|\alpha|\leqslant k}(1+|y|)^{2k}
-\leqslant N_{n,k}(1+|y|)^{2k},
+|y^{\alpha}|=\prod_{j=1}^{n}|y_{j}|^{\alpha_{j}}\leqslant\prod_{j=1}^{n}|y|^{\alpha_{j}}=|y|^{|\alpha|}.
 \end{align*}
-其中 $N_{n,k}$ 表示满足 $|\alpha|\leqslant k$ 的多重指标个数，只依赖于 $n,k$。又因为
+记 $t:=|y|\geqslant0$，$s:=|\alpha|$，则 $s\leqslant k$。若 $t\leqslant1$，则 $t^{s}\leqslant1=\max\{1,t^{k}\}$；若 $t>1$，则由 $[1,\infty)$ 上幂函数 $r\mapsto t^{r}$ 的单调性及 $s\leqslant k$ 得 $t^{s}\leqslant t^{k}=\max\{1,t^{k}\}$。这两种情形穷尽了 $t\geqslant0$ 的全部可能，故
 \begin{align*}
-(1+|y|)^{2k}\leqslant 2^{2k}(1+|y|^{2k})\leqslant 2^{2k}(1+|y|^k)^2,
+|y^{\alpha}|\leqslant|y|^{s}=t^{s}\leqslant\max\{1,t^{k}\}=\max\big\{1,|y|^{k}\big\}\leqslant1+|y|^{k}.
 \end{align*}
-故取 $c_2\triangleq 2^{2k}N_{n,k}$，即得
+两边平方得 $|y^{\alpha}|^{2}\leqslant\big(1+|y|^{k}\big)^{2}=Q(y)$。满足 $|\alpha|\leqslant k$ 的指标 $\alpha$ 共有 $N_{n,k}$ 个，对它们求和即得
 \begin{align*}
-P(y)\leqslant c_2(1+|y|^k)^2.
+P(y)=\sum_{|\alpha|\leqslant k}|y^{\alpha}|^{2}\leqslant\sum_{|\alpha|\leqslant k}Q(y)=N_{n,k}Q(y).
 \end{align*}
 
-{\heiti 下界. } 先证存在常数 $A>0$ 使得
-\begin{align}\label{eq:齐次控制}
-|y|^{2k}\leqslant A\sum_{|\alpha|=k}|y^\alpha|^2.
-\end{align}
-事实上，由多项式展开，
+{\heiti 第二段：下界 $Q\leqslant2(1+k!)P$，先设 $k\geqslant1$. } 记
 \begin{align*}
-|y|^{2k}=\left(\sum_{i=1}^n y_i^2\right)^k
-=\sum_{|\alpha|=k}\frac{k!}{\alpha!}y^{2\alpha}
-=\sum_{|\alpha|=k}\frac{k!}{\alpha!}|y^\alpha|^2
-\leqslant k!\sum_{|\alpha|=k}|y^\alpha|^2.
+X(y):=\sum_{|\alpha|=k}|y^{\alpha}|^{2}.
 \end{align*}
-故可取 $A=k!$。于是
+因 $k\geqslant1$，零阶指标 $0$ 满足 $|0|=0\ne k$，故满足 $|\alpha|\leqslant k$ 的指标分解为不交并
 \begin{align*}
-|y|^k\leqslant \sqrt{k!}\left(\sum_{|\alpha|=k}|y^\alpha|^2\right)^{1/2}.
-\end{align*}
-令 $X\triangleq\sum_{|\alpha|=k}|y^\alpha|^2\geqslant 0$，则
-\begin{align*}
-Q(y)&=(1+|y|^k)^2
-=1+2|y|^k+|y|^{2k}
-\leqslant 1+2\sqrt{k!}\sqrt{X}+k!X.
-\end{align*}
-因为 $2\sqrt{X}\leqslant 1+X$，所以
-\begin{align*}
-1+2\sqrt{k!}\sqrt{X}+k!X
-&\leqslant 1+\sqrt{k!}(1+X)+k!X\\
-&=(1+\sqrt{k!})+( \sqrt{k!}+k!)X\\
-&\leqslant (1+\sqrt{k!}+k!)(1+X).
-\end{align*}
-又因为
-\begin{align*}
-P(y)=\sum_{|\alpha|\leqslant k}|y^\alpha|^2
-\geqslant 1+\sum_{|\alpha|=k}|y^\alpha|^2=1+X,
-\end{align*}
-故
-\begin{align*}
-Q(y)\leqslant (1+\sqrt{k!}+k!)P(y).
-\end{align*}
-取 $c_1\triangleq \frac{1}{1+\sqrt{k!}+k!}$，即得
-\begin{align*}
-c_1(1+|y|^k)^2\leqslant \sum_{|\alpha|\leqslant k}|y^\alpha|^2.
-\end{align*}
-\end{proof}
-
-\begin{theorem}[用Fourier变换刻画 $H^k$]\label{theorem:Fourier刻画Hk-严谨}
-设 $k$ 为非负整数。则 $u\in H^k(\mathbb{R}^n)$ 当且仅当
-\begin{align*}
-(1+|y|^k)\hat{u}\in L^2(\mathbb{R}^n).
-\end{align*}
-此外，存在只依赖于 $n$ 与 $k$ 的常数 $C_1,C_2>0$，使得对一切 $u\in H^k(\mathbb{R}^n)$，
-\begin{align}\label{eq:Fourier-Hk-等价范数11}
-C_1\|u\|_{H^k(\mathbb{R}^n)}
-\leqslant \|(1+|y|^k)\hat{u}\|_{L^2(\mathbb{R}^n)}
-\leqslant C_2\|u\|_{H^k(\mathbb{R}^n)}.
-\end{align}
-\end{theorem}
-\begin{proof}
-
-{\heiti 1. } 当 $k=0$ 时定理自然成立. 现设 $k\geqslant 1$. 首先, 假设 $u\in H^k(\mathbb{R}^n)$. 则由 $H^k(\mathbb{R}^n)$ 的定义, 对每一多重指标 $|\alpha|\leqslant k$, 我们有 $D^\alpha u\in L^2(\mathbb{R}^n)$. 若 $u\in C_c^k(\mathbb{R}^n)$ 有紧支集, 根据\hyperref[theorem:1222-Fourier变换的性质]{Fourier变换性质\ref{theorem:1222-Fourier变换的性质-1}}得
-\begin{align}\label{eq:Fourier-Hk-211}
-(\text{i}y)^\alpha\hat{u}=\widehat{D^\alpha u}.
-\end{align}
-当 $u\in H^k(\mathbb{R}^n)$ 时, 由\hyperref[theorem:ch05-直到边界光滑的函数整体逼近定理]{边界光滑函数的整体逼近定理}, 取一列光滑函数 $u_m\in C_c^\infty(\mathbb{R}^n)$ 使得 $u_m\to u$ 于 $H^k(\mathbb{R}^n)$, 并用光滑函数逼近可推出公式 \eqref{eq:Fourier-Hk-211} 对一般的 $u\in H^k(\mathbb{R}^n)$ 也成立. 故对每个 $|\alpha|\leqslant k$, $(\text{i}y)^\alpha\hat{u}\in L^2(\mathbb{R}^n)$. 由 \eqref{eq:Fourier-Hk-211} 式及\hyperref[theorem:Plancherel定理]{Plancherel定理}得
-\begin{align*}
-\int_{\mathbb{R}^n}\sum_{|\alpha|=k}|y^\alpha|^2|\hat{u}|^2\,\mathrm{d}y
-&=\int_{\mathbb{R}^n}\sum_{|\alpha|=k}|(\text{i}y)^\alpha\hat{u}|^2\,\mathrm{d}y
-=\int_{\mathbb{R}^n}\sum_{|\alpha|=k}|\widehat{D^\alpha u}|^2\,\mathrm{d}y \\
-&=\int_{\mathbb{R}^n}\sum_{|\alpha|=k}|D^\alpha u|^2\,\mathrm{d}x
-=\int_{\mathbb{R}^n}|D^k u|^2\,\mathrm{d}x<\infty.
-\end{align*}
-因此, 由\cref{lemma:多项式等价}, 存在只依赖于 $n$ 与 $k$ 的常数 $c_1>0$, 使得
-\begin{align*}
-(1+|y|^k)^2\leqslant c_1\sum_{|\alpha|\leqslant k}|y^\alpha|^2.
+\{\alpha:|\alpha|\leqslant k\}=\{\alpha:|\alpha|\leqslant k-1\}\cup\{\alpha:|\alpha|=k\},
 \end{align*}
 于是
 \begin{align*}
-\int_{\mathbb{R}^n}(1+|y|^k)^2|\hat{u}|^2\,\mathrm{d}y
-\leqslant c_1\int_{\mathbb{R}^n}\sum_{|\alpha|\leqslant k}|y^\alpha|^2|\hat{u}|^2\,\mathrm{d}y
-\leqslant c_1\|u\|_{H^k(\mathbb{R}^n)}^2<\infty.
+P(y)=\sum_{|\alpha|\leqslant k-1}|y^{\alpha}|^{2}+\sum_{|\alpha|=k}|y^{\alpha}|^{2}\geqslant|y^{0}|^{2}+X(y)=1+X(y).
 \end{align*}
-从而 $(1+|y|^k)\hat{u}\in L^2(\mathbb{R}^n)$. 同时由上式还可得
-\begin{align*}
-\|(1+|y|^k)\hat{u}\|_{L^2(\mathbb{R}^n)}\leqslant C_2\|u\|_{H^k(\mathbb{R}^n)},
-\end{align*}
-其中 $C_2=\sqrt{c_1}$. 这就是 \eqref{eq:Fourier-Hk-等价范数11} 式的右半边不等式.
-
-{\heiti 2. } 反之, 若 $(1+|y|^k)\hat{u}\in L^2(\mathbb{R}^n)$, 且 $|\alpha|\leqslant k$, 则当 $k\geqslant 1$ 时, 由\cref{lemma:多项式等价}, 存在只依赖于 $n$ 与 $k$ 的常数 $c_2>0$, 使得
-\begin{align}\label{eq:Fourier-Hk-222}
-\sum_{|\alpha|\leqslant k}|y^\alpha|^2
-\leqslant c_2(1+|y|^k)^2.
+由多项式定理，
+\begin{align}\label{eq:齐次控制}
+|y|^{2k}=\Big(\sum_{j=1}^{n}y_{j}^{2}\Big)^{k}=\sum_{|\alpha|=k}\frac{k!}{\alpha!}|y^{\alpha}|^{2}
+\leqslant k!\sum_{|\alpha|=k}|y^{\alpha}|^{2}=k!\,X(y)\leqslant k!\,P(y),
 \end{align}
-令
+其中不等号用了两件事：其一，$\alpha_{j}!$ 是正整数（$\alpha_{j}\in\mathbb{N}$），故 $\alpha!=\prod_{j=1}^{n}\alpha_{j}!\geqslant1$，从而 $\frac{k!}{\alpha!}\leqslant k!$；其二，$X(y)\leqslant P(y)$（$|\alpha|=k$ 的项都含于 $|\alpha|\leqslant k$ 的项之中）。于是
 \begin{align*}
-u_\alpha\triangleq ((\text{i}y)^\alpha\hat{u})^\vee.
+|y|^{k}=\big(|y|^{2k}\big)^{\frac{1}{2}}\leqslant\sqrt{k!\,X(y)}=\sqrt{k!}\,\sqrt{X(y)}.
 \end{align*}
-则对每一 $\phi\in C_c^\infty(\mathbb{R}^n)$, 由\hyperref[theorem:Plancherel定理]{Plancherel定理}及\hyperref[theorem:1222-Fourier变换的性质]{Fourier变换性质\ref{theorem:1222-Fourier变换的性质-1}\ref{theorem:1222-Fourier变换的性质-2}}得
+又由 $(1-\sqrt{X(y)})^{2}\geqslant0$ 展开得 $2\sqrt{X(y)}\leqslant1+X(y)$。结合上面两式，
 \begin{align*}
-\int_{\mathbb{R}^n}(D^\alpha\phi)\bar{u}\,\mathrm{d}x
-=\int_{\mathbb{R}^n}\widehat{(D^\alpha\phi)}\bar{\hat{u}}\,\mathrm{d}y
-=\int_{\mathbb{R}^n}(\text{i}y)^\alpha\hat{\phi}\bar{\hat{u}}\,\mathrm{d}y =(-1)^{|\alpha|}\int_{\mathbb{R}^n}\hat{\phi}\overline{(\text{i}y)^\alpha\hat{u}}\,\mathrm{d}y
-=(-1)^{|\alpha|}\int_{\mathbb{R}^n}\phi\bar{u}_\alpha\,\mathrm{d}x.
+Q(y)&=\big(1+|y|^{k}\big)^{2}=1+2|y|^{k}+|y|^{2k}
+\leqslant1+2\sqrt{k!}\,\sqrt{X(y)}+k!\,X(y)\\
+&\leqslant1+\sqrt{k!}\big(1+X(y)\big)+k!\,X(y)
+=\big(1+\sqrt{k!}\big)+\big(\sqrt{k!}+k!\big)X(y)\\
+&\leqslant\big(1+\sqrt{k!}+k!\big)\big(1+X(y)\big)
+\leqslant\big(1+\sqrt{k!}+k!\big)P(y),
 \end{align*}
-因而在弱意义下 $u_\alpha=D^\alpha u$, 所以
+其中最后一步用了 $1+X(y)\leqslant P(y)$。最后，由 $k!\geqslant0$ 及 $t\leqslant1+t^{2}$（取 $t=\sqrt{k!}\geqslant0$）得 $\sqrt{k!}\leqslant1+k!$，故
 \begin{align*}
-\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^n}|D^\alpha u|^2\,\mathrm{d}x
-=\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^n}|y^\alpha|^2|\hat{u}|^2\,\mathrm{d}y.
+1+\sqrt{k!}+k!\leqslant1+(1+k!)+k!=2(1+k!),
 \end{align*}
-由 \eqref{eq:Fourier-Hk-222} 得 $u\in H^k(\mathbb{R}^n)$, 且由上式与 \eqref{eq:Fourier-Hk-222} 有
+从而
 \begin{align*}
-\|u\|_{H^k(\mathbb{R}^n)}^2
-=\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^n}|D^\alpha u|^2\,\mathrm{d}x
-\leqslant c_2\int_{\mathbb{R}^n}(1+|y|^k)^2|\hat{u}|^2\,\mathrm{d}y.
+Q(y)\leqslant2(1+k!)\,P(y).
 \end{align*}
-故有 \eqref{eq:Fourier-Hk-等价范数11} 式的左半边估计式, 其中 $C_1=\frac{1}{\sqrt{c_2}}$. 证毕.
+
+{\heiti 第三段：$k=0$ 的情形. } 此时满足 $|\alpha|\leqslant0$ 的指标只有 $\alpha=0$，故 $P(y)=|y^{0}|^{2}=1$；又 $|y|^{0}=1$，故 $Q(y)=(1+1)^{2}=4$。而 $2(1+0!)\,P(y)=2\cdot2\cdot1=4$，故
+\begin{align*}
+Q(y)=2(1+k!)\,P(y),
+\end{align*}
+即下界对 $k=0$ 取等号。注意第二段末尾的 $1+X(y)\leqslant P(y)$ 在 $k=0$ 时不能使用：此时满足 $|\alpha|=k=0$ 的指标仍只有 $\alpha=0$，故 $X(y)=P(y)=1$，$1+X(y)=2>1=P(y)$。所以第二段的推导只对 $k\geqslant1$ 有效，$k=0$ 必须如上单独验证。结论 $Q\leqslant2(1+k!)P$ 本身对 $k=0$ 成立。
+
+{\heiti 第四段：合并. } 由第一段、第二段与第三段，对一切 $k\geqslant0$ 与一切 $y\in\mathbb{R}^{n}$ 有
+\begin{align*}
+P(y)\leqslant N_{n,k}Q(y),\qquad Q(y)\leqslant2(1+k!)\,P(y).
+\end{align*}
+由 $C_{n,k}=\max\big\{N_{n,k},2(1+k!)\big\}$ 得 $N_{n,k}\leqslant C_{n,k}$ 与 $2(1+k!)\leqslant C_{n,k}$，故
+\begin{align*}
+P(y)\leqslant C_{n,k}Q(y),\qquad Q(y)\leqslant C_{n,k}P(y).
+\end{align*}
+第二式即 $\frac{1}{C_{n,k}}Q(y)\leqslant P(y)$（这里用到 $C_{n,k}>0$）；与第一式合并得
+\begin{align*}
+\frac{1}{C_{n,k}}\big(1+|y|^{k}\big)^{2}\leqslant\sum_{|\alpha|\leqslant k}|y^{\alpha}|^{2}\leqslant C_{n,k}\big(1+|y|^{k}\big)^{2},
+\end{align*}
+这正是 \eqref{eq:多项式等价}。最后，$N_{n,k}\geqslant1$（至少含 $\alpha=0$）且 $2(1+k!)\geqslant2$，故 $C_{n,k}\geqslant2>1$，特别地 $C_{n,k}\geqslant1$。证毕。
 \end{proof}
 
-\begin{definition}\label{definition:ch05-Hs}
-设 $0<s<\infty$，$u\in L^{2}(\mathbb{R}^{n})$。则 $u\in H^{s}(\mathbb{R}^{n})$ 若 $(1+|y|^{s})\widehat{u}\in L^{2}(\mathbb{R}^{n})$。对非整数 $s$，令
+下面的定理是本节的主结果。
+
+\begin{theorem}[用 Fourier 变换刻画 $H^{k}$]\label{theorem:Fourier刻画Hk}
+设 $k$ 为非负整数，$u\in L^{2}(\mathbb{R}^{n})$。则 $u\in H^{k}(\mathbb{R}^{n})$ 当且仅当
+\begin{align}\label{eq:Fourier-Hk-19}
+\big(1+|y|^{k}\big)\widehat{u}\in L^{2}(\mathbb{R}^{n}),
+\end{align}
+且此时
+\begin{align}\label{eq:Fourier-Hk-20}
+\frac{1}{\sqrt{C_{n,k}}}\,\|u\|_{H^{k}(\mathbb{R}^{n})}
+\leqslant\big\|(1+|y|^{k})\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}
+\leqslant\sqrt{C_{n,k}}\,\|u\|_{H^{k}(\mathbb{R}^{n})},
+\end{align}
+其中 $C_{n,k}$ 是\cref{lemma:多项式等价} 中的常数（\eqref{eq:多项式等价-常数}）。
+\end{theorem}
+\begin{proof}
+以下记
 \begin{align*}
-\|u\|_{H^{s}(\mathbb{R}^{n})}\triangleq\|(1+|y|^{s})\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}.
+P(y):=\sum_{|\alpha|\leqslant k}|y^{\alpha}|^{2},\qquad W(y):=1+|y|^{k}\qquad (y\in\mathbb{R}^{n}).
 \end{align*}
+由\cref{lemma:多项式等价}，对一切 $y\in\mathbb{R}^{n}$ 有
+\begin{align*}
+\frac{1}{C_{n,k}}W(y)^{2}\leqslant P(y)\leqslant C_{n,k}W(y)^{2}.
+\end{align*}
+
+{\heiti 1. 求导公式与逐点恒等式. } 设 $u\in H^{k}(\mathbb{R}^{n})$。由\cref{definition:ch05-Hk-复值}，对每个满足 $|\alpha|\leqslant k$ 的 $\alpha$ 有 $D^{\alpha}u\in L^{2}(\mathbb{R}^{n})$，故可对 $D^{\alpha}u$ 用\subcref{theorem:ch05-Fourier-L2等距反演}{theorem:ch05-Fourier-L2等距反演-3}，得
+\begin{align*}
+\widehat{D^{\alpha}u}(y)=(\mathrm{i}y)^{\alpha}\widehat{u}(y)\qquad \big(\text{对几乎所有的 } y\in\mathbb{R}^{n}\big).
+\end{align*}
+满足 $|\alpha|\leqslant k$ 的 $\alpha$ 只有有限个（共 $N_{n,k}$ 个），把这有限多个零测集并起来仍是零测集，故存在零测集 $E\subset\mathbb{R}^{n}$，使上式对一切 $y\in\mathbb{R}^{n}\setminus E$ 与一切 $|\alpha|\leqslant k$ 同时成立。又 $|\mathrm{i}y_{j}|=|y_{j}|$，故
+\begin{align*}
+\big|(\mathrm{i}y)^{\alpha}\big|=\prod_{j=1}^{n}\big|\mathrm{i}y_{j}\big|^{\alpha_{j}}=\prod_{j=1}^{n}|y_{j}|^{\alpha_{j}}=|y^{\alpha}|.
+\end{align*}
+于是对每个 $y\in\mathbb{R}^{n}\setminus E$，
+\begin{align*}
+\sum_{|\alpha|\leqslant k}\big|\widehat{D^{\alpha}u}(y)\big|^{2}
+=\sum_{|\alpha|\leqslant k}|y^{\alpha}|^{2}|\widehat{u}(y)|^{2}
+=P(y)\,|\widehat{u}(y)|^{2}.
+\end{align*}
+
+{\heiti 2. 逐点比较. } 对一切 $y\in\mathbb{R}^{n}$ 有 $\frac{1}{C_{n,k}}W(y)^{2}\leqslant P(y)\leqslant C_{n,k}W(y)^{2}$。两边乘以 $|\widehat{u}(y)|^{2}\geqslant0$，并用第 1 步的逐点恒等式，得：对 $y\in\mathbb{R}^{n}\setminus E$，
+\begin{align*}
+\frac{1}{C_{n,k}}W(y)^{2}|\widehat{u}(y)|^{2}
+\leqslant\sum_{|\alpha|\leqslant k}\big|\widehat{D^{\alpha}u}(y)\big|^{2}
+\leqslant C_{n,k}W(y)^{2}|\widehat{u}(y)|^{2}.
+\end{align*}
+
+{\heiti 3. 积分. } 先记下要用的积分恒等式：对每个 $|\alpha|\leqslant k$，
+\begin{align}\label{eq:Fourier-Hk-21}
+\int_{\mathbb{R}^{n}}|y^{\alpha}|^{2}|\widehat{u}|^{2}\,\mathrm{d}y
+=\int_{\mathbb{R}^{n}}\big|\widehat{D^{\alpha}u}\big|^{2}\,\mathrm{d}y
+=\int_{\mathbb{R}^{n}}|D^{\alpha}u|^{2}\,\mathrm{d}x .
+\end{align}
+第一个等号是第 1 步的逐点恒等式在 $\mathbb{R}^{n}\setminus E$ 上积分（零测集上的取值不影响积分），第二个等号是\subcref{theorem:ch05-Fourier-L2等距反演}{theorem:ch05-Fourier-L2等距反演-1}（具体地，取 \eqref{eq:ch05-Fourier-L2-等距} 中的 $\|\widehat{v}\|_{L^{2}}=\|v\|_{L^{2}}$ 与 $v=D^{\alpha}u$）。注意 \eqref{eq:Fourier-Hk-21} 的推导只用到 $D^{\alpha}u\in L^{2}(\mathbb{R}^{n})$，与 \eqref{eq:Fourier-Hk-19} 无关；因此第 5 步对充分性中构造出的弱导数可以再次使用它。
+
+第 2 步的不等式至多在一个零测集上失效，不影响积分。中间是 $N_{n,k}$ 个非负可测函数之和，且由 \eqref{eq:Fourier-Hk-21}，每一项的积分都等于 $\|D^{\alpha}u\|_{L^{2}(\mathbb{R}^{n})}^{2}<\infty$，故每一项都可积，逐项积分合法。对第 2 步的不等式在 $\mathbb{R}^{n}$ 上积分，并用 \eqref{eq:Fourier-Hk-21} 替换中间的每一项，得
+\begin{align*}
+\frac{1}{C_{n,k}}\int_{\mathbb{R}^{n}}W(y)^{2}|\widehat{u}(y)|^{2}\,\mathrm{d}y
+&\leqslant\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^{n}}\big|\widehat{D^{\alpha}u}(y)\big|^{2}\,\mathrm{d}y
+=\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^{n}}|D^{\alpha}u(x)|^{2}\,\mathrm{d}x\\
+&=\|u\|_{H^{k}(\mathbb{R}^{n})}^{2}
+\leqslant C_{n,k}\int_{\mathbb{R}^{n}}W(y)^{2}|\widehat{u}(y)|^{2}\,\mathrm{d}y .
+\end{align*}
+
+{\heiti 4. 开平方. } 第 3 步末式即
+\begin{align*}
+\frac{1}{C_{n,k}}\big\|W\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}^{2}
+\leqslant\|u\|_{H^{k}(\mathbb{R}^{n})}^{2}
+\leqslant C_{n,k}\big\|W\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}^{2},
+\end{align*}
+其中 $\big\|W\widehat{u}\big\|_{L^{2}}^{2}=\int_{\mathbb{R}^{n}}W^{2}|\widehat{u}|^{2}\,\mathrm{d}y$（因 $W\geqslant0$ 为实值）。三个量都非负。对左半不等式开平方得 $\frac{1}{\sqrt{C_{n,k}}}\big\|W\widehat{u}\big\|_{L^{2}}\leqslant\|u\|_{H^{k}}$，两边乘以 $\sqrt{C_{n,k}}$ 得
+\begin{align*}
+\big\|W\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}\leqslant\sqrt{C_{n,k}}\,\|u\|_{H^{k}(\mathbb{R}^{n})};
+\end{align*}
+对右半不等式开平方得 $\|u\|_{H^{k}}\leqslant\sqrt{C_{n,k}}\big\|W\widehat{u}\big\|_{L^{2}}$，两边除以 $\sqrt{C_{n,k}}$ 得
+\begin{align*}
+\frac{1}{\sqrt{C_{n,k}}}\,\|u\|_{H^{k}(\mathbb{R}^{n})}\leqslant\big\|W\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}.
+\end{align*}
+这两式合并即 \eqref{eq:Fourier-Hk-20}。
+
+{\heiti 5. 当且仅当. } 若 $u\in H^{k}(\mathbb{R}^{n})$，则由 \eqref{eq:Fourier-Hk-20} 的右半不等式得
+\begin{align*}
+\big\|W\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}\leqslant\sqrt{C_{n,k}}\,\|u\|_{H^{k}(\mathbb{R}^{n})}<\infty,
+\end{align*}
+即 $(1+|y|^{k})\widehat{u}\in L^{2}(\mathbb{R}^{n})$，故 \eqref{eq:Fourier-Hk-19} 成立。
+
+反之，设 $(1+|y|^{k})\widehat{u}\in L^{2}(\mathbb{R}^{n})$。先证每个弱导数 $D^{\alpha}u$（$|\alpha|\leqslant k$）存在且属于 $L^{2}(\mathbb{R}^{n})$。由\cref{lemma:多项式等价} 的右半不等式，$|y^{\alpha}|^{2}\leqslant P(y)\leqslant C_{n,k}W(y)^{2}$，故
+\begin{align*}
+\big|(\mathrm{i}y)^{\alpha}\widehat{u}(y)\big|=|y^{\alpha}|\,|\widehat{u}(y)|\leqslant\sqrt{C_{n,k}}\,W(y)\,|\widehat{u}(y)|\qquad (y\in\mathbb{R}^{n}),
+\end{align*}
+右端属于 $L^{2}(\mathbb{R}^{n})$，故 $(\mathrm{i}y)^{\alpha}\widehat{u}\in L^{2}(\mathbb{R}^{n})$。令
+\begin{align}\label{eq:Fourier-Hk-22}
+u_{\alpha}:=\mathcal{F}^{-1}\Big((\mathrm{i}y)^{\alpha}\widehat{u}\Big)\in L^{2}(\mathbb{R}^{n})\qquad (|\alpha|\leqslant k).
+\end{align}
+任取 $\phi\in C_{c}^{\infty}(\mathbb{R}^{n})$。由\subcref{theorem:ch05-Fourier-L2等距反演}{theorem:ch05-Fourier-L2等距反演-1}（内积等式即 \eqref{eq:ch05-Fourier-L2-等距}）、\subcref{theorem:ch05-Fourier-L2等距反演}{theorem:ch05-Fourier-L2等距反演-3}（用于 $\phi$，其各阶弱导数就是经典导数，属于 $L^{2}$）以及 $\overline{(\mathrm{i}y)^{\alpha}}=(-1)^{|\alpha|}(\mathrm{i}y)^{\alpha}$（$y\in\mathbb{R}^{n}$）得
+\begin{align*}
+\int_{\mathbb{R}^{n}}(D^{\alpha}\phi)\overline{u}\,\mathrm{d}x
+&=\int_{\mathbb{R}^{n}}\widehat{D^{\alpha}\phi}\,\overline{\widehat{u}}\,\mathrm{d}y
+=\int_{\mathbb{R}^{n}}(\mathrm{i}y)^{\alpha}\widehat{\phi}\,\overline{\widehat{u}}\,\mathrm{d}y\\
+&=(-1)^{|\alpha|}\int_{\mathbb{R}^{n}}\widehat{\phi}\,\overline{(\mathrm{i}y)^{\alpha}\widehat{u}}\,\mathrm{d}y
+=(-1)^{|\alpha|}\int_{\mathbb{R}^{n}}\phi\,\overline{u_{\alpha}}\,\mathrm{d}x .
+\end{align*}
+最后一个等号用了 $\widehat{u_{\alpha}}=(\mathrm{i}y)^{\alpha}\widehat{u}$（由 \subcref{theorem:ch05-Fourier-L2等距反演}{theorem:ch05-Fourier-L2等距反演-2}，$\mathcal{F}$ 与 $\mathcal{F}^{-1}$ 在 $L^{2}$ 上互为逆映射）以及内积等式 \eqref{eq:ch05-Fourier-L2-等距}（取 $v=u_{\alpha}$）。按弱导数的定义（\cref{definition:ch05-弱偏导数}），上式说明 $u_{\alpha}$ 就是 $u$ 的弱导数 $D^{\alpha}u$，于是 $D^{\alpha}u=u_{\alpha}\in L^{2}(\mathbb{R}^{n})$ 对一切 $|\alpha|\leqslant k$ 成立，即 $u\in H^{k}(\mathbb{R}^{n})$。
+
+最后，对此 $u$ 用 \eqref{eq:Fourier-Hk-21}（其推导只需 $D^{\alpha}u\in L^{2}$，现已证）与\cref{lemma:多项式等价} 的右半不等式，
+\begin{align*}
+\|u\|_{H^{k}(\mathbb{R}^{n})}^{2}
+=\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^{n}}|y^{\alpha}|^{2}|\widehat{u}|^{2}\,\mathrm{d}y
+\leqslant C_{n,k}\int_{\mathbb{R}^{n}}W(y)^{2}|\widehat{u}(y)|^{2}\,\mathrm{d}y
+=C_{n,k}\big\|W\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}^{2}<\infty,
+\end{align*}
+故 $\|u\|_{H^{k}(\mathbb{R}^{n})}\leqslant\sqrt{C_{n,k}}\,\big\|W\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}<\infty$，这正是 \eqref{eq:Fourier-Hk-20} 的左半不等式；其右半不等式已由第 4 步对 $u\in H^{k}$ 证明。故 \eqref{eq:Fourier-Hk-20} 成立。证毕。
+\end{proof}
+
+\begin{remark}[常数 $\sqrt{2}$ 不成立]\label{remark:ch05-常数反例}
+\eqref{eq:Fourier-Hk-20} 的右端常数不能取 $\sqrt{2}$，也不能取任何与 $k$ 无关的常数。$k=0$ 时 $1+|y|^{0}=2$，故对一切 $u\in L^{2}(\mathbb{R}^{n})$ 有
+\begin{align*}
+\big\|(1+|y|^{0})\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}=2\|\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}=2\|u\|_{H^{0}(\mathbb{R}^{n})},
+\end{align*}
+比值恰为 $2>\sqrt{2}$；而 \eqref{eq:Fourier-Hk-20} 的常数在 $k=0$ 时为 $\sqrt{C_{n,0}}=\sqrt{\max\{N_{n,0},2(1+0!)\}}=\sqrt{4}=2$（此时 $N_{n,0}=1$），故此时估计精确。当 $k\geqslant1$ 时常数必须随 $k$ 增长：取 $n=2$，$k=4$，$y_{0}=(10,10)$，$0<\varepsilon\ll1$，令
+\begin{align*}
+\widehat{u}_{\varepsilon} := |B(y_{0},\varepsilon)|^{-\frac{1}{2}}\chi_{B(y_{0},\varepsilon)},\qquad u_{\varepsilon} := \mathcal{F}^{-1}\widehat{u}_{\varepsilon}.
+\end{align*}
+则 $\|\widehat{u}_{\varepsilon}\|_{L^{2}}=1$，且 $\widehat{u}_{\varepsilon}$ 有界、有紧支集，故 $(\mathrm{i}y)^{\alpha}\widehat{u}_{\varepsilon}\in L^{2}$ 对一切 $\alpha$ 成立，即 $u_{\varepsilon}\in H^{4}(\mathbb{R}^{2})$。由 $\widehat{u}_{\varepsilon}$ 的支集收缩到 $y_{0}$ 得
+\begin{align*}
+\int_{\mathbb{R}^{2}}\big(1+|y|^{4}\big)^{2}|\widehat{u}_{\varepsilon}|^{2}\,\mathrm{d}y\longrightarrow\big(1+|y_{0}|^{4}\big)^{2}=40001^{2},
+\end{align*}
+\begin{align*}
+\|u_{\varepsilon}\|_{H^{4}}^{2}=\sum_{|\alpha|\leqslant4}\int_{\mathbb{R}^{2}}|y^{\alpha}|^{2}|\widehat{u}_{\varepsilon}|^{2}\,\mathrm{d}y
+\longrightarrow\sum_{|\alpha|\leqslant4}|y_{0}^{\alpha}|^{2}=\sum_{s=0}^{4}(s+1)10^{2s}=504030201 ,
+\end{align*}
+故比值趋于 $\sqrt{40001^{2}/504030201}\approx1.78>\sqrt{2}$，从而 $\sqrt{2}$ 不能作为 \eqref{eq:Fourier-Hk-20} 右端的常数；而 $N_{2,4}=\#\{\alpha\in\mathbb{N}^{2}:|\alpha|\leqslant4\}=15$，故 $\sqrt{C_{2,4}}=\sqrt{\max\{N_{2,4},2(1+4!)\}}=\sqrt{\max\{15,50\}}=\sqrt{50}\approx7.07$，即 \eqref{eq:Fourier-Hk-20} 的右端不等式不被违反。
+\end{remark}
+
+\begin{theorem}[用 Bessel 权刻画 $H^{k}$]\label{theorem:Fourier刻画Hk-严谨}
+设 $k$ 为非负整数，$u\in L^{2}(\mathbb{R}^{n})$。则 $u\in H^{k}(\mathbb{R}^{n})$ 当且仅当
+\begin{align*}
+w_{k}\widehat{u}=\big(1+|y|^{2}\big)^{\frac{k}{2}}\widehat{u}\in L^{2}(\mathbb{R}^{n}).
+\end{align*}
+此外，存在只依赖于 $n$ 与 $k$ 的常数 $C_{1},C_{2}>0$，使得对一切 $u\in H^{k}(\mathbb{R}^{n})$，
+\begin{align}\label{eq:Fourier-Hk-等价范数11}
+C_{1}\|u\|_{H^{k}(\mathbb{R}^{n})}
+\leqslant\|w_{k}\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}
+\leqslant C_{2}\|u\|_{H^{k}(\mathbb{R}^{n})}.
+\end{align}
+\end{theorem}
+\begin{proof}
+由\subcref{lemma:ch05-Bessel权性质}{lemma:ch05-Bessel权性质-3}，$1+|y|^{k}\leqslant2w_{k}(y)\leqslant2^{\frac{k}{2}+1}\big(1+|y|^{k}\big)$，即
+\begin{align}\label{eq:Fourier-Hk-211}
+\big(1+|y|^{k}\big)^{2}\leqslant4w_{k}(y)^{2};
+\end{align}
+\begin{align}\label{eq:Fourier-Hk-222}
+w_{k}(y)^{2}\leqslant2^{k}\big(1+|y|^{k}\big)^{2}.
+\end{align}
+由 \eqref{eq:Fourier-Hk-211} 与 \eqref{eq:Fourier-Hk-222}，$w_{k}\widehat{u}\in L^{2}$ 与 \eqref{eq:Fourier-Hk-19} 等价，故“当且仅当”部分由\cref{theorem:Fourier刻画Hk} 得到。再由 \eqref{eq:Fourier-Hk-222} 与 \eqref{eq:Fourier-Hk-20} 的右半不等式得
+\begin{align*}
+\|w_{k}\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}
+\leqslant 2^{\frac{k}{2}}\big\|(1+|y|^{k})\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}
+\leqslant 2^{\frac{k}{2}}\sqrt{C_{n,k}}\,\|u\|_{H^{k}(\mathbb{R}^{n})};
+\end{align*}
+由 \eqref{eq:Fourier-Hk-211} 与 \eqref{eq:Fourier-Hk-20} 的左半不等式得
+\begin{align*}
+\frac{1}{2\sqrt{C_{n,k}}}\,\|u\|_{H^{k}(\mathbb{R}^{n})}
+\leqslant\frac{1}{2}\big\|(1+|y|^{k})\widehat{u}\big\|_{L^{2}(\mathbb{R}^{n})}
+\leqslant\|w_{k}\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}.
+\end{align*}
+故 \eqref{eq:Fourier-Hk-等价范数11} 成立，其中 $C_{1}:=\dfrac{1}{2\sqrt{C_{n,k}}}$，$C_{2}:=2^{\frac{k}{2}}\sqrt{C_{n,k}}$。
+\end{proof}
+
+\begin{remark}[按阶数分组的求和只能给 $\leqslant$]\label{remark:ch05-阶数分组}
+记 $|D^{s}u|^{2}:=\sum_{|\alpha|=s}|D^{\alpha}u|^{2}$。由 \eqref{eq:Fourier-Hk-21} 与 \eqref{eq:齐次控制} 只能得到
+\begin{align*}
+\sum_{s=0}^{k}\int_{\mathbb{R}^{n}}|D^{s}u|^{2}\,\mathrm{d}x
+=\sum_{|\alpha|\leqslant k}\int_{\mathbb{R}^{n}}|y^{\alpha}|^{2}|\widehat{u}|^{2}\,\mathrm{d}y
+\leqslant\sum_{s=0}^{k}\int_{\mathbb{R}^{n}}|y|^{2s}|\widehat{u}|^{2}\,\mathrm{d}y,
+\end{align*}
+一般情形下等号不成立：$n=2$，$k=2$，$y=(1,1)$ 时
+\begin{align*}
+\sum_{|\alpha|=2}|y^{\alpha}|^{2}=y_{1}^{4}+y_{1}^{2}y_{2}^{2}+y_{2}^{4}=3<4=|y|^{4}.
+\end{align*}
+反方向的不等式由 \eqref{eq:齐次控制} 给出：$\int|y|^{2s}|\widehat{u}|^{2}\leqslant s!\sum_{|\alpha|=s}\int|D^{\alpha}u|^{2}$。因此凡涉及 $H^{k}$ 范数的等式都应写成按多重指标分组的形式 \eqref{eq:Fourier-Hk-21}。
+\end{remark}
+
+\subsubsection{实数阶 Sobolev 空间 $H^{s}$}
+
+为把阶数延拓到实数，需要把 $\widehat{u}$ 理解为分布意义下的 Fourier 变换。记 $\mathscr{S}(\mathbb{R}^{n})$ 为速降函数空间，$\mathscr{S}'(\mathbb{R}^{n})$ 为其对偶空间（缓增分布空间）；$\mathcal{F}$ 按对偶方式延拓为 $\mathscr{S}'(\mathbb{R}^{n})$ 到自身的同构，仍记为 $\mathcal{F}$。
+
+\begin{definition}\label{definition:ch05-Hs}
+设 $s\in\mathbb{R}$，$u\in\mathscr{S}'(\mathbb{R}^{n})$。若 $w_{s}\widehat{u}\in L^{2}(\mathbb{R}^{n})$，其中 $w_{s}$ 由 \eqref{eq:ch05-Bessel权} 定义、$\widehat{u}=\mathcal{F}u$ 为分布意义下的 Fourier 变换，则称 $u$ 属于 $H^{s}(\mathbb{R}^{n})$，并令
+\begin{align}\label{eq:ch05-Hs-范数}
+\|u\|_{H^{s}(\mathbb{R}^{n})} := \|w_{s}\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}
+=\left(\int_{\mathbb{R}^{n}}\big(1+|y|^{2}\big)^{s}|\widehat{u}(y)|^{2}\,\mathrm{d}y\right)^{\frac{1}{2}}.
+\end{align}
 \end{definition}
+
+\begin{remark}[为什么不能写成 $1+|y|^{s}$]\label{remark:ch05-Hs-负指数}
+若把条件改为 $\big(1+|y|^{s}\big)\widehat{u}\in L^{2}(\mathbb{R}^{n})$（$s<0$），则 $1+|y|^{s}$ 在 $|y|<1$ 上无界（$|y|\to0^{+}$ 时 $1+|y|^{s}\to+\infty$），与 $w_{s}$ 并不等价：$1\leqslant1+|y|^{s}\leqslant2$ 只在 $|y|\geqslant1$ 上成立，而在 $|y|<1$ 上 $w_{s}(y)\leqslant1<1+|y|^{s}$，故不能用 $1+|y|^{s}$ 代替 Bessel 权。正确的理由应按 Bessel 权给出：$s<0$ 时 $0<w_{s}(y)\leqslant1$ 对一切 $y\in\mathbb{R}^{n}$ 成立，且 $w_{s}(y)\sim|y|^{s}\to0$（$|y|\to\infty$），故 $w_{s}\leqslant w_{0}=1$ 给出 $\|u\|_{H^{s}(\mathbb{R}^{n})}\leqslant\|u\|_{H^{0}(\mathbb{R}^{n})}=\|u\|_{L^{2}(\mathbb{R}^{n})}$（$u\in L^{2}(\mathbb{R}^{n})$），即 $H^{0}(\mathbb{R}^{n})=L^{2}(\mathbb{R}^{n})\subseteq H^{s}(\mathbb{R}^{n})$；又 $s$ 越小 $w_{s}$ 越小，故 \eqref{eq:ch05-Hs-范数} 定义的空间随 $s$ 减小而增大。例如 $n=1$ 时 Dirac 测度满足 $\delta\in H^{s}(\mathbb{R})$ 当且仅当 $s<-\frac{1}{2}$，故 $H^{-1}(\mathbb{R})\supsetneq L^{2}(\mathbb{R})$。当 $s>0$ 时 $\big(1+|y|^{s}\big)$ 与 $w_{s}$ 互相控制，两种写法给出同一空间与等价范数。
+\end{remark}
+
+\begin{theorem}\label{theorem:ch05-H0}
+$H^{0}(\mathbb{R}^{n})=L^{2}(\mathbb{R}^{n})$，且 $\|u\|_{H^{0}(\mathbb{R}^{n})}=\|u\|_{L^{2}(\mathbb{R}^{n})}$。
+\end{theorem}
+\begin{proof}
+$w_{0}\equiv1$，故 $u\in H^{0}$ 当且仅当 $\widehat{u}\in L^{2}(\mathbb{R}^{n})$；由\subcref{theorem:ch05-Fourier-L2等距反演}{theorem:ch05-Fourier-L2等距反演-1}（$\mathcal{F}$ 在 $L^{2}$ 上是等距同构）这又等价于 $u\in L^{2}(\mathbb{R}^{n})$，且此时 $\|\widehat{u}\|_{L^{2}}=\|u\|_{L^{2}}$。
+\end{proof}
+
+\begin{theorem}[$H^{s}$ 的基本性质]\label{theorem:ch05-Hs基本性质}
+设 $s,s'\in\mathbb{R}$。则
+\begin{enumerate}[(i)]
+\item （单调性）若 $s'\leqslant s$，则 $H^{s}(\mathbb{R}^{n})\subseteq H^{s'}(\mathbb{R}^{n})$，且
+\begin{align}\label{eq:ch05-Hs-单调}
+\|u\|_{H^{s'}(\mathbb{R}^{n})}\leqslant\|u\|_{H^{s}(\mathbb{R}^{n})}\qquad \big(u\in H^{s}(\mathbb{R}^{n})\big) ;
+\end{align}
+\item （范数）\eqref{eq:ch05-Hs-范数} 是 $H^{s}(\mathbb{R}^{n})$ 上的范数：
+\begin{align}\label{eq:ch05-Hs-范数公理}
+\|u\|_{H^{s}(\mathbb{R}^{n})}\geqslant0,\qquad
+\|u\|_{H^{s}(\mathbb{R}^{n})}=0\iff u=0,\qquad
+\|cu\|_{H^{s}(\mathbb{R}^{n})}=|c|\,\|u\|_{H^{s}(\mathbb{R}^{n})},
+\end{align}
+\begin{align*}
+\|u+v\|_{H^{s}(\mathbb{R}^{n})}\leqslant\|u\|_{H^{s}(\mathbb{R}^{n})}+\|v\|_{H^{s}(\mathbb{R}^{n})} ;
+\end{align*}
+\item （完备性）映射 $\Phi_{s}\colon u\mapsto w_{s}\widehat{u}$ 是 $\big(H^{s}(\mathbb{R}^{n}),\|\cdot\|_{H^{s}}\big)$ 到 $L^{2}(\mathbb{R}^{n})$ 的等距同构，故 $H^{s}(\mathbb{R}^{n})$ 是 Hilbert 空间，其内积为
+\begin{align*}
+\langle u,v\rangle_{H^{s}(\mathbb{R}^{n})} := \int_{\mathbb{R}^{n}}w_{s}(y)^{2}\,\widehat{u}(y)\overline{\widehat{v}(y)}\,\mathrm{d}y .
+\end{align*}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) 由\subcref{lemma:ch05-Bessel权性质}{lemma:ch05-Bessel权性质-2}，$0<w_{s'}(y)\leqslant w_{s}(y)$，故 $|w_{s'}\widehat{u}|\leqslant|w_{s}\widehat{u}|$ 逐点成立，于是 $w_{s}\widehat{u}\in L^{2}$ 蕴含 $w_{s'}\widehat{u}\in L^{2}$ 且 \eqref{eq:ch05-Hs-单调} 成立。
+
+(ii) $\Phi_{s}$ 是线性的且 $\|u\|_{H^{s}}=\|\Phi_{s}u\|_{L^{2}}$，故范数公理中除正定性外的各条立即成立。若 $\|u\|_{H^{s}}=0$，则 $\Phi_{s}u=0$（$L^{2}$ 中的零元），即 $w_{s}\widehat{u}=0$；由 $w_{s}>0$ 得 $\widehat{u}=0$，再由 $\mathcal{F}$ 在 $\mathscr{S}'(\mathbb{R}^{n})$ 上是同构得 $u=0$。反之显然。
+
+(iii) 由\subcref{lemma:ch05-Bessel权性质}{lemma:ch05-Bessel权性质-1}，$w_{s}>0$ 且 $w_{-s}=w_{s}^{-1}$。任取 $g\in L^{2}(\mathbb{R}^{n})$。因 $w_{-s}$ 是光滑的缓增函数，$w_{-s}g\in\mathscr{S}'(\mathbb{R}^{n})$ 有定义，故 $u:=\mathcal{F}^{-1}\big(w_{-s}g\big)\in\mathscr{S}'(\mathbb{R}^{n})$，且 $w_{s}\widehat{u}=w_{s}w_{-s}g=g\in L^{2}$，即 $u\in H^{s}$ 且 $\Phi_{s}u=g$。这说明 $\Phi_{s}$ 是满射；又 $\Phi_{s}$ 保持范数，故为等距同构。$L^{2}(\mathbb{R}^{n})$ 完备，故 $H^{s}(\mathbb{R}^{n})$ 完备。内积公式由极化恒等式从范数公式得到。
+\end{proof}
+
+\begin{theorem}[$C_{c}^{\infty}$ 在 $H^{s}$ 中稠密]\label{theorem:ch05-Hs稠密}
+设 $s\in\mathbb{R}$。则 $C_{c}^{\infty}(\mathbb{R}^{n})\subseteq H^{s}(\mathbb{R}^{n})$；且对每个 $u\in H^{s}(\mathbb{R}^{n})$ 与每个 $\varepsilon>0$，存在 $\varphi\in C_{c}^{\infty}(\mathbb{R}^{n})$ 使
+\begin{align}\label{eq:ch05-Hs-稠密}
+\|u-\varphi\|_{H^{s}(\mathbb{R}^{n})}<\varepsilon .
+\end{align}
+\end{theorem}
+\begin{proof}
+{\heiti 第一步：$C_{c}^{\infty}\subseteq H^{s}$. } 设 $\varphi\in C_{c}^{\infty}(\mathbb{R}^{n})$，则 $\varphi\in\mathscr{S}(\mathbb{R}^{n})$，从而 $\widehat{\varphi}\in\mathscr{S}(\mathbb{R}^{n})$；由于 $w_{s}$ 缓增，$w_{s}\widehat{\varphi}\in\mathscr{S}(\mathbb{R}^{n})\subseteq L^{2}(\mathbb{R}^{n})$，故 $\varphi\in H^{s}(\mathbb{R}^{n})$。
+
+{\heiti 第二步：$s\geqslant0$ 时的磨光与截断. } 此时 $H^{s}(\mathbb{R}^{n})\subseteq L^{2}(\mathbb{R}^{n})$（因 $w_{s}\geqslant1$）。取标准磨光核 $\rho_{\varepsilon}(x):=\varepsilon^{-n}\rho\big(\frac{x}{\varepsilon}\big)$，其中 $\rho\in C_{c}^{\infty}(B(0,1))$，$\rho\geqslant0$，$\int_{\mathbb{R}^{n}}\rho\,\mathrm{d}x=1$。对 $u\in H^{s}$，令 $u_{\varepsilon}:=\rho_{\varepsilon}*u\in C^{\infty}(\mathbb{R}^{n})$。由卷积公式 $\widehat{u_{\varepsilon}}=(2\pi)^{\frac{n}{2}}\widehat{\rho_{\varepsilon}}\,\widehat{u}$、$\widehat{\rho_{\varepsilon}}(y)=\widehat{\rho}(\varepsilon y)$ 以及
+\begin{align*}
+\big|(2\pi)^{\frac{n}{2}}\widehat{\rho_{\varepsilon}}(y)\big|
+=\frac{|\widehat{\rho}(\varepsilon y)|}{\widehat{\rho}(0)}\leqslant1
+\qquad \Big(\widehat{\rho}(0)=(2\pi)^{-\frac{n}{2}}\int_{\mathbb{R}^{n}}\rho\,\mathrm{d}x\Big),
+\end{align*}
+并注意 $\widehat{\rho}(\varepsilon y)\to\widehat{\rho}(0)$ 对每个 $y$ 成立，得
+\begin{align*}
+\|u_{\varepsilon}-u\|_{H^{s}}^{2}
+=\int_{\mathbb{R}^{n}}w_{s}(y)^{2}\big|(2\pi)^{\frac{n}{2}}\widehat{\rho_{\varepsilon}}(y)-1\big|^{2}|\widehat{u}(y)|^{2}\,\mathrm{d}y .
+\end{align*}
+被积函数当 $\varepsilon\to0$ 时逐点趋于 $0$，且被 $4w_{s}^{2}|\widehat{u}|^{2}\in L^{1}(\mathbb{R}^{n})$ 控制，故由控制收敛定理得 $\|u_{\varepsilon}-u\|_{H^{s}}\to0$。
+
+再取 $\chi_{R}\in C_{c}^{\infty}(\mathbb{R}^{n})$，$0\leqslant\chi_{R}\leqslant1$，$\chi_{R}=1$ 于 $B(0,R)$，且 $\chi_{R}$ 的各阶导数有一致界。令 $\varphi_{R}:=\chi_{R}u_{\varepsilon}\in C_{c}^{\infty}(\mathbb{R}^{n})$。取整数 $m\geqslant s$，则由 $w_{s}(y)^{2}=\big(1+|y|^{2}\big)^{s}\leqslant\big(1+|y|^{2}\big)^{m}\leqslant(1+|y|)^{2m}\leqslant C_{m}\sum_{|\alpha|\leqslant m}|y^{\alpha}|^{2}$ 以及 \eqref{eq:Fourier-Hk-21} 得
+\begin{align*}
+\|f\|_{H^{s}(\mathbb{R}^{n})}^{2}\leqslant C_{m}\sum_{|\alpha|\leqslant m}\|D^{\alpha}f\|_{L^{2}(\mathbb{R}^{n})}^{2}
+\qquad \big(f\in H^{m}(\mathbb{R}^{n})\cap C^{\infty}(\mathbb{R}^{n})\big).
+\end{align*}
+由 $D^{\alpha}u_{\varepsilon}=(D^{\alpha}\rho_{\varepsilon})*u\in L^{2}(\mathbb{R}^{n})$ 知 $u_{\varepsilon}\in H^{m}(\mathbb{R}^{n})$，故 $f_{R}:=(1-\chi_{R})u_{\varepsilon}\in H^{m}(\mathbb{R}^{n})$。由 Leibniz 公式，
+\begin{align*}
+D^{\alpha}f_{R}=\sum_{\beta\leqslant\alpha}\binom{\alpha}{\beta}D^{\alpha-\beta}(1-\chi_{R})\,D^{\beta}u_{\varepsilon},
+\end{align*}
+其中 $D^{\alpha-\beta}(1-\chi_{R})$ 一致有界，且对每个固定 $x$ 当 $R\to\infty$ 时趋于 $0$；又 $D^{\beta}u_{\varepsilon}\in L^{2}(\mathbb{R}^{n})$，故由控制收敛定理得 $\|D^{\alpha}f_{R}\|_{L^{2}}\to0$，从而 $\|\varphi_{R}-u_{\varepsilon}\|_{H^{s}}=\|f_{R}\|_{H^{s}}\to0$。于是 $s\geqslant0$ 时结论成立。
+
+{\heiti 第三步：$s<0$ 时的对偶论证. } 此时 $H^{s}(\mathbb{R}^{n})$ 是 $H^{-s}(\mathbb{R}^{n})$ 的对偶空间，配对为
+\begin{align*}
+\langle u,v\rangle := \int_{\mathbb{R}^{n}}\big(w_{s}\widehat{u}\big)\overline{\big(w_{-s}\widehat{v}\big)}\,\mathrm{d}y\qquad \big(u\in H^{s}(\mathbb{R}^{n}),\ v\in H^{-s}(\mathbb{R}^{n})\big),
+\end{align*}
+它满足 $|\langle u,v\rangle|\leqslant\|u\|_{H^{s}}\|v\|_{H^{-s}}$；由 Riesz 表示定理与 $\Phi_{\pm s}$ 的等距同构性可得 $\big(H^{-s}\big)'=H^{s}$。由第二步（$-s>0$），$C_{c}^{\infty}(\mathbb{R}^{n})$ 在 $H^{-s}(\mathbb{R}^{n})$ 中稠密。若 $u\in H^{s}(\mathbb{R}^{n})$ 不属于 $C_{c}^{\infty}(\mathbb{R}^{n})$ 在 $H^{s}(\mathbb{R}^{n})$ 中的闭包，则由 Hahn--Banach 定理存在 $v\in\big(H^{s}\big)'=H^{-s}$ 使 $\langle u,v\rangle\ne0$，而对一切 $\varphi\in C_{c}^{\infty}(\mathbb{R}^{n})$ 有 $\langle\varphi,v\rangle=0$；但后者蕴含 $v=0$（作为分布），矛盾。故 $C_{c}^{\infty}(\mathbb{R}^{n})$ 在 $H^{s}(\mathbb{R}^{n})$ 中稠密。
+\end{proof}
+
+\begin{theorem}[整阶时两种定义一致]\label{theorem:ch05-Hk-整数阶等价}
+设 $k$ 为非负整数，$u\in L^{2}(\mathbb{R}^{n})$。则 $u$ 按弱导数意义属于 $H^{k}(\mathbb{R}^{n})$（\cref{definition:ch05-Hk-复值}）当且仅当 $u$ 按分布意义属于 $H^{k}(\mathbb{R}^{n})$（\cref{definition:ch05-Hs}）。此时存在只依赖于 $n$ 与 $k$ 的常数 $\tilde c_{n,k},\tilde C_{n,k}>0$ 使
+\begin{align}\label{eq:ch05-整数阶-范数等价}
+\tilde c_{n,k}\,\|u\|_{H^{k}(\mathbb{R}^{n})}\leqslant\|w_{k}\widehat{u}\|_{L^{2}(\mathbb{R}^{n})}\leqslant\tilde C_{n,k}\,\|u\|_{H^{k}(\mathbb{R}^{n})},
+\end{align}
+其中 $\|u\|_{H^{k}}$ 是弱导数意义下的范数 \eqref{eq:ch05-Hk-范数}；把 $\|u\|_{H^{k}}$ 换成分半范数和 $\nu(u)$（\cref{remark:ch05-Hk-与Wk2}）后同样的等价式成立。
+\end{theorem}
+\begin{proof}
+若 $u$ 按弱导数意义属于 $H^{k}$，则由\cref{theorem:Fourier刻画Hk-严谨} 得 $w_{k}\widehat{u}\in L^{2}(\mathbb{R}^{n})$ 且 \eqref{eq:Fourier-Hk-等价范数11} 成立，故 $u$ 按分布意义属于 $H^{k}$。反之若 $w_{k}\widehat{u}\in L^{2}(\mathbb{R}^{n})$，则由\cref{theorem:Fourier刻画Hk-严谨} 的“当且仅当”部分及\cref{theorem:Fourier刻画Hk} 得 $u$ 按弱导数意义属于 $H^{k}$。取 $\tilde c_{n,k}:=C_{1}$、$\tilde C_{n,k}:=C_{2}$ 即得 \eqref{eq:ch05-整数阶-范数等价}；最后一句由 \eqref{eq:ch05-Hk-半范数等价} 得到。
+\end{proof}
 
 \end{document}

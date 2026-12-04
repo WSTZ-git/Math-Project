@@ -1,0 +1,145 @@
+/-- **球内的两两振荡估计（局部 `Lᵖ` 半范数版）**。
+
+若 `y, z ∈ B(x,r)`，则 `|v(y) - v(z)| ≤ 8C ‖y-z‖^γ ‖Dv‖_{L^p(B(x,3r/2))}`（`γ = 1 - n/p`）。
+
+证明：把线段 `[y,z]` 八等分。每一小段 `[p_k, p_{k+1}]` 上，两点间的振荡由
+`twoCenterEstimateRestrict` 控制，而该估计用到的球
+`B(p_k, ‖p_k - p_{k+1}‖)` 与 `B(p_{k+1}, 2‖p_k - p_{k+1}‖)` 都在 `B(x, 3r/2)` 内
+（因为 `|p_k - x| < r` 且 `‖p_k - p_{k+1}‖ = ‖y-z‖/8 ≤ r/4`）。
+最后对八段求和。 -/
+theorem holderPairEstimateRestrict {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p)
+    {v : EuclideanSpace ℝ (Fin n) → ℝ} (hv : ContDiff ℝ 1 v)
+    (x : EuclideanSpace ℝ (Fin n)) {r : ℝ} (hr : 0 < r)
+    (hM : eLpNorm (fun z => ‖fderiv ℝ v z‖) (ENNReal.ofReal p)
+      (volume.restrict (Metric.ball x (3 * r / 2))) ≠ ⊤)
+    {y z : EuclideanSpace ℝ (Fin n)} (hy : y ∈ Metric.ball x r)
+    (hz : z ∈ Metric.ball x r) :
+    |v y - v z| ≤
+      8 * gns.holderConst n p * ‖y - z‖ ^ sobolevIneq.morreyExponent n p *
+        (eLpNorm (fun z => ‖fderiv ℝ v z‖) (ENNReal.ofReal p)
+          (volume.restrict (Metric.ball x (3 * r / 2)))).toReal := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := lt_trans hn0 hnp
+  have hγ : 0 < sobolevIneq.morreyExponent n p := sobolevIneq.morreyExponent_pos hn0 hnp
+  set M : ℝ≥0∞ := eLpNorm (fun z => ‖fderiv ℝ v z‖) (ENNReal.ofReal p)
+    (volume.restrict (Metric.ball x (3 * r / 2))) with hMdef
+  have hM' : M ≠ ⊤ := by rw [hMdef]; exact hM
+  have hMreal : 0 ≤ M.toReal := ENNReal.toReal_nonneg
+  rcases eq_or_ne y z with rfl | hyz
+  · rw [sub_self, abs_zero, sub_self, norm_zero, Real.zero_rpow hγ.ne']
+    simp
+  set δ : ℝ := ‖y - z‖ with hδdef
+  have hδpos : 0 < δ := by rw [hδdef]; exact norm_pos_iff.mpr (sub_ne_zero.mpr hyz)
+  have hδlt : δ < 2 * r := by
+    have h1 : ‖y - z‖ ≤ ‖y - x‖ + ‖x - z‖ := by
+      have := norm_sub_le (y - x) (x - z)
+      simpa [sub_sub_sub_cancel_right, sub_add_sub_cancel] using this
+    have h2 : ‖y - x‖ < r := by rw [← dist_eq_norm]; exact hy
+    have h3 : ‖x - z‖ < r := by rw [← dist_eq_norm, dist_comm]; exact hz
+    rw [hδdef]; linarith
+  set pt : ℕ → EuclideanSpace ℝ (Fin n) :=
+    fun k => (1 - (k : ℝ) / 8) • y + ((k : ℝ) / 8) • z with hptdef
+  have hpt0 : pt 0 = y := by simp [pt]
+  have hpt8 : pt 8 = z := by
+    simp only [pt]
+    norm_num
+  have hpx : ∀ k : ℕ, k ≤ 8 → dist (pt k) x < r := by
+    intro k hk
+    have hk8 : (k : ℝ) ≤ 8 := by exact_mod_cast hk
+    have ht1 : (0 : ℝ) ≤ 1 - (k : ℝ) / 8 := by linarith
+    have ht2 : (0 : ℝ) ≤ (k : ℝ) / 8 := by positivity
+    have hsum : (1 - (k : ℝ) / 8) + (k : ℝ) / 8 = 1 := by ring
+    have hsplit : pt k - x = (1 - (k : ℝ) / 8) • (y - x) + ((k : ℝ) / 8) • (z - x) := by
+      simp only [pt, smul_sub]
+      abel
+    rw [dist_eq_norm, hsplit]
+    have h1 : ‖(1 - (k : ℝ) / 8) • (y - x)‖ = (1 - (k : ℝ) / 8) * ‖y - x‖ := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg ht1]
+    have h2 : ‖((k : ℝ) / 8) • (z - x)‖ = ((k : ℝ) / 8) * ‖z - x‖ := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg ht2]
+    have h3 : ‖y - x‖ < r := by rw [← dist_eq_norm]; exact hy
+    have h4 : ‖z - x‖ < r := by rw [← dist_eq_norm, dist_comm]; exact hz
+    have hcomb : (1 - (k : ℝ) / 8) * ‖y - x‖ + ((k : ℝ) / 8) * ‖z - x‖
+        ≤ max ‖y - x‖ ‖z - x‖ := by
+      nlinarith [le_max_left ‖y - x‖ ‖z - x‖, le_max_right ‖y - x‖ ‖z - x‖,
+        norm_nonneg (y - x), norm_nonneg (z - x)]
+    calc ‖(1 - (k : ℝ) / 8) • (y - x) + ((k : ℝ) / 8) • (z - x)‖
+        ≤ ‖(1 - (k : ℝ) / 8) • (y - x)‖ + ‖((k : ℝ) / 8) • (z - x)‖ := norm_add_le _ _
+      _ = (1 - (k : ℝ) / 8) * ‖y - x‖ + ((k : ℝ) / 8) * ‖z - x‖ := by rw [h1, h2]
+      _ ≤ max ‖y - x‖ ‖z - x‖ := hcomb
+      _ < r := max_lt h3 h4
+  have hpdiff : ∀ k : ℕ, ‖pt (k + 1) - pt k‖ = δ / 8 := by
+    intro k
+    have hsub : pt (k + 1) - pt k = (1 / 8 : ℝ) • (z - y) := by
+      simp only [pt]
+      push_cast
+      module
+    rw [hsub, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 8),
+      hδdef]
+    ring
+  -- 每一小段
+  have hpiece : ∀ k : ℕ, k < 8 →
+      |v (pt (k + 1)) - v (pt k)|
+        ≤ gns.holderConst n p * (δ / 8) ^ sobolevIneq.morreyExponent n p * M.toReal := by
+    intro k hk
+    have hd : ‖pt k - pt (k + 1)‖ = δ / 8 := by
+      rw [norm_sub_rev]; exact hpdiff k
+    have hS1 : Metric.ball (pt k) ‖pt k - pt (k + 1)‖ ⊆ Metric.ball x (3 * r / 2) := by
+      rw [hd]
+      intro u hu
+      rw [Metric.mem_ball] at hu ⊢
+      have h1 : dist (pt k) x < r := hpx k (by omega)
+      have h2 : δ / 8 ≤ r / 4 := by linarith
+      have h3 : dist u (pt k) < δ / 8 := by rw [dist_comm]; exact hu
+      calc dist u x ≤ dist u (pt k) + dist (pt k) x := dist_triangle _ _ _
+        _ < δ / 8 + r := by linarith
+        _ ≤ r / 4 + r := by linarith
+        _ < 3 * r / 2 := by linarith
+    have hS2 : Metric.ball (pt (k + 1)) (2 * ‖pt k - pt (k + 1)‖) ⊆
+        Metric.ball x (3 * r / 2) := by
+      rw [hd]
+      intro u hu
+      rw [Metric.mem_ball] at hu ⊢
+      have h1 : dist (pt (k + 1)) x < r := hpx (k + 1) (by omega)
+      have h2 : δ / 4 < r / 2 := by linarith
+      have h3 : dist u (pt (k + 1)) < 2 * (δ / 8) := by rw [dist_comm]; exact hu
+      calc dist u x ≤ dist u (pt (k + 1)) + dist (pt (k + 1)) x := dist_triangle _ _ _
+        _ < 2 * (δ / 8) + r := by linarith
+        _ < 3 * r / 2 := by linarith
+    have hne : pt k ≠ pt (k + 1) := by
+      intro hcon
+      have h0 : ‖pt k - pt (k + 1)‖ = 0 := by rw [hcon, sub_self, norm_zero]
+      rw [hd] at h0
+      linarith
+    have h := twoCenterEstimateRestrict hn hnp hv hM' (pt k) (pt (k + 1)) hne hS1 hS2
+    rw [hd] at h
+    rw [abs_sub_comm]
+    rw [hMdef] at h ⊢
+    exact h
+  -- 八段求和
+  have htel : (∑ k ∈ Finset.range 8, (v (pt (k + 1)) - v (pt k))) = v z - v y := by
+    rw [Finset.sum_range_sub (fun k => v (pt k)), hpt0, hpt8]
+  have hsum : (∑ k ∈ Finset.range 8, |v (pt (k + 1)) - v (pt k)|)
+      ≤ 8 * (gns.holderConst n p * (δ / 8) ^ sobolevIneq.morreyExponent n p * M.toReal) := by
+    calc (∑ k ∈ Finset.range 8, |v (pt (k + 1)) - v (pt k)|)
+        ≤ ∑ k ∈ Finset.range 8,
+            (gns.holderConst n p * (δ / 8) ^ sobolevIneq.morreyExponent n p * M.toReal) :=
+          Finset.sum_le_sum (fun k hk => hpiece k (Finset.mem_range.mp hk))
+      _ = 8 * (gns.holderConst n p * (δ / 8) ^ sobolevIneq.morreyExponent n p * M.toReal) := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+          norm_num
+  have hδ8 : (δ / 8) ^ sobolevIneq.morreyExponent n p ≤ δ ^ sobolevIneq.morreyExponent n p := by
+    refine Real.rpow_le_rpow (by positivity) (by linarith) hγ.le
+  have hch : 8 * (gns.holderConst n p * (δ / 8) ^ sobolevIneq.morreyExponent n p * M.toReal)
+      ≤ 8 * gns.holderConst n p * δ ^ sobolevIneq.morreyExponent n p * M.toReal := by
+    have hc : 0 ≤ gns.holderConst n p := le_of_lt (gns.holderConst_pos hp0 hnp)
+    have h1 : 0 ≤ (δ / 8) ^ sobolevIneq.morreyExponent n p := by positivity
+    have h2 : 0 ≤ δ ^ sobolevIneq.morreyExponent n p := by positivity
+    nlinarith [hδ8, hMreal, hc, h1, h2]
+  calc |v y - v z| = |v z - v y| := abs_sub_comm _ _
+    _ = |∑ k ∈ Finset.range 8, (v (pt (k + 1)) - v (pt k))| := by rw [htel]
+    _ ≤ ∑ k ∈ Finset.range 8, |v (pt (k + 1)) - v (pt k)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ 8 * (gns.holderConst n p * (δ / 8) ^ sobolevIneq.morreyExponent n p * M.toReal) := hsum
+    _ ≤ 8 * gns.holderConst n p * δ ^ sobolevIneq.morreyExponent n p * M.toReal := hch
+    _ = 8 * gns.holderConst n p * ‖y - z‖ ^ sobolevIneq.morreyExponent n p * M.toReal := by
+        rw [hδdef]

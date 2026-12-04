@@ -1,0 +1,12 @@
+/-- **`Sbound` 的 `toReal` 恒等式**：`(ofReal a * W).toReal = a * W.toReal`。 -/
+theorem toReal_ofReal_mul {a : ℝ} (W : ℝ≥0∞) :
+    (ENNReal.ofReal a * W).toReal = a * W.toReal := by
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal_eq_iff.mpr le_rfl, ENNReal.toReal_toReal]
+  exact le_refl a
+
+/-- `ENNReal.ofReal a ≤ X` 且 `X < ⊤` 时 `a ≤ X.toReal`。 -/
+theorem le_toReal_of_ofReal_le {a : ℝ} {X : ℝ≥0∞} (hX : X ≠ ⊤)
+    (h : ENNReal.ofReal a ≤ X) : a ≤ X.toReal := by
+  have h1 := ENNReal.toReal_mono hX h
+  rwa [ENNReal.toReal_ofReal (by
+    have := ENNReal.ofReal_eq_zero.mp (le_antisymm (le_trans h bot_le) bot_le))] at h1

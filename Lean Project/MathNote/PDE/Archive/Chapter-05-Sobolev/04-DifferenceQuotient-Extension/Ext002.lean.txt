@@ -1,0 +1,47 @@
+import LeanProject.MathNote.PDE.Extension
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+theorem memWkpOn_top_one_of_locallyLip_test {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hlip : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖) :
+    MemWkpOn ⊤ 1 U u := by
+  have hlip' : LocallyLip u := hlip
+  have hcont : Continuous u := hlip'.continuous
+  have : IsFiniteMeasure (volume.restrict U) := ⟨by simpa using hUb.measure_lt_top⟩
+  obtain ⟨M, hM⟩ := hUb.isCompact_closure.exists_bound_of_continuousOn
+    hcont.continuousOn
+  have huLp : MemLp u ⊤ (volume.restrict U) := by
+    refine MemLp.of_bound hcont.aestronglyMeasurable M ?_
+    filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+    exact hM x ((subset_closure : U ⊆ closure U) hx)
+  obtain ⟨C, hC0, del, hdel, hb⟩ :=
+    hlip'.exists_lipschitz_const_of_compact hUb.isCompact_closure
+  have hgl : ∀ x ∈ closure U, ‖fderiv ℝ u x‖ ≤ C := by
+    intro x hx
+    refine norm_fderiv_le_of_lip' ℝ hC0 ?_
+    filter_upwards [Metric.ball_mem_nhds x hdel] with y hy
+    exact hb x hx y hy
+  intro is his
+  match is, his with
+  | [], _ => exact ⟨u, rfl, huLp⟩
+  | [i], _ =>
+      refine ⟨fun x => (fderiv ℝ u x) (EuclideanSpace.single i 1),
+        ⟨u, rfl, hasWeakDeriv_fderiv_of_lipschitzOn hlip i⟩, ?_⟩
+      refine MemLp.of_bound (measurable_fderiv_apply_const ℝ u _).aestronglyMeasurable C ?_
+      filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+      calc ‖(fderiv ℝ u x) (EuclideanSpace.single i 1)‖
+          ≤ ‖fderiv ℝ u x‖ * ‖EuclideanSpace.single i (1 : ℝ)‖ :=
+            ContinuousLinearMap.le_opNorm _ _
+        _ = ‖fderiv ℝ u x‖ := by rw [PiLp.norm_single, norm_one, mul_one]
+        _ ≤ C := hgl x ((subset_closure : U ⊆ closure U) hx)
+  | _ :: _ :: _, hh => exact absurd hh (by simp)
+
+end LeanProject.PDE

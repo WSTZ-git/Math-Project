@@ -1,0 +1,30 @@
+import Mathlib
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+def IsFourierTransform (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ)) :
+    Prop :=
+  (∀ u v : EuclideanSpace ℝ (Fin n) → ℝ,
+    ∫ x, 𝓕 u x * 𝓕 v x = ∫ x, u x * v x) ∧
+  (∀ u : EuclideanSpace ℝ (Fin n) → ℝ, ∀ (x : EuclideanSpace ℝ (Fin n)), 𝓕 (𝓕 u) x = u (-x))
+
+def MemHs [NeZero n] (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ))
+    (s : ℝ) (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
+  MemLp (fun ξ => (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s / 2) * 𝓕 u ξ) 2 volume
+
+theorem exercise15a_statement_check [NeZero n]
+    (𝓕 : (EuclideanSpace ℝ (Fin n) → ℝ) → (EuclideanSpace ℝ (Fin n) → ℝ))
+    (h𝓕 : IsFourierTransform 𝓕)
+    {s : ℝ} (hs : (n : ℝ) / 2 < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : EuclideanSpace ℝ (Fin n) → ℝ, MemHs 𝓕 s u →
+      ∀ᵐ x ∂volume, |u x| ≤ C *
+        (eLpNorm (fun ξ : EuclideanSpace ℝ (Fin n) =>
+          (1 + ‖ξ‖ ^ (2 : ℝ)) ^ (s / 2) * 𝓕 u ξ) 2 volume).toReal := by
+  sorry
+
+end LeanProject.PDE

@@ -1,0 +1,267 @@
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- **Lipschitz 函数的 `W^{1,∞}` 正则性**
+（`corollary:Lipschitz 函数的W1∞正则性`）。
+
+全空间局部 Lipschitz 函数沿每个坐标方向的弱导数存在，且由几乎处处的经典导数
+`g x = (fderiv u x)(eᵢ)` 给出。
+
+证明：取序列 `h_k → 0`。对每个 `k`，差商分部积分公式给出
+`∫ u · D^{h_k}φ = -∫ D^{-h_k}u · φ`。由 `φ` 光滑，左端的差商在紧集外为零且在
+紧集上有界，故由控制收敛 `D^{h_k}φ → ∂ᵢφ` 得左端趋于 `∫ u ∂ᵢφ`；由 Rademacher
+定理（`LocallyLip.ae_differentiableAt`）与差商在紧集上的一致有界性，右端趋于
+`-∫ g φ`。 -/
+theorem hasWeakDeriv_of_lipschitzOn' {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖) :
+    ∀ i : Fin n, ∃ g, HasWeakDeriv u g i := by
+  have hlip : LocallyLip u := h
+  intro i
+  have hcont : Continuous u := hlip.continuous
+  have huli : LocallyIntegrable u volume := hcont.locallyIntegrable
+  set g : EuclideanSpace ℝ (Fin n) → ℝ :=
+    fun x => (fderiv ℝ u x) (EuclideanSpace.single i 1) with hgdef
+  have hg_meas : Measurable g := measurable_fderiv_apply_const ℝ u _
+  have hgli : LocallyIntegrable g volume := by
+    rw [locallyIntegrable_iff]
+    intro K hK
+    obtain ⟨C, hC0, del, hdel, hb⟩ := hlip.exists_lipschitz_const_of_compact hK
+    haveI : IsFiniteMeasure (volume.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
+    refine Integrable.of_bound hg_meas.aestronglyMeasurable C ?_
+    filter_upwards [ae_restrict_mem hK.measurableSet] with x hx
+    have hnorm : ‖fderiv ℝ u x‖ ≤ C := by
+      refine norm_fderiv_le_of_lip' ℝ hC0 ?_
+      filter_upwards [Metric.ball_mem_nhds x hdel] with y hy
+      exact hb x hx y hy
+    calc ‖g x‖ = ‖(fderiv ℝ u x) (EuclideanSpace.single i 1)‖ := rfl
+      _ ≤ ‖fderiv ℝ u x‖ * ‖EuclideanSpace.single i (1 : ℝ)‖ := ContinuousLinearMap.le_opNorm _ _
+      _ = ‖fderiv ℝ u x‖ := by rw [PiLp.norm_single, norm_one, mul_one]
+      _ ≤ C := hnorm
+  refine ⟨g, huli, hgli, ?_⟩
+  intro φ hφ hc
+  have hnormshift : ‖EuclideanSpace.single i (1 : ℝ)‖ = 1 := by
+    rw [PiLp.norm_single, norm_one]
+  obtain ⟨R0, hR0⟩ := hc.exists_bound_of_continuousOn (continuous_norm (E := EuclideanSpace ℝ (Fin n))).continuousOn
+  set R : ℝ := max R0 0 with hRdef
+  have hR0le : R0 ≤ R := le_max_left _ _
+  have hRnonneg : 0 ≤ R := le_max_right _ _
+  have hφzero : ∀ x, R < ‖x‖ → φ x = 0 := by
+    intro x hx
+    by_contra hne
+    have hmem : x ∈ tsupport φ := subset_tsupport φ (Function.mem_support.mpr hne)
+    have h1 : ‖x‖ ≤ R0 := by
+      have h2 := hR0 x hmem
+      simpa using h2
+    linarith
+  have hfdc : Continuous (fun x => fderiv ℝ φ x) := hφ.continuous_fderiv (by simp)
+  obtain ⟨Cf0, hCf0⟩ := (hc.fderiv ℝ).exists_bound_of_continuous hfdc
+  set Cf : ℝ := max Cf0 0 with hCfdef
+  have hCf_nonneg : 0 ≤ Cf := le_max_right _ _
+  have hCf : ∀ x, ‖fderiv ℝ φ x‖ ≤ Cf := fun x => le_trans (hCf0 x) (le_max_left _ _)
+  have hbdd_in : ∀ (hh : ℝ), hh ≠ 0 → |hh| ≤ 1 → ∀ x, ‖x‖ ≤ R + 1 →
+      |diffQuot i hh φ x| ≤ Cf := by
+    intro hh hhne hhh x hx
+    have hconv : Convex ℝ (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + 2)) :=
+      convex_closedBall _ _
+    have hdiff : ∀ y ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + 2),
+        DifferentiableAt ℝ φ y := fun y _ => (hφ.differentiable (by simp)).differentiableAt
+    have hbound : ∀ y ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + 2),
+        ‖fderiv ℝ φ y‖ ≤ Cf := fun y _ => hCf y
+    have hx1 : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + 2) := by
+      rw [Metric.mem_closedBall, dist_zero_right]; linarith
+    have hnormv : ‖hh • EuclideanSpace.single i (1 : ℝ)‖ = |hh| := by
+      rw [norm_smul, hnormshift, mul_one, Real.norm_eq_abs]
+    have hx2 : x + hh • EuclideanSpace.single i (1 : ℝ) ∈
+        Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (R + 2) := by
+      rw [Metric.mem_closedBall, dist_zero_right]
+      have h1 : ‖x + hh • EuclideanSpace.single i (1 : ℝ)‖ ≤
+          ‖x‖ + ‖hh • EuclideanSpace.single i (1 : ℝ)‖ := norm_add_le _ _
+      rw [hnormv] at h1
+      linarith
+    have hmvt := Convex.norm_image_sub_le_of_norm_fderiv_le hdiff hbound hconv hx1 hx2
+    have hdist : ‖(x + hh • EuclideanSpace.single i (1 : ℝ)) - x‖ = |hh| := by
+      rw [add_sub_cancel_left]
+      exact hnormv
+    have h1 : |φ (x + hh • EuclideanSpace.single i (1 : ℝ)) - φ x| ≤ Cf * |hh| := by
+      have h2 := hmvt
+      rw [hdist, Real.norm_eq_abs] at h2
+      exact h2
+    rw [diffQuot_def]
+    have hshift : shiftVec i hh = hh • EuclideanSpace.single i (1 : ℝ) := rfl
+    rw [hshift, abs_div, div_le_iff₀ (abs_pos.mpr hhne)]
+    exact h1
+  have hbdd_out : ∀ (hh : ℝ), |hh| ≤ 1 → ∀ x, R + 1 < ‖x‖ → diffQuot i hh φ x = 0 := by
+    intro hh hhh x hx
+    have h1 : φ x = 0 := hφzero x (by linarith)
+    have h2 : φ (x + hh • EuclideanSpace.single i (1 : ℝ)) = 0 := by
+      apply hφzero
+      have hnormv : ‖hh • EuclideanSpace.single i (1 : ℝ)‖ = |hh| := by
+        rw [norm_smul, hnormshift, mul_one, Real.norm_eq_abs]
+      have h4 : ‖x‖ ≤ ‖x + hh • EuclideanSpace.single i (1 : ℝ)‖ +
+          ‖hh • EuclideanSpace.single i (1 : ℝ)‖ := by
+        have h5 : (x + hh • EuclideanSpace.single i (1 : ℝ)) -
+            hh • EuclideanSpace.single i (1 : ℝ) = x := by abel
+        calc ‖x‖ = ‖(x + hh • EuclideanSpace.single i (1 : ℝ)) -
+              hh • EuclideanSpace.single i (1 : ℝ)‖ := by rw [h5]
+          _ ≤ _ := norm_sub_le _ _
+      rw [hnormv] at h4
+      linarith
+    rw [diffQuot_def]
+    have hshift : shiftVec i hh = hh • EuclideanSpace.single i (1 : ℝ) := rfl
+    rw [hshift, h1, h2, sub_zero, zero_div]
+  set K : Set (EuclideanSpace ℝ (Fin n)) := Metric.closedBall 0 (R + 1) with hKdef
+  have hKc : IsCompact K := isCompact_closedBall _ _
+  have hbound_int : Integrable (K.indicator (fun y => ‖u y‖ * Cf)) volume :=
+    MeasureTheory.IntegrableOn.integrable_indicator
+      ((huli.integrableOn_isCompact hKc).norm.mul_const Cf) hKc.measurableSet
+  have hbdd : ∀ (hh : ℝ), hh ≠ 0 → |hh| ≤ 1 → ∀ x,
+      ‖u x * diffQuot i hh φ x‖ ≤ K.indicator (fun y => ‖u y‖ * Cf) x := by
+    intro hh hhne hhh x
+    by_cases hx : x ∈ K
+    · rw [Set.indicator_of_mem hx]
+      have hx' : ‖x‖ ≤ R + 1 := by
+        rw [hKdef, Metric.mem_closedBall, dist_zero_right] at hx; exact hx
+      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (hbdd_in hh hhne hhh x hx') (abs_nonneg _)
+    · rw [Set.indicator_of_notMem hx]
+      have hx' : R + 1 < ‖x‖ := by
+        rw [hKdef, Metric.mem_closedBall, dist_zero_right, not_le] at hx; exact hx
+      rw [hbdd_out hh hhh x hx', mul_zero, norm_zero]
+  obtain ⟨C, hC0, del, hdel, hb⟩ := hlip.exists_lipschitz_const_of_compact hKc
+  have hcpos : (0 : ℝ) < min del 1 / 2 := by
+    have h1 : (0 : ℝ) < min del 1 := lt_min hdel one_pos
+    linarith
+  have hclt : min del 1 / 2 < del := by
+    have h1 : min del 1 ≤ del := min_le_left _ _
+    linarith
+  set s : ℕ → ℝ := fun k => (min del 1 / 2) * (1 / ((k : ℝ) + 1)) with hsdef
+  have hsne : ∀ k, s k ≠ 0 := by
+    intro k
+    have h2 : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
+    simp only [hsdef]
+    exact ne_of_gt (mul_pos hcpos h2)
+  have hslt : ∀ k, |s k| < del := by
+    intro k
+    have h2 : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
+    have h3 : 1 / ((k : ℝ) + 1) ≤ 1 := by
+      rw [div_le_one (by positivity)]
+      have h6 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+      linarith
+    have h4 : (0 : ℝ) < s k := by
+      simp only [hsdef]; exact mul_pos hcpos h2
+    rw [abs_of_pos h4]
+    have h5 : s k ≤ min del 1 / 2 := by
+      simp only [hsdef]
+      calc (min del 1 / 2) * (1 / ((k : ℝ) + 1)) ≤ (min del 1 / 2) * 1 :=
+            mul_le_mul_of_nonneg_left h3 (le_of_lt hcpos)
+        _ = min del 1 / 2 := by ring
+    linarith
+  have hsone : ∀ k, |s k| ≤ 1 := by
+    intro k
+    have h2 : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
+    have h3 : 1 / ((k : ℝ) + 1) ≤ 1 := by
+      rw [div_le_one (by positivity)]
+      have h6 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+      linarith
+    have h4 : (0 : ℝ) < s k := by
+      simp only [hsdef]; exact mul_pos hcpos h2
+    rw [abs_of_pos h4]
+    have h5 : s k ≤ min del 1 / 2 := by
+      simp only [hsdef]
+      calc (min del 1 / 2) * (1 / ((k : ℝ) + 1)) ≤ (min del 1 / 2) * 1 :=
+            mul_le_mul_of_nonneg_left h3 (le_of_lt hcpos)
+        _ = min del 1 / 2 := by ring
+    have h6 : min del 1 / 2 ≤ 1 := by
+      have h7 : min del 1 ≤ 1 := min_le_right _ _
+      linarith
+    linarith
+  have hstendsto : Filter.Tendsto s Filter.atTop (𝓝[≠] (0 : ℝ)) := by
+    rw [tendsto_nhdsWithin_iff]
+    constructor
+    · have h1 : Filter.Tendsto (fun k : ℕ => (min del 1 / 2) * (1 / ((k : ℝ) + 1)))
+          Filter.atTop (𝓝 ((min del 1 / 2) * 0)) :=
+        tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (min del 1 / 2)
+      simpa [hsdef] using h1
+    · exact Filter.Eventually.of_forall hsne
+  have hmeas1 : ∀ k : ℕ, AEStronglyMeasurable (fun x => u x * diffQuot i (s k) φ x) volume := by
+    intro k
+    have hcd : Continuous fun x : EuclideanSpace ℝ (Fin n) => diffQuot i (s k) φ x := by
+      simp only [diffQuot, translate, shiftVec]
+      exact (hφ.continuous.comp (continuous_id.add continuous_const)).sub hφ.continuous
+        |>.div_const _
+    exact (hcont.mul hcd).aestronglyMeasurable
+  have hlim1 : Filter.Tendsto (fun k : ℕ => ∫ x, u x * diffQuot i (s k) φ x) Filter.atTop
+      (𝓝 (∫ x, u x * (fderiv ℝ φ x) (EuclideanSpace.single i 1))) := by
+    refine tendsto_integral_of_dominated_convergence _ hmeas1 hbound_int
+      (fun k => Filter.Eventually.of_forall (hbdd (s k) (hsne k) (hsone k))) ?_
+    filter_upwards with x
+    exact ((tendsto_diffQuot_nhdsNE (hφ.differentiable (by simp)).differentiableAt i).comp
+      hstendsto).const_mul (u x)
+  have hbdd2 : ∀ (hh : ℝ), hh ≠ 0 → |hh| < del → ∀ x,
+      ‖diffQuotBack i hh u x * φ x‖ ≤ C * ‖φ x‖ := by
+    intro hh hhne hhh x
+    by_cases hx : x ∈ K
+    · have h6 : |u x - u (translate i (-hh) x)| ≤ C * |hh| := by
+        have h3 : ‖translate i (-hh) x - x‖ < del := by
+          rw [← dist_eq_norm, dist_comm, translate_dist]
+          simpa using hhh
+        have h4 : |u (translate i (-hh) x) - u x| ≤ C * ‖translate i (-hh) x - x‖ :=
+          hb x hx _ h3
+        have h5 : ‖translate i (-hh) x - x‖ = |hh| := by
+          rw [← dist_eq_norm, dist_comm, translate_dist, abs_neg]
+        rw [h5] at h4
+        rwa [abs_sub_comm]
+      have h1 : |diffQuotBack i hh u x| ≤ C := by
+        rw [diffQuotBack, abs_div, div_le_iff₀ (abs_pos.mpr hhne)]
+        exact h6
+      calc ‖diffQuotBack i hh u x * φ x‖ = |diffQuotBack i hh u x| * ‖φ x‖ := by
+            rw [norm_mul, Real.norm_eq_abs]
+        _ ≤ C * ‖φ x‖ := mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
+    · have hx' : R + 1 < ‖x‖ := by
+        rw [hKdef, Metric.mem_closedBall, dist_zero_right, not_le] at hx; exact hx
+      have hφx : φ x = 0 := hφzero x (by linarith)
+      simp [hφx]
+  have hmeas2 : ∀ k : ℕ, AEStronglyMeasurable (fun x => diffQuotBack i (s k) u x * φ x) volume := by
+    intro k
+    have hcd : Continuous fun x : EuclideanSpace ℝ (Fin n) => diffQuotBack i (s k) u x := by
+      simp only [diffQuotBack, translate, shiftVec]
+      exact (hcont.sub (hcont.comp (continuous_id.add continuous_const))).div_const _
+    exact (hcd.mul hφ.continuous).aestronglyMeasurable
+  have haeK : ∀ᵐ x ∂(volume.restrict K), DifferentiableAt ℝ u x := by
+    have h1 : ∀ᵐ x ∂(volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) (R + 2))),
+        DifferentiableAt ℝ u x :=
+      lipschitzOn_ae_differentiableAt Metric.isOpen_ball (u := u)
+        (hlip.lipschitzOn_ball 0 (by positivity))
+    refine ae_mono ?_ h1
+    rw [hKdef]
+    refine Measure.restrict_mono (fun x hx => ?_) (le_refl volume)
+    rw [Metric.mem_ball, dist_zero_right]
+    rw [Metric.mem_closedBall, dist_zero_right] at hx
+    linarith
+  have hae : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))), x ∈ K → DifferentiableAt ℝ u x :=
+    (MeasureTheory.ae_restrict_iff' hKc.measurableSet).1 haeK
+  have hlim2 : Filter.Tendsto (fun k : ℕ => ∫ x, diffQuotBack i (s k) u x * φ x) Filter.atTop
+      (𝓝 (∫ x, g x * φ x)) := by
+    refine tendsto_integral_of_dominated_convergence (fun x => C * ‖φ x‖) hmeas2
+      ((hφ.continuous.norm.integrable_of_hasCompactSupport hc.norm).const_mul C)
+      (fun k => Filter.Eventually.of_forall (hbdd2 (s k) (hsne k) (hslt k))) ?_
+    filter_upwards [hae] with x hxd
+    by_cases hx : x ∈ K
+    · exact ((tendsto_diffQuotBack_nhdsNE (hxd hx) i).comp hstendsto).mul_const (φ x)
+    · have hx' : R + 1 < ‖x‖ := by
+        rw [hKdef, Metric.mem_closedBall, dist_zero_right, not_le] at hx; exact hx
+      have hφx : φ x = 0 := hφzero x (by linarith)
+      simp only [hφx, mul_zero]
+      exact tendsto_const_nhds
+  have hEq : ∀ k : ℕ, ∫ x, u x * diffQuot i (s k) φ x =
+      -∫ x, diffQuotBack i (s k) u x * φ x := by
+    intro k
+    exact integral_diffQuot_mul huli hφ.continuous.locallyIntegrable i (hsne k) φ
+      ⟨hφ, hc, Set.subset_univ _⟩
+  refine tendsto_nhds_unique hlim1 ?_
+  refine hlim2.neg.congr' ?_
+  exact Filter.Eventually.of_forall fun k => (hEq k).symm
+
+end LeanProject.PDE

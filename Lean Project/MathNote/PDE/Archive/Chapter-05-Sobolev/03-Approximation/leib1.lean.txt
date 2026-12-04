@@ -1,0 +1,116 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Approximation
+
+open MeasureTheory Filter
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+set_option maxHeartbeats 1600000
+
+/-! ## 掩码与子多指标 -/
+
+/-- 掩码：`Fin is.length → Bool`；`true` 表示该位置进入「保留」子列表。 -/
+abbrev Mask (is : MultiIndex n) := Fin is.length → Bool
+
+/-- 掩码 `σ` 对应的子多指标（保序保留 `σ` 为 `true` 的位置）。 -/
+def subIdx (is : MultiIndex n) (σ : Mask is) : MultiIndex n :=
+  (is.zip (List.ofFn σ)).filterMap (fun p => if p.2 then some p.1 else none)
+
+/-- 掩码取反。 -/
+def cmask {m : ℕ} (σ : Fin m → Bool) : Fin m → Bool := fun j => !σ j
+
+theorem cmask_invol {m : ℕ} (σ : Fin m → Bool) : cmask (cmask σ) = σ := by
+  funext j; simp [cmask]
+
+theorem cmask_cons {m : ℕ} (b : Bool) (σ : Fin m → Bool) :
+    cmask (Fin.cons b σ) = Fin.cons (!b) (cmask σ) := by
+  funext j
+  cases j using Fin.cases with
+  | zero => simp [cmask]
+  | succ k => simp [cmask]
+
+theorem subIdx_nil : ∀ (σ : Mask ([] : MultiIndex n)), subIdx [] σ = [] := by
+  intro σ; simp [subIdx]
+
+theorem ofFn_cons_val {m : ℕ} (b : Bool) (σ : Fin m → Bool) :
+    (List.ofFn (Fin.cons b σ) : List Bool) = b :: List.ofFn σ := by
+  rw [List.ofFn_succ, Fin.cons_zero]
+  have h : (fun i : Fin m => Fin.cons b σ i.succ) = σ := by
+    funext i; rw [Fin.cons_succ]
+  rw [h]
+
+theorem subIdx_cons (i : Fin n) (is : MultiIndex n) (b : Bool) (σ : Mask is) :
+    subIdx (i :: is) (Fin.cons b σ) = if b then i :: subIdx is σ else subIdx is σ := by
+  rw [subIdx, ofFn_cons_val, List.zip_cons_cons, List.filterMap_cons, subIdx]
+  cases b <;> simp
+
+theorem subIdx_length_le : ∀ (is : MultiIndex n) (σ : Mask is), (subIdx is σ).length ≤ is.length := by
+  intro is
+  induction is with
+  | nil => intro σ; rw [subIdx_nil]; simp
+  | cons i is ih =>
+      intro σ
+      rw [← Fin.cons_self_tail σ, subIdx_cons]
+      split
+      · simp only [List.length_cons]; exact Nat.succ_le_succ (ih _)
+      · exact Nat.le_trans (ih _) (Nat.le_succ _)
+
+/-- `Bool × (Fin m → Bool) ≃ (Fin (m+1) → Bool)`（`cons` 分解）。 -/
+def finConsEquiv (m : ℕ) : Bool × (Fin m → Bool) ≃ (Fin (m + 1) → Bool) where
+  toFun p := Fin.cons p.1 p.2
+  invFun σ := (σ 0, Fin.tail σ)
+  left_inv p := by
+    obtain ⟨b, σ⟩ := p
+    simp [Fin.cons_zero, Fin.tail_cons]
+  right_inv σ := Fin.cons_self_tail σ
+
+/-- 掩码上的求和按首位的取值分裂。 -/
+theorem sum_mask_succ {m : ℕ} {M : Type*} [AddCommMonoid M] (F : (Fin (m + 1) → Bool) → M) :
+    ∑ σ : Fin (m + 1) → Bool, F σ
+      = ∑ σ : Fin m → Bool, (F (Fin.cons true σ) + F (Fin.cons false σ)) := by
+  calc ∑ σ : Fin (m + 1) → Bool, F σ
+      = ∑ p : Bool × (Fin m → Bool), F (Fin.cons p.1 p.2) :=
+        Fintype.sum_equiv (finConsEquiv m).symm F (fun p => F (Fin.cons p.1 p.2))
+          (fun σ => by rw [Fin.cons_self_tail])
+    _ = ∑ b : Bool, ∑ σ : Fin m → Bool, F (Fin.cons b σ) := Fintype.sum_prod_type _
+    _ = (∑ σ : Fin m → Bool, F (Fin.cons true σ))
+          + ∑ σ : Fin m → Bool, F (Fin.cons false σ) := Fintype.sum_bool _
+    _ = ∑ σ : Fin m → Bool, (F (Fin.cons true σ) + F (Fin.cons false σ)) :=
+        Finset.sum_add_distrib.symm
+
+/-! ## Leibniz 和 -/
+
+/-- **Leibniz 和**：`(D^α(w·u))` 的展开式
+`Σ_{σ} (D^{subIdx α σ} w)·(D^{subIdx α (not σ)} u)`。 -/
+noncomputable def leib (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) (is : MultiIndex n) :
+    EuclideanSpace ℝ (Fin n) → ℝ :=
+  fun x => ∑ σ : Mask is, iterDeriv w (subIdx is σ) x * V (subIdx is (cmask σ)) x
+
+theorem leib_nil (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) :
+    leib w V [] = fun x => w x * V [] x := by
+  funext x
+  have huniq : ∀ σ : Mask ([] : MultiIndex n), σ = Fin.elim0 := by
+    intro σ; funext j; exact absurd j.2 (by simp)
+  rw [leib, Finset.sum_eq_single (Fin.elim0)]
+  · simp [subIdx_nil]
+  · intro b _ hb; exact absurd (huniq b) hb
+  · intro h; exact absurd (Finset.mem_univ _) h
+
+theorem leib_cons (w : EuclideanSpace ℝ (Fin n) → ℝ)
+    (V : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ) (i : Fin n) (is : MultiIndex n) :
+    leib w V (i :: is) = fun x => ∑ σ : Mask is,
+      ((iterDeriv w (i :: subIdx is σ) x) * V (subIdx is (cmask σ)) x
+       + (iterDeriv w (subIdx is σ) x) * V (i :: subIdx is (cmask σ)) x) := by
+  funext x
+  rw [leib, sum_mask_succ]
+  refine Finset.sum_congr rfl ?_
+  intro σ _
+  simp only [subIdx_cons, cmask_cons, Bool.not_true, Bool.not_false]
+  norm_num
+
+end LeanProject.PDE

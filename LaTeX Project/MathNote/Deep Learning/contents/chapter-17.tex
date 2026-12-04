@@ -6,9 +6,17 @@
 
 \chapter{生成对抗网络}\label{chapter:ch17-生成对抗网络}
 
-生成式模型使用机器学习算法从一组训练数据中学习潜在的数据分布，然后根据该分布生成新的样本。例如，一个生成式模型可以基于动物图像进行训练，随后用于生成新的动物图像。我们可以将这种生成式模型理解为一个条件分布 $p(x\mid w)$，这里 $x$ 是数据空间中的向量，而 $w$ 代表模型的可学习参数。在很多情况下，我们更倾向于使用形式为 $p(x\mid c,w)$ 的条件生成式模型，其中 $c$ 代表条件变量的向量。以动物图像生成模型为例，我们希望生成的图像应该是特定动物的，比如猫或狗，而这是由 $c$ 的值指定的。
+\begin{definition}[生成式模型]\label{definition:ch17-生成式模型}
+设 $D\geqslant1$，$\mathcal{X}\subseteq\mathbb{R}^{D}$ 与 $\mathcal{W}\subseteq\mathbb{R}^{P}$ 为非空集合，分别称为\textbf{数据空间}与\textbf{参数空间}。若对每个 $\bm{w}\in\mathcal{W}$ 给定 $\mathcal{X}$ 上的概率分布 $p(\bm{x}\mid\bm{w})$，则称分布族 $\{p(\cdot\mid\bm{w}):\bm{w}\in\mathcal{W}\}$ 为 $\mathcal{X}$ 上的\textbf{生成式模型}（generative model），$\bm{w}$ 称为\textbf{模型参数}。$\mathcal{W}$ 为单点集时分布不随参数改变。
+\end{definition}
 
-对于像图像生成这样的实际应用而言，其分布极其复杂，深度学习能显著提高生成式模型的性能。在讨论基于 Transformer 的自回归大语言模型时，我们已经了解了一些重要的深度生成式模型。我们还概述了 4 种基于非线性潜变量模型的生成式模型（参见\cref{chapter:ch12-Transformer与注意力机制}和\cref{subsection:ch16-四种生成模型}），本章将讨论其中的第一种——生成对抗网络（Generative Adversarial Network, GAN），其他三种将在后续各章中讨论。
+\begin{definition}[条件生成式模型]\label{definition:ch17-条件生成式模型}
+设 $D,K,P\geqslant1$，$\mathcal{X}\subseteq\mathbb{R}^{D}$、$\mathcal{W}\subseteq\mathbb{R}^{P}$ 与 $\mathcal{C}\subseteq\mathbb{R}^{K}$ 为非空集合，$\mathcal{C}$ 称为\textbf{条件空间}，$\bm{c}\in\mathcal{C}$ 称为\textbf{条件向量}。若对每个 $\bm{c}\in\mathcal{C}$ 与 $\bm{w}\in\mathcal{W}$ 给定 $\mathcal{X}$ 上的概率分布 $p(\bm{x}\mid\bm{c},\bm{w})$，则称分布族 $\{p(\cdot\mid\bm{c},\bm{w}):\bm{c}\in\mathcal{C},\ \bm{w}\in\mathcal{W}\}$ 为\textbf{条件生成式模型}（conditional generative model）。$\mathcal{C}$ 为单点集时退化为\cref{definition:ch17-生成式模型}。
+\end{definition}
+
+\begin{remark}
+原书把生成式模型写为条件分布 $p(\bm{x}\mid\bm{w})$，此处形式化为以 $\bm{w}$ 为参数的分布族；$p(\bm{x}\mid\bm{c},\bm{w})$ 是给定 $\bm{c}$ 时的条件分布。模型的参数 $\bm{w}$ 由训练数据学习，条件向量 $\bm{c}$ 在生成时指定。
+\end{remark}
 
 \subfile{Chapter-17/section-01.tex}
 \subfile{Chapter-17/section-02.tex}

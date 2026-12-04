@@ -1,0 +1,29 @@
+import Mathlib
+
+open MeasureTheory Function
+open scoped Topology ENNReal ContDiff Manifold
+
+namespace Probe
+
+#print finsum
+
+#check @ContMDiffMap.contMDiff
+#check @ContMDiffMap.coeFn_mk
+#check @SmoothPartitionOfUnity.toFun
+#check @SmoothPartitionOfUnity.coeFn_mk
+#check @contMDiff_iff_contDiff
+
+variable {n : ℕ}
+
+example {ι : Type} (f : SmoothPartitionOfUnity ι 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) (univ : Set (EuclideanSpace ℝ (Fin n))))
+    (i : ι) : ContDiff ℝ (↑(⊤ : ℕ∞)) (⇑(f i) : EuclideanSpace ℝ (Fin n) → ℝ) := by
+  have h : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, ℝ) (↑(⊤ : ℕ∞)) (⇑(f i)) := (f i).contMDiff
+  exact contMDiff_iff_contDiff.mp h
+
+example {ι : Type} (f : SmoothPartitionOfUnity ι 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) (univ : Set (EuclideanSpace ℝ (Fin n))))
+    {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ (univ : Set (EuclideanSpace ℝ (Fin n)))) :
+    ∑' i, (⇑(f i) : EuclideanSpace ℝ (Fin n) → ℝ) x = 1 := by
+  have h := f.sum_eq_one hx
+  simpa using h
+
+end Probe

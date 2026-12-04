@@ -6,262 +6,430 @@
 
 \section{错误平面}\label{section:ch07-错误平面}
 
-在模型训练过程中，我们的目标是为神经网络中的权重和偏置参数确定合适的取值，从而使其能对新的输入数据做出有效的预测。为了便于后续的讨论，我们首先将这些参数统一表示为一个向量 $\mathbf{w}$，并基于预先选定的误差函数 $E(\mathbf{w})$ 来优化 $\mathbf{w}$。为了直观地理解这一优化过程，我们可以建立起误差函数的几何图像，即将其视为一个位于“权重空间”之上的曲面，如\cref{figure:ch07-误差曲面}所示。
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 为\cref{definition:ch06-误差函数}意义下的误差函数；$W$ 为网络中可学习参数（权重与偏置）的总数，$\Omega$ 为权重空间。
+
+\begin{definition}[误差平面]\label{definition:ch07-误差平面}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$。称集合
+\begin{align}
+\mathcal{S}_{E}:=\{(\boldsymbol{w},E(\boldsymbol{w})):\boldsymbol{w}\in\Omega\}\subseteq\mathbb{R}^{W+1}
+\label{align:ch07-误差平面}
+\end{align}
+为 $E$ 的\textbf{误差平面}（error surface）；称 $\Omega$ 为\textbf{权重空间}，称 $\boldsymbol{w}\in\Omega$ 为\textbf{权重向量}。
+\end{definition}
+
+\begin{remark}
+原书标题作“错误平面”，正文把它称为误差函数的几何图像。$\mathcal{S}_{E}$ 是 $E$ 的图像：$W=1$ 时为平面曲线，$W=2$ 时为 $\mathbb{R}^{3}$ 中的曲面，一般 $W$ 时为 $\mathbb{R}^{W+1}$ 中的 $W$ 维超曲面，并非仿射平面。
+\end{remark}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.52\textwidth]{ch07-fig7-1-error-surface.png}
-\caption{误差函数 $E(\mathbf{w})$ 的几何视图，它可以视为一个坐落在权重空间上方的表面。点 $\mathbf{w}_A$ 是一个局部极小值点，而点 $\mathbf{w}_B$ 是全局最小值点，因此有 $E(\mathbf{w}_A)>E(\mathbf{w}_B)$。在任意点 $\mathbf{w}_C$，误差曲面的局部梯度由 $\nabla E$ 给出。}
+\includegraphics[width=0.45\textwidth]{ch07-fig7-1-error-surface.png}
+\caption{误差函数 $E(\boldsymbol{w})$ 的图像，$\boldsymbol{w}_{A}$ 为局部极小值点、$\boldsymbol{w}_{B}$ 为全局最小值点、$\boldsymbol{w}_{C}$ 处的局部梯度为 $\nabla E$。}
 \label{figure:ch07-误差曲面}
 \end{figure}
 
-首先注意，如果我们在权重空间中从 $\mathbf{w}$ 向 $\mathbf{w}+\delta\mathbf{w}$ 迈出一小步，那么误差函数的变化由下式给出：
+\begin{definition}[驻点]\label{definition:ch07-驻点}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\Omega$ 上可微，$\boldsymbol{w}\in\Omega$。若
 \begin{align}
-\delta E \approx \delta\mathbf{w}^{\mathsf T}\nabla E(\mathbf{w}),
-\label{align:ch07-一阶变分}
-\end{align}
-其中 $\nabla E(\mathbf{w})$ 指向误差函数增长率最大的方向。只要 $E(\mathbf{w})$ 是 $\mathbf{w}$ 的平滑连续函数，它的最小值就会出现在权重空间中梯度为零的点处，即
-\begin{align}
-\nabla E(\mathbf{w}) = \mathbf{0}.
+\nabla E(\boldsymbol{w})=\boldsymbol{0},
 \label{align:ch07-驻点条件}
 \end{align}
-
-我们可以朝着 $-\nabla E(\mathbf{w})$ 的方向迈出一小步，从而进一步减小误差。梯度为零的点称为驻点（stationary point，参见\cref{subsection:ch07-局部二次近似}），驻点可以进一步分为极小点、极大点和鞍点。
-
-\begin{definition}[驻点]\label{definition:ch07-驻点}
-设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 一阶连续可微，$\mathbf{w}\in\Omega$。若 $\mathbf{w}$ 满足\eqref{align:ch07-驻点条件}，即梯度向量 $\nabla E(\mathbf{w})$ 的 $W$ 个分量全为零，则 $\mathbf{w}$ 称为误差函数 $E$ 的\textbf{驻点}（stationary point）。驻点按其邻域内 $E$ 的性态分为极小点、极大点与鞍点。
+则称 $\boldsymbol{w}$ 为 $E$ 的\textbf{驻点}（stationary point）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch07-驻点; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-\eqref{align:ch07-驻点条件}之所以能刻画极小值点的候选位置，是因为若 $\nabla E(\mathbf{w})\neq\mathbf{0}$，则沿 $-\nabla E(\mathbf{w})$ 方向作足够小的移动必使 $E$ 严格减小，$\mathbf{w}$ 便不可能是极小值点；反过来，梯度为零只是一阶必要条件，它把极小点、极大点和鞍点放进同一个候选集合，必须借助二阶信息才能区分。定义中“平滑连续”的要求不可省略：若 $E$ 只在有限个点处不可微（例如由 ReLU 单元构成的分段线性网络），最小值也可能出现在梯度不存在或梯度不连续的折点上，此时\eqref{align:ch07-驻点条件}不再适用。深度网络的误差函数通常只在局部意义下满足光滑性假设，本章借助二次近似得到的结论都应理解为光滑区域内部的局部结论。
+驻点按二阶导数可进一步分为极小点、极大点与鞍点，二次模型下的判定见\cref{proposition:ch07-二次模型极小}。
 \end{remark}
 
-我们需要找到这样一个向量 $\mathbf{w}$，使得 $E(\mathbf{w})$ 取最小值。然而，误差函数通常对权重和偏置参数有高度非线性的依赖关系，因此权重空间中能使梯度为零（或数值非常小）的点有很多。实际上，对于任意局部极小值点，权重空间中通常还会存在其他等效的局部极小值点。例如，在\cref{subsection:ch06-权重空间的对称性}所讨论的、具有 $M$ 个隐藏单元的两层网络中，每个点都是 $M!\times 2^{M}$ 个等效点集合中的一员。
+\begin{proposition}[一阶变分]\label{proposition:ch07-一阶变分}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\boldsymbol{w}\in\Omega$ 处可微。则当 $\delta\boldsymbol{w}\to\boldsymbol{0}$ 时
+\begin{align}
+E(\boldsymbol{w}+\delta\boldsymbol{w})
+=E(\boldsymbol{w})+\delta\boldsymbol{w}^{\mathsf T}\nabla E(\boldsymbol{w})+o(\lVert\delta\boldsymbol{w}\rVert).
+\label{align:ch07-一阶变分}
+\end{align}
+\end{proposition}
+\begin{proof}
+由 $E$ 在 $\boldsymbol{w}$ 处可微，存在线性映射 $L:\mathbb{R}^{W}\to\mathbb{R}$，使得
+\begin{align*}
+E(\boldsymbol{w}+\boldsymbol{h})=E(\boldsymbol{w})+L(\boldsymbol{h})+o(\lVert\boldsymbol{h}\rVert),
+\qquad \boldsymbol{h}\to\boldsymbol{0}.
+\end{align*}
+梯度 $\nabla E(\boldsymbol{w})$ 是 $L$ 的 Riesz 表示，即 $L(\boldsymbol{h})=\boldsymbol{h}^{\mathsf T}\nabla E(\boldsymbol{w})$。取 $\boldsymbol{h}=\delta\boldsymbol{w}$ 即得\eqref{align:ch07-一阶变分}。
+\end{proof}
 
-\begin{definition}[全局最小值点与局部极小值点]\label{definition:ch07-全局与局部极小}
-设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 非空，$E:\Omega\to\mathbb{R}$。若 $\mathbf{w}^{\ast}\in\Omega$ 满足 $E(\mathbf{w}^{\ast})\leqslant E(\mathbf{w})$ 对一切 $\mathbf{w}\in\Omega$ 成立，则 $\mathbf{w}^{\ast}$ 称为 $E$ 的\textbf{全局最小值点}（global minimum）。若存在邻域 $U\subseteq\Omega$ 使 $E(\mathbf{w}^{\ast})\leqslant E(\mathbf{w})$ 对一切 $\mathbf{w}\in U$ 成立，则 $\mathbf{w}^{\ast}$ 称为 $E$ 的\textbf{局部极小值点}（local minimum）。若相应不等式对 $\mathbf{w}\neq\mathbf{w}^{\ast}$ 严格成立，则称 $\mathbf{w}^{\ast}$ 为严格极小值点。
+\begin{remark}
+原书以 $\delta E\approx\delta\boldsymbol{w}^{\mathsf T}\nabla E(\boldsymbol{w})$ 表示\eqref{align:ch07-一阶变分}；等号仅当 $E$ 在 $\boldsymbol{w}$ 的邻域内为仿射函数时对一切 $\delta\boldsymbol{w}$ 成立，一般情形只在一阶余项意义下成立。
+\end{remark}
+
+\begin{proposition}[梯度方向与方向导数]\label{proposition:ch07-梯度方向}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\boldsymbol{w}\in\Omega$ 处可微，$\boldsymbol{g}:=\nabla E(\boldsymbol{w})\neq\boldsymbol{0}$。对单位向量 $\boldsymbol{d}\in\mathbb{R}^{W}$（$\lVert\boldsymbol{d}\rVert=1$），记
+\begin{align}
+D_{\boldsymbol{d}}E(\boldsymbol{w})
+:=\left.\frac{\mathrm{d}}{\mathrm{d}t}E(\boldsymbol{w}+t\boldsymbol{d})\right|_{t=0}.
+\label{align:ch07-方向导数}
+\end{align}
+则
+\begin{align}
+D_{\boldsymbol{d}}E(\boldsymbol{w})=\boldsymbol{d}^{\mathsf T}\boldsymbol{g},
+\label{align:ch07-方向导数公式}
+\end{align}
+且
+\begin{align}
+\max_{\lVert\boldsymbol{d}\rVert=1}D_{\boldsymbol{d}}E(\boldsymbol{w})
+=\lVert\boldsymbol{g}\rVert,
+\qquad
+\min_{\lVert\boldsymbol{d}\rVert=1}D_{\boldsymbol{d}}E(\boldsymbol{w})
+=-\lVert\boldsymbol{g}\rVert.
+\label{align:ch07-方向导数极值}
+\end{align}
+最大值在 $\boldsymbol{d}=\boldsymbol{g}/\lVert\boldsymbol{g}\rVert$ 处唯一取得，最小值在 $\boldsymbol{d}=-\boldsymbol{g}/\lVert\boldsymbol{g}\rVert$ 处唯一取得。
+\end{proposition}
+\begin{proof}
+由链式法则，$t\mapsto E(\boldsymbol{w}+t\boldsymbol{d})$ 在 $t=0$ 处的导数为 $\nabla E(\boldsymbol{w})^{\mathsf T}\boldsymbol{d}$，即\eqref{align:ch07-方向导数公式}。由 Cauchy--Schwarz 不等式，
+\begin{align*}
+\lvert\boldsymbol{d}^{\mathsf T}\boldsymbol{g}\rvert\leqslant\lVert\boldsymbol{d}\rVert\,\lVert\boldsymbol{g}\rVert=\lVert\boldsymbol{g}\rVert.
+\end{align*}
+等号成立当且仅当 $\boldsymbol{d}$ 与 $\boldsymbol{g}$ 共线。结合 $\lVert\boldsymbol{d}\rVert=1$ 得 $\boldsymbol{d}=\pm\boldsymbol{g}/\lVert\boldsymbol{g}\rVert$，分别给出最大值与最小值；唯一性由等号条件得到。
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch07-梯度方向}把“$\nabla E(\boldsymbol{w})$ 指向误差函数增长率最大的方向”与“$-\nabla E(\boldsymbol{w})$ 是下降最快的方向”精确化为瞬时一阶方向导数的极值；它不涉及有限步长下的实际误差变化，后者见\cref{proposition:ch07-负梯度下降}。
+\end{remark}
+
+\begin{proposition}[局部极小点的驻点性]\label{proposition:ch07-局部极小驻点}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\Omega$ 上可微，$\boldsymbol{w}^{*}\in\Omega$ 是 $E$ 的局部极小点。则
+\begin{align}
+\nabla E(\boldsymbol{w}^{*})=\boldsymbol{0}.
+\label{align:ch07-局部极小驻点}
+\end{align}
+\end{proposition}
+\begin{proof}
+对每个 $i\in\{1,\cdots,W\}$，因 $\Omega$ 开，存在 $\varepsilon_{i}>0$ 使 $t\in(-\varepsilon_{i},\varepsilon_{i})$ 时 $\boldsymbol{w}^{*}+t\boldsymbol{e}_{i}\in\Omega$。令
+\begin{align*}
+g_{i}(t):=E(\boldsymbol{w}^{*}+t\boldsymbol{e}_{i}).
+\end{align*}
+则 $g_{i}$ 在 $t=0$ 处取局部极小值，且 $g_{i}'(0)=\frac{\partial E}{\partial w_{i}}(\boldsymbol{w}^{*})$。由一元函数在内部局部极小点处导数为零，得 $\partial_{i}E(\boldsymbol{w}^{*})=0$。对一切 $i$ 成立，故 $\nabla E(\boldsymbol{w}^{*})=\boldsymbol{0}$。
+\end{proof}
+
+\begin{remark}
+$\Omega$ 为开集的条件不可去掉。取 $\Omega=[0,1]$、$E(w)=w$、$w^{*}=0$，则 $w^{*}$ 是 $E$ 在 $\Omega$ 上的局部极小点，但 $E'(0)=1\neq0$。
+\end{remark}
+
+\begin{proposition}[负梯度方向的下降性]\label{proposition:ch07-负梯度下降}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\boldsymbol{w}\in\Omega$ 处可微，$\boldsymbol{g}:=\nabla E(\boldsymbol{w})\neq\boldsymbol{0}$。则存在 $\eta_{0}>0$，使得对一切 $0<\eta<\eta_{0}$，
+\begin{align}
+E(\boldsymbol{w}-\eta\boldsymbol{g})<E(\boldsymbol{w}).
+\label{align:ch07-负梯度下降}
+\end{align}
+\end{proposition}
+\begin{proof}
+在\eqref{align:ch07-一阶变分}中取 $\delta\boldsymbol{w}=-\eta\boldsymbol{g}$，得
+\begin{align*}
+E(\boldsymbol{w}-\eta\boldsymbol{g})
+=E(\boldsymbol{w})-\eta\lVert\boldsymbol{g}\rVert^{2}
++o(\eta),\qquad \eta\to0^{+}.
+\end{align*}
+故存在 $\eta_{0}>0$，使得 $0<\eta<\eta_{0}$ 时 $\lvert o(\eta)\rvert\leqslant\frac{\eta}{2}\lVert\boldsymbol{g}\rVert^{2}$，从而
+\begin{align*}
+E(\boldsymbol{w}-\eta\boldsymbol{g})-E(\boldsymbol{w})
+\leqslant-\frac{\eta}{2}\lVert\boldsymbol{g}\rVert^{2}<0.
+\end{align*}
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch07-负梯度下降}只保证充分小步长下误差下降；步长超过某个阈值时 $E(\boldsymbol{w}-\eta\boldsymbol{g})$ 可能大于 $E(\boldsymbol{w})$，这是\cref{section:ch07-收敛}讨论学习率上界的出发点。
+\end{remark}
+
+\begin{definition}[极小点、全局最小值点与局部极小值点]\label{definition:ch07-全局与局部极小}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空集合，$E:\Omega\to\mathbb{R}$，$\boldsymbol{w}^{*}\in\Omega$。
+\begin{enumerate}[(i)]
+\item 若存在 $\varepsilon>0$，使得对一切满足 $\lVert\boldsymbol{w}-\boldsymbol{w}^{*}\rVert<\varepsilon$ 的 $\boldsymbol{w}\in\Omega$ 有 $E(\boldsymbol{w}^{*})\leqslant E(\boldsymbol{w})$，则称 $\boldsymbol{w}^{*}$ 为 $E$ 的\textbf{局部极小点}；若进一步存在 $\varepsilon>0$，使得对一切满足 $0<\lVert\boldsymbol{w}-\boldsymbol{w}^{*}\rVert<\varepsilon$ 的 $\boldsymbol{w}\in\Omega$ 有 $E(\boldsymbol{w}^{*})<E(\boldsymbol{w})$，则称 $\boldsymbol{w}^{*}$ 为 $E$ 的\textbf{严格局部极小点}。
+\item 若对一切 $\boldsymbol{w}\in\Omega$ 有 $E(\boldsymbol{w}^{*})\leqslant E(\boldsymbol{w})$，则称 $\boldsymbol{w}^{*}$ 为 $E$ 的\textbf{全局最小值点}（global minimum）。
+\item 若 $\boldsymbol{w}^{*}$ 是局部极小点但不是全局最小值点，则称 $\boldsymbol{w}^{*}$ 为 $E$ 的\textbf{局部极小值点}（local minimum）。
+\end{enumerate}
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch07-全局与局部极小; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这个定义把“最小”分成两种强度：全局最小值点要求 $E$ 在整个权重空间上取到最小值，局部极小值点只要求在一个邻域内不被超越。定义隐含了一个存在性前提：全局最小值点未必存在，例如 $E(\mathbf{w})=e^{w_1}$ 在 $\mathbb{R}^{W}$ 上下方有界却取不到最小值，此时只能讨论下确界；深度网络的误差函数一般下方有界，但最小值是否取到并无先验保证。另一要点是“等效”：由于网络输出对隐藏单元的置换和符号翻转不变（见\cref{subsection:ch06-权重空间的对称性}），一个局部极小值点会连带 $M!\times 2^{M}$ 个函数等价的点，它们不是彼此独立的解，因此比较不同极小值时应按网络所表示的函数而非按参数向量计数。
+原书把“对应于误差函数最小取值的极小值点”称为全局最小值点，把其余极小值点称为局部极小值点；\cref{definition:ch07-全局与局部极小}沿用这一术语，因此全局最小值点本身虽是局部极小点，却不称为局部极小值点。全局最小值点若存在未必唯一。
 \end{remark}
 
-不仅如此，权重空间中还可能存在多个本质上并不等效的驻点，尤其是多个非等效的局部极小值点。深度神经网络模型的误差曲面形态可能极为复杂，人们曾认为基于梯度的优化方法可能会陷入性能欠佳的局部极小值区域。然而，在实践中，大型神经网络模型在各种不同的初始条件下通常都能够收敛到性能相近的解（见\cref{subsection:ch09-双重下降}）。
+\begin{remark}
+原书以具有 $M$ 个隐藏单元的两层网络为例指出，权重空间中每个点都属于 $M!\times2^{M}$ 个等效点组成的集合（\cref{subsection:ch06-权重空间的对称性}），故局部极小值点通常成族出现。原书还提到，深度网络的误差曲面可能极为复杂，早期认为梯度方法会陷入性能较差的局部极小值，但实践中大型网络从不同初始化通常收敛到性能相近的解（\cref{subsection:ch09-双重下降}）；后一说法是经验性观察，不是本节的数学结论。
+\end{remark}
 
 \subsection{局部二次近似}\label{subsection:ch07-局部二次近似}
 
-我们可以通过考虑对误差函数进行局部二次近似来深入理解优化问题以及各种优化技术。在权重空间中某点 $\hat{\mathbf{w}}$ 的周围对 $E(\mathbf{w})$ 进行 Taylor 展开，得到
-\begin{align}
-E(\mathbf{w}) \approx E(\hat{\mathbf{w}})+(\mathbf{w}-\hat{\mathbf{w}})^{\mathsf T}\mathbf{b}+\frac{1}{2}(\mathbf{w}-\hat{\mathbf{w}})^{\mathsf T}\mathbf{H}(\mathbf{w}-\hat{\mathbf{w}}),
-\label{align:ch07-Taylor展开}
-\end{align}
-其中省略了三阶及更高阶的项。这里的 $\mathbf{b}$ 定义为我们在 $\hat{\mathbf{w}}$ 处评估的 $E$ 的梯度：
-\begin{align}
-\mathbf{b} \triangleq \left.\nabla E(\mathbf{w})\right|_{\mathbf{w}=\hat{\mathbf{w}}}.
-\label{align:ch07-梯度向量}
-\end{align}
-
 \begin{definition}[黑塞矩阵]\label{definition:ch07-黑塞矩阵}
-设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 二阶连续可微，$\hat{\mathbf{w}}\in\Omega$。由二阶偏导数构成的 $W$ 阶实对称方阵
+设 $W\in\mathbb{N}$，$E$ 在 $\hat{\boldsymbol{w}}\in\mathbb{R}^{W}$ 的某邻域内二阶连续可微。$W\times W$ 矩阵
 \begin{align}
-\mathbf{H}(\hat{\mathbf{w}}) = \left.\nabla\nabla E(\mathbf{w})\right|_{\mathbf{w}=\hat{\mathbf{w}}},
+\boldsymbol{H}(\hat{\boldsymbol{w}})
+:=\nabla\nabla E(\hat{\boldsymbol{w}}),
+\qquad
+H_{ij}(\hat{\boldsymbol{w}})
+:=\frac{\partial^{2}E}{\partial w_{i}\partial w_{j}}(\hat{\boldsymbol{w}}),
 \label{align:ch07-黑塞矩阵}
 \end{align}
-即 $H_{ij}(\hat{\mathbf{w}})=\partial^{2}E/\partial w_{i}\partial w_{j}(\hat{\mathbf{w}})$，称为 $E$ 在 $\hat{\mathbf{w}}$ 处的\textbf{黑塞矩阵}（Hessian）。对任意 $\mathbf{v}\in\mathbb{R}^{W}$，二次型 $\mathbf{v}^{\mathsf T}\mathbf{H}(\hat{\mathbf{w}})\mathbf{v}$ 等于 $E$ 沿 $\mathbf{v}$ 方向的二阶方向导数。
+称为 $E$ 在 $\hat{\boldsymbol{w}}$ 处的\textbf{黑塞矩阵}（Hessian）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch07-黑塞矩阵; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-一阶导数只给出斜率，二阶导数则给出曲率；黑塞矩阵把“沿各个方向弯曲得多快”编码成一个矩阵，从而把\eqref{align:ch07-Taylor展开}变成一个可以完全对角化的二次型。定义要求 $E$ 二阶连续可微，此时 $\mathbf{H}$ 对称（混合偏导数可交换），独立的元素个数为 $W(W+1)/2$；若只假设二阶可微而不要求连续性，对称性可能失效。矩阵规模由可学习参数总数 $W$ 决定，深度网络中 $W$ 可达 $10^{6}$ 以上，显式构造和存储 $\mathbf{H}$ 都不可行，因此实际算法只通过“黑塞矩阵—向量乘积”使用它的作用。几何上，$\mathbf{H}$ 在极小值点附近正定、在极大值点附近负定、在鞍点处不定，在平坦方向上奇异，这几种情形正是本章后续收敛性分析的分类依据。
+$E$ 二阶连续可微时，Schwarz 定理给出 $H_{ij}=H_{ji}$，故 $\boldsymbol{H}(\hat{\boldsymbol{w}})$ 为实对称矩阵，其特征值全为实数。黑塞矩阵依赖展开点 $\hat{\boldsymbol{w}}$。
 \end{remark}
 
-如果网络中总共有 $W$ 个权重和偏置，那么 $\mathbf{w}$ 和 $\mathbf{b}$ 的长度为 $W$，$\mathbf{H}$ 的维度为 $W\times W$。根据\eqref{align:ch07-Taylor展开}，对应的局部梯度近似由下式给出：
+\begin{definition}[局部二次近似]\label{definition:ch07-局部二次近似}
+设 $W\in\mathbb{N}$，$E$ 在 $\hat{\boldsymbol{w}}\in\mathbb{R}^{W}$ 的某邻域内二阶连续可微，记
 \begin{align}
-\nabla E(\mathbf{w}) = \mathbf{b}+\mathbf{H}(\mathbf{w}-\hat{\mathbf{w}}).
+\boldsymbol{b}:=\nabla E(\hat{\boldsymbol{w}}),
+\qquad
+\boldsymbol{H}:=\nabla\nabla E(\hat{\boldsymbol{w}}).
+\label{align:ch07-梯度向量}
+\end{align}
+称函数
+\begin{align}
+Q_{\hat{\boldsymbol{w}}}(\boldsymbol{w})
+:=E(\hat{\boldsymbol{w}})
++(\boldsymbol{w}-\hat{\boldsymbol{w}})^{\mathsf T}\boldsymbol{b}
++\frac{1}{2}(\boldsymbol{w}-\hat{\boldsymbol{w}})^{\mathsf T}\boldsymbol{H}(\boldsymbol{w}-\hat{\boldsymbol{w}}),
+\qquad
+\boldsymbol{w}\in\mathbb{R}^{W},
+\label{align:ch07-局部二次近似}
+\end{align}
+为 $E$ 在 $\hat{\boldsymbol{w}}$ 处的\textbf{局部二次近似}。
+\end{definition}
+
+\begin{remark}
+$\boldsymbol{b}$ 是 $E$ 在 $\hat{\boldsymbol{w}}$ 处的梯度，$\boldsymbol{H}$ 是 $E$ 在 $\hat{\boldsymbol{w}}$ 处的黑塞矩阵。当 $\boldsymbol{H}=\boldsymbol{0}$ 时，$Q_{\hat{\boldsymbol{w}}}$ 退化为仿射函数。
+\end{remark}
+
+\begin{proposition}[局部二次近似与梯度近似]\label{proposition:ch07-二次近似}
+设 $W\in\mathbb{N}$，$E$ 在 $\hat{\boldsymbol{w}}\in\mathbb{R}^{W}$ 的某邻域内二阶连续可微。则当 $\boldsymbol{h}\to\boldsymbol{0}$ 时
+\begin{align}
+E(\hat{\boldsymbol{w}}+\boldsymbol{h})
+&=E(\hat{\boldsymbol{w}})
++\boldsymbol{h}^{\mathsf T}\nabla E(\hat{\boldsymbol{w}})
++\frac{1}{2}\boldsymbol{h}^{\mathsf T}\nabla\nabla E(\hat{\boldsymbol{w}})\boldsymbol{h}
++o(\lVert\boldsymbol{h}\rVert^{2}),
+\label{align:ch07-Taylor展开}\\
+\nabla E(\hat{\boldsymbol{w}}+\boldsymbol{h})
+&=\nabla E(\hat{\boldsymbol{w}})
++\nabla\nabla E(\hat{\boldsymbol{w}})\boldsymbol{h}
++o(\lVert\boldsymbol{h}\rVert).
 \label{align:ch07-梯度近似}
 \end{align}
-对于足够接近 $\hat{\mathbf{w}}$ 的点 $\mathbf{w}$，这些表达式将给出误差及其梯度的合理近似。
+\end{proposition}
+\begin{proof}
+第一式是二阶 Taylor 公式的 Peano 余项形式：$E$ 在 $\hat{\boldsymbol{w}}$ 的邻域内二阶连续可微，故
+\begin{align*}
+E(\hat{\boldsymbol{w}}+\boldsymbol{h})
+=E(\hat{\boldsymbol{w}})+\sum_{i=1}^{W}\partial_{i}E(\hat{\boldsymbol{w}})h_{i}
++\frac{1}{2}\sum_{i,j=1}^{W}\partial_{i}\partial_{j}E(\hat{\boldsymbol{w}})h_{i}h_{j}
++o(\lVert\boldsymbol{h}\rVert^{2}).
+\end{align*}
+把一、二阶项写成矩阵形式即得\eqref{align:ch07-Taylor展开}。第二式对每个分量 $\partial_{i}E$ 应用一阶 Taylor 公式：$\partial_{i}E$ 在 $\hat{\boldsymbol{w}}$ 的邻域内连续可微，
+\begin{align*}
+\partial_{i}E(\hat{\boldsymbol{w}}+\boldsymbol{h})
+=\partial_{i}E(\hat{\boldsymbol{w}})
++\sum_{j=1}^{W}\partial_{j}\partial_{i}E(\hat{\boldsymbol{w}})h_{j}
++o(\lVert\boldsymbol{h}\rVert),
+\end{align*}
+写成向量形式即得\eqref{align:ch07-梯度近似}。
+\end{proof}
 
-考虑一种特定情况，即围绕一个误差函数最小值点 $\mathbf{w}^{\ast}$ 进行局部二次近似。在这种情况下，因为在点 $\mathbf{w}^{\ast}$ 处 $\nabla E=\mathbf{0}$，所以没有线性项，\eqref{align:ch07-Taylor展开}变为
+\begin{remark}
+原书\eqref{align:ch07-Taylor展开}省略三阶及更高阶项并写作近似；\eqref{align:ch07-Taylor展开}的精确内容是余项为 $o(\lVert\boldsymbol{h}\rVert^{2})$。\eqref{align:ch07-梯度近似}是梯度的近似，不是恒等式；仅在 $\boldsymbol{H}=\boldsymbol{0}$ 时对一切 $\boldsymbol{h}$ 成立。
+\end{remark}
+
+\begin{proposition}[二次型的特征展开]\label{proposition:ch07-对角化}
+设 $W\in\mathbb{N}$，$\boldsymbol{H}$ 为 $W$ 阶实对称矩阵，$\boldsymbol{u}_{1},\cdots,\boldsymbol{u}_{W}$ 为 $\mathbb{R}^{W}$ 的一组正交规范基，且
 \begin{align}
-E(\mathbf{w}) = E(\mathbf{w}^{\ast})+\frac{1}{2}(\mathbf{w}-\mathbf{w}^{\ast})^{\mathsf T}\mathbf{H}(\mathbf{w}-\mathbf{w}^{\ast}),
-\label{align:ch07-极小点展开}
-\end{align}
-其中黑塞矩阵 $\mathbf{H}$ 在点 $\mathbf{w}^{\ast}$ 处求得。为了从几何角度解释这一点，考虑黑塞矩阵的特征方程：
-\begin{align}
-\mathbf{H}\mathbf{u}_i = \lambda_i\mathbf{u}_i,
-\label{align:ch07-特征方程}
-\end{align}
-其中特征向量 $\mathbf{u}_i$ 形成一组完整的正交规范集（参见\cref{section:appA-特征向量}），所以有
-\begin{align}
-\mathbf{u}_i^{\mathsf T}\mathbf{u}_j = \delta_{ij}.
+\boldsymbol{H}\boldsymbol{u}_{i}&=\lambda_{i}\boldsymbol{u}_{i},
+\label{align:ch07-特征方程}\\
+\boldsymbol{u}_{i}^{\mathsf T}\boldsymbol{u}_{j}&=\delta_{ij}.
 \label{align:ch07-正交规范}
 \end{align}
-
-将 $(\mathbf{w}-\mathbf{w}^{\ast})$ 展开为特征向量线性组合的形式：
+设 $\boldsymbol{w}^{*}\in\mathbb{R}^{W}$，$E(\boldsymbol{w}^{*})\in\mathbb{R}$，定义
 \begin{align}
-\mathbf{w}-\mathbf{w}^{\ast} = \sum_i \alpha_i\mathbf{u}_i.
-\label{align:ch07-特征展开}
+Q(\boldsymbol{w})
+:=E(\boldsymbol{w}^{*})
++\frac{1}{2}(\boldsymbol{w}-\boldsymbol{w}^{*})^{\mathsf T}
+\boldsymbol{H}(\boldsymbol{w}-\boldsymbol{w}^{*}),
+\qquad
+\boldsymbol{w}\in\mathbb{R}^{W}.
+\label{align:ch07-极小点展开}
 \end{align}
-这可以视为坐标系的变换，原点被平移到点 $\mathbf{w}^{\ast}$，轴与特征向量对齐（见\cref{section:appA-特征向量}）。这是通过一个正交矩阵进行的，它的列由 $\mathbf{u}_1,\cdots,\mathbf{u}_W$ 组成。将\eqref{align:ch07-特征展开}代入\eqref{align:ch07-极小点展开}并使用\eqref{align:ch07-特征方程}和\eqref{align:ch07-正交规范}，误差函数可以写成如下形式（见\cref{exercise:ch07-01}）。
-
-\begin{proposition}[特征向量坐标下的误差函数]\label{proposition:ch07-特征分解}
-设 $W\in\mathbb{N}$，$E:\mathbb{R}^{W}\to\mathbb{R}$ 由二次函数\eqref{align:ch07-极小点展开}精确给出，其中 $\mathbf{H}$ 为 $W$ 阶实对称方阵，$\mathbf{w}^{\ast}\in\mathbb{R}^{W}$；设 $\mathbf{H}$ 的特征值为 $\lambda_{1},\cdots,\lambda_{W}\in\mathbb{R}$，对应的特征向量 $\mathbf{u}_{1},\cdots,\mathbf{u}_{W}$ 构成正交规范基，即 $\mathbf{H}\mathbf{u}_{i}=\lambda_{i}\mathbf{u}_{i}$ 与 $\mathbf{u}_{i}^{\mathsf T}\mathbf{u}_{j}=\delta_{ij}$ 对一切 $i,j$ 成立；设 $\mathbf{w}-\mathbf{w}^{\ast}=\sum_{i=1}^{W}\alpha_{i}\mathbf{u}_{i}$，$\alpha_{i}\in\mathbb{R}$。则
+对 $\boldsymbol{w}\in\mathbb{R}^{W}$ 记 $\alpha_{i}:=\boldsymbol{u}_{i}^{\mathsf T}(\boldsymbol{w}-\boldsymbol{w}^{*})$。则
 \begin{align}
-E(\mathbf{w}) = E(\mathbf{w}^{\ast})+\frac{1}{2}\sum_i\lambda_i\alpha_i^{2}.
+\boldsymbol{w}-\boldsymbol{w}^{*}&=\sum_{i=1}^{W}\alpha_{i}\boldsymbol{u}_{i},
+\label{align:ch07-特征展开}\\
+Q(\boldsymbol{w})&=E(\boldsymbol{w}^{*})
++\frac{1}{2}\sum_{i=1}^{W}\lambda_{i}\alpha_{i}^{2}.
 \label{align:ch07-对角化}
 \end{align}
 \end{proposition}
 \begin{proof}
-由\eqref{align:ch07-特征展开}与\eqref{align:ch07-特征方程}，
+由 $\{\boldsymbol{u}_{1},\cdots,\boldsymbol{u}_{W}\}$ 是正交规范基，
 \begin{align*}
-(\mathbf{w}-\mathbf{w}^{\ast})^{\mathsf T}\mathbf{H}(\mathbf{w}-\mathbf{w}^{\ast})
-&= \Bigl(\sum_i\alpha_i\mathbf{u}_i\Bigr)^{\mathsf T}\mathbf{H}\Bigl(\sum_j\alpha_j\mathbf{u}_j\Bigr)\\
-&= \sum_i\sum_j\alpha_i\alpha_j\,\mathbf{u}_i^{\mathsf T}\mathbf{H}\mathbf{u}_j\\
-&= \sum_i\sum_j\alpha_i\alpha_j\lambda_j\,\mathbf{u}_i^{\mathsf T}\mathbf{u}_j.
+\boldsymbol{w}-\boldsymbol{w}^{*}
+=\sum_{i=1}^{W}\boldsymbol{u}_{i}\boldsymbol{u}_{i}^{\mathsf T}(\boldsymbol{w}-\boldsymbol{w}^{*})
+=\sum_{i=1}^{W}\alpha_{i}\boldsymbol{u}_{i},
 \end{align*}
-再由正交规范性\eqref{align:ch07-正交规范}，$\mathbf{u}_i^{\mathsf T}\mathbf{u}_j=\delta_{ij}$，故上式等于 $\sum_i\lambda_i\alpha_i^{2}$。代入\eqref{align:ch07-极小点展开}即得\eqref{align:ch07-对角化}。
+即\eqref{align:ch07-特征展开}。代入\eqref{align:ch07-极小点展开}，并用\eqref{align:ch07-特征方程}与\eqref{align:ch07-正交规范}：
+\begin{align*}
+Q(\boldsymbol{w})-E(\boldsymbol{w}^{*})
+&=\frac{1}{2}\sum_{i=1}^{W}\sum_{j=1}^{W}\alpha_{i}\alpha_{j}
+\boldsymbol{u}_{i}^{\mathsf T}\boldsymbol{H}\boldsymbol{u}_{j}\\
+&=\frac{1}{2}\sum_{i=1}^{W}\sum_{j=1}^{W}\alpha_{i}\alpha_{j}\lambda_{j}\delta_{ij}
+=\frac{1}{2}\sum_{i=1}^{W}\lambda_{i}\alpha_{i}^{2}.
+\end{align*}
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch07-特征分解; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这个命题把耦合的二次型化为 $W$ 个独立的一元二次函数之和：在特征向量坐标下，沿 $\mathbf{u}_i$ 方向的运动只改变 $\alpha_i$，不同方向互不干扰，这一点是后续收敛性分析能够逐个方向讨论的前提。结论依赖三个条件。其一，$\mathbf{H}$ 为实对称矩阵，从而特征值全为实数且特征向量可选取为正交规范基（\cref{section:appA-特征向量}）。其二，$\mathbf{w}^{\ast}$ 是驻点，因此展开式没有线性项；若 $\mathbf{w}^{\ast}$ 不是驻点，对角化后每个方向还会残留一次项，极小点位置随之平移，这正是 Newton 法要处理的形态。其三，$\mathbf{u}_i$ 取为单位向量，于是 $\sum_i\alpha_i^{2}=\|\mathbf{w}-\mathbf{w}^{\ast}\|^{2}$，\cref{proposition:ch07-驻点分类}的证明要用到这个等式。
+\eqref{align:ch07-特征展开}可视为坐标变换：原点平移到 $\boldsymbol{w}^{*}$，坐标轴与特征向量 $\boldsymbol{u}_{i}$ 对齐；正交矩阵的列由 $\boldsymbol{u}_{1},\cdots,\boldsymbol{u}_{W}$ 组成（\cref{section:appA-特征向量}）。\eqref{align:ch07-对角化}即原书式（7.11），其证明见\cref{exercise:ch07-01}。
 \end{remark}
 
-假设对于所有的 $i\neq j$，设置 $\alpha_i=0$，然后变化 $\alpha_j$，这相当于把 $\mathbf{w}$ 沿着 $\mathbf{u}_j$ 方向移动，远离 $\mathbf{w}^{\ast}$。由\eqref{align:ch07-对角化}可以直接读出驻点的类型与特征值符号之间的关系。
-
-\begin{proposition}[驻点类型与特征值符号]\label{proposition:ch07-驻点分类}
-设 $W\in\mathbb{N}$，$E:\mathbb{R}^{W}\to\mathbb{R}$ 由二次函数\eqref{align:ch07-极小点展开}精确给出，$\mathbf{H}$ 为 $W$ 阶实对称方阵，其全部特征值 $\lambda_{1},\cdots,\lambda_{W}$ 非零，$\mathbf{w}^{\ast}$ 为 $E$ 的驻点。则：
-\begin{enumerate}
-\item 若所有 $\lambda_i>0$，则 $\mathbf{w}^{\ast}$ 是 $E$ 的严格局部极小值点；
-\item 若所有 $\lambda_i<0$，则 $\mathbf{w}^{\ast}$ 是 $E$ 的严格局部极大值点；
-\item 若特征值有正有负，则 $\mathbf{w}^{\ast}$ 是一个\textbf{鞍点}（saddle point）。
-\end{enumerate}
-\end{proposition}
-\begin{proof}
-记 $\lambda_{\min}=\min_i\lambda_i$，$\lambda_{\max}=\max_i\lambda_i$。由\eqref{align:ch07-对角化}及正交规范性，
-\begin{align*}
-E(\mathbf{w})-E(\mathbf{w}^{\ast})=\frac{1}{2}\sum_i\lambda_i\alpha_i^{2},\qquad
-\|\mathbf{w}-\mathbf{w}^{\ast}\|^{2}=\sum_i\alpha_i^{2}.
-\end{align*}
-（1）若所有 $\lambda_i>0$，则对 $\mathbf{w}\neq\mathbf{w}^{\ast}$ 有 $\sum_i\lambda_i\alpha_i^{2}\geqslant\lambda_{\min}\sum_i\alpha_i^{2}=\lambda_{\min}\|\mathbf{w}-\mathbf{w}^{\ast}\|^{2}>0$，故 $E(\mathbf{w})>E(\mathbf{w}^{\ast})$，即 $\mathbf{w}^{\ast}$ 是严格局部极小值点。
-
-（2）若所有 $\lambda_i<0$，同理 $\sum_i\lambda_i\alpha_i^{2}\leqslant\lambda_{\max}\|\mathbf{w}-\mathbf{w}^{\ast}\|^{2}<0$，故 $E(\mathbf{w})<E(\mathbf{w}^{\ast})$，即 $\mathbf{w}^{\ast}$ 是严格局部极大值点。
-
-（3）设 $\lambda_p>0$、$\lambda_q<0$。取 $\mathbf{w}=\mathbf{w}^{\ast}+t\,\mathbf{u}_p$（即 $\alpha_p=t$，其余 $\alpha_i=0$），则 $E(\mathbf{w})-E(\mathbf{w}^{\ast})=\frac{1}{2}\lambda_pt^{2}>0$ 对一切 $t\neq0$ 成立；再取 $\mathbf{w}=\mathbf{w}^{\ast}+t\,\mathbf{u}_q$，则 $E(\mathbf{w})-E(\mathbf{w}^{\ast})=\frac{1}{2}\lambda_qt^{2}<0$ 对一切 $t\neq0$ 成立。因此 $\mathbf{w}^{\ast}$ 的任意邻域内既有函数值大于 $E(\mathbf{w}^{\ast})$ 的点，也有函数值小于 $E(\mathbf{w}^{\ast})$ 的点，$\mathbf{w}^{\ast}$ 是鞍点。
-\end{proof}
-
-% SUPPLEMENT: parent=proposition:ch07-驻点分类; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-该结论的适用范围是二次模型\eqref{align:ch07-极小点展开}本身：在二次模型中，特征值的符号完全决定几何形态。对一般光滑函数，只要所有特征值非零，同样的分类可由带余项的 Taylor 定理证明（参见\cref{theorem:ch07-二阶条件}）；一旦出现零特征值，二次项在该方向上消失，形态由三阶及更高阶项决定，此时不能只凭二次近似下结论。两个典型例子说明了这一边界：$E(x)=x^{3}$ 在 $0$ 处梯度与二阶导数同时为零，却既非极小也非极大；$E(x)=x^{4}$ 在 $0$ 处是严格局部极小，相应的黑塞矩阵为零矩阵，并不正定。这也说明“黑塞矩阵正定”是局部极小的充分条件而非普遍的必要条件。
-\end{remark}
-
-\begin{definition}[正定矩阵]\label{definition:ch07-正定矩阵}
-设 $W\in\mathbb{N}$，$\mathbf{H}$ 为 $W$ 阶实对称方阵。若对一切非零向量 $\mathbf{v}\in\mathbb{R}^{W}$ 有
+\begin{definition}[正定、半正定与负定矩阵]\label{definition:ch07-正定矩阵}
+设 $W\in\mathbb{N}$，$\boldsymbol{H}$ 为 $W$ 阶实对称矩阵。
+\begin{enumerate}[(i)]
+\item 若
 \begin{align}
-\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v} > 0,
+\boldsymbol{v}^{\mathsf T}\boldsymbol{H}\boldsymbol{v}>0
+\quad\text{对一切}\ \boldsymbol{v}\in\mathbb{R}^{W}\setminus\{\boldsymbol{0}\},
 \label{align:ch07-正定二次型}
 \end{align}
-则方阵 $\mathbf{H}$ 称为\textbf{正定矩阵}（positive definite）；若把条件放宽为 $\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}\geqslant0$ 对一切 $\mathbf{v}\in\mathbb{R}^{W}$ 成立，则 $\mathbf{H}$ 称为\textbf{半正定矩阵}（positive semi-definite）。
+则称 $\boldsymbol{H}$ 为\textbf{正定矩阵}（positive definite）。
+\item 若对一切 $\boldsymbol{v}\in\mathbb{R}^{W}\setminus\{\boldsymbol{0}\}$ 有 $\boldsymbol{v}^{\mathsf T}\boldsymbol{H}\boldsymbol{v}\geqslant0$，则称 $\boldsymbol{H}$ 为\textbf{半正定矩阵}。
+\item 若 $-\boldsymbol{H}$ 正定，则称 $\boldsymbol{H}$ 为\textbf{负定矩阵}。
+\end{enumerate}
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch07-正定矩阵; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-正定性刻画的是“沿任意非零方向都向上弯曲”：只有当二次型在所有方向上严格为正时，\eqref{align:ch07-极小点展开}中的二次项才能压制任意方向上的高阶余项。定义中必须排除 $\mathbf{v}=\mathbf{0}$，因为 $\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}$ 在原点恒为零，若不排除就无矩阵能满足严格不等式。对一般方阵应把 $\mathbf{H}$ 换为其对称部分 $(\mathbf{H}+\mathbf{H}^{\mathsf T})/2$，因为 $\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}$ 只依赖对称部分；本章的 $\mathbf{H}$ 由二阶偏导数构成，本身对称，故不必额外处理。把“$>0$”放宽为“$\geqslant0$”得到半正定矩阵，它对应“某些方向上一阶不弯曲”的退化情形，此时二次近似无法判定极小性（参见\cref{theorem:ch07-二阶条件}的注记）。
+原书\eqref{align:ch07-正定二次型}写作“对于所有的 $\boldsymbol{v}$”而未排除 $\boldsymbol{v}=\boldsymbol{0}$；$\boldsymbol{v}=\boldsymbol{0}$ 时二次型恒为零，故正定性必须限定 $\boldsymbol{v}\neq\boldsymbol{0}$。
 \end{remark}
 
-因为特征向量 $\mathbf{u}_i$ 形成一个完整的集合，所以任意向量 $\mathbf{v}$ 可以写成
+\begin{proposition}[正定性与特征值]\label{proposition:ch07-正定特征值}
+设 $W\in\mathbb{N}$，$\boldsymbol{H}$ 为 $W$ 阶实对称矩阵，$\boldsymbol{u}_{1},\cdots,\boldsymbol{u}_{W}$ 为 $\mathbb{R}^{W}$ 的正交规范基且 $\boldsymbol{H}\boldsymbol{u}_{i}=\lambda_{i}\boldsymbol{u}_{i}$。则
+\begin{enumerate}[(i)]
+\item $\boldsymbol{H}$ 正定当且仅当对一切 $i\in\{1,\cdots,W\}$ 有 $\lambda_{i}>0$；
+\item $\boldsymbol{H}$ 半正定当且仅当对一切 $i\in\{1,\cdots,W\}$ 有 $\lambda_{i}\geqslant0$。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+任意 $\boldsymbol{v}\in\mathbb{R}^{W}$ 可写成
 \begin{align}
-\mathbf{v} = \sum_i c_i\mathbf{u}_i,
+\boldsymbol{v}=\sum_{i=1}^{W}c_{i}\boldsymbol{u}_{i},
 \label{align:ch07-向量展开}
 \end{align}
-且 $\mathbf{v}\neq\mathbf{0}$ 当且仅当某个 $c_i\neq0$。由\eqref{align:ch07-特征方程}和\eqref{align:ch07-正交规范}，有
+其中 $c_{i}=\boldsymbol{u}_{i}^{\mathsf T}\boldsymbol{v}$。由\eqref{align:ch07-特征方程}与\eqref{align:ch07-正交规范}，
 \begin{align}
-\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v} = \sum_i c_i^{2}\lambda_i.
+\boldsymbol{v}^{\mathsf T}\boldsymbol{H}\boldsymbol{v}
+=\sum_{i=1}^{W}c_{i}^{2}\lambda_{i}.
 \label{align:ch07-正定二次型展开}
 \end{align}
-由此可以得到正定性的特征值判据。
+(i) 若一切 $\lambda_{i}>0$，则对 $\boldsymbol{v}\neq\boldsymbol{0}$（即某个 $c_{i}\neq0$）有 $\boldsymbol{v}^{\mathsf T}\boldsymbol{H}\boldsymbol{v}>0$。反之，取 $\boldsymbol{v}=\boldsymbol{u}_{i}$，得 $\lambda_{i}=\boldsymbol{u}_{i}^{\mathsf T}\boldsymbol{H}\boldsymbol{u}_{i}>0$。
 
-\begin{proposition}[正定性的特征值判据]\label{proposition:ch07-正定判据}
-设 $W\in\mathbb{N}$，$\mathbf{H}$ 为 $W$ 阶实对称方阵，其特征值为 $\lambda_{1},\cdots,\lambda_{W}\in\mathbb{R}$，对应的特征向量 $\mathbf{u}_{1},\cdots,\mathbf{u}_{W}$ 构成 $\mathbb{R}^{W}$ 的正交规范基，即 $\mathbf{H}\mathbf{u}_{i}=\lambda_{i}\mathbf{u}_{i}$ 与 $\mathbf{u}_{i}^{\mathsf T}\mathbf{u}_{j}=\delta_{ij}$。则 $\mathbf{H}$ 正定当且仅当全部特征值满足 $\lambda_{i}>0$（$i=1,\cdots,W$）。这里正定按\cref{definition:ch07-正定矩阵}的意义理解，即对一切非零向量 $\mathbf{v}\in\mathbb{R}^{W}$ 有 $\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}>0$；等价地，$\mathbf{H}$ 的 $W$ 个特征值全为正。
-\end{proposition}
-\begin{proof}
-由\eqref{align:ch07-向量展开}与\eqref{align:ch07-正定二次型展开}，$\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}=\sum_ic_i^{2}\lambda_i$。
-（必要性）设 $\mathbf{H}$ 正定。若某个 $\lambda_k\leqslant0$，取 $\mathbf{v}=\mathbf{u}_k\neq\mathbf{0}$，则\eqref{align:ch07-正定二次型展开}给出 $\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}=\lambda_k\leqslant0$，与\eqref{align:ch07-正定二次型}矛盾。故所有 $\lambda_i>0$。
-
-（充分性）设所有 $\lambda_i>0$。对任意 $\mathbf{v}\neq\mathbf{0}$，由\eqref{align:ch07-正定二次型展开}及 $\sum_ic_i^{2}=\|\mathbf{v}\|^{2}>0$，
-\begin{align*}
-\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v} = \sum_i c_i^{2}\lambda_i \geqslant \lambda_{\min}\sum_i c_i^{2} = \lambda_{\min}\|\mathbf{v}\|^{2} > 0,
-\end{align*}
-其中 $\lambda_{\min}=\min_i\lambda_i>0$。故 $\mathbf{H}$ 正定。
+(ii) 把上述论证中的严格不等号换成非严格不等号即可：一切 $\lambda_{i}\geqslant0$ 给出 $\boldsymbol{v}^{\mathsf T}\boldsymbol{H}\boldsymbol{v}\geqslant0$；反之取 $\boldsymbol{v}=\boldsymbol{u}_{i}$ 得 $\lambda_{i}\geqslant0$。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch07-正定判据; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这个判据把“对一切非零 $\mathbf{v}$ 成立的不等式”化归为“有限个数的符号检验”，是本章后面反复使用的工具。证明的两个方向各有一个关键点：必要性方向只需沿单个特征向量 $\mathbf{u}_k$ 取 $\mathbf{v}$，这说明正定性是逐方向的要求，任何一个方向上的非正曲率都会破坏它；充分性方向则用到正交规范基下 $\sum_ic_i^{2}=\|\mathbf{v}\|^{2}$，从而可以用最小特征值给出统一的下界。条件“$\mathbf{H}$ 实对称”不可省：非对称矩阵的特征值可能为复数，判据失去意义；此时应先对称化。判据对半正定性有平行版本：$\mathbf{H}$ 半正定当且仅当所有 $\lambda_i\geqslant0$。
+\cref{proposition:ch07-正定特征值}的证明即\cref{exercise:ch07-02}；\eqref{align:ch07-正定二次型展开}是判别正定性的特征值准则。
 \end{remark}
 
-由此可以得到局部极小值的二阶判别条件。
-
-\begin{theorem}[局部极小值的二阶条件]\label{theorem:ch07-二阶条件}
-设 $W\in\mathbb{N}$，$E:\mathbb{R}^{W}\to\mathbb{R}$ 在 $\mathbf{w}^{\ast}\in\mathbb{R}^{W}$ 的某邻域内二阶连续可微，$\nabla E(\mathbf{w}^{\ast})=\mathbf{0}$，并记 $\mathbf{H}=\nabla\nabla E(\mathbf{w}^{\ast})$ 为 $E$ 在 $\mathbf{w}^{\ast}$ 处的 $W$ 阶实对称黑塞矩阵。则：
-\begin{enumerate}
-\item 若 $\mathbf{H}$ 正定，则 $\mathbf{w}^{\ast}$ 是 $E$ 的严格局部极小值点；
-\item 若 $\mathbf{w}^{\ast}$ 是 $E$ 的局部极小值点且 $\mathbf{H}$ 非奇异，则 $\mathbf{H}$ 正定。
+\begin{proposition}[二次模型的极小、极大与鞍点判定]\label{proposition:ch07-二次模型极小}
+设 $W\in\mathbb{N}$，$\boldsymbol{H}$ 为 $W$ 阶实对称矩阵，$Q$ 由\eqref{align:ch07-极小点展开}定义。则
+\begin{enumerate}[(i)]
+\item $\boldsymbol{w}^{*}$ 是 $Q$ 的严格局部极小点当且仅当 $\boldsymbol{H}$ 正定；
+\item $\boldsymbol{w}^{*}$ 是 $Q$ 的局部极小点当且仅当 $\boldsymbol{H}$ 半正定；
+\item $\boldsymbol{w}^{*}$ 是 $Q$ 的严格局部极大点当且仅当 $\boldsymbol{H}$ 负定；
+\item 若 $\boldsymbol{H}$ 既有正特征值又有负特征值，则 $\boldsymbol{w}^{*}$ 是 $Q$ 的鞍点：对每个 $\varepsilon>0$，存在 $\boldsymbol{w}_{1},\boldsymbol{w}_{2}$ 满足 $\lVert\boldsymbol{w}_{1}-\boldsymbol{w}^{*}\rVert<\varepsilon$、$\lVert\boldsymbol{w}_{2}-\boldsymbol{w}^{*}\rVert<\varepsilon$，且 $Q(\boldsymbol{w}_{1})>Q(\boldsymbol{w}^{*})$、$Q(\boldsymbol{w}_{2})<Q(\boldsymbol{w}^{*})$。
 \end{enumerate}
-\end{theorem}
-\begin{proof}
-（1）由带余项的 Taylor 公式，对 $\mathbf{v}\to\mathbf{0}$ 有
-\begin{align*}
-E(\mathbf{w}^{\ast}+\mathbf{v}) = E(\mathbf{w}^{\ast})+\frac{1}{2}\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}+o(\|\mathbf{v}\|^{2}).
-\end{align*}
-$\mathbf{H}$ 正定，故存在 $\lambda_{\min}>0$ 使 $\mathbf{v}^{\mathsf T}\mathbf{H}\mathbf{v}\geqslant\lambda_{\min}\|\mathbf{v}\|^{2}$，于是
-\begin{align*}
-E(\mathbf{w}^{\ast}+\mathbf{v})-E(\mathbf{w}^{\ast}) \geqslant \frac{\lambda_{\min}}{2}\|\mathbf{v}\|^{2}+o(\|\mathbf{v}\|^{2}) > 0
-\end{align*}
-对一切充分小的 $\mathbf{v}\neq\mathbf{0}$ 成立，故 $\mathbf{w}^{\ast}$ 是严格局部极小值点。
-
-（2）设 $\mathbf{w}^{\ast}$ 是局部极小值点。若存在特征值 $\lambda<0$，取对应的单位特征向量 $\mathbf{u}$，则由 Taylor 公式
-\begin{align*}
-E(\mathbf{w}^{\ast}+t\mathbf{u}) = E(\mathbf{w}^{\ast})+\frac{1}{2}\lambda t^{2}+o(t^{2}) < E(\mathbf{w}^{\ast})
-\end{align*}
-对一切充分小的 $t\neq0$ 成立，与局部极小性矛盾；故不存在负特征值。又因 $\mathbf{H}$ 非奇异，零不是特征值，故全部特征值都为正。由\cref{proposition:ch07-正定判据}，$\mathbf{H}$ 正定。
-\end{proof}
-
-% SUPPLEMENT: parent=theorem:ch07-二阶条件; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-逐项来看条件的作用：$\nabla E(\mathbf{w}^{\ast})=\mathbf{0}$ 使一阶项消失，否则 $\mathbf{w}^{\ast}$ 沿梯度反方向还可下降；二阶连续可微保证余项可写成 $o(\|\mathbf{v}\|^{2})$，从而二次项在 $\|\mathbf{v}\|$ 足够小时占优；$\mathbf{H}$ 正定则保证二次项本身严格为正。第（2）款必须附加“$\mathbf{H}$ 非奇异”，原书把“梯度为零且黑塞矩阵正定”径直表述为充分必要条件，这一说法在二次模型\eqref{align:ch07-极小点展开}内成立，但对一般光滑函数并不成立：$E(x)=x^{4}$ 在 $x=0$ 处是严格局部极小，而 $E''(0)=0$，黑塞矩阵为零矩阵，既非正定也非负定。出现零特征值时，该方向上的形态由三阶及更高阶项决定，需要另行分析；深度网络中大量“平坦”极小值正是这种退化情形，这也是不能仅凭黑塞矩阵判定所有极小值的原因。
-\end{remark}
-
-在新的坐标系中，基向量由特征向量 $\mathbf{u}_i$ 给出，恒定误差 $E(\mathbf{w})$ 的等高线是轴对齐的椭圆，以 $\mathbf{w}^{\ast}$ 为中心，如\cref{figure:ch07-等高线椭圆}所示（见\cref{exercise:ch07-06}）。
-
-\begin{proposition}[恒定误差等高线的椭圆结构]\label{proposition:ch07-等高线椭圆}
-设 $W\in\mathbb{N}$，$E:\mathbb{R}^{W}\to\mathbb{R}$ 由\eqref{align:ch07-极小点展开}给出，其中 $\mathbf{H}$ 为 $W$ 阶实对称正定方阵，特征值 $\lambda_{1},\cdots,\lambda_{W}>0$，对应的特征向量 $\mathbf{u}_{1},\cdots,\mathbf{u}_{W}$ 构成正交规范基。则对每个 $c>E(\mathbf{w}^{\ast})$，水平集 $\{\mathbf{w}\in\mathbb{R}^{W}:E(\mathbf{w})=c\}$ 是以 $\mathbf{w}^{\ast}$ 为中心、各轴沿 $\mathbf{u}_{i}$ 方向、半轴长为
-\begin{align}
-r_i = \sqrt{\frac{2\bigl(c-E(\mathbf{w}^{\ast})\bigr)}{\lambda_i}}
-\label{align:ch07-半轴长}
-\end{align}
-的椭圆。
 \end{proposition}
 \begin{proof}
-由\eqref{align:ch07-对角化}，$E(\mathbf{w})=c$ 等价于 $\sum_i\lambda_i\alpha_i^{2}=2(c-E(\mathbf{w}^{\ast}))$。令
+由\eqref{align:ch07-对角化}，
 \begin{align*}
-\beta_i = \alpha_i\sqrt{\frac{\lambda_i}{2(c-E(\mathbf{w}^{\ast}))}},
+Q(\boldsymbol{w})-Q(\boldsymbol{w}^{*})
+=\frac{1}{2}\sum_{i=1}^{W}\lambda_{i}\alpha_{i}^{2},
 \end{align*}
-则方程化为 $\sum_i\beta_i^{2}=1$，即 $\beta$ 空间中的单位球面。由 $\mathbf{w}-\mathbf{w}^{\ast}=\sum_i\alpha_i\mathbf{u}_i$ 与 $\alpha_i=\beta_i r_i$ 可知，该水平集是单位球面在正交变换 $\{\mathbf{u}_i\}$ 下、再沿各轴按 $r_i$ 伸缩所得的像，因而是以 $\mathbf{w}^{\ast}$ 为中心、轴沿 $\mathbf{u}_i$、半轴长为 $r_i$ 的椭圆。
+其中 $\alpha_{i}=\boldsymbol{u}_{i}^{\mathsf T}(\boldsymbol{w}-\boldsymbol{w}^{*})$，且 $\boldsymbol{w}\neq\boldsymbol{w}^{*}$ 时 $\sum_{i}\alpha_{i}^{2}=\lVert\boldsymbol{w}-\boldsymbol{w}^{*}\rVert^{2}>0$。
+
+(i) 若 $\boldsymbol{H}$ 正定，则 $\lambda_{\min}:=\min_{i}\lambda_{i}>0$，故
+\begin{align*}
+Q(\boldsymbol{w})-Q(\boldsymbol{w}^{*})
+\geqslant\frac{1}{2}\lambda_{\min}\lVert\boldsymbol{w}-\boldsymbol{w}^{*}\rVert^{2}>0
+\end{align*}
+对一切 $\boldsymbol{w}\neq\boldsymbol{w}^{*}$ 成立，$\boldsymbol{w}^{*}$ 为严格局部极小点。反之，若某个 $\lambda_{k}\leqslant0$，取 $\boldsymbol{w}=\boldsymbol{w}^{*}+t\boldsymbol{u}_{k}$（$t\neq0$），则 $\alpha_{k}=t$、其余 $\alpha_{i}=0$，于是 $Q(\boldsymbol{w})-Q(\boldsymbol{w}^{*})=\frac{1}{2}\lambda_{k}t^{2}\leqslant0$，故 $\boldsymbol{w}^{*}$ 不是严格局部极小点。
+
+(ii) 若 $\boldsymbol{H}$ 半正定，则一切 $\lambda_{i}\geqslant0$，故 $Q(\boldsymbol{w})\geqslant Q(\boldsymbol{w}^{*})$ 对一切 $\boldsymbol{w}$ 成立，$\boldsymbol{w}^{*}$ 为局部极小点。反之，若某个 $\lambda_{k}<0$，取 $\boldsymbol{w}=\boldsymbol{w}^{*}+t\boldsymbol{u}_{k}$ 且 $t\neq0$，得 $Q(\boldsymbol{w})<Q(\boldsymbol{w}^{*})$，故 $\boldsymbol{w}^{*}$ 不是局部极小点。
+
+(iii) 把 (i) 中的 $Q$ 换成 $-Q$，正定换成负定，即得严格局部极大点的充要条件。
+
+(iv) 设 $\lambda_{k}>0$、$\lambda_{l}<0$。对任意 $\varepsilon>0$，取 $0<t<\varepsilon$，$\boldsymbol{w}_{1}:=\boldsymbol{w}^{*}+t\boldsymbol{u}_{k}$、$\boldsymbol{w}_{2}:=\boldsymbol{w}^{*}+t\boldsymbol{u}_{l}$，则 $\lVert\boldsymbol{w}_{1}-\boldsymbol{w}^{*}\rVert=\lVert\boldsymbol{w}_{2}-\boldsymbol{w}^{*}\rVert=t<\varepsilon$，且
+\begin{align*}
+Q(\boldsymbol{w}_{1})-Q(\boldsymbol{w}^{*})=\frac{1}{2}\lambda_{k}t^{2}>0,
+\qquad
+Q(\boldsymbol{w}_{2})-Q(\boldsymbol{w}^{*})=\frac{1}{2}\lambda_{l}t^{2}<0.
+\end{align*}
+故 $\boldsymbol{w}^{*}$ 是鞍点。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch07-等高线椭圆; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-半轴长\eqref{align:ch07-半轴长}表明：曲率大的方向（$\lambda_i$ 大）等高线挤得紧、半轴短，曲率小的方向等高线拉得长。当 $\lambda_{\max}/\lambda_{\min}\gg1$ 时，椭圆极度狭长，形成\cref{section:ch07-收敛}所分析的“山谷”几何，比值 $\lambda_{\max}/\lambda_{\min}$ 也因此成为衡量优化难度的指标。结论依赖 $\mathbf{H}$ 正定（否则左端不是正定二次型，水平集可能是双曲面而非椭圆）以及 $c>E(\mathbf{w}^{\ast})$（否则水平集为空集；$c=E(\mathbf{w}^{\ast})$ 时退化为单点 $\mathbf{w}^{\ast}$）。若某些特征值相等，对应半轴等长，椭圆在相应子空间内退化为圆。
+\cref{proposition:ch07-二次模型极小}是原书“若所有特征值为正则 $\boldsymbol{w}^{*}$ 为局部极小值、若所有特征值为负则为局部极大值、若有正有负则为鞍点”的精确表述。原书随后把它写成一般误差函数的“充分必要条件”；对一般 $E$ 该说法不成立，见\cref{proposition:ch07-局部极小二阶}后的\cref{remark:ch07-二阶条件}。
+\end{remark}
+
+\begin{proposition}[局部极小的二阶条件]\label{proposition:ch07-局部极小二阶}
+设 $W\in\mathbb{N}$，$E$ 在 $\boldsymbol{w}^{*}\in\mathbb{R}^{W}$ 的某邻域内二阶连续可微，$\nabla E(\boldsymbol{w}^{*})=\boldsymbol{0}$，$\boldsymbol{H}:=\nabla\nabla E(\boldsymbol{w}^{*})$。
+\begin{enumerate}[(i)]
+\item 若 $\boldsymbol{H}$ 正定，则 $\boldsymbol{w}^{*}$ 是 $E$ 的严格局部极小点。
+\item 若 $\boldsymbol{w}^{*}$ 是 $E$ 的局部极小点，则 $\boldsymbol{H}$ 半正定。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 由\eqref{align:ch07-Taylor展开}，当 $\boldsymbol{h}\to\boldsymbol{0}$ 时
+\begin{align*}
+E(\boldsymbol{w}^{*}+\boldsymbol{h})-E(\boldsymbol{w}^{*})
+=\frac{1}{2}\boldsymbol{h}^{\mathsf T}\boldsymbol{H}\boldsymbol{h}+o(\lVert\boldsymbol{h}\rVert^{2}).
+\end{align*}
+设 $\lambda_{\min}>0$ 为 $\boldsymbol{H}$ 的最小特征值。由\cref{proposition:ch07-正定特征值}，$\boldsymbol{h}^{\mathsf T}\boldsymbol{H}\boldsymbol{h}\geqslant\lambda_{\min}\lVert\boldsymbol{h}\rVert^{2}$，故
+\begin{align*}
+E(\boldsymbol{w}^{*}+\boldsymbol{h})-E(\boldsymbol{w}^{*})
+\geqslant\frac{1}{2}\lambda_{\min}\lVert\boldsymbol{h}\rVert^{2}
++o(\lVert\boldsymbol{h}\rVert^{2})>0
+\end{align*}
+对充分小的 $\boldsymbol{h}\neq\boldsymbol{0}$ 成立，即 $\boldsymbol{w}^{*}$ 为严格局部极小点。
+
+(ii) 对每个 $i$，令 $g_{i}(t):=E(\boldsymbol{w}^{*}+t\boldsymbol{u}_{i})$，其中 $\boldsymbol{u}_{i}$ 为 $\boldsymbol{H}$ 对应于 $\lambda_{i}$ 的单位特征向量。则 $g_{i}$ 在 $t=0$ 处取局部极小值，故 $g_{i}''(0)\geqslant0$。直接计算
+\begin{align*}
+g_{i}''(0)=\boldsymbol{u}_{i}^{\mathsf T}\boldsymbol{H}\boldsymbol{u}_{i}=\lambda_{i},
+\end{align*}
+故 $\lambda_{i}\geqslant0$ 对一切 $i$ 成立；由\cref{proposition:ch07-正定特征值}，$\boldsymbol{H}$ 半正定。
+\end{proof}
+
+\begin{remark}\label{remark:ch07-二阶条件}
+原书称“梯度在 $\boldsymbol{w}^{*}$ 处为零且 $\boldsymbol{H}$ 正定”是局部极小值的充分必要条件；该结论对二次模型\eqref{align:ch07-极小点展开}成立（\cref{proposition:ch07-二次模型极小}），对一般 $E$ 不成立。取 $E(w)=w^{4}$、$w^{*}=0$：$\nabla E(0)=0$，$E''(0)=0$ 非正定，但 $0$ 是严格局部极小点。一般情形下只有\cref{proposition:ch07-局部极小二阶}(i) 的充分性与 (ii) 的必要性。
+\end{remark}
+
+\begin{proposition}[二次模型的等高线]\label{proposition:ch07-等高线}
+设 $W\in\mathbb{N}$，$\boldsymbol{H}$ 为 $W$ 阶正定矩阵，$Q$ 由\eqref{align:ch07-极小点展开}定义，$c>0$。则水平集
+\begin{align}
+\{\boldsymbol{w}\in\mathbb{R}^{W}:Q(\boldsymbol{w})=E(\boldsymbol{w}^{*})+c\}
+=\Bigl\{\boldsymbol{w}^{*}+\sum_{i=1}^{W}\alpha_{i}\boldsymbol{u}_{i}:
+\sum_{i=1}^{W}\lambda_{i}\alpha_{i}^{2}=2c\Bigr\}.
+\label{align:ch07-等高线}
+\end{align}
+它是以 $\boldsymbol{w}^{*}$ 为中心、以 $\boldsymbol{u}_{i}$ 为半轴方向、半轴长为 $\sqrt{2c/\lambda_{i}}$ 的椭球。当 $W=2$ 时，它是椭圆。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch07-对角化}，$Q(\boldsymbol{w})=E(\boldsymbol{w}^{*})+c$ 等价于 $\sum_{i}\lambda_{i}\alpha_{i}^{2}=2c$，即\eqref{align:ch07-等高线}。令 $\beta_{i}:=\sqrt{\lambda_{i}}\alpha_{i}$，则条件化为 $\sum_{i}\beta_{i}^{2}=2c$，即 $\mathbb{R}^{W}$ 中以原点为心、半径 $\sqrt{2c}$ 的球面；映射 $\boldsymbol{\beta}\mapsto\boldsymbol{w}^{*}+\sum_{i}(\beta_{i}/\sqrt{\lambda_{i}})\boldsymbol{u}_{i}$ 是沿正交方向 $\boldsymbol{u}_{i}$ 的伸缩，伸缩系数为 $1/\sqrt{\lambda_{i}}$。故像为以 $\boldsymbol{w}^{*}$ 为中心、半轴长 $\sqrt{2c/\lambda_{i}}$ 的椭球。$W=2$ 时即为椭圆。
+\end{proof}
+
+\begin{remark}
+半轴长 $\sqrt{2c/\lambda_{i}}$ 与 $\sqrt{\lambda_{i}}$ 成反比：特征值越小，等高线沿该特征向量方向拉得越长；这正是\cref{figure:ch07-等高线椭圆}与\cref{section:ch07-收敛}中“狭长山谷”的来源。\cref{proposition:ch07-等高线}即\cref{exercise:ch07-06}。
 \end{remark}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.55\textwidth]{ch07-fig7-2-contours.png}
-\caption{在局部极小值 $\mathbf{w}^{\ast}$ 的邻域内，误差函数可以被二次函数近似。恒定误差的等高线变为椭圆形，其轴与黑塞矩阵的特征向量 $\mathbf{u}_i$ 对齐，长度则与相应特征值 $\lambda_i$ 的平方根成反比。}
+\includegraphics[width=0.62\textwidth]{ch07-fig7-2-contours.png}
+\caption{局部极小值 $\boldsymbol{w}^{*}$ 邻域内的二次近似：恒定误差的等高线为椭圆，其轴与黑塞矩阵的特征向量 $\boldsymbol{u}_{i}$ 对齐，长度与相应特征值 $\lambda_{i}$ 的平方根成反比。}
 \label{figure:ch07-等高线椭圆}
 \end{figure}
 

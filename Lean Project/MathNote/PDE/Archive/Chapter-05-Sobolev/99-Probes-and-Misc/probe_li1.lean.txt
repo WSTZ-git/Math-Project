@@ -1,0 +1,47 @@
+import Mathlib
+import LeanProject.MathNote.PDE.WeakDeriv
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+-- probe 1: coordinate access
+example (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) : ℝ := x i
+
+-- probe 2: norm of single
+example (i : Fin n) : ‖EuclideanSpace.single i (1:ℝ)‖ = 1 := by simp
+
+-- probe 3: sliceAt
+noncomputable def sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : ℝ → EuclideanSpace ℝ (Fin n)
+  := fun t => x + (t - x i) • EuclideanSpace.single i 1
+
+example (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : sliceAt i x (x i) = x := by
+  simp [sliceAt]
+
+example (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) : (sliceAt i x t) i = t := by
+  simp [sliceAt]
+
+example (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) (j : Fin n) (hji : j ≠ i) :
+    (sliceAt i x t) j = x j := by
+  simp [sliceAt, hji]
+
+example (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : Continuous (sliceAt i x) := by
+  unfold sliceAt; fun_prop
+
+example (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : Measurable (sliceAt i x) := by
+  unfold sliceAt; fun_prop
+
+-- derivative of slice
+example (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    HasDerivAt (sliceAt i x) (EuclideanSpace.single i 1) t := by
+  unfold sliceAt
+  have h1 : HasDerivAt (fun s : ℝ => x + (s - x i) • EuclideanSpace.single i 1)
+      ((1:ℝ) • EuclideanSpace.single i 1) t := by
+    apply HasDerivAt.const_add
+    exact (hasDerivAt_id t).sub_const (x i) |>.smul_const _
+  simpa using h1
+
+end LeanProject.PDE

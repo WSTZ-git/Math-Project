@@ -1,0 +1,92 @@
+import LeanProject.MathNote.PDE.GNS
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+set_option maxHeartbeats 1000000
+
+variable {n : ℕ}
+
+/-- Morrey 常数：`C = (p/(p-n)) · ω_n^{-1/p}`（`ω_n` 为单位球体积）。 -/
+noncomputable def gns.morreyConst (n : ℕ) (p : ℝ) : ℝ :=
+  p / (p - (n : ℝ)) * gns.ballConst n ^ (-(1 / p))
+
+theorem gns.morreyConst_pos {n : ℕ} {p : ℝ} (hp : 0 < p) (hnp : (n : ℝ) < p) :
+    0 < gns.morreyConst n p := by
+  have h1 : 0 < p / (p - (n : ℝ)) := div_pos hp (by linarith)
+  have h2 : 0 < gns.ballConst n ^ (-(1 / p)) := Real.rpow_pos_of_pos (gns.ballConst_pos n) _
+  exact mul_pos h1 h2
+
+/-- **球上的 Hölder 估计**（`L^p`–`L¹`）：
+`∫_s ‖f‖ ≤ ‖f‖_{L^p(s)} · (vol s)^{1-1/p}`。
+
+对 `p > 1`，取 Hölder 共轭指数 `q = p/(p-1)`，把 `‖f‖` 写成 `‖f‖ · 1` 并用
+`ENNReal.lintegral_mul_le_Lp_mul_Lq`。 -/
+theorem gns.lintegral_le_eLpNorm_mul_rpow_volume {s : Set (EuclideanSpace ℝ (Fin n))}
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} {p : ℝ} (hp : 1 < p)
+    (hf : AEMeasurable f (volume.restrict s)) :
+    ∫⁻ z in s, ‖f z‖ₑ ≤
+      eLpNorm f (ENNReal.ofReal p) (volume.restrict s) * (volume s) ^ (1 - 1 / p) := by
+  have hp0 : (0 : ℝ) < p := lt_trans zero_lt_one hp
+  set q : ℝ := p / (p - 1) with hq
+  have hpq : Real.HolderConjugate p q := by
+    have h := Real.HolderConjugate.conjExponent hp
+    rw [hq]
+    exact h
+  have hq1 : 1 / q = 1 - 1 / p := by
+    rw [hq]
+    field_simp
+  have hfm : AEMeasurable (fun z => ‖f z‖ₑ) (volume.restrict s) := hf.enorm
+  have hgm : AEMeasurable (fun _ : EuclideanSpace ℝ (Fin n) => (1 : ℝ≥0∞))
+      (volume.restrict s) := aemeasurable_const
+  have hmain := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume.restrict s) hpq hfm hgm
+  have hE : eLpNorm f (ENNReal.ofReal p) (volume.restrict s)
+      = (∫⁻ z, ‖f z‖ₑ ^ p ∂(volume.restrict s)) ^ (1 / p) := by
+    rw [MeasureTheory.eLpNorm_eq_lintegral_rpow_eNorm_toReal
+      (ENNReal.ofReal_ne_zero_iff.mpr hp0) ENNReal.ofReal_ne_top hf.aestronglyMeasurable,
+      ENNReal.toReal_ofReal hp0.le]
+  have hone : (∫⁻ z : EuclideanSpace ℝ (Fin n), (1 : ℝ≥0∞) ^ q ∂(volume.restrict s))
+      = volume s := by
+    rw [lintegral_const]
+    simp
+  calc ∫⁻ z in s, ‖f z‖ₑ
+      = ∫⁻ z, (fun z => ‖f z‖ₑ) z * (fun _ => (1 : ℝ≥0∞)) z ∂(volume.restrict s) := by
+        refine lintegral_congr fun z => ?_
+        simp
+    _ ≤ (∫⁻ z, ‖f z‖ₑ ^ p ∂(volume.restrict s)) ^ (1 / p) *
+          (∫⁻ z, (1 : ℝ≥0∞) ^ q ∂(volume.restrict s)) ^ (1 / q) := hmain
+    _ = eLpNorm f (ENNReal.ofReal p) (volume.restrict s) * (volume s) ^ (1 - 1 / p) := by
+        rw [hE, hq1, hone]
+
+/-- **线段公式的 `lintegral` 估计**：
+`|u y - u x| ≤ ∫₀¹ ‖Du(x + t(y-x))‖ ‖y-x‖ dt`，写成 `ℝ≥0∞` 形式。 -/
+theorem gns.ofReal_abs_sub_le_lintegral {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ 1 u) (x y : EuclideanSpace ℝ (Fin n)) :
+    ENNReal.ofReal |u y - u x| ≤
+      ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+        ENNReal.ofReal (‖fderiv ℝ u (x + t • (y - x))‖ * ‖y - x‖) := by
+  have hpath : Continuous fun t : ℝ => x + t • (y - x) := by fun_prop
+  have hfdc : Continuous fun t : ℝ => fderiv ℝ u (x + t • (y - x)) :=
+    (hu.continuous_fderiv one_ne_zero).comp hpath
+  have hcont : Continuous fun t : ℝ => (fderiv ℝ u (x + t • (y - x))) (y - x) :=
+    hfdc.clm_apply continuous_const
+  have hncont : Continuous fun t : ℝ => ‖fderiv ℝ u (x + t • (y - x))‖ * ‖y - x‖ :=
+    (hfdc.norm).mul continuous_const
+  have h1 : |u y - u x| ≤ ∫ t in (0 : ℝ)..1, |(fderiv ℝ u (x + t • (y - x))) (y - x)| := by
+    rw [gns.segment_integral hu x y]
+    exact intervalIntegral.abs_integral_le_integral_abs (by norm_num)
+  have h2 : ∫ t in (0 : ℝ)..1, |(fderiv ℝ u (x + t • (y - x))) (y - x)|
+      ≤ ∫ t in (0 : ℝ)..1, ‖fderiv ℝ u (x + t • (y - x))‖ * ‖y - x‖ :=
+    intervalIntegral.integral_mono (by norm_num) hcont.abs.intervalIntegrable
+      hncont.intervalIntegrable (fun t _ => ContinuousLinearMap.le_opNorm _ _)
+  calc ENNReal.ofReal |u y - u x|
+      ≤ ENNReal.ofReal (∫ t in (0 : ℝ)..1, ‖fderiv ℝ u (x + t • (y - x))‖ * ‖y - x‖) :=
+        ENNReal.ofReal_le_ofReal (h1.trans h2)
+    _ ≤ ∫⁻ t in Set.Ioc (0 : ℝ) 1,
+          ENNReal.ofReal (‖fderiv ℝ u (x + t • (y - x))‖ * ‖y - x‖) :=
+        lineIntegral_ofReal_integral_le_lintegral (by norm_num)
+          (Filter.Eventually.of_forall fun t => by positivity)
+
+end LeanProject.PDE

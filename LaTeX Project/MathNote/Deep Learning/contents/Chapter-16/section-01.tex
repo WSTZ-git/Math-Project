@@ -6,376 +6,490 @@
 
 \section{主成分分析}\label{section:ch16-主成分分析}
 
-主成分分析（PCA）已广泛应用于降维、有损数据压缩、特征提取和数据可视化等领域（Jolliffe, 2002），它也称为 Kosambi--Karhunen--Lo\`eve 变换。考虑将一个数据集正交投影到一个低维的线性空间[即主子空间（principal subspace）]，如\cref{figure:ch16-主子空间}所示。
+主成分分析（principal component analysis，PCA）把数据正交投影到低维线性子空间（主子空间），使投影数据的总方差最大。本节证明这一投影由数据协方差矩阵的前 $M$ 个特征向量给出，并给出数据压缩、白化与高维数据的算法。
+
+\cref{figure:ch16-主子空间}给出主子空间与投影误差的几何关系。
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.52\textwidth]{ch16-fig16.2-principal-subspace.png}
-  \caption{利用 PCA 寻求一个低维空间，称为主子空间（principal subspace），用洋红色线条表示，以使数据点（红色点）在主子空间中的正交投影能够最大化投影点（绿色点）的方差。PCA 的另一种定义是基于最小化投影误差的平方和给出的，这些误差用蓝色线条表示}
+  \includegraphics[width=0.62\textwidth]{ch16-fig16.2-principal-subspace.png}
+  \caption{PCA 将数据正交投影到主子空间（洋红色），使投影点（绿色）的方差最大；蓝色线段为投影误差。}
   \label{figure:ch16-主子空间}
 \end{figure}
 
-PCA 可以定义为最大化投影数据方差的线性投影（Hotelling, 1933）。同样，PCA 也可以定义为最小化平均投影代价的线性投影，平均投影代价则定义为数据点与其投影之间的均方距离（Pearson, 1901）。我们将依次学习这些定义。
-
 \subsection{最大方差表述}\label{subsection:ch16-最大方差表述}
 
-考虑一个观测数据集 $\{\bm{x}_n\}$，其中 $n=1,\cdots,N$，并且 $\bm{x}_n$ 是一个维度为 $D$ 的欧几里得变量。我们想要把数据投影到维度为 $M<D$ 的空间，同时最大化投影数据的方差。目前我们假设 $M$ 的值是给定的。在本章的后面，我们会学习从数据中确定 $M$ 的合适值的技术。
-
-首先考虑投影到一维空间（$M=1$）。我们可以使用一个 $D$ 维向量 $\bm{u}_1$ 来定义这个空间的方向，为了方便（且不失一般性），我们会选择单位向量，因此 $\bm{u}_1^{\mathsf T}\bm{u}_1=1$（注意我们只对 $\bm{u}_1$ 定义的方向感兴趣）。然后将每个数据点 $\bm{x}_n$ 投影到一个标量值 $\bm{u}_1^{\mathsf T}\bm{x}_n$ 上。投影数据的平均值是 $\bm{u}_1^{\mathsf T}\bar{\bm{x}}$，其中 $\bar{\bm{x}}$ 是样本集的平均值，由下式给出：
+\begin{definition}[样本均值与数据协方差矩阵]\label{definition:ch16-样本均值与协方差}
+设 $N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$。定义
 \begin{align}
-  \bar{\bm{x}}=\frac{1}{N}\sum_{n=1}^{N}\bm{x}_n.
-  \label{align:ch16-均值}
+\bar{\bm{x}}&=\frac{1}{N}\sum_{n=1}^{N}\bm{x}_n,\label{align:ch16-均值}\\
+\bm{S}&=\frac{1}{N}\sum_{n=1}^{N}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}.\label{align:ch16-协方差}
 \end{align}
-
-投影数据的方差由下式给出：
-\begin{align}
-  \frac{1}{N}\sum_{n=1}^{N}\left\{\bm{u}_1^{\mathsf T}\bm{x}_n-\bm{u}_1^{\mathsf T}\bar{\bm{x}}\right\}^2=\bm{u}_1^{\mathsf T}\bm{S}\bm{u}_1,
-  \label{align:ch16-投影方差}
-\end{align}
-其中 $\bm{S}$ 是数据协方差矩阵，定义为
-\begin{align}
-  \bm{S}=\frac{1}{N}\sum_{n=1}^{N}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}.
-  \label{align:ch16-协方差}
-\end{align}
-
-下面我们将投影数据的方差 $\bm{u}_1^{\mathsf T}\bm{S}\bm{u}_1$ 相对于 $\bm{u}_1$ 最大化。显然，这必须是一个受约束的最大化操作，以防止 $\|\bm{u}_1\|\rightarrow\infty$。适当的约束来源于归一化条件 $\bm{u}_1^{\mathsf T}\bm{u}_1=1$。为了强制执行这个约束，我们引入一个 Lagrange 乘子（见\hyperref[chapter:appC-Lagrange乘子]{附录\ref*{chapter:appC-Lagrange乘子}}），记作 $\lambda_1$，并对下式进行无约束的最大化：
-\begin{align}
-  \bm{u}_1^{\mathsf T}\bm{S}\bm{u}_1+\lambda_1(1-\bm{u}_1^{\mathsf T}\bm{u}_1).
-  \label{align:ch16-Lagrange}
-\end{align}
-
-通过将\eqref{align:ch16-Lagrange}对 $\bm{u}_1$ 的导数设为零，我们发现当以下条件满足时，目标函数将取驻点：
-\begin{align}
-  \bm{S}\bm{u}_1=\lambda_1\bm{u}_1.
-  \label{align:ch16-特征方程}
-\end{align}
-
-这意味着 $\bm{u}_1$ 必须是 $\bm{S}$ 的一个特征向量。如果将\eqref{align:ch16-特征方程}左乘 $\bm{u}_1^{\mathsf T}$ 并利用归一化条件 $\bm{u}_1^{\mathsf T}\bm{u}_1=1$，可得方差为
-\begin{align}
-  \bm{u}_1^{\mathsf T}\bm{S}\bm{u}_1=\lambda_1.
-  \label{align:ch16-特征值方差}
-\end{align}
-
-因此，当我们将 $\bm{u}_1$ 设置为具有最大特征值 $\lambda_1$ 的特征向量时，方差将达到最大。
-
-\begin{definition}[主成分与主子空间]\label{definition:ch16-主成分}
-设 $D\geqslant1$，$N\geqslant1$，数据点 $\bm{x}_n\in\mathbb{R}^{D}$（$n=1,\cdots,N$），样本协方差矩阵 $\bm{S}=\frac{1}{N}\sum_{n=1}^{N}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\in\mathbb{R}^{D\times D}$ 实对称半正定，其特征值 $\lambda_1\geqslant\lambda_2\geqslant\cdots\geqslant\lambda_D\geqslant0$，对应的单位特征向量 $\bm{u}_1,\cdots,\bm{u}_D$ 两两正交。则对应于最大特征值 $\lambda_1$ 的单位特征向量 $\bm{u}_1$ 称为\textbf{第一主成分}（first principal component）。一般地，设整数 $M$ 满足 $2\leqslant M\leqslant D$，在 $\bm{u}_1,\cdots,\bm{u}_{M-1}$ 已选定之后，使投影方差 $\bm{u}^{\mathsf T}\bm{S}\bm{u}$ 在集合 $\{\bm{u}\in\mathbb{R}^{D}:\|\bm{u}\|=1,\ \bm{u}^{\mathsf T}\bm{u}_j=0,\ j=1,\cdots,M-1\}$ 上取最大值的向量 $\bm{u}_M$ 称为\textbf{第 $M$ 个主成分}（该最大值点存在：可行集是单位球面与 $(M-1)$ 维子空间正交补的交，为非空紧集，而 $\bm{u}\mapsto\bm{u}^{\mathsf T}\bm{S}\bm{u}$ 连续）；由前 $M$ 个主成分张成的 $M$ 维线性子空间称为\textbf{主子空间}（principal subspace）。
+称 $\bar{\bm{x}}$ 为\textbf{样本均值}，称 $\bm{S}$ 为 $D\times D$ \textbf{数据协方差矩阵}。当 $D\geqslant1$ 且 $N\geqslant1$ 时二者总有定义；当 $\bm{x}_1=\cdots=\bm{x}_N$ 时 $\bm{S}=\bm{O}$。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch16-主成分; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-PCA 要解决的问题是：在 $D$ 维数据空间中找出一个 $M$ 维线性子空间，使得把数据压缩到该子空间上所丢失的信息尽可能少。这里把“信息”量化为投影后数据的方差，理由是：若某个方向上的投影几乎没有变化，那么沿该方向的坐标对区分数据点毫无贡献，删去它不会损失可分性；反之，投影方差大的方向保留了数据的主要变动。因此“最大化投影方差”是对“保留最多信息”的一种可计算的具体化。
-
-定义中的几个条件各有作用。第一，归一化约束 $\bm{u}_1^{\mathsf T}\bm{u}_1=1$ 不是数学上的限制而是必要的：若不加约束，$\bm{u}_1^{\mathsf T}\bm{S}\bm{u}_1$ 可以沿任一使二次型取正的方向无限增大，最大化问题没有解；归一化把可行集变成紧集（单位球面），从而最大值一定取到。第二，$M$ 被当作给定常数，是因为主成分的个数是模型选择问题，本书后面会用 Bayes 方法从数据中确定它；此处先假定已知，以免与优化问题混在一起。第三，协方差矩阵 $\bm{S}$ 对称半正定，故其特征值非负且可取正交特征向量组，这是\eqref{align:ch16-特征方程}有实解并可按大小排序的前提。此外，$\bm{S}$ 采用除以 $N$ 的约定，除以 $N-1$ 的无偏估计只与之相差一个常数因子，不影响特征向量的结论。
-\end{remark}
-
-我们可以通过逐步的方式定义更多的主成分，方法就是选取一个新方向，使其在所有与已考虑方向正交的方向中最大化投影后的方差。考虑 $M$ 维投影空间的一般情况，投影数据方差最大化的最优线性投影由数据协方差矩阵 $\bm{S}$ 对应于最大特征值 $\lambda_1,\cdots,\lambda_M$ 的 $M$ 个特征向量 $\bm{u}_1,\cdots,\bm{u}_M$ 定义（见\cref{exercise:ch16-01}）。这可以很容易地使用数学归纳法来证明。
-
-\begin{proposition}[最大方差表述的最优性]\label{proposition:ch16-最大方差}
-设 $D\geqslant1$，$\bm{S}\in\mathbb{R}^{D\times D}$ 为实对称半正定矩阵，其特征值按 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$ 排列，对应的单位特征向量 $\bm{u}_1,\cdots,\bm{u}_D$ 两两正交（实对称矩阵的谱定理保证这样的特征向量组存在）。设整数 $M$ 满足 $1\leqslant M\leqslant D$。则二次型之和
-\begin{align*}
-  \sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i
-\end{align*}
-在集合 $\{(\bm{u}_1,\cdots,\bm{u}_M)\in(\mathbb{R}^{D})^{M}:\bm{u}_i^{\mathsf T}\bm{u}_j=\delta_{ij},\ 1\leqslant i,j\leqslant M\}$ 上的最大值存在，且等于 $\sum_{i=1}^{M}\lambda_i$。取到最大值的充要条件是：$\{\bm{u}_1,\cdots,\bm{u}_M\}$ 张成的 $M$ 维子空间包含于 $\bm{S}$ 的对应于特征值 $\lambda_1,\cdots,\lambda_M$ 的特征子空间之中。特别地，当 $\lambda_M>\lambda_{M+1}$（$M<D$）或 $M=D$ 时，取到最大值的充要条件是该子空间恰为 $\bm{u}_1,\cdots,\bm{u}_M$ 张成的子空间。
+\begin{proposition}[协方差矩阵的谱分解]\label{proposition:ch16-协方差谱分解}
+设 $\bm{S}$ 由\eqref{align:ch16-协方差}定义。则 $\bm{S}$ 是对称半正定矩阵，且存在正交矩阵 $\bm{U}=(\bm{u}_1,\cdots,\bm{u}_D)$ 与对角矩阵 $\bm{L}=\operatorname{diag}\{\lambda_1,\cdots,\lambda_D\}$，满足 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$ 与
+\begin{align}
+\bm{S}=\bm{U}\bm{L}\bm{U}^{\mathsf T},\label{align:ch16-协方差谱}
+\end{align}
+即 $\bm{S}\bm{u}_i=\lambda_i\bm{u}_i$，$\bm{u}_i^{\mathsf T}\bm{u}_j=\delta_{ij}$。
 \end{proposition}
-
 \begin{proof}
-对 $M$ 作归纳。$M=1$ 的情形已由\eqref{align:ch16-特征方程}与\eqref{align:ch16-特征值方差}给出：单位球面是紧集，$\bm{u}^{\mathsf T}\bm{S}\bm{u}$ 连续，故最大值存在；在约束 $\bm{u}^{\mathsf T}\bm{u}=1$ 下用乘子 $\lambda$，驻点满足 $\bm{S}\bm{u}=\lambda\bm{u}$，代回得目标值 $\lambda$，故最大值是最大特征值 $\lambda_1$，在 $\bm{u}=\bm{u}_1$（或其反向）处取到。
-
-设结论对 $M-1$ 成立，即 $\bm{u}_1,\cdots,\bm{u}_{M-1}$ 必须张成前 $M-1$ 个特征向量张成的子空间 $\mathcal{U}_{M-1}$，此时方差之和为 $\sum_{i=1}^{M-1}\lambda_i$。现在固定这一部分，只对 $\bm{u}_M$ 优化，约束为
+对称性：$\bm{S}^{\mathsf T}=\frac{1}{N}\sum_{n}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}=\bm{S}$。半正定性：对任意 $\bm{v}\in\mathbb{R}^{D}$，
 \begin{align*}
-  \bm{u}_M^{\mathsf T}\bm{u}_M=1,\qquad \bm{u}_M^{\mathsf T}\bm{u}_j=0\quad(j=1,\cdots,M-1).
+\bm{v}^{\mathsf T}\bm{S}\bm{v}=\frac{1}{N}\sum_{n=1}^{N}\bigl(\bm{v}^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})\bigr)^{2}\geqslant0.
 \end{align*}
-引入乘子 $\lambda$ 与 $\mu_1,\cdots,\mu_{M-1}$，对下式求驻点：
-\begin{align*}
-  \tilde{J}=\bm{u}_M^{\mathsf T}\bm{S}\bm{u}_M+\lambda(1-\bm{u}_M^{\mathsf T}\bm{u}_M)+\sum_{j=1}^{M-1}\mu_j\bm{u}_M^{\mathsf T}\bm{u}_j .
-\end{align*}
-对 $\bm{u}_M$ 求导并令其为零，得
-\begin{align*}
-  2\bm{S}\bm{u}_M-2\lambda\bm{u}_M+\sum_{j=1}^{M-1}\mu_j\bm{u}_j=\bm{0}.
-\end{align*}
-左乘 $\bm{u}_k^{\mathsf T}$（$k\leqslant M-1$），利用 $\bm{u}_M^{\mathsf T}\bm{u}_k=0$ 与 $\bm{u}_j^{\mathsf T}\bm{u}_k=\delta_{jk}$，得 $2\bm{u}_k^{\mathsf T}\bm{S}\bm{u}_M+\mu_k=0$。由于 $\bm{u}_k$ 是 $\bm{S}$ 的特征向量，$\bm{u}_k^{\mathsf T}\bm{S}\bm{u}_M=\lambda_k\bm{u}_k^{\mathsf T}\bm{u}_M=0$，故 $\mu_k=0$。于是驻点方程退化为 $\bm{S}\bm{u}_M=\lambda\bm{u}_M$：$\bm{u}_M$ 是 $\bm{S}$ 的特征向量，且与 $\mathcal{U}_{M-1}$ 正交，因此它必是 $\bm{u}_M,\cdots,\bm{u}_D$ 之一，相应的目标值为其特征值。在剩下的特征值 $\lambda_M\geqslant\cdots\geqslant\lambda_D$ 中取最大者，即得 $\bm{u}_M$，相应的目标值为 $\lambda_M$。故 $M$ 时的最大值为 $\sum_{i=1}^{M}\lambda_i$。
-
-唯一性：若某个最优解张成的子空间与 $\mathcal{U}_M$ 不同，则它对应的特征值之和不可能是最大的 $M$ 个（除非出现重特征值，此时不同的特征向量组合张成同一子空间，命题所说的“张成”仍然成立）。因此最优解在子空间意义下唯一。
+实对称矩阵的谱定理给出正交矩阵 $\bm{U}$ 与实对角矩阵 $\bm{L}$ 使 $\bm{S}=\bm{U}\bm{L}\bm{U}^{\mathsf T}$，其列为 $\bm{S}$ 的单位正交特征向量。由半正定性，对每个 $i$，$\lambda_i=\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\geqslant0$。交换 $\bm{U}$ 的列与 $\bm{L}$ 的对应对角元可将特征值按降序排列，重排后仍为谱分解。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch16-最大方差; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-本命题把“逐步选取正交方向”这一构造提升为全局最优性断言：不必逐个求解 $M$ 次约束优化，只需对 $\bm{S}$ 作一次特征分解，取最大的 $M$ 个特征值对应的特征向量即可。证明的关键是：在已取定前 $M-1$ 个方向后，新方向对旧方向的乘子全部为零，因为旧方向本身就是 $\bm{S}$ 的特征向量、与任何候选新方向正交；这一点使问题逐层解耦。
+\begin{definition}[主成分分析：最大方差表述]\label{definition:ch16-主成分分析}
+设 $N\geqslant1$，$D\geqslant1$，$1\leqslant M<D$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bar{\bm{x}}$ 与 $\bm{S}$ 如\eqref{align:ch16-均值}与\eqref{align:ch16-协方差}。记
+\begin{align}
+\mathcal{U}_M=\bigl\{\bm{U}=(\bm{u}_1,\cdots,\bm{u}_M)\in\mathbb{R}^{D\times M}:\bm{U}^{\mathsf T}\bm{U}=\bm{I}_M\bigr\},\label{align:ch16-正交约束}
+\end{align}
+并对 $\bm{U}\in\mathcal{U}_M$ 定义
+\begin{align}
+V(\bm{U})=\frac{1}{N}\sum_{n=1}^{N}\Bigl\lVert\sum_{i=1}^{M}\bm{u}_i\bm{u}_i^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})\Bigr\rVert^{2}.\label{align:ch16-投影方差和}
+\end{align}
+称 $V(\bm{U})$ 为投影的\textbf{总方差}，称约束优化问题 $\max_{\bm{U}\in\mathcal{U}_M}V(\bm{U})$ 为 $M$ 维\textbf{主成分分析}（principal component analysis，PCA）的\textbf{最大方差表述}。
+\end{definition}
 
-条件的作用如下。$\bm{S}$ 的对称性是“特征向量可取为正交组”的来源；半正定性保证 $\lambda_i\geqslant0$，从而“取最大的特征值”等价于“取最大的方差”。若 $\bm{S}$ 有重特征值，则取到最大值的子空间一般不唯一：只要该子空间落在前 $M$ 个特征值（计重数）对应的特征子空间内即可，命题已按这一形式写出充要条件；当 $\lambda_M>\lambda_{M+1}$ 时主子空间才唯一，此时单个主成分的方向仍可差一个符号。若去掉正交约束，问题会退化：各 $\bm{u}_i$ 都取同一个最大特征向量时方差之和为 $M\lambda_1$，这并没有给出 $M$ 个不同的方向，故正交约束是必要的。
+\begin{remark}\label{remark:ch16-最大方差表述}
+$\mathcal{U}_M$ 是紧集，$V$ 连续，故最大值存在。$M=1$ 时 $V(\bm{u})$ 就是投影数据 $\{\bm{u}^{\mathsf T}\bm{x}_n\}$ 的方差；$M>1$ 时它是 $M$ 个投影分量的方差之和。
 \end{remark}
 
-\begin{remark}（原文问题说明）
-原文把取到最大值的条件写成“当且仅当 $\{\bm{u}_1,\cdots,\bm{u}_M\}$ 张成由前 $M$ 个特征向量张成的子空间”。当 $\lambda_M=\lambda_{M+1}$ 时这一条件过强：任取前 $M$ 个特征值对应的特征子空间中的 $M$ 维子空间都取到最大值 $\sum_{i=1}^{M}\lambda_i$，却未必张成 $\bm{u}_1,\cdots,\bm{u}_M$ 张成的子空间（例如把 $\bm{u}_M$ 换成与它同特征值的 $\bm{u}_{M+1}$）。命题中已改写为“子空间包含于前 $M$ 个特征值对应的特征子空间”，并把“$\lambda_M>\lambda_{M+1}$（或 $M=D$）”单列为子空间唯一的充分条件。
+\begin{proposition}[投影方差]\label{proposition:ch16-投影方差}
+设 $\bm{S}$ 由\eqref{align:ch16-协方差}定义，$\bm{u}\in\mathbb{R}^{D}$ 满足 $\bm{u}^{\mathsf T}\bm{u}=1$。则
+\begin{align}
+\frac{1}{N}\sum_{n=1}^{N}\bigl(\bm{u}^{\mathsf T}\bm{x}_n-\bm{u}^{\mathsf T}\bar{\bm{x}}\bigr)^{2}=\bm{u}^{\mathsf T}\bm{S}\bm{u}.\label{align:ch16-投影方差}
+\end{align}
+设 $\bm{U}=(\bm{u}_1,\cdots,\bm{u}_M)\in\mathcal{U}_M$，则
+\begin{align}
+V(\bm{U})=\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i=\operatorname{tr}\bigl(\bm{U}^{\mathsf T}\bm{S}\bm{U}\bigr).\label{align:ch16-投影方差和展开}
+\end{align}
+\end{proposition}
+\begin{proof}
+第一式：$\bm{u}^{\mathsf T}\bm{x}_n-\bm{u}^{\mathsf T}\bar{\bm{x}}=\bm{u}^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})$，故
+\begin{align*}
+\frac{1}{N}\sum_{n=1}^{N}\bigl(\bm{u}^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})\bigr)^{2}
+=\bm{u}^{\mathsf T}\Bigl(\frac{1}{N}\sum_{n=1}^{N}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\Bigr)\bm{u}
+=\bm{u}^{\mathsf T}\bm{S}\bm{u}.
+\end{align*}
+第二式：由 $\bm{u}_i^{\mathsf T}\bm{u}_j=\delta_{ij}$，
+\begin{align*}
+\Bigl\lVert\sum_{i=1}^{M}\bm{u}_i\bm{u}_i^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})\Bigr\rVert^{2}
+&=\sum_{i=1}^{M}\sum_{j=1}^{M}(\bm{u}_i^{\mathsf T}\bm{u}_j)\bigl(\bm{u}_i^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})\bigr)\bigl(\bm{u}_j^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})\bigr)\\
+&=\sum_{i=1}^{M}\bigl(\bm{u}_i^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})\bigr)^{2}.
+\end{align*}
+对 $n$ 求和并用第一式得 $V(\bm{U})=\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i$。又 $\operatorname{tr}(\bm{U}^{\mathsf T}\bm{S}\bm{U})=\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i$。
+\end{proof}
+
+\begin{proposition}[一维最优投影]\label{proposition:ch16-一维最优投影}
+设 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$ 为 $\bm{S}$ 的特征值，$\bm{u}_1,\cdots,\bm{u}_D$ 为对应的单位正交特征向量。则
+\begin{enumerate}[(i)]
+\item $\max_{\bm{u}^{\mathsf T}\bm{u}=1}\bm{u}^{\mathsf T}\bm{S}\bm{u}=\lambda_1$；最大值在且仅在 $\bm{u}$ 属于 $\lambda_1$ 的特征子空间时取到；
+\item $\bm{u}$ 是约束 $\bm{u}^{\mathsf T}\bm{u}=1$ 下 $\bm{u}^{\mathsf T}\bm{S}\bm{u}$ 的驻点，当且仅当存在 $\lambda\in\mathbb{R}$ 使 $\bm{S}\bm{u}=\lambda\bm{u}$；此时 $\lambda=\bm{u}^{\mathsf T}\bm{S}\bm{u}$。特别地，$\bm{u}_1$ 是驻点，且 $\bm{u}_1^{\mathsf T}\bm{S}\bm{u}_1=\lambda_1$。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 由\eqref{align:ch16-协方差谱}，$\bm{S}=\sum_{i=1}^{D}\lambda_i\bm{u}_i\bm{u}_i^{\mathsf T}$。设 $\bm{u}=\sum_{i=1}^{D}c_i\bm{u}_i$，其中 $c_i=\bm{u}^{\mathsf T}\bm{u}_i$。则 $\sum_{i}c_i^{2}=\bm{u}^{\mathsf T}\bm{u}=1$，且
+\begin{align*}
+\bm{u}^{\mathsf T}\bm{S}\bm{u}=\sum_{i=1}^{D}\lambda_i c_i^{2}\leqslant\lambda_1\sum_{i=1}^{D}c_i^{2}=\lambda_1.
+\end{align*}
+等号成立当且仅当 $\sum_{i:\lambda_i<\lambda_1}(\lambda_1-\lambda_i)c_i^{2}=0$，即 $c_i=0$ 对所有 $\lambda_i<\lambda_1$ 成立，亦即 $\bm{u}\in\operatorname{span}\{\bm{u}_i:\lambda_i=\lambda_1\}$。取 $\bm{u}=\bm{u}_1$ 可达 $\lambda_1$。
+
+(ii) 约束集是单位球面，约束函数 $g(\bm{u})=\bm{u}^{\mathsf T}\bm{u}-1$ 的梯度 $\nabla g=2\bm{u}\neq\bm{0}$ 在约束集上处处非零。由 Lagrange 乘子定理，驻点 $\bm{u}$ 处存在 $\lambda$ 使 $\nabla(\bm{u}^{\mathsf T}\bm{S}\bm{u})=\lambda\nabla g$，即 $\bm{S}\bm{u}=\lambda\bm{u}$。引入 Lagrange 函数
+\begin{align}
+\tilde{J}(\bm{u},\lambda)=\bm{u}^{\mathsf T}\bm{S}\bm{u}+\lambda\bigl(1-\bm{u}^{\mathsf T}\bm{u}\bigr),\label{align:ch16-Lagrange}
+\end{align}
+则 $\partial\tilde{J}/\partial\bm{u}=2\bm{S}\bm{u}-2\lambda\bm{u}=\bm{0}$ 给出
+\begin{align}
+\bm{S}\bm{u}=\lambda\bm{u}.\label{align:ch16-特征方程}
+\end{align}
+将\eqref{align:ch16-特征方程}左乘 $\bm{u}^{\mathsf T}$ 并利用 $\bm{u}^{\mathsf T}\bm{u}=1$，得
+\begin{align}
+\bm{u}^{\mathsf T}\bm{S}\bm{u}=\lambda.\label{align:ch16-特征值方差}
+\end{align}
+反之，若存在 $\lambda$ 使 $\bm{S}\bm{u}=\lambda\bm{u}$ 且 $\bm{u}^{\mathsf T}\bm{u}=1$，则 $\bm{u}$ 满足 Lagrange 条件，故为驻点。对 $\bm{u}=\bm{u}_1$，有 $\bm{S}\bm{u}_1=\lambda_1\bm{u}_1$，故 $\bm{u}_1$ 是驻点且 $\bm{u}_1^{\mathsf T}\bm{S}\bm{u}_1=\lambda_1$。
+\end{proof}
+
+\begin{remark}\label{remark:ch16-特征值方差}
+原书由 Lagrange 函数\eqref{align:ch16-Lagrange}得到特征方程\eqref{align:ch16-特征方程}与驻点方差\eqref{align:ch16-特征值方差}，再断言取最大特征值对应特征向量时方差最大；\cref{proposition:ch16-一维最优投影}(i) 用谱分解补足了该全局最大性，因为 Lagrange 条件只给出驻点，不排除极小值或鞍点。
 \end{remark}
 
-综上，PCA 涉及计算数据集的均值 $\bar{\bm{x}}$ 和数据协方差矩阵 $\bm{S}$，然后找到 $\bm{S}$ 对应于最大特征值的 $M$ 个特征向量。关于寻找特征向量和特征值的算法，以及与特征向量分解相关的附加定理，可以在 Golub and Van Loan (1996) 中找到。请注意，计算一个 $D\times D$ 大小矩阵的完整特征向量分解的计算成本是 $\mathcal{O}(D^3)$。如果打算将数据投影到前 $M$ 个主成分上，则只需要找到前 $M$ 个特征值和特征向量。这可以通过使用更有效的方法来完成，比如幂方法（Golub and Van Loan, 1996），复杂度为 $\mathcal{O}(MD^2)$，当然也可以使用 EM 算法（见\cref{subsection:ch16-PCA的EM算法}）。
+\begin{definition}[主成分与主子空间]\label{definition:ch16-主成分}
+设 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$ 为 $\bm{S}$ 的特征值，$\bm{u}_1,\cdots,\bm{u}_D$ 为对应的单位正交特征向量。称 $\bm{u}_1$ 为\textbf{第一主成分}；对 $1\leqslant M<D$，称 $\bm{u}_1,\cdots,\bm{u}_M$ 为\textbf{前 $M$ 个主成分}，称子空间 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$ 为 $M$ 维\textbf{主子空间}。
+\end{definition}
+
+\begin{proposition}[主子空间最大化投影方差]\label{proposition:ch16-主子空间最大方差}
+设 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$ 与 $\bm{u}_1,\cdots,\bm{u}_D$ 如\cref{definition:ch16-主成分}，$1\leqslant M<D$，$\bm{U}\in\mathcal{U}_M$。则
+\begin{align}
+V(\bm{U})\leqslant\sum_{i=1}^{M}\lambda_i.\label{align:ch16-方差最大值}
+\end{align}
+当 $\lambda_M>\lambda_{M+1}$ 时，等号成立当且仅当 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}=\operatorname{span}\{\bm{w}_1,\cdots,\bm{w}_M\}$，其中 $\bm{w}_1,\cdots,\bm{w}_M$ 为 $\bm{U}$ 的列。特别地，前 $M$ 个主成分张成的主子空间是最大方差表述的最优解。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch16-投影方差和展开}，$V(\bm{U})=\operatorname{tr}(\bm{U}^{\mathsf T}\bm{S}\bm{U})$。令 $a_i=\lVert\bm{U}^{\mathsf T}\bm{u}_i\rVert^{2}$。由 $\bm{S}=\sum_{i}\lambda_i\bm{u}_i\bm{u}_i^{\mathsf T}$，
+\begin{align*}
+V(\bm{U})=\sum_{i=1}^{D}\lambda_i\lVert\bm{U}^{\mathsf T}\bm{u}_i\rVert^{2}=\sum_{i=1}^{D}\lambda_i a_i.
+\end{align*}
+又 $0\leqslant a_i\leqslant\lVert\bm{u}_i\rVert^{2}=1$ 且 $\sum_{i=1}^{D}a_i=\operatorname{tr}(\bm{U}^{\mathsf T}\bm{U})=M$。于是
+\begin{align*}
+\sum_{i=1}^{M}\lambda_i-\sum_{i=1}^{D}\lambda_i a_i
+&=\sum_{i=1}^{M}\lambda_i(1-a_i)-\sum_{i=M+1}^{D}\lambda_i a_i\\
+&\geqslant\lambda_M\sum_{i=1}^{M}(1-a_i)-\lambda_M\sum_{i=M+1}^{D}a_i
+=\lambda_M\Bigl(M-\sum_{i=1}^{D}a_i\Bigr)=0,
+\end{align*}
+其中用到 $1-a_i\geqslant0$、$\lambda_i\geqslant\lambda_M$（$i\leqslant M$）与 $\lambda_i\leqslant\lambda_M$（$i>M$）。故 $V(\bm{U})\leqslant\sum_{i=1}^{M}\lambda_i$。
+
+若 $\lambda_M>\lambda_{M+1}$ 且等号成立，则上面第一个不等号必须取等。若 $\sum_{i>M}a_i>0$，则
+\begin{align*}
+\sum_{i=1}^{M}\lambda_i(1-a_i)\geqslant\lambda_M\sum_{i=1}^{M}(1-a_i)>\lambda_{M+1}\sum_{i>M}a_i\geqslant\sum_{i>M}\lambda_i a_i,
+\end{align*}
+与等号矛盾；故 $\sum_{i>M}a_i=0$，即 $a_i=0$（$i>M$）。此时 $\sum_{i\leqslant M}a_i=M$ 且 $a_i\leqslant1$ 给出 $a_i=1$（$i\leqslant M$）。$a_i=1$ 即 $\lVert\bm{U}^{\mathsf T}\bm{u}_i\rVert=\lVert\bm{u}_i\rVert$，故 $\bm{u}_i$ 属于 $\bm{U}$ 的列空间，于是 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}\subseteq\operatorname{span}\{\bm{U}\}$；两者维数都是 $M$，故相等。反之，若两子空间相等，则 $a_i=1$（$i\leqslant M$）、$a_i=0$（$i>M$），$V(\bm{U})=\sum_{i\leqslant M}\lambda_i$。
+\end{proof}
+
+\begin{remark}\label{remark:ch16-主子空间}
+若 $\lambda_M=\lambda_{M+1}$，取等号的 $\bm{U}$ 可以不张成 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$：此时主子空间不唯一，但只要 $\lambda_M>\lambda_{M+1}$，主子空间由 $\bm{S}$ 唯一确定。原书用数学归纳法证明 $M$ 维最优性（\cref{exercise:ch16-01}），\cref{proposition:ch16-主子空间最大方差}改用迹的展开，结论相同。
+\end{remark}
+
+\begin{remark}\label{remark:ch16-计算成本}
+PCA 的计算归结为求 $\bar{\bm{x}}$ 与 $\bm{S}$，再求 $\bm{S}$ 的前 $M$ 个特征对。$D\times D$ 矩阵完整特征分解的成本为 $\mathcal{O}(D^{3})$；只求前 $M$ 个特征对可用幂方法，成本为 $\mathcal{O}(MD^{2})$；也可使用\cref{subsection:ch16-PCA的EM算法}的 EM 算法。
+\end{remark}
 
 \subsection{最小误差表述}\label{subsection:ch16-最小误差表述}
 
-本小节讨论基于投影误差最小化的 PCA 的另一种表述（见\hyperref[chapter:appA-线性代数]{附录\ref*{chapter:appA-线性代数}}）。为此，引入一组 $D$ 维的完备正交规范的基向量 $\{\bm{u}_i\}$，其中 $i=1,\cdots,D$，它们满足
+\begin{proposition}[正交规范基展开]\label{proposition:ch16-基展开}
+设 $\bm{u}_1,\cdots,\bm{u}_D\in\mathbb{R}^{D}$ 满足
 \begin{align}
-  \bm{u}_i^{\mathsf T}\bm{u}_j=\delta_{ij}.
-  \label{align:ch16-正交基}
+\bm{u}_i^{\mathsf T}\bm{u}_j=\delta_{ij},\qquad i,j=1,\cdots,D.\label{align:ch16-正交基}
 \end{align}
-
-由于这组基向量是完备的，每个数据点都可以通过基向量的线性组合精确表示为
+则 $\{\bm{u}_1,\cdots,\bm{u}_D\}$ 是 $\mathbb{R}^{D}$ 的基，且对每个 $\bm{x}\in\mathbb{R}^{D}$ 存在唯一的 $\alpha_1,\cdots,\alpha_D\in\mathbb{R}$ 使
 \begin{align}
-  \bm{x}_n=\sum_{i=1}^{D}\alpha_{ni}\bm{u}_i,
-  \label{align:ch16-基展开}
+\bm{x}=\sum_{i=1}^{D}\alpha_i\bm{u}_i,\qquad \alpha_i=\bm{x}^{\mathsf T}\bm{u}_i,\label{align:ch16-基展开}
 \end{align}
-其中系数 $\alpha_{ni}$ 对于不同的数据点是不同的。这只是相当于将坐标系旋转到 $\{\bm{u}_i\}$ 定义的新系统，原始的 $D$ 个分量 $\{x_{n1},\cdots,x_{nD}\}$ 被等价的一组分量 $\{\alpha_{n1},\cdots,\alpha_{nD}\}$ 替代。与 $\bm{u}_j$ 内积并利用正交性质，可以得到 $\alpha_{nj}=\bm{x}_n^{\mathsf T}\bm{u}_j$。因此，不失一般性地，我们可以写作
+从而
 \begin{align}
-  \bm{x}_n=\sum_{i=1}^{D}\left(\bm{x}_n^{\mathsf T}\bm{u}_i\right)\bm{u}_i.
-  \label{align:ch16-系数}
+\bm{x}=\sum_{i=1}^{D}(\bm{x}^{\mathsf T}\bm{u}_i)\bm{u}_i.\label{align:ch16-完全展开}
 \end{align}
-
-不过，我们的目标是用一个较小的变量数 $M$（小于原始维度 $D$）来近似这个数据点，相当于将它投影到一个低维的子空间。这个 $M$ 维的线性子空间可以用前 $M$ 个基向量表示，这样我们就可以用这些基向量来近似每一个数据点 $\bm{x}_n$：
-\begin{align}
-  \tilde{\bm{x}}_n=\sum_{i=1}^{M}z_{ni}\bm{u}_i+\sum_{i=M+1}^{D}b_i\bm{u}_i,
-  \label{align:ch16-近似}
-\end{align}
-其中 $\{z_{ni}\}$ 依赖于特定的数据点，而 $\{b_i\}$ 是对所有数据点都相同的常数。我们可以自由选择 $\{\bm{u}_i\}$、$\{z_{ni}\}$ 和 $\{b_i\}$，以最小化由维度降低引入的误差。
-
-作为误差度量，我们将使用原始数据点 $\bm{x}_n$ 与其近似值 $\tilde{\bm{x}}_n$ 之间的平方距离，并在数据集上取平均，因此我们的目标是最小化
-\begin{align}
-  J=\frac{1}{N}\sum_{n=1}^{N}\|\bm{x}_n-\tilde{\bm{x}}_n\|^2.
-  \label{align:ch16-重建误差}
-\end{align}
-
-首先考虑关于量 $\{z_{ni}\}$ 的最小化。将 $\tilde{\bm{x}}_n$ 代入 $J$，将 $J$ 关于 $z_{ni}$ 的导数设为零，利用正交关系，我们得到
-\begin{align}
-  z_{ni}=\bm{x}_n^{\mathsf T}\bm{u}_i,
-  \label{align:ch16-z最优}
-\end{align}
-其中 $i=1,\cdots,M$。类似地，将 $J$ 关于 $b_i$ 的导数设为零，并再次利用正交关系，得到
-\begin{align}
-  b_i=\bar{\bm{x}}^{\mathsf T}\bm{u}_i,
-  \label{align:ch16-b最优}
-\end{align}
-其中 $i=M+1,\cdots,D$。代入 $z_{ni}$ 和 $b_i$，并利用一般展开式[\eqref{align:ch16-系数}]，得到
-\begin{align}
-  \bm{x}_n-\tilde{\bm{x}}_n=\sum_{i=M+1}^{D}\left\{(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i\right\}\bm{u}_i.
-  \label{align:ch16-残差}
-\end{align}
-
-我们看到，从 $\bm{x}_n$ 到 $\tilde{\bm{x}}_n$ 的位移向量位于主子空间的正交空间中，因为它是 $i=M+1,\cdots,D$ 的 $\bm{u}_i$ 的线性组合，如\cref{figure:ch16-主子空间}所示。这在预期之内，因为投影点 $\tilde{\bm{x}}_n$ 必须位于主子空间内，但我们可以在这个子空间内自由移动它们，因此最小误差由正交投影给出。
-
-在考虑正式的解之前，让我们通过一个二维的特例来直观地理解 $J$ 的最小化。
-
-\begin{example}[ 二维数据的一维主子空间]\label{example:ch16-二维主成分}
-考虑二维数据空间（$D=2$）与一维主子空间（$M=1$）。此时误差度量只涉及一个方向 $\bm{u}_2$，且约束为正交归一条件 $\bm{u}_2^{\mathsf T}\bm{u}_2=1$。以乘子 $\lambda_2$ 强制该约束，考虑最小化
-\begin{align}
-  \tilde{J}=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2+\lambda_2\left(1-\bm{u}_2^{\mathsf T}\bm{u}_2\right).
-  \label{align:ch16-误差Lagrange}
-\end{align}
-将 $\tilde{J}$ 关于 $\bm{u}_2$ 的导数设为零，得到 $\bm{S}\bm{u}_2=\lambda_2\bm{u}_2$，即 $\bm{u}_2$ 是 $\bm{S}$ 的一个特征向量，具有特征值 $\lambda_2$。因此，任何特征向量都将定义误差度量的驻点。要找到 $J$ 在最小值点的值，可以将方程对 $\bm{u}_2$ 的解回代到误差度量中，得到 $J=\lambda_2$。因此，我们可以通过选择 $\bm{u}_2$ 为对应于两个特征值中较小的那个特征向量来获得 $J$ 的最小值。我们应该选择让主成分子空间与具有较大特征值的特征向量对齐。这个结果符合我们的直觉，即为了最小化平均平方投影距离，应该选择主成分子空间，使其通过数据点的平均值并与最大方差的方向对齐。只要特征值相等，任何选择的主方向都将产生相同的 $J$ 值。
-\end{example}
-
-\begin{remark}
-这个二维例子把一般情形中的两个量分离清楚了：$J$ 的驻点条件与最大方差表述的驻点条件是同一个特征方程，区别只在于目标函数是 $\bm{u}^{\mathsf T}\bm{S}\bm{u}$ 还是它的相反数，因此驻点集合相同，而“取最大”与“取最小”的差别就体现为选最大还是最小的特征值。这正是两种表述等价的直观来源。当两个特征值相等时，$\bm{S}$ 是单位矩阵的倍数，所有方向的投影误差都相同，$J$ 与方向无关，这与“任何选择的主方向都产生相同的 $J$”一致。
-\end{remark}
-
-误差度量 $J$ 作为纯粹依赖于 $\{\bm{u}_i\}$ 的函数的表达式如下：
-\begin{align}
-  J=\frac{1}{N}\sum_{n=1}^{N}\sum_{i=M+1}^{D}\left(\bm{x}_n^{\mathsf T}\bm{u}_i-\bar{\bm{x}}^{\mathsf T}\bm{u}_i\right)^2=\sum_{i=M+1}^{D}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i.
-  \label{align:ch16-误差函数}
-\end{align}
-
-剩下的任务是调整 $\{\bm{u}_i\}$ 从而最小化 $J$，这也必须是一个受约束的最小化操作，否则我们将得到毫无意义的结果 $\bm{u}_i=\bm{0}$。约束来源于正交条件，正如我们将看到的，解将以协方差矩阵的特征向量的形式表示出来。
-
-针对任意 $D$ 和任意 $M<D$ 最小化 $J$ 的一般解，均可以选择 $\bm{u}_i$ 为协方差矩阵的特征向量（见\cref{exercise:ch16-02}），由下式给出：
-\begin{align}
-  \bm{S}\bm{u}_i=\lambda_i\bm{u}_i,
-  \label{align:ch16-特征方程全}
-\end{align}
-其中 $i=1,\cdots,D$，并且像往常一样，特征向量 $\bm{u}_i$ 选择为正交向量。然后，误差度量的相应值由下式给出：
-\begin{align}
-  J=\sum_{i=M+1}^{D}\lambda_i.
-  \label{align:ch16-误差最小值}
-\end{align}
-
-\begin{proposition}[最小误差表述与最大方差表述的等价性]\label{proposition:ch16-最小误差}
-设 $N\geqslant1$，$D\geqslant1$，整数 $M$ 满足 $1\leqslant M<D$；数据 $\bm{X}=(\bm{x}_1,\cdots,\bm{x}_N)^{\mathsf T}\in\mathbb{R}^{N\times D}$，样本均值 $\bar{\bm{x}}=\frac{1}{N}\sum_{n=1}^{N}\bm{x}_n$，样本协方差矩阵 $\bm{S}=\frac{1}{N}\sum_{n=1}^{N}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\in\mathbb{R}^{D\times D}$ 实对称半正定，其特征值 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$，对应的单位特征向量 $\bm{u}_1,\cdots,\bm{u}_D$ 两两正交。设 $\{\bm{u}_i\}_{i=1}^{D}$ 为 $\mathbb{R}^{D}$ 的完备正交规范基，即满足\eqref{align:ch16-正交基}；近似 $\tilde{\bm{x}}_n$ 由\eqref{align:ch16-近似}给出，其中 $z_{ni}\in\mathbb{R}$（$1\leqslant i\leqslant M$）、$b_i\in\mathbb{R}$（$M+1\leqslant i\leqslant D$），误差度量 $J$ 由\eqref{align:ch16-重建误差}定义。则 $J$ 在全体 $(\{z_{ni}\},\{b_i\},\{\bm{u}_i\})$ 上的最小值存在且等于 $\sum_{i=M+1}^{D}\lambda_i$，且最小值当且仅当下列两条同时成立时取到：
-\begin{enumerate}
-\item $z_{ni}=\bm{x}_n^{\mathsf T}\bm{u}_i$（$1\leqslant i\leqslant M$）与 $b_i=\bar{\bm{x}}^{\mathsf T}\bm{u}_i$（$M+1\leqslant i\leqslant D$）；
-\item $\{\bm{u}_{M+1},\cdots,\bm{u}_D\}$ 张成的子空间包含于 $\bm{S}$ 的对应于特征值 $\lambda_{M+1},\cdots,\lambda_D$ 的特征子空间之中。
-\end{enumerate}
-特别地，当 $\lambda_M>\lambda_{M+1}$ 时主子空间唯一，即 $\bm{u}_1,\cdots,\bm{u}_M$ 张成的子空间；换言之，最小误差表述与\cref{proposition:ch16-最大方差}的最大方差表述给出同一个主子空间。
 \end{proposition}
-
 \begin{proof}
-第一步，关于系数的最优化。把\eqref{align:ch16-近似}代入\eqref{align:ch16-重建误差}，并利用\eqref{align:ch16-正交基}展开范数：
-\begin{align*}
-  J=\frac{1}{N}\sum_{n=1}^{N}\left\{\sum_{i=1}^{M}\left(z_{ni}-\bm{x}_n^{\mathsf T}\bm{u}_i\right)^2+\sum_{i=M+1}^{D}\left(b_i-\bm{x}_n^{\mathsf T}\bm{u}_i\right)^2\right\}.
-\end{align*}
-右端关于 $z_{ni}$ 与 $b_i$ 分别是独立的二次函数，逐项配方即知最小值在 $z_{ni}=\bm{x}_n^{\mathsf T}\bm{u}_i$ 与 $b_i=\frac{1}{N}\sum_n\bm{x}_n^{\mathsf T}\bm{u}_i=\bar{\bm{x}}^{\mathsf T}\bm{u}_i$ 处取到，这正是\eqref{align:ch16-z最优}与\eqref{align:ch16-b最优}；此时每个平方项为零，$J$ 只剩下被丢弃的分量，即\eqref{align:ch16-残差}与\eqref{align:ch16-误差函数}。
-
-第二步，关于基的最优化。由\eqref{align:ch16-误差函数}，记 $\tilde{\bm{U}}$ 为以 $\bm{u}_{M+1},\cdots,\bm{u}_D$ 为列的 $D\times(D-M)$ 矩阵，则 $J=\operatorname{tr}(\tilde{\bm{U}}^{\mathsf T}\bm{S}\tilde{\bm{U}})$，约束为 $\tilde{\bm{U}}^{\mathsf T}\tilde{\bm{U}}=\bm{I}$（即\eqref{align:ch16-正交基}中 $i,j>M$ 的部分）。引入对称乘子矩阵 $\bm{H}$，考虑
-\begin{align}
-  \tilde{J}=\operatorname{tr}\left[\tilde{\bm{U}}^{\mathsf T}\bm{S}\tilde{\bm{U}}\right]+\operatorname{tr}\left[\bm{H}\left(\bm{I}-\tilde{\bm{U}}^{\mathsf T}\tilde{\bm{U}}\right)\right].
-  \label{align:ch16-误差矩阵形式}
-\end{align}
-（约束矩阵 $\bm{I}-\tilde{\bm{U}}^{\mathsf T}\tilde{\bm{U}}$ 对称，故只需 $\bm{H}$ 的对称部分，可设 $\bm{H}$ 对称。）关于 $\tilde{\bm{U}}$ 求导并令其为零，得
-\begin{align*}
-  \bm{S}\tilde{\bm{U}}=\tilde{\bm{U}}\bm{H}.
-\end{align*}
-由于 $\bm{H}$ 对称，存在正交矩阵 $\bm{V}$ 使 $\bm{V}^{\mathsf T}\bm{H}\bm{V}=\bm{\Lambda}'$ 为对角矩阵。右乘 $\bm{V}$ 得 $\bm{S}(\tilde{\bm{U}}\bm{V})=(\tilde{\bm{U}}\bm{V})\bm{\Lambda}'$。又 $\tilde{\bm{U}}\bm{V}$ 的列仍两两正交且为单位向量，故不失一般性可设 $\tilde{\bm{U}}$ 的列就是 $\bm{S}$ 的特征向量；此时 $\bm{H}=\tilde{\bm{U}}^{\mathsf T}\bm{S}\tilde{\bm{U}}=\bm{\Lambda}'$，$J=\operatorname{tr}(\bm{H})$ 等于所选 $D-M$ 个特征值之和。
-
-第三步，取最小的 $D-M$ 个特征值 $\lambda_{M+1},\cdots,\lambda_D$ 即得 $J=\sum_{i=M+1}^{D}\lambda_i$，此即 $J$ 的最小值；相应地，主子空间由剩下的 $M$ 个特征向量 $\bm{u}_1,\cdots,\bm{u}_M$ 张成，即前 $M$ 个最大特征值对应的特征向量张成的子空间。把它与\cref{proposition:ch16-最大方差}对照：那里最大化的正是 $\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i$，而这里 $J=\sum_{i=M+1}^{D}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i=\operatorname{tr}(\bm{S})-\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i$（因为 $\{\bm{u}_i\}$ 是完备正交基，$\operatorname{tr}(\bm{S})=\sum_{i=1}^{D}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i$）。由于 $\operatorname{tr}(\bm{S})$ 与基的选取无关，最小化 $J$ 与最大化前 $M$ 项之和是同一个问题，两者的最优子空间相同。
+若 $\sum_{i}c_i\bm{u}_i=\bm{0}$，与 $\bm{u}_j$ 作内积得 $c_j=0$，故 $\bm{u}_1,\cdots,\bm{u}_D$ 线性无关；$\mathbb{R}^{D}$ 中 $D$ 个线性无关向量构成基，故展开存在且唯一。设 $\bm{x}=\sum_{i}\alpha_i\bm{u}_i$，与 $\bm{u}_j$ 作内积并用\eqref{align:ch16-正交基}得 $\alpha_j=\bm{x}^{\mathsf T}\bm{u}_j$。代入即得\eqref{align:ch16-完全展开}。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch16-最小误差; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-本命题说明 PCA 的两种经典表述——Hotelling 的最大方差表述与 Pearson 的最小误差表述——在最优化意义下完全等价，因此可以按计算上的方便任选其一。证明中真正起作用的结构是：$\{\bm{u}_i\}$ 是完备正交基，于是迹可分解为两部分，而被丢弃的那部分恰是 $J$。这条恒等式 $\operatorname{tr}(\bm{S})=\sum_{i}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i$ 依赖正交归一条件\eqref{align:ch16-正交基}；若基不正交，交叉项不会消失，$J$ 就不再等于 $\operatorname{tr}(\bm{S})$ 减去保留部分，两种表述的等价性也随之失效。
+\begin{definition}[最小误差表述与重建误差]\label{definition:ch16-最小误差表述}
+设 $N\geqslant1$，$D\geqslant1$，$1\leqslant M<D$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\{\bm{u}_1,\cdots,\bm{u}_D\}$ 满足\eqref{align:ch16-正交基}。对每个 $n\in\{1,\cdots,N\}$ 取 $\bm{z}_n=(z_{n1},\cdots,z_{nM})^{\mathsf T}\in\mathbb{R}^{M}$，取 $\bm{b}=(b_{M+1},\cdots,b_D)^{\mathsf T}\in\mathbb{R}^{D-M}$，定义
+\begin{align}
+\tilde{\bm{x}}_n=\sum_{i=1}^{M}z_{ni}\bm{u}_i+\sum_{i=M+1}^{D}b_i\bm{u}_i\label{align:ch16-近似}
+\end{align}
+与
+\begin{align}
+J\bigl(\{\bm{u}_i\},\{z_{ni}\},\{b_i\}\bigr)=\frac{1}{N}\sum_{n=1}^{N}\lVert\bm{x}_n-\tilde{\bm{x}}_n\rVert^{2}.\label{align:ch16-重建误差}
+\end{align}
+称 $J$ 为\textbf{重建误差}（平均投影代价），称以 $\{\bm{u}_i\}$、$\{z_{ni}\}$、$\{b_i\}$ 为变量、以\eqref{align:ch16-正交基}为约束的优化问题 $\min J$ 为 $M$ 维 PCA 的\textbf{最小误差表述}。
+\end{definition}
 
-需要强调的是，“$J$ 的最小值为 $\sum_{i=M+1}^{D}\lambda_i$”这一结论中特征值必须按降序排列；若把最小的特征值排在前面，公式本身仍然成立，但“主子空间由前 $M$ 个特征向量张成”的说法就要改成“由最大的 $M$ 个特征值对应的特征向量张成”。此外，$\lambda_i$ 是投影误差的逐方向贡献，因此\eqref{align:ch16-误差最小值}也给出了选择 $M$ 的定量依据：当 $\lambda_{M+1},\cdots,\lambda_D$ 相对于 $\lambda_1,\cdots,\lambda_M$ 很小时，取 $M$ 维主子空间的误差可以忽略。
+\begin{proposition}[固定基下的最优系数]\label{proposition:ch16-最优系数}
+设 $\{\bm{u}_i\}$ 满足\eqref{align:ch16-正交基}，$1\leqslant M<D$，$J$ 如\eqref{align:ch16-重建误差}。固定 $\{\bm{u}_i\}$，则 $J$ 作为 $\{z_{ni}\}$ 与 $\{b_i\}$ 的函数有唯一最小值点
+\begin{align}
+z_{nj}&=\bm{x}_n^{\mathsf T}\bm{u}_j,\qquad j=1,\cdots,M,\label{align:ch16-z最优}\\
+b_j&=\bar{\bm{x}}^{\mathsf T}\bm{u}_j,\qquad j=M+1,\cdots,D,\label{align:ch16-b最优}
+\end{align}
+且在最小值点
+\begin{align}
+\bm{x}_n-\tilde{\bm{x}}_n=\sum_{i=M+1}^{D}\bigl((\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i\bigr)\bm{u}_i,\label{align:ch16-残差}
+\end{align}
+以及
+\begin{align}
+J=\sum_{i=M+1}^{D}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i.\label{align:ch16-误差函数}
+\end{align}
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch16-完全展开}与\eqref{align:ch16-正交基}，
+\begin{align*}
+\lVert\bm{x}_n-\tilde{\bm{x}}_n\rVert^{2}
+=\sum_{i=1}^{M}\bigl(\bm{x}_n^{\mathsf T}\bm{u}_i-z_{ni}\bigr)^{2}
++\sum_{i=M+1}^{D}\bigl(\bm{x}_n^{\mathsf T}\bm{u}_i-b_i\bigr)^{2}.
+\end{align*}
+故 $J$ 是各变量的分离二次函数。对 $z_{nj}$ 求偏导并置零得 $\frac{2}{N}(z_{nj}-\bm{x}_n^{\mathsf T}\bm{u}_j)=0$，即\eqref{align:ch16-z最优}；对 $b_j$ 求偏导并置零得 $\frac{2}{N}\sum_{n=1}^{N}(b_j-\bm{x}_n^{\mathsf T}\bm{u}_j)=0$，即 $b_j=\bar{\bm{x}}^{\mathsf T}\bm{u}_j$。二阶偏导均为 $2/N>0$，故最小值点唯一。
+
+将\eqref{align:ch16-z最优}与\eqref{align:ch16-b最优}代入\eqref{align:ch16-近似}，并用\eqref{align:ch16-完全展开}展开 $\bm{x}_n$，得
+\begin{align*}
+\bm{x}_n-\tilde{\bm{x}}_n
+=\sum_{i=M+1}^{D}\bigl(\bm{x}_n^{\mathsf T}\bm{u}_i-\bar{\bm{x}}^{\mathsf T}\bm{u}_i\bigr)\bm{u}_i,
+\end{align*}
+即\eqref{align:ch16-残差}。由正交性，$\lVert\bm{x}_n-\tilde{\bm{x}}_n\rVert^{2}=\sum_{i=M+1}^{D}((\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i)^{2}$。对 $n$ 取平均并用\eqref{align:ch16-投影方差}得\eqref{align:ch16-误差函数}。
+\end{proof}
+
+\begin{proposition}[二维情形的最小误差表述]\label{proposition:ch16-二维最小误差}
+设 $D=2$，$M=1$，$\{\bm{u}_1,\bm{u}_2\}$ 为 $\mathbb{R}^{2}$ 的正交规范基。则由\eqref{align:ch16-误差函数}，$J=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2$。在约束 $\bm{u}_2^{\mathsf T}\bm{u}_2=1$ 下，$J$ 的驻点满足 $\bm{S}\bm{u}_2=\lambda_2\bm{u}_2$，且驻点处 $J=\lambda_2$。取 $\bm{u}_2$ 为 $\bm{S}$ 的较小特征值对应的单位特征向量时 $J$ 取全局最小值 $\min\{\lambda_1,\lambda_2\}$；若 $\lambda_1=\lambda_2$，则任意单位方向给出相同的 $J$。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch16-误差函数}与 $D=2$、$M=1$ 得 $J=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2$。引入 Lagrange 乘子 $\lambda_2$，考虑
+\begin{align}
+\tilde{J}=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2+\lambda_2\bigl(1-\bm{u}_2^{\mathsf T}\bm{u}_2\bigr).\label{align:ch16-误差Lagrange}
+\end{align}
+令梯度为零得 $\bm{S}\bm{u}_2=\lambda_2\bm{u}_2$，再左乘 $\bm{u}_2^{\mathsf T}$ 得驻点处 $J=\lambda_2$。由\cref{proposition:ch16-一维最优投影}，$\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2$ 在单位球面上的最小值等于最小特征值，且在对应的单位特征向量处取到；$\lambda_1=\lambda_2$ 时 $\bm{S}=\lambda_1\bm{I}$，任意单位方向给出 $J=\lambda_1$。
+\end{proof}
+
+取 $\{\bm{u}_1,\cdots,\bm{u}_D\}$ 为 $\bm{S}$ 的特征向量，即
+\begin{align}
+\bm{S}\bm{u}_i=\lambda_i\bm{u}_i,\qquad i=1,\cdots,D,\label{align:ch16-特征方程全}
+\end{align}
+并取它们为正交向量。
+
+\begin{proposition}[最小误差的特征值解]\label{proposition:ch16-最小误差特征值解}
+设 $\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$ 与 $\bm{u}_1,\cdots,\bm{u}_D$ 如\cref{definition:ch16-主成分}，$1\leqslant M<D$。固定任意满足\eqref{align:ch16-正交基}的基，并令 $J$ 取\cref{proposition:ch16-最优系数}给出的最优系数。则
+\begin{align}
+J=\sum_{i=M+1}^{D}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\geqslant\sum_{i=M+1}^{D}\lambda_i,\label{align:ch16-误差最小值}
+\end{align}
+且当 $\lambda_M>\lambda_{M+1}$ 时等号成立当且仅当 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$ 是主子空间。对任意系数，$J$ 不小于\eqref{align:ch16-误差最小值}的右端。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch16-误差函数}，$J=\sum_{i=M+1}^{D}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i$。由\cref{proposition:ch16-主子空间最大方差}，$\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\leqslant\sum_{i=1}^{M}\lambda_i$，故
+\begin{align*}
+J=\operatorname{tr}\bm{S}-\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\geqslant\operatorname{tr}\bm{S}-\sum_{i=1}^{M}\lambda_i=\sum_{i=M+1}^{D}\lambda_i,
+\end{align*}
+其中 $\operatorname{tr}\bm{S}=\sum_{i=1}^{D}\lambda_i$ 由\eqref{align:ch16-协方差谱}得到。等号条件与\cref{proposition:ch16-主子空间最大方差}相同。对任意系数，\cref{proposition:ch16-最优系数}说明固定基时最优系数使 $J$ 达到最小值，故任意系数的 $J$ 不小于该最小值。
+\end{proof}
+
+\begin{proposition}[两种表述的等价性]\label{proposition:ch16-两种表述等价}
+设 $1\leqslant M<D$，$\lambda_1\geqslant\cdots\geqslant\lambda_D\geqslant0$ 为 $\bm{S}$ 的特征值。则最大方差表述与最小误差表述的最优值满足
+\begin{align}
+\max_{\bm{U}\in\mathcal{U}_M}V(\bm{U})=\sum_{i=1}^{M}\lambda_i,\qquad
+\min J=\sum_{i=M+1}^{D}\lambda_i,\qquad
+\max V+\min J=\operatorname{tr}\bm{S}.\label{align:ch16-两表述}
+\end{align}
+两个问题的最优解给出同一主子空间，都由张成该主子空间的正交规范组实现；当 $\lambda_M>\lambda_{M+1}$ 时主子空间唯一。
+\end{proposition}
+\begin{proof}
+第一式由\cref{proposition:ch16-主子空间最大方差}，第二式由\cref{proposition:ch16-最小误差特征值解}。$\operatorname{tr}\bm{S}=\sum_{i}\lambda_i$ 由\eqref{align:ch16-协方差谱}。两问题的最优解都等价于 $\sum_{i\leqslant M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i=\sum_{i\leqslant M}\lambda_i$，即 $\{\bm{u}_1,\cdots,\bm{u}_M\}$ 张成主子空间。
+\end{proof}
+
+\begin{remark}\label{remark:ch16-最小误差}
+原书先讨论 $D=2$、$M=1$ 的情形：此时 $J=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2$，两个特征值相等时任意单位方向给出相同的 $J$。这是\cref{proposition:ch16-最小误差特征值解}在 $\lambda_1=\lambda_2$ 时等号不唯一的情形。$M=D$ 时没有降维：对任意正交规范基有 $J=0$，$\max V=\operatorname{tr}\bm{S}$ 与基无关，PCA 只把坐标轴旋转到与主成分对齐。
 \end{remark}
 
-这仅仅是正交于主子空间的那些特征向量的特征值之和。因此，我们通过选择这些特征向量为具有 $D-M$ 个最小特征值的那些特征向量，得到了 $J$ 的最小值，定义主子空间的特征向量是对应于 $M$ 个最大特征值的那些特征向量。这个结果符合我们的直觉：为了最小化平均平方投影距离，应该选择主成分子空间，使其通过数据点的平均值并与最大方差的方向对齐。
-
-虽然我们仅考虑了 $M<D$ 的情况，但如果 $M=D$，PCA 仍然成立，在这种情况下没有降维，只是简单地旋转坐标轴以与主成分对齐。
-
-最后请注意，有一种相关的线性降维技术称为典型相关分析（Canonical Correlation Analysis, CCA）（Hotelling, 1936; Bach and Jordan, 2002）。PCA 只处理单个随机变量，而典型相关分析则考虑多个变量，并尝试找到具有高度互相关性的对应线性子空间对，以使一个子空间内的分量与另一个子空间内的分量具有相关性。它的解可以用广义特征向量问题来表示。
+\begin{remark}\label{remark:ch16-典型相关}
+原书还提到另一种线性降维技术：典型相关分析（canonical correlation analysis，CCA）考虑多个随机变量，寻找具有高度互相关性的对应线性子空间对，其解可表示为广义特征值问题。本章不使用该模型。
+\end{remark}
 
 \subsection{数据压缩}\label{subsection:ch16-数据压缩}
 
-PCA 的另一个应用是数据压缩，我们用手写数字图像数据集来举例。因为协方差矩阵的每个特征向量都是原始 $D$ 维空间中的向量，所以我们可以将特征向量表示成与数据点大小相同的图像。平均向量和前 $4$ 个 PCA 特征向量及对应的特征值如\cref{figure:ch16-PCA特征向量}所示。
+协方差矩阵的每个特征向量都是 $\mathbb{R}^{D}$ 中的向量，可表示成与数据点同尺寸的图像。\cref{figure:ch16-PCA特征向量}给出一个手写数字数据集的均值与前 $4$ 个 PCA 特征向量及对应特征值。
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.95\textwidth]{ch16-fig16.3-pca-eigenvectors.png}
-  \caption{将 PCA 应用于一个由 6000 个 $28\times28$ 像素的手写数字“3”的图像数据集，这里展现了平均向量 $\bar{\bm{x}}$ 和前 4 个 PCA 特征向量 $\bm{u}_1,\cdots,\bm{u}_4$ 及对应的特征值}
+  \includegraphics[width=0.9\textwidth]{ch16-fig16.3-pca-eigenvectors.png}
+  \caption{手写数字“3”数据集（$6000$ 幅 $28\times28$ 图像）的均值与前 $4$ 个 PCA 特征向量及对应特征值。}
   \label{figure:ch16-PCA特征向量}
 \end{figure}
 
-完整特征值谱的排序递减图如\cref{figure:ch16-特征值谱}中的 (a) 所示。与选择特定的 $M$ 值相关联的误差度量 $J$ 由第 $M+1$ 到第 $D$ 个特征值的和给出，并且不同 $M$ 值的情况已绘制在同一图的 (b) 中。
+完整特征值谱的降序图见\cref{figure:ch16-特征值谱}(a)。与选择特定 $M$ 相关联的重建误差 $J$ 由第 $M+1$ 到第 $D$ 个特征值之和给出，不同 $M$ 下的 $J$ 见\cref{figure:ch16-特征值谱}(b)。
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.95\textwidth]{ch16-fig16.4-eigenvalue-spectrum.png}
-  \caption{(a) \cref{figure:ch16-PCA特征向量}中使用的手写数字图像数据集的特征值谱图；(b) 被抛弃特征值的和代表了通过将数据投影到维度为 $M$ 的主子空间而引入的平方和误差 $J$}
+  \includegraphics[width=0.86\textwidth]{ch16-fig16.4-eigenvalue-spectrum.png}
+  \caption{手写数字数据集的特征值谱 (a) 与被丢弃特征值之和给出的重建误差 $J$ (b)。}
   \label{figure:ch16-特征值谱}
 \end{figure}
 
-如果我们将在\eqref{align:ch16-z最优}和\eqref{align:ch16-b最优}代入\eqref{align:ch16-近似}，就可以将 PCA 近似于数据向量 $\bm{x}_n$ 的形式写为
+\begin{definition}[PCA 数据压缩与重构]\label{definition:ch16-数据压缩}
+设 $N\geqslant1$，$D\geqslant1$，$1\leqslant M<D$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bar{\bm{x}}$ 如\eqref{align:ch16-均值}，$\{\bm{u}_1,\cdots,\bm{u}_M\}$ 为主子空间的单位正交基。定义编码映射
 \begin{align}
-  \tilde{\bm{x}}_n&=\sum_{i=1}^{M}\left(\bm{x}_n^{\mathsf T}\bm{u}_i\right)\bm{u}_i+\sum_{i=M+1}^{D}\left(\bar{\bm{x}}^{\mathsf T}\bm{u}_i\right)\bm{u}_i\nonumber\\
-  &=\bar{\bm{x}}+\sum_{i=1}^{M}\left(\bm{x}_n^{\mathsf T}\bm{u}_i-\bar{\bm{x}}^{\mathsf T}\bm{u}_i\right)\bm{u}_i,
-  \label{align:ch16-重建}
+\mathcal{E}:\mathbb{R}^{D}\to\mathbb{R}^{M},\qquad
+\mathcal{E}(\bm{x})=\bigl(\bm{u}_1^{\mathsf T}(\bm{x}-\bar{\bm{x}}),\cdots,\bm{u}_M^{\mathsf T}(\bm{x}-\bar{\bm{x}})\bigr)^{\mathsf T}\label{align:ch16-编码}
 \end{align}
-其中我们利用了如下关系：
+与解码映射
 \begin{align}
-  \bar{\bm{x}}=\sum_{i=1}^{D}\left(\bar{\bm{x}}^{\mathsf T}\bm{u}_i\right)\bm{u}_i.
-  \label{align:ch16-均值展开}
+\mathcal{D}:\mathbb{R}^{M}\to\mathbb{R}^{D},\qquad
+\mathcal{D}(\bm{z})=\bar{\bm{x}}+\sum_{i=1}^{M}z_i\bm{u}_i.\label{align:ch16-解码}
 \end{align}
+称 $\mathcal{E}(\bm{x})$ 为 $\bm{x}$ 的 $M$ 维\textbf{PCA 编码}，称 $\mathcal{D}(\mathcal{E}(\bm{x}))$ 为 $\bm{x}$ 的\textbf{PCA 重构}，称用 $\mathcal{E}(\bm{x}_n)$ 代替 $\bm{x}_n$ 为\textbf{数据压缩}。
+\end{definition}
 
-式\eqref{align:ch16-均值展开}成立是因为 $\{\bm{u}_i\}$ 的完备性。这代表了数据集的压缩，因为对于每个数据点，我们都会将 $D$ 维向量 $\bm{x}_n$ 替换为具有分量 $(\bm{x}_n^{\mathsf T}\bm{u}_i-\bar{\bm{x}}^{\mathsf T}\bm{u}_i)$ 的 $M$ 维向量。$M$ 值越小，压缩程度越大。手写数字图像数据集的 PCA 重建数据点示例见\cref{figure:ch16-PCA重建}。
+\begin{proposition}[PCA 重构与残差]\label{proposition:ch16-重构}
+设 $\mathcal{E},\mathcal{D}$ 如\cref{definition:ch16-数据压缩}。则对每个 $n$，
+\begin{align}
+\mathcal{D}(\mathcal{E}(\bm{x}_n))
+&=\sum_{i=1}^{M}(\bm{x}_n^{\mathsf T}\bm{u}_i)\bm{u}_i+\sum_{i=M+1}^{D}(\bar{\bm{x}}^{\mathsf T}\bm{u}_i)\bm{u}_i\label{align:ch16-重建}\\
+&=\bar{\bm{x}}+\sum_{i=1}^{M}\bigl(\bm{x}_n^{\mathsf T}\bm{u}_i-\bar{\bm{x}}^{\mathsf T}\bm{u}_i\bigr)\bm{u}_i,\label{align:ch16-均值展开}
+\end{align}
+其中用到
+\begin{align}
+\bar{\bm{x}}=\sum_{i=1}^{D}(\bar{\bm{x}}^{\mathsf T}\bm{u}_i)\bm{u}_i.\label{align:ch16-均值完备}
+\end{align}
+并且 $\mathcal{D}(\mathcal{E}(\bm{x}_n))=\tilde{\bm{x}}_n$，其中 $\tilde{\bm{x}}_n$ 由\eqref{align:ch16-近似}与\eqref{align:ch16-z最优}、\eqref{align:ch16-b最优}给出；残差为
+\begin{align}
+\bm{x}_n-\mathcal{D}(\mathcal{E}(\bm{x}_n))=\sum_{i=M+1}^{D}\bigl((\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i\bigr)\bm{u}_i.\label{align:ch16-重构残差}
+\end{align}
+重构精确（残差为零）当且仅当 $\bm{x}_n-\bar{\bm{x}}\in\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$。
+\end{proposition}
+\begin{proof}
+将\eqref{align:ch16-z最优}、\eqref{align:ch16-b最优}代入\eqref{align:ch16-近似}即得\eqref{align:ch16-重建}。由\eqref{align:ch16-均值完备}把 $\bar{\bm{x}}$ 写成 $\sum_{i\leqslant M}(\bar{\bm{x}}^{\mathsf T}\bm{u}_i)\bm{u}_i+\sum_{i>M}(\bar{\bm{x}}^{\mathsf T}\bm{u}_i)\bm{u}_i$，与\eqref{align:ch16-重建}合并即得\eqref{align:ch16-均值展开}。残差式即\eqref{align:ch16-残差}。由正交性，残差为零当且仅当 $(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i=0$ 对一切 $i>M$ 成立，即 $\bm{x}_n-\bar{\bm{x}}$ 正交于主子空间的正交补，等价于 $\bm{x}_n-\bar{\bm{x}}$ 属于主子空间。
+\end{proof}
+
+\begin{remark}\label{remark:ch16-数据压缩}
+编码把 $D$ 维向量 $\bm{x}_n$ 换成 $M$ 维向量 $\mathcal{E}(\bm{x}_n)$，$M$ 越小压缩程度越大；由\eqref{align:ch16-误差最小值}，平均重构误差为 $\sum_{i=M+1}^{D}\lambda_i$。\cref{figure:ch16-PCA重建}给出不同 $M$ 下的重构；$M=D$ 时重构精确。
+\end{remark}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.95\textwidth]{ch16-fig16.5-pca-reconstruction.png}
-  \caption{手写数字图像数据集中的一个手写数字及其通过保留 $M$ 个主成分而获得的 PCA 重构结果。随着 $M$ 值的增加，重构变得更准确，当 $M=D=28\times28=784$ 时，重构将会是完美的}
+  \includegraphics[width=0.9\textwidth]{ch16-fig16.5-pca-reconstruction.png}
+  \caption{手写数字及其保留 $M$ 个主成分的 PCA 重构；$M=784$ 时重构精确。}
   \label{figure:ch16-PCA重建}
 \end{figure}
 
-\begin{remark}
-压缩与重建是同一件事的两种说法：编码器把 $\bm{x}_n$ 映射为 $M$ 维码字 $\bm{z}_n=(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{U}_M$，解码器用\eqref{align:ch16-重建}把它映回 $\tilde{\bm{x}}_n$。由于 $\bm{U}_M$ 的列正交归一，编码器是线性映射且不放大误差；又由\eqref{align:ch16-误差最小值}，重建的均方误差恰是被丢弃特征值之和，与码字分量无关。因此“保留 $M$ 个主成分”就是在给定码长的前提下使均方误差最小，而误差随 $M$ 的下降速度完全由特征值谱决定：谱衰减得越快，用很小的 $M$ 就能达到很小的误差，\cref{figure:ch16-特征值谱}给出的正是这一衰减曲线。
-\end{remark}
-
 \subsection{数据白化}\label{subsection:ch16-数据白化}
 
-PCA 的另一个应用是数据预处理，其目标不是降低维度，而是转换数据集以标准化某些属性。变化后的数据集能更好地为机器学习算法服务。通常，当原始变量以不同的单位测量或具有显著不同的可变性时，就需要进行此类处理。例如，在老忠实喷泉数据集中，两次喷发之间的间隔时间通常比一次喷发的持续时间长一个数量级（见\cref{section:ch15-K均值聚类}）。将 $K$ 均值算法应用于这个数据集时，我们首先对各个变量进行了单独的线性重缩放，使得每个变量都具有零均值和单位方差。这称为标准化数据，标准化数据的协方差矩阵由以下元素构成：
+\begin{definition}[标准化数据与相关系数]\label{definition:ch16-标准化}
+设 $N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bar{\bm{x}}$ 如\eqref{align:ch16-均值}，$x_{ni}$ 与 $\bar{x}_i$ 分别为 $\bm{x}_n$ 与 $\bar{\bm{x}}$ 的第 $i$ 个分量。设对每个 $i$ 有
 \begin{align}
-  \rho_{ij}=\frac{1}{N}\sum_{n=1}^{N}\frac{(x_{ni}-\bar{x}_i)}{\sigma_i}\frac{(x_{nj}-\bar{x}_j)}{\sigma_j},
-  \label{align:ch16-相关系数}
+\sigma_i^{2}=\frac{1}{N}\sum_{n=1}^{N}(x_{ni}-\bar{x}_i)^{2}>0.\label{align:ch16-标准差}
 \end{align}
-其中 $\sigma_i$ 是 $x_i$ 的标准差。原始数据的相关性矩阵的特点是，如果数据的两个分量 $x_i$ 和 $x_j$ 完全相关，则 $\rho_{ij}=1$；如果它们不相关，则 $\rho_{ij}=0$。
-
-利用 PCA，可以对数据进行更实质性的标准化，使其具有零均值和单位协方差，从而使不同的变量变得不相关。为此，首先将特征向量方程[\eqref{align:ch16-特征方程全}]写成以下形式：
+定义
 \begin{align}
-  \bm{S}\bm{U}=\bm{U}\bm{L},
-  \label{align:ch16-特征分解}
+\tilde{x}_{ni}=\frac{x_{ni}-\bar{x}_i}{\sigma_i},\qquad i=1,\cdots,D,\quad n=1,\cdots,N,\label{align:ch16-标准化}
 \end{align}
-其中 $\bm{L}$ 是一个 $D\times D$ 的对角矩阵，矩阵元素为 $\lambda_i$；$\bm{U}$ 是一个 $D\times D$ 的正交矩阵，其列由 $\bm{u}_i$ 给出。然后我们定义，对于每个数据点 $\bm{x}_n$，转换后的值由下式给出：
+称 $\{\tilde{\bm{x}}_n\}$ 为\textbf{标准化数据}，其中 $\tilde{\bm{x}}_n=(\tilde{x}_{n1},\cdots,\tilde{x}_{nD})^{\mathsf T}$；定义
 \begin{align}
-  \bm{y}_n=\bm{L}^{-1/2}\bm{U}^{\mathsf T}(\bm{x}_n-\bar{\bm{x}}),
-  \label{align:ch16-白化}
+\rho_{ij}=\frac{1}{N}\sum_{n=1}^{N}\frac{(x_{ni}-\bar{x}_i)}{\sigma_i}\frac{(x_{nj}-\bar{x}_j)}{\sigma_j},\label{align:ch16-相关系数}
 \end{align}
-其中 $\bar{\bm{x}}$ 是由\eqref{align:ch16-均值}定义的样本均值。显然，集合 $\{\bm{y}_n\}$ 具有零均值，并且其协方差由单位矩阵给出，因为
-\begin{align}
-  \frac{1}{N}\sum_{n=1}^{N}\bm{y}_n\bm{y}_n^{\mathsf T}&=\frac{1}{N}\sum_{n=1}^{N}\bm{L}^{-1/2}\bm{U}^{\mathsf T}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{U}\bm{L}^{-1/2}\nonumber\\
-  &=\bm{L}^{-1/2}\bm{U}^{\mathsf T}\bm{S}\bm{U}\bm{L}^{-1/2}=\bm{L}^{-1/2}\bm{L}\bm{L}^{-1/2}=\bm{I}.
-  \label{align:ch16-白化协方差}
-\end{align}
-
-\begin{definition}[白化]\label{definition:ch16-白化}
-设 $D\geqslant1$，$\bm{x}$ 为 $\mathbb{R}^{D}$ 中均值 $\mathbb{E}[\bm{x}]=\bar{\bm{x}}$、协方差矩阵 $\operatorname{cov}[\bm{x}]=\bm{S}\in\mathbb{R}^{D\times D}$ 的随机向量，$\bm{S}$ 实对称正定，其特征分解为 $\bm{S}=\bm{U}\bm{L}\bm{U}^{\mathsf T}$，其中 $\bm{U}$ 为 $D\times D$ 正交矩阵，$\bm{L}=\operatorname{diag}\{\lambda_1,\cdots,\lambda_D\}$ 的对角元满足 $\lambda_i>0$。则线性变换
-\begin{align*}
-  \bm{x}\mapsto\bm{y}=\bm{L}^{-1/2}\bm{U}^{\mathsf T}(\bm{x}-\bar{\bm{x}})
-\end{align*}
-称为\textbf{白化}（whitening），也称\textbf{球化}（sphering）；变换后的随机向量 $\bm{y}$ 称为白化数据。此时 $\mathbb{E}[\bm{y}]=\bm{0}$ 且 $\operatorname{cov}[\bm{y}]=\bm{L}^{-1/2}\bm{U}^{\mathsf T}\bm{S}\bm{U}\bm{L}^{-1/2}=\bm{I}_D$，即各分量零均值、单位方差且两两不相关。
+称 $D\times D$ 矩阵 $\bm{\rho}=(\rho_{ij})$ 为\textbf{相关系数矩阵}。若某个 $\sigma_i=0$，则第 $i$ 个分量的标准化与 $\rho_{ij}$ 无定义。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch16-白化; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-白化把“标准化”从逐坐标的缩放推广为整体的线性变换。逐坐标标准化只令每个分量的方差为 $1$，并不消除分量之间的相关性（\eqref{align:ch16-相关系数}中的非对角元一般不为零）；白化则同时做到零均值、单位协方差，即各分量不相关且方差相同，因此数据的协方差形状被“揉成”一个球。
+\begin{proposition}[标准化数据的矩与相关系数]\label{proposition:ch16-相关系数}
+设 $\{\tilde{\bm{x}}_n\}$ 与 $\bm{\rho}$ 如\cref{definition:ch16-标准化}。则 $\frac{1}{N}\sum_{n}\tilde{\bm{x}}_n=\bm{0}$，标准化数据的协方差矩阵等于 $\bm{\rho}$，且对一切 $i,j$，
+\begin{align}
+-1\leqslant\rho_{ij}\leqslant1.\label{align:ch16-相关系数范围}
+\end{align}
+$\rho_{ij}=1$ 当且仅当对一切 $n$ 有 $\tilde{x}_{ni}=\tilde{x}_{nj}$；$\rho_{ij}=-1$ 当且仅当对一切 $n$ 有 $\tilde{x}_{ni}=-\tilde{x}_{nj}$；$\rho_{ij}=0$ 当且仅当两个标准化分量不相关。
+\end{proposition}
+\begin{proof}
+均值：$\frac{1}{N}\sum_{n}\tilde{x}_{ni}=\sigma_i^{-1}\bigl(\frac{1}{N}\sum_{n}x_{ni}-\bar{x}_i\bigr)=0$。协方差矩阵的第 $(i,j)$ 元为 $\frac{1}{N}\sum_{n}\tilde{x}_{ni}\tilde{x}_{nj}=\rho_{ij}$。对固定的 $i,j$，令 $a_n=\tilde{x}_{ni}$、$b_n=\tilde{x}_{nj}$，则 $\frac{1}{N}\sum_{n}a_n=\frac{1}{N}\sum_{n}b_n=0$，且 $\rho_{ij}=\frac{1}{N}\sum_{n}a_nb_n$、$\frac{1}{N}\sum_{n}a_n^{2}=\frac{1}{N}\sum_{n}b_n^{2}=1$。由 Cauchy--Schwarz 不等式，
+\begin{align*}
+\lvert\rho_{ij}\rvert=\Bigl\lvert\frac{1}{N}\sum_{n}a_nb_n\Bigr\rvert
+\leqslant\Bigl(\frac{1}{N}\sum_{n}a_n^{2}\Bigr)^{\frac12}\Bigl(\frac{1}{N}\sum_{n}b_n^{2}\Bigr)^{\frac12}=1.
+\end{align*}
+等号成立当且仅当 $(a_1,\cdots,a_N)$ 与 $(b_1,\cdots,b_N)$ 成比例；由二者方差都为 $1$，比例系数为 $\pm1$，即 $a_n=b_n$ 对一切 $n$ 或 $a_n=-b_n$ 对一切 $n$。$\rho_{ij}=0$ 即 $\frac{1}{N}\sum_{n}a_nb_n=0$，按协方差的定义即两个标准化分量不相关。
+\end{proof}
 
-定义要求所有 $\lambda_i>0$。若某个 $\lambda_i=0$，$\bm{L}^{-1/2}$ 不存在，说明数据落在低维子空间里，此时只能在非零特征值对应的方向上白化，其余方向应删去（降维），这正是\cref{subsection:ch16-高维数据}讨论的情形。白化的代价是它依赖 $\bm{S}$ 的完整特征分解，复杂度为 $\mathcal{O}(D^3)$；当 $D$ 很大时通常先降维再白化。
+\begin{remark}\label{remark:ch16-相关系数}
+原书称 $\rho_{ij}$ 为“相关系数”，并指出两个分量完全相关时 $\rho_{ij}=1$、不相关时 $\rho_{ij}=0$；\cref{proposition:ch16-相关系数}给出 $\lvert\rho_{ij}\rvert\leqslant1$ 与等号条件。标准化只把每个变量的方差变为 $1$，不消除变量之间的相关性。
 \end{remark}
 
-这个操作称为白化（whitening）或球化（sphering）数据，\cref{figure:ch16-白化}展示了对老忠实喷泉数据集（见\cref{section:ch15-K均值聚类}）应用线性预处理的效果。
+利用 PCA 可以对数据作更强的标准化，使数据具有零均值与单位协方差矩阵。
+
+\begin{definition}[白化]\label{definition:ch16-白化}
+设 $N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bm{S}$ 由\eqref{align:ch16-协方差}定义且正定。设 $\bm{S}=\bm{U}\bm{L}\bm{U}^{\mathsf T}$ 为\cref{proposition:ch16-协方差谱分解}给出的谱分解，其中 $\bm{U}$ 为 $D\times D$ 正交矩阵，$\bm{L}=\operatorname{diag}\{\lambda_1,\cdots,\lambda_D\}$ 满足 $\lambda_i>0$。记
+\begin{align}
+\bm{S}\bm{U}=\bm{U}\bm{L},\label{align:ch16-特征分解}
+\end{align}
+并定义
+\begin{align}
+\bm{y}_n=\bm{L}^{-\frac12}\bm{U}^{\mathsf T}(\bm{x}_n-\bar{\bm{x}}),\label{align:ch16-白化}
+\end{align}
+其中 $\bm{L}^{-\frac12}=\operatorname{diag}\{\lambda_1^{-\frac12},\cdots,\lambda_D^{-\frac12}\}$，$\bar{\bm{x}}$ 如\eqref{align:ch16-均值}。称变换 $\bm{x}\mapsto\bm{L}^{-\frac12}\bm{U}^{\mathsf T}(\bm{x}-\bar{\bm{x}})$ 为\textbf{白化}（球化），称 $\{\bm{y}_n\}$ 为\textbf{白化数据}。若 $\bm{S}$ 奇异，则 $\bm{L}^{-\frac12}$ 无定义，白化无定义。
+\end{definition}
+
+\begin{proposition}[白化数据的矩]\label{proposition:ch16-白化矩}
+设 $\{\bm{y}_n\}$ 由\eqref{align:ch16-白化}定义。则 $\bar{\bm{y}}:=\frac{1}{N}\sum_{n=1}^{N}\bm{y}_n=\bm{0}$，且
+\begin{align}
+\frac{1}{N}\sum_{n=1}^{N}\bm{y}_n\bm{y}_n^{\mathsf T}
+&=\bm{L}^{-\frac12}\bm{U}^{\mathsf T}\bm{S}\bm{U}\bm{L}^{-\frac12}\nonumber\\
+&=\bm{L}^{-\frac12}\bm{L}\bm{L}^{-\frac12}=\bm{I}.\label{align:ch16-白化协方差}
+\end{align}
+\end{proposition}
+\begin{proof}
+由 $\sum_{n}(\bm{x}_n-\bar{\bm{x}})=\bm{0}$ 得 $\bar{\bm{y}}=\bm{L}^{-1/2}\bm{U}^{\mathsf T}\bigl(\frac{1}{N}\sum_{n}(\bm{x}_n-\bar{\bm{x}})\bigr)=\bm{0}$。又
+\begin{align*}
+\frac{1}{N}\sum_{n}\bm{y}_n\bm{y}_n^{\mathsf T}
+=\bm{L}^{-\frac12}\bm{U}^{\mathsf T}\Bigl(\frac{1}{N}\sum_{n}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\Bigr)\bm{U}\bm{L}^{-\frac12}
+=\bm{L}^{-\frac12}\bm{U}^{\mathsf T}\bm{S}\bm{U}\bm{L}^{-\frac12}.
+\end{align*}
+由\eqref{align:ch16-特征分解}与 $\bm{U}$ 正交，$\bm{U}^{\mathsf T}\bm{S}\bm{U}=\bm{L}$，故结果为 $\bm{L}^{-1/2}\bm{L}\bm{L}^{-1/2}=\bm{I}$。
+\end{proof}
+
+\begin{remark}\label{remark:ch16-白化}
+白化要求 $\bm{S}$ 正定，$\bm{L}^{-1/2}$ 才有定义；若 $\bm{S}$ 奇异，数据落在低维子空间内，须先降维再白化（\cref{subsection:ch16-高维数据}）。逐坐标标准化只令各分量方差为 $1$，不消除相关性；白化同时做到零均值与单位协方差。\cref{figure:ch16-白化}给出对老忠实喷泉数据集作线性预处理的效果。
+\end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.95\textwidth]{ch16-fig16.6-whitening.png}
-  \caption{对老忠实喷泉数据集应用线性预处理的效果。左图显示了原始数据。中图显示了将各个变量标准化为零均值和单位方差后的结果，同时显示了这个规范化数据集的主轴，它们绘制在范围 $\pm\lambda_i^{1/2}$ 内。右图显示了白化数据并得到零均值和单位协方差后的结果}
+  \caption{老忠实喷泉数据集的原始数据、逐变量标准化数据与白化数据。}
   \label{figure:ch16-白化}
 \end{figure}
 
 \subsection{高维数据}\label{subsection:ch16-高维数据}
 
-在 PCA 的某些应用中，数据点的数量小于数据空间的维度。例如，我们可能想对一个有几百张图像的数据集应用 PCA，其中的每个图像对应于潜在的几百万维空间中的一个向量（对应于图像中每个像素的三个颜色值）。注意，在 $D$ 维空间中，$N$ 个点的集合（$N<D$）定义了一个线性子空间，其维度最多为 $N-1$，因此当 $M$ 的值大于 $N-1$ 时，应用 PCA 没有多大意义。实际上，如果我们执行 PCA，就会发现至少有 $D-N+1$ 个特征值是零，在这些特征值对应的特征向量方向上，数据的方差为零。
-
-此外，寻找 $D\times D$ 矩阵的特征向量的典型算法的计算成本达到了 $\mathcal{O}(D^3)$ 的规模，因此对图像直接应用 PCA 在计算上是不可行的。
-
-可以按照以下方式来解决这个问题。首先将 $\bm{X}$ 定义为 $N\times D$ 维的中心化数据矩阵，其第 $n$ 行由 $(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}$ 给出。然后可以将协方差矩阵[\eqref{align:ch16-协方差}]写作 $\bm{S}=N^{-1}\bm{X}^{\mathsf T}\bm{X}$，相应的特征向量方程变为
+\begin{proposition}[高维数据的秩]\label{proposition:ch16-高维秩}
+设 $N<D$，$\bm{X}$ 为 $N\times D$ 矩阵，其第 $n$ 行为 $(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}$。则
 \begin{align}
-  \frac{1}{N}\bm{X}^{\mathsf T}\bm{X}\bm{u}_i=\lambda_i\bm{u}_i.
-  \label{align:ch16-高维特征}
+\bm{S}=\frac{1}{N}\bm{X}^{\mathsf T}\bm{X},\qquad
+\operatorname{rank}\bm{S}=\operatorname{rank}\bm{X}\leqslant N-1,\label{align:ch16-高维分解}
 \end{align}
+故 $\bm{S}$ 至少有 $D-N+1$ 个零特征值（计重数）。
+\end{proposition}
+\begin{proof}
+$\bm{X}^{\mathsf T}\bm{X}=\sum_{n=1}^{N}(\bm{x}_n-\bar{\bm{x}})(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}=N\bm{S}$。对实矩阵 $\bm{X}$，$\operatorname{rank}(\bm{X}^{\mathsf T}\bm{X})=\operatorname{rank}\bm{X}$。$\bm{X}$ 的各行之和为 $\sum_{n}(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}=\bm{0}^{\mathsf T}$，故行向量线性相关，$\operatorname{rank}\bm{X}\leqslant N-1$。$\bm{S}$ 的零特征值个数（计重数）为 $D-\operatorname{rank}\bm{S}\geqslant D-N+1$。
+\end{proof}
 
-对\eqref{align:ch16-高维特征}的两边同时乘以 $\bm{X}$，得到
+\begin{proposition}[对偶特征问题]\label{proposition:ch16-对偶特征问题}
+设 $\bm{X}$ 如\cref{proposition:ch16-高维秩}，$\bm{S}=N^{-1}\bm{X}^{\mathsf T}\bm{X}$。若 $\bm{u}\in\mathbb{R}^{D}\setminus\{\bm{0}\}$ 满足
 \begin{align}
-  \frac{1}{N}\bm{X}\bm{X}^{\mathsf T}\left(\bm{X}\bm{u}_i\right)=\lambda_i\left(\bm{X}\bm{u}_i\right).
-  \label{align:ch16-高维对偶}
+\frac{1}{N}\bm{X}^{\mathsf T}\bm{X}\bm{u}=\lambda\bm{u},\label{align:ch16-高维特征}
 \end{align}
-
-如果定义 $\bm{v}_i=\bm{X}\bm{u}_i$，则可以得到
+且 $\lambda>0$，则 $\bm{v}=\bm{X}\bm{u}\neq\bm{0}$ 且
 \begin{align}
-  \frac{1}{N}\bm{X}\bm{X}^{\mathsf T}\bm{v}_i=\lambda_i\bm{v}_i.
-  \label{align:ch16-高维v}
+\frac{1}{N}\bm{X}\bm{X}^{\mathsf T}(\bm{X}\bm{u})=\lambda(\bm{X}\bm{u}).\label{align:ch16-高维对偶}
 \end{align}
-
-这是 $N\times N$ 矩阵 $N^{-1}\bm{X}\bm{X}^{\mathsf T}$ 的特征向量方程，它与原始协方差矩阵具有相同的 $N-1$ 个特征值（它本身还有额外的 $D-N+1$ 个特征值为零）。因此，我们可以在维度较低的空间中解决特征向量问题，计算成本为 $\mathcal{O}(N^3)$ 而不是 $\mathcal{O}(D^3)$。要确定特征向量，我们可以对\eqref{align:ch16-高维v}的两边乘以 $\bm{X}^{\mathsf T}$，得到
+反之，若 $\bm{v}\in\mathbb{R}^{N}\setminus\{\bm{0}\}$ 满足
 \begin{align}
-  \left(\frac{1}{N}\bm{X}^{\mathsf T}\bm{X}\right)\left(\bm{X}^{\mathsf T}\bm{v}_i\right)=\lambda_i\left(\bm{X}^{\mathsf T}\bm{v}_i\right).
-  \label{align:ch16-高维回代}
+\frac{1}{N}\bm{X}\bm{X}^{\mathsf T}\bm{v}=\lambda\bm{v}\label{align:ch16-高维v}
 \end{align}
+且 $\lambda>0$，则 $\bm{X}^{\mathsf T}\bm{v}\neq\bm{0}$，且 $\bm{u}=\bm{X}^{\mathsf T}\bm{v}$ 满足\eqref{align:ch16-高维特征}。
+\end{proposition}
+\begin{proof}
+设\eqref{align:ch16-高维特征}成立且 $\lambda>0$。左乘 $\bm{X}$ 得\eqref{align:ch16-高维对偶}。若 $\bm{X}\bm{u}=\bm{0}$，则 $\lambda\lVert\bm{u}\rVert^{2}=\bm{u}^{\mathsf T}\bm{S}\bm{u}=N^{-1}\lVert\bm{X}\bm{u}\rVert^{2}=0$，与 $\lambda>0$、$\bm{u}\neq\bm{0}$ 矛盾；故 $\bm{v}=\bm{X}\bm{u}\neq\bm{0}$。
 
-从中可以看出 $(\bm{X}^{\mathsf T}\bm{v}_i)$ 是具有特征值 $\lambda_i$ 的 $\bm{S}$ 的特征向量。但请注意，这些特征向量未必是归一化的。为了对它们进行适当的归一化，重新调整 $\bm{u}_i\propto\bm{X}^{\mathsf T}\bm{v}_i$，使得 $\|\bm{u}_i\|=1$（见\cref{exercise:ch16-03}），并且假设 $\bm{v}_i$ 已经归一化为单位长度，同时有
+设\eqref{align:ch16-高维v}成立且 $\lambda>0$。左乘 $\bm{X}^{\mathsf T}$ 得 $\bm{S}(\bm{X}^{\mathsf T}\bm{v})=\lambda(\bm{X}^{\mathsf T}\bm{v})$。若 $\bm{X}^{\mathsf T}\bm{v}=\bm{0}$，则 $\lambda\lVert\bm{v}\rVert^{2}=\bm{v}^{\mathsf T}(N^{-1}\bm{X}\bm{X}^{\mathsf T}\bm{v})=N^{-1}\lVert\bm{X}^{\mathsf T}\bm{v}\rVert^{2}=0$，矛盾；故 $\bm{u}=\bm{X}^{\mathsf T}\bm{v}\neq\bm{0}$ 满足\eqref{align:ch16-高维特征}。
+\end{proof}
+
+\begin{proposition}[对偶矩阵的谱]\label{proposition:ch16-对偶谱}
+设 $\bm{X}$ 为 $N\times D$ 中心化数据矩阵，$\bm{S}=N^{-1}\bm{X}^{\mathsf T}\bm{X}$，$\bm{S}_{\mathrm{d}}=N^{-1}\bm{X}\bm{X}^{\mathsf T}$。则 $\bm{S}_{\mathrm{d}}$ 与 $\bm{S}$ 的非零特征值（计重数）相同，$\bm{S}_{\mathrm{d}}$ 的特征值全为非负，且 $\bm{S}_{\mathrm{d}}$ 的零特征值个数为 $N-\operatorname{rank}\bm{X}$。
+\end{proposition}
+\begin{proof}
+\cref{proposition:ch16-对偶特征问题}给出 $\lambda>0$ 时两个特征问题的特征向量之间的映射 $\bm{u}\mapsto\bm{X}\bm{u}$ 与 $\bm{v}\mapsto\bm{X}^{\mathsf T}\bm{v}$。在这两个映射下，$\bm{S}$ 的 $\lambda$-特征子空间映入 $\bm{S}_{\mathrm{d}}$ 的 $\lambda$-特征子空间，且 $\bm{X}^{\mathsf T}(\bm{X}\bm{u})=N\lambda\bm{u}$、$\bm{X}(\bm{X}^{\mathsf T}\bm{v})=N\lambda\bm{v}$，故两个映射在特征子空间上互逆（相差因子 $N\lambda$），特征子空间维数相同，即 $\lambda>0$ 的特征值重数相同。非负性：$\bm{v}^{\mathsf T}\bm{S}_{\mathrm{d}}\bm{v}=N^{-1}\lVert\bm{X}^{\mathsf T}\bm{v}\rVert^{2}\geqslant0$。零特征值个数为 $N-\operatorname{rank}\bm{S}_{\mathrm{d}}=N-\operatorname{rank}\bm{X}$。
+\end{proof}
+
+\begin{proposition}[高维特征向量的归一化]\label{proposition:ch16-高维归一化}
+设 $\bm{v}\in\mathbb{R}^{N}$ 满足 $\lVert\bm{v}\rVert=1$ 与\eqref{align:ch16-高维v}，$\lambda>0$。则
 \begin{align}
-  \bm{u}_i=\frac{1}{(N\lambda_i)^{1/2}}\bm{X}^{\mathsf T}\bm{v}_i.
-  \label{align:ch16-高维归一化}
+\bm{u}=\frac{1}{(N\lambda)^{\frac12}}\bm{X}^{\mathsf T}\bm{v}\label{align:ch16-高维归一化}
 \end{align}
+满足 $\lVert\bm{u}\rVert=1$ 与 $\bm{S}\bm{u}=\lambda\bm{u}$；并且
+\begin{align}
+\Bigl(\frac{1}{N}\bm{X}^{\mathsf T}\bm{X}\Bigr)(\bm{X}^{\mathsf T}\bm{v})=\lambda(\bm{X}^{\mathsf T}\bm{v}).\label{align:ch16-高维回代}
+\end{align}
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch16-高维v}，$\bm{X}\bm{X}^{\mathsf T}\bm{v}=N\lambda\bm{v}$，故
+\begin{align*}
+\lVert\bm{X}^{\mathsf T}\bm{v}\rVert^{2}=\bm{v}^{\mathsf T}\bm{X}\bm{X}^{\mathsf T}\bm{v}=N\lambda\lVert\bm{v}\rVert^{2}=N\lambda,
+\end{align*}
+即 $\lVert\bm{u}\rVert=1$。又
+\begin{align*}
+\bm{S}\bm{u}=\frac{1}{N}\bm{X}^{\mathsf T}\bm{X}\frac{1}{(N\lambda)^{\frac12}}\bm{X}^{\mathsf T}\bm{v}
+=\frac{1}{(N\lambda)^{\frac12}}\bm{X}^{\mathsf T}\Bigl(\frac{1}{N}\bm{X}\bm{X}^{\mathsf T}\bm{v}\Bigr)
+=\frac{\lambda}{(N\lambda)^{\frac12}}\bm{X}^{\mathsf T}\bm{v}=\lambda\bm{u}.
+\end{align*}
+\eqref{align:ch16-高维回代}即 $\bm{S}(\bm{X}^{\mathsf T}\bm{v})=\lambda(\bm{X}^{\mathsf T}\bm{v})$，由上式与 $\bm{X}\bm{X}^{\mathsf T}\bm{v}=N\lambda\bm{v}$ 得到。
+\end{proof}
 
-总之，要应用这种方法，我们需要首先计算 $\bm{X}\bm{X}^{\mathsf T}$，然后找到它的特征向量和特征值，最后使用\eqref{align:ch16-高维归一化}在原始数据空间中计算特征向量。
-
-\begin{remark}
-这一小节要解决的问题是“样本数少于维数”时 PCA 的可行性，包含两层困难。其一是统计上的：$N$ 个数据点至多张成 $N-1$ 维的子空间，因此当 $M\geqslant N$ 时，超出 $N-1$ 的那些“主成分”对应的方差恒为零，继续增加主成分数没有意义；这解释了为什么要求 $M\leqslant N-1$。其二是计算上的：$\bm{S}$ 是 $D\times D$ 矩阵，当 $D$ 达到百万量级时既无法存下也无法分解。
-
-\eqref{align:ch16-高维对偶}—\eqref{align:ch16-高维v}给出的对偶技巧把问题从 $D\times D$ 转到 $N\times N$：$\bm{X}\bm{X}^{\mathsf T}$ 与 $\bm{X}^{\mathsf T}\bm{X}$ 的非零特征值完全相同（这是 $\bm{A}\bm{B}$ 与 $\bm{B}\bm{A}$ 的非零谱相同这一事实的特例），因此只需对 $N\times N$ 矩阵作特征分解，代价从 $\mathcal{O}(D^3)$ 降到 $\mathcal{O}(N^3)$。\eqref{align:ch16-高维归一化}中的因子 $(N\lambda_i)^{-1/2}$ 来自 $\|\bm{X}^{\mathsf T}\bm{v}_i\|^2=\bm{v}_i^{\mathsf T}\bm{X}\bm{X}^{\mathsf T}\bm{v}_i=N\lambda_i\bm{v}_i^{\mathsf T}\bm{v}_i=N\lambda_i$，这一步用了 $\bm{v}_i$ 已是单位向量以及\eqref{align:ch16-高维v}；若 $\lambda_i=0$ 则该方向无从归一化，这与“零方差方向”是同一件事。
+\begin{remark}\label{remark:ch16-高维计算}
+\cref{proposition:ch16-对偶特征问题,proposition:ch16-对偶谱,proposition:ch16-高维归一化}把特征问题化为 $N\times N$ 矩阵的特征问题，计算成本为 $\mathcal{O}(N^{3})$ 而非 $\mathcal{O}(D^{3})$，适用于 $N<D$。由\cref{proposition:ch16-高维秩}，当 $M>N-1$ 时主子空间没有意义，因为数据张成的仿射子空间维数至多 $N-1$。
 \end{remark}
 
 \end{document}

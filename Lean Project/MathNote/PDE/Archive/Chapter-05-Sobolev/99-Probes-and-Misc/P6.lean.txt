@@ -1,0 +1,134 @@
+
+/-- **Morrey 的一致范数估计**：`|u(x)| ≤ 2C(‖u‖_{L^p} + ‖Du‖_{L^p})`。
+
+证明：`|u(x)| ≤ ⨍_{B(x,1)}|u(x)-u(z)| + ⨍_{B(x,1)}|u(z)|`，
+第一项用 `gns.ball_integral_estimate`（`r = 1`），第二项用球上的 Hölder
+（`gns.lintegral_le_eLpNorm_mul_rpow_volume`），最后除以 `|B(x,1)| = ω_n`。 -/
+theorem gns.supNorm_le (hn : 0 < n) {p : ℝ} (hnp : (n : ℝ) < p)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : ContDiff ℝ 1 u)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    ENNReal.ofReal |u x| ≤
+      ENNReal.ofReal (2 * gns.morreyConst n p) *
+        (eLpNorm u (ENNReal.ofReal p) volume +
+          eLpNorm (fun z => ‖fderiv ℝ u z‖) (ENNReal.ofReal p) volume) := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := lt_trans hn0 hnp
+  have hp1 : (1 : ℝ) < p := by
+    have h1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hq0 : (0 : ℝ) < 1 - 1 / p := by
+    have h : 1 / p < 1 := by rw [div_lt_one hp0]; linarith
+    linarith
+  have ha : (0 : ℝ) < gns.ballConst n := gns.ballConst_pos n
+  have hκ1 : 1 ≤ p / (p - (n : ℝ)) := by
+    rw [le_div_iff₀ (by linarith : (0 : ℝ) < p - (n : ℝ))]
+    linarith
+  set M : ℝ≥0∞ := eLpNorm (fun z => ‖fderiv ℝ u z‖) (ENNReal.ofReal p) volume with hMdef
+  set M1 : ℝ≥0∞ := eLpNorm u (ENNReal.ofReal p) volume with hM1def
+  have hvol : volume (Metric.ball x 1) = ENNReal.ofReal (gns.ballConst n) := by
+    rw [gns.volume_ball_eq hn (by norm_num : (0 : ℝ) ≤ 1), one_pow, one_mul]
+  -- 两项的界
+  have hA : ∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u x - u z|
+      ≤ ENNReal.ofReal (p / (p - (n : ℝ)) * gns.ballConst n ^ (1 - 1 / p)) * M := by
+    have h := gns.ball_integral_estimate hn hnp hu x (by norm_num : (0 : ℝ) < 1)
+    rw [Real.one_rpow, mul_one] at h
+    exact h
+  have hB : ∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u z|
+      ≤ ENNReal.ofReal (gns.ballConst n ^ (1 - 1 / p)) * M1 := by
+    have hhm := gns.lintegral_le_eLpNorm_mul_rpow_volume
+      (s := Metric.ball x 1) (f := fun z => u z) hp1 hu.continuous.aemeasurable
+    have hcongr : ∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u z|
+        = ∫⁻ z in Metric.ball x 1, ‖u z‖ₑ :=
+      lintegral_congr fun z => (Real.eNorm_eq_ofReal_abs (u z)).symm
+    have hmono : eLpNorm u (ENNReal.ofReal p) (volume.restrict (Metric.ball x 1)) ≤ M1 := by
+      rw [hM1def]
+      exact eLpNorm_mono_measure _ Measure.restrict_le_self
+    calc ∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u z|
+        = ∫⁻ z in Metric.ball x 1, ‖u z‖ₑ := hcongr
+      _ ≤ eLpNorm u (ENNReal.ofReal p) (volume.restrict (Metric.ball x 1)) *
+            (volume (Metric.ball x 1)) ^ (1 - 1 / p) := hhm
+      _ ≤ M1 * (volume (Metric.ball x 1)) ^ (1 - 1 / p) := mul_le_mul_left hmono _
+      _ = ENNReal.ofReal (gns.ballConst n ^ (1 - 1 / p)) * M1 := by
+          rw [hvol, ENNReal.ofReal_rpow_of_nonneg ha.le hq0.le, mul_comm]
+  -- `ω^{1-1/p} ≤ C ω`
+  have hle1 : ENNReal.ofReal (gns.ballConst n ^ (1 - 1 / p))
+      ≤ ENNReal.ofReal (gns.morreyConst n p) * ENNReal.ofReal (gns.ballConst n) := by
+    rw [← ENNReal.ofReal_mul (by have h := gns.morreyConst_pos hp0 hnp; positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    calc gns.ballConst n ^ (1 - 1 / p)
+        = 1 * gns.ballConst n ^ (1 - 1 / p) := (one_mul _).symm
+      _ ≤ (p / (p - (n : ℝ))) * gns.ballConst n ^ (1 - 1 / p) :=
+          mul_le_mul_of_nonneg_right hκ1 (Real.rpow_nonneg ha.le _)
+      _ = gns.morreyConst n p * gns.ballConst n := gns.morreyConst_mul_ballConst hp0 hnp
+  -- 合并
+  have key : ENNReal.ofReal |u x| * ENNReal.ofReal (gns.ballConst n)
+      ≤ ENNReal.ofReal (2 * gns.morreyConst n p) * (M1 + M) * ENNReal.ofReal (gns.ballConst n) := by
+    have e1 : ENNReal.ofReal |u x| * ENNReal.ofReal (gns.ballConst n)
+        = ∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u x| := by
+      rw [lintegral_const, Measure.restrict_apply_univ, hvol]
+    have e2 : ∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u x|
+        ≤ ∫⁻ z in Metric.ball x 1,
+            (ENNReal.ofReal |u x - u z| + ENNReal.ofReal |u z|) := by
+      refine lintegral_mono fun z => ?_
+      rw [← ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hsplit : |u x| = |(u x - u z) + u z| := by
+        congr 1
+        ring
+      calc |u x| = |(u x - u z) + u z| := hsplit
+        _ ≤ |u x - u z| + |u z| := abs_add_le _ _
+    have hmeas1 : Measurable fun z : EuclideanSpace ℝ (Fin n) => ENNReal.ofReal |u x - u z| :=
+      (continuous_const.sub hu.continuous).abs.measurable.ennreal_ofReal
+    have e3 : ∫⁻ z in Metric.ball x 1,
+          (ENNReal.ofReal |u x - u z| + ENNReal.ofReal |u z|)
+        = (∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u x - u z|) +
+          (∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u z|) :=
+      lintegral_add_left hmeas1 _
+    have hmceq : ENNReal.ofReal (p / (p - (n : ℝ)) * gns.ballConst n ^ (1 - 1 / p))
+        = ENNReal.ofReal (gns.morreyConst n p * gns.ballConst n) := by
+      rw [gns.morreyConst_mul_ballConst hp0 hnp]
+    have h2le : ENNReal.ofReal (gns.morreyConst n p) ≤ ENNReal.ofReal (2 * gns.morreyConst n p) := by
+      refine ENNReal.ofReal_le_ofReal ?_
+      have h := gns.morreyConst_pos hp0 hnp
+      linarith
+    calc ENNReal.ofReal |u x| * ENNReal.ofReal (gns.ballConst n)
+        = ∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u x| := e1
+      _ ≤ ∫⁻ z in Metric.ball x 1,
+            (ENNReal.ofReal |u x - u z| + ENNReal.ofReal |u z|) := e2
+      _ = (∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u x - u z|) +
+          (∫⁻ z in Metric.ball x 1, ENNReal.ofReal |u z|) := e3
+      _ ≤ ENNReal.ofReal (p / (p - (n : ℝ)) * gns.ballConst n ^ (1 - 1 / p)) * M +
+          ENNReal.ofReal (gns.ballConst n ^ (1 - 1 / p)) * M1 := add_le_add hA hB
+      _ = ENNReal.ofReal (gns.morreyConst n p * gns.ballConst n) * M +
+          ENNReal.ofReal (gns.ballConst n ^ (1 - 1 / p)) * M1 := by rw [hmceq]
+      _ ≤ ENNReal.ofReal (gns.morreyConst n p * gns.ballConst n) * M +
+          (ENNReal.ofReal (gns.morreyConst n p) * ENNReal.ofReal (gns.ballConst n)) * M1 := by
+          exact add_le_add le_rfl (mul_le_mul_left hle1 _)
+      _ = ENNReal.ofReal (gns.morreyConst n p) * ENNReal.ofReal (gns.ballConst n) * (M1 + M) := by
+          rw [ENNReal.ofReal_mul (by have h := gns.morreyConst_pos hp0 hnp; positivity)]
+          ring
+      _ ≤ ENNReal.ofReal (2 * gns.morreyConst n p) * ENNReal.ofReal (gns.ballConst n) * (M1 + M) := by
+          refine mul_le_mul_left (mul_le_mul_left h2le _) _
+      _ = ENNReal.ofReal (2 * gns.morreyConst n p) * (M1 + M) * ENNReal.ofReal (gns.ballConst n) := by
+          ring
+  -- 除以 `ω_n`
+  have ha0 : ENNReal.ofReal (gns.ballConst n) ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr ha
+  have hatop : ENNReal.ofReal (gns.ballConst n) ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hdiv : ENNReal.ofReal |u x|
+      = (ENNReal.ofReal (gns.ballConst n))⁻¹ *
+        (ENNReal.ofReal |u x| * ENNReal.ofReal (gns.ballConst n)) := by
+    rw [mul_comm (ENNReal.ofReal |u x|), ← mul_assoc,
+      ENNReal.inv_mul_cancel ha0 hatop, one_mul]
+  rw [hdiv]
+  have step1 : (ENNReal.ofReal (gns.ballConst n))⁻¹ *
+        (ENNReal.ofReal |u x| * ENNReal.ofReal (gns.ballConst n))
+      ≤ (ENNReal.ofReal (gns.ballConst n))⁻¹ *
+        (ENNReal.ofReal (2 * gns.morreyConst n p) * (M1 + M) * ENNReal.ofReal (gns.ballConst n)) := by
+    gcongr
+  refine le_trans step1 (le_of_eq ?_)
+  calc (ENNReal.ofReal (gns.ballConst n))⁻¹ *
+        (ENNReal.ofReal (2 * gns.morreyConst n p) * (M1 + M) * ENNReal.ofReal (gns.ballConst n))
+      = ((ENNReal.ofReal (gns.ballConst n))⁻¹ * ENNReal.ofReal (gns.ballConst n)) *
+        (ENNReal.ofReal (2 * gns.morreyConst n p) * (M1 + M)) := by ring
+    _ = ENNReal.ofReal (2 * gns.morreyConst n p) * (M1 + M) := by
+        rw [ENNReal.inv_mul_cancel ha0 hatop, one_mul]

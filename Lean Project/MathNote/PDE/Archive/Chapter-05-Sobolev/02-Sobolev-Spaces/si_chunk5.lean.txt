@@ -1,0 +1,71 @@
+/-- **磨光核与 `ContDiffBump.normed` 一致**。 -/
+theorem molKernel_eq_normed {n : ℕ} (ε : ℝ) (hε : 0 < ε) :
+    molKernel (n := n) ε hε = (molBump (n := n) ε hε).normed volume := by
+  funext y
+  simp only [molKernel, molNorm, ContDiffBump.normed, div_eq_mul_inv]
+
+/-- **磨光在 `L¹_loc` 中几乎处处收敛到原函数**（Evans 5.6.1 的第一步）。
+
+由 `ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable`（Lebesgue 微分定理）
+与 `molKernel_eq_normed` 直接得到。 -/
+theorem mollify_ae_tendsto {n : ℕ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : LocallyIntegrable u volume) {ε : ℕ → ℝ} (hε : ∀ k, 0 < ε k)
+    (hε0 : Filter.Tendsto ε Filter.atTop (𝓝 0)) :
+    ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))),
+      Filter.Tendsto (fun k : ℕ => mollify (n := n) (ε k) (hε k) u x)
+        Filter.atTop (𝓝 (u x)) := by
+  have hφ : Filter.Tendsto (fun k => (molBump (n := n) (ε k) (hε k)).rOut) Filter.atTop (𝓝 0) := by
+    have h2 : (fun k => (molBump (n := n) (ε k) (hε k)).rOut) = fun k => 2 * ε k := by
+      funext k
+      rw [molBump_rOut]
+    rw [h2]
+    simpa using hε0.const_mul (2 : ℝ)
+  have h'φ : ∀ᶠ k in Filter.atTop,
+      (molBump (n := n) (ε k) (hε k)).rOut ≤ 2 * (molBump (n := n) (ε k) (hε k)).rIn := by
+    filter_upwards with k
+    rw [molBump_rOut, molBump_rIn]
+    linarith [hε k]
+  have h := ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+    (μ := (volume : Measure (EuclideanSpace ℝ (Fin n))))
+    (φ := fun k => molBump (n := n) (ε k) (hε k)) (l := Filter.atTop) (K := 2) hφ h'φ hu
+  filter_upwards [h] with x hx
+  have heq : (fun k : ℕ => ((molBump (n := n) (ε k) (hε k)).normed volume ⋆[
+        ContinuousLinearMap.lsmul ℝ ℝ, volume] u) x)
+      = fun k : ℕ => mollify (n := n) (ε k) (hε k) u x := by
+    funext k
+    rw [mollify_eq_convolution, molKernel_eq_normed]
+  rwa [heq] at hx
+
+/-- **磨光在连续点处收敛**（Evans 5.6.1 的第二步：`u^ε(x) → u(x)`）。
+
+由 `ContDiffBump.dist_normed_convolution_le`：`u` 在 `x` 的 `rOut` 邻域内
+与 `u x` 相差不超过 `δ`，则 `|u^ε(x) - u(x)| ≤ δ`。 -/
+theorem mollify_tendsto_of_continuousAt {n : ℕ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : LocallyIntegrable u volume) {x : EuclideanSpace ℝ (Fin n)}
+    (hx : ContinuousAt u x) {ε : ℕ → ℝ} (hε : ∀ k, 0 < ε k)
+    (hε0 : Filter.Tendsto ε Filter.atTop (𝓝 0)) :
+    Filter.Tendsto (fun k : ℕ => mollify (n := n) (ε k) (hε k) u x)
+      Filter.atTop (𝓝 (u x)) := by
+  rw [show (fun k : ℕ => mollify (n := n) (ε k) (hε k) u x)
+      = fun k : ℕ => ((molBump (n := n) (ε k) (hε k)).normed volume ⋆[
+          ContinuousLinearMap.lsmul ℝ ℝ, volume] u) x from by
+        funext k
+        rw [mollify_eq_convolution, molKernel_eq_normed]]
+  rw [Metric.tendsto_atTop]
+  intro δ hδ
+  obtain ⟨ρ, hρ, hρc⟩ := Metric.continuousAt_iff.mp hx (δ / 2) (by linarith)
+  have h2 : Filter.Tendsto (fun k => 2 * ε k) Filter.atTop (𝓝 0) := by
+    simpa using hε0.const_mul (2 : ℝ)
+  obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp (h2.eventually (Iio_mem_nhds hρ))
+  refine ⟨K, fun k hk => ?_⟩
+  have hlt : (molBump (n := n) (ε k) (hε k)).rOut < ρ := by
+    rw [molBump_rOut]
+    exact hK k hk
+  have hbound := ContDiffBump.dist_normed_convolution_le
+    (μ := (volume : Measure (EuclideanSpace ℝ (Fin n))))
+    (φ := molBump (n := n) (ε k) (hε k)) (x₀ := x) (ε := δ / 2)
+    hu.aestronglyMeasurable (fun y hy => le_of_lt (hρc y (by
+      rw [Metric.mem_ball] at hy
+      rw [dist_comm]
+      exact lt_trans hy hlt)))
+  linarith

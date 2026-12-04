@@ -1,0 +1,187 @@
+import LeanProject.MathNote.PDE.OtherSpaces
+
+open MeasureTheory
+open scoped Topology ENNReal Interval
+
+namespace LeanProject.PDE
+
+namespace otherSpaces
+
+variable {n : ℕ}
+
+/-- `HasWeakDerivMulti v [i] g` 就是 `HasWeakDeriv v g i`。 -/
+theorem hasWeakDeriv_of_hasWeakDerivMulti_singleton
+    {v g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (h : HasWeakDerivMulti v [i] g) : HasWeakDeriv v g i := by
+  obtain ⟨h', hh', hg'⟩ := h
+  rw [show h' = v from hh'] at hg'
+  exact hg'
+
+/-- `weakDerivRep v i` 的 `L²` 半范数不超过 `W^{1,2}` 半范数（`wkpENorm` 的 `[i]`-项）。 -/
+theorem eLpNorm_weakDerivRep_le_wkpENorm {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {v : EuclideanSpace ℝ (Fin n) → ℝ} (h : MemWkpOn 2 1 Ω v) (i : Fin n) :
+    eLpNorm (weakDerivRep v i) 2 (volume.restrict Ω) ≤ wkpENorm 2 1 Ω v h := by
+  classical
+  have hnil : eLpNorm (weakDerivRep v i) 2 (volume.restrict Ω) =
+      eLpNorm (Classical.choose (h [i] (mem_listsUpTo.mp
+        (show [i] ∈ listsUpTo (n := n) 1 from mem_listsUpTo.mpr (by simp)))))
+        2 (volume.restrict Ω) := by
+    have hspec : HasWeakDeriv v (Classical.choose (h [i] (mem_listsUpTo.mp
+        (mem_listsUpTo.mpr (by simp))))) i :=
+      hasWeakDeriv_of_hasWeakDerivMulti_singleton (Classical.choose_spec (h [i] _)).1
+    exact (eLpNorm_congr_ae (ae_restrict_of_ae (weakDerivRep_ae_eq hspec).symm)).symm
+  rw [wkpENorm, hnil]
+  exact Finset.single_le_sum
+    (f := fun is : ↥(listsUpTo (n := n) 1) =>
+      eLpNorm (Classical.choose (h is.1 (mem_listsUpTo.mp is.2))) 2 (volume.restrict Ω))
+    (fun _ _ => bot_le)
+    (Finset.mem_attach _ ⟨[i], mem_listsUpTo.mpr (by simp)⟩)
+
+/-- **表示 ⇒ `H^{-1}`**（Riesz 表示定理的反向）：若 `f` 有表示
+`(f₀,f₁,…,fₙ) ∈ L²(U)^{n+1}`，则 `f ∈ H^{-1}(U)`。 -/
+theorem IsHneg1Representation.memHneg1 {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {F : Hneg1Rep n} {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ}
+    (hF : IsHneg1Representation F Ω f) : MemHneg1 Ω f := by
+  classical
+  obtain ⟨hf0, hfi, hEq⟩ := hF
+  -- 记号
+  set μ := volume.restrict Ω with hμ
+  -- 0 阶项的线性
+  have h0add : ∀ a b : EuclideanSpace ℝ (Fin n) → ℝ, MemWkpOn 2 1 Ω a →
+      MemWkpOn 2 1 Ω b →
+      (∫ x in Ω, F.f0 x * (a + b) x) =
+        (∫ x in Ω, F.f0 x * a x) + ∫ x in Ω, F.f0 x * b x := by
+    intro a b ha hb
+    have haLp : MemLp a 2 μ := MemWkpOn.memLp ha
+    have hbLp : MemLp b 2 μ := MemWkpOn.memLp hb
+    rw [← integral_add (hf0.integrable_mul haLp) (hf0.integrable_mul hbLp)]
+    congr 1
+    funext x
+    simp only [Pi.add_apply, mul_add]
+  -- 一阶项的线性（弱导数代表）
+  have h1add : ∀ (a b : EuclideanSpace ℝ (Fin n) → ℝ) (i : Fin n), MemWkpOn 2 1 Ω a →
+      MemWkpOn 2 1 Ω b →
+      (∫ x in Ω, F.fi i x * weakDerivRep (a + b) i x) =
+        (∫ x in Ω, F.fi i x * weakDerivRep a i x) +
+          ∫ x in Ω, F.fi i x * weakDerivRep b i x := by
+    intro a b i ha hb
+    have haD : MemLp (weakDerivRep a i) 2 μ :=
+      memLp_weakDerivRep (exists_hasWeakDeriv_of_memWkpOn ha i)
+    have hbD : MemLp (weakDerivRep b i) 2 μ :=
+      memLp_weakDerivRep (exists_hasWeakDeriv_of_memWkpOn hb i)
+    have hae : weakDerivRep (a + b) i =ᵐ[volume] weakDerivRep a i + weakDerivRep b i :=
+      weakDerivRep_add (exists_hasWeakDeriv_of_memWkpOn ha i)
+        (exists_hasWeakDeriv_of_memWkpOn hb i)
+    have h1 : (∫ x in Ω, F.fi i x * (weakDerivRep a i + weakDerivRep b i) x) =
+        (∫ x in Ω, F.fi i x * weakDerivRep a i x) +
+          ∫ x in Ω, F.fi i x * weakDerivRep b i x := by
+      rw [← integral_add ((hfi i).integrable_mul haD) ((hfi i).integrable_mul hbD)]
+      congr 1
+      funext x
+      simp only [Pi.add_apply, mul_add]
+    rw [← h1]
+    apply integral_congr_ae
+    filter_upwards [ae_restrict_of_ae hae] with x hx
+    rw [hx]
+  refine ⟨?_, ?_, (eLpNorm F.f0 2 μ).toReal + ∑ i : Fin n, (eLpNorm (F.fi i) 2 μ).toReal,
+    add_nonneg ENNReal.toReal_nonneg (Finset.sum_nonneg (fun i _ => ENNReal.toReal_nonneg)), ?_⟩
+  · -- (a) 可加性
+    intro u v hu hv
+    have huv : MemWkp0On 2 1 Ω (u + v) :=
+      MemWkp0On.add (p := 2) (k := 1) (by norm_num) hu hv
+    rw [hEq (u + v) huv, hEq u hu, hEq v hv]
+    show (∫ x in Ω, F.f0 x * (u + v) x) +
+          ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep (u + v) i x)
+        = ((∫ x in Ω, F.f0 x * u x) +
+            ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep u i x)) +
+          ((∫ x in Ω, F.f0 x * v x) +
+            ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep v i x))
+    rw [h0add u v hu.toMemWkpOn hv.toMemWkpOn,
+      Finset.sum_congr rfl
+        (fun i (_ : i ∈ (Finset.univ : Finset (Fin n))) =>
+          h1add u v i hu.toMemWkpOn hv.toMemWkpOn),
+      Finset.sum_add_distrib]
+    ring
+  · -- (b) 齐次性
+    intro c u hu
+    have hcu : MemWkp0On 2 1 Ω (c • u) := MemWkp0On.const_mul hu c
+    rw [hEq (c • u) hcu, hEq u hu]
+    have hstep0 : (∫ x in Ω, F.f0 x * (c • u) x) = c * ∫ x in Ω, F.f0 x * u x := by
+      rw [← integral_const_mul]
+      congr 1
+      funext x
+      simp only [Pi.smul_apply, smul_eq_mul]
+      ring
+    have hstepi : ∀ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep (c • u) i x)
+        = c * ∫ x in Ω, F.fi i x * weakDerivRep u i x := by
+      intro i
+      have huD : MemLp (weakDerivRep u i) 2 μ :=
+        memLp_weakDerivRep (exists_hasWeakDeriv_of_memWkpOn hu.toMemWkpOn i)
+      have hae : weakDerivRep (c • u) i =ᵐ[volume] c • weakDerivRep u i :=
+        weakDerivRep_const_mul c (exists_hasWeakDeriv_of_memWkpOn hu.toMemWkpOn i)
+      have h1 : (∫ x in Ω, F.fi i x * (c • weakDerivRep u i) x) =
+          c * ∫ x in Ω, F.fi i x * weakDerivRep u i x := by
+        rw [← integral_const_mul]
+        congr 1
+        funext x
+        simp only [Pi.smul_apply, smul_eq_mul]
+        ring
+      rw [← h1]
+      apply integral_congr_ae
+      filter_upwards [ae_restrict_of_ae hae] with x hx
+      rw [hx]
+    show (∫ x in Ω, F.f0 x * (c • u) x) +
+          ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep (c • u) i x)
+        = c * ((∫ x in Ω, F.f0 x * u x) +
+            ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep u i x))
+    rw [hstep0, Finset.sum_congr rfl
+      (fun i (_ : i ∈ (Finset.univ : Finset (Fin n))) => hstepi i), Finset.mul_sum, mul_add]
+  · -- (c) 有界性
+    intro u hu
+    rw [hEq u hu]
+    set N : ℝ := (wkpENorm 2 1 Ω u hu.toMemWkpOn).toReal with hN
+    have huLp : MemLp u 2 μ := MemWkpOn.memLp hu.toMemWkpOn
+    have hb0 : |∫ x in Ω, F.f0 x * u x| ≤ (eLpNorm F.f0 2 μ).toReal * N := by
+      have h := norm_integral_mul_le_l2 (f := F.f0) (g := u) hf0 huLp
+      have hNle : (eLpNorm u 2 μ).toReal ≤ N :=
+        ENNReal.toReal_mono (ne_of_lt (wkpENorm_lt_top hu.toMemWkpOn))
+          (eLpNorm_le_wkpENorm hu.toMemWkpOn)
+      rw [Real.norm_eq_abs] at h
+      exact h.trans (mul_le_mul_of_nonneg_left hNle ENNReal.toReal_nonneg)
+    have hbi : ∀ i : Fin n,
+        |∫ x in Ω, F.fi i x * weakDerivRep u i x| ≤ (eLpNorm (F.fi i) 2 μ).toReal * N := by
+      intro i
+      have huD : MemLp (weakDerivRep u i) 2 μ :=
+        memLp_weakDerivRep (exists_hasWeakDeriv_of_memWkpOn hu.toMemWkpOn i)
+      have h := norm_integral_mul_le_l2 (f := F.fi i) (g := weakDerivRep u i) (hfi i) huD
+      have hNle : (eLpNorm (weakDerivRep u i) 2 μ).toReal ≤ N :=
+        ENNReal.toReal_mono (ne_of_lt (wkpENorm_lt_top hu.toMemWkpOn))
+          (eLpNorm_weakDerivRep_le_wkpENorm hu.toMemWkpOn i)
+      rw [Real.norm_eq_abs] at h
+      exact h.trans (mul_le_mul_of_nonneg_left hNle ENNReal.toReal_nonneg)
+    show |(∫ x in Ω, F.f0 x * u x) +
+        ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep u i x)| ≤
+      ((eLpNorm F.f0 2 μ).toReal + ∑ i : Fin n, (eLpNorm (F.fi i) 2 μ).toReal) * N
+    calc |(∫ x in Ω, F.f0 x * u x) +
+          ∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep u i x)|
+        ≤ |∫ x in Ω, F.f0 x * u x| +
+          |∑ i : Fin n, (∫ x in Ω, F.fi i x * weakDerivRep u i x)| := abs_add_le _ _
+      _ ≤ |∫ x in Ω, F.f0 x * u x| +
+          ∑ i : Fin n, |∫ x in Ω, F.fi i x * weakDerivRep u i x| := by
+          have := Finset.abs_sum_le_sum_abs
+            (s := (Finset.univ : Finset (Fin n)))
+            (f := fun i => ∫ x in Ω, F.fi i x * weakDerivRep u i x)
+          linarith
+      _ ≤ (eLpNorm F.f0 2 μ).toReal * N +
+          ∑ i : Fin n, (eLpNorm (F.fi i) 2 μ).toReal * N := by
+          have hsum : (∑ i : Fin n, |∫ x in Ω, F.fi i x * weakDerivRep u i x|) ≤
+              ∑ i : Fin n, (eLpNorm (F.fi i) 2 μ).toReal * N :=
+            Finset.sum_le_sum (fun i _ => hbi i)
+          linarith
+      _ = ((eLpNorm F.f0 2 μ).toReal + ∑ i : Fin n, (eLpNorm (F.fi i) 2 μ).toReal) * N := by
+          rw [Finset.sum_mul]
+          ring
+
+end otherSpaces
+
+end LeanProject.PDE

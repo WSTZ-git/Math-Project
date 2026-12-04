@@ -6,456 +6,479 @@
 
 \section{神经信息传递}\label{section:ch13-神经信息传递}
 
-确保节点标签置换下的不变性或等变性是我们将深度神经网络应用于图结构化数据时的一个关键考虑。另一个关键考量是我们想要利用深度神经网络的表示能力，所以我们保留了“层”的概念，即可以对每一层进行重复的计算变换。如果网络的每一层都在节点重新排序后保持等变性，那么多层叠加后的网络也将保持等变性，同时网络的每一层都受益于图结构信息。
+若网络的每一层在节点重排下等变，则多层复合也等变；每一层还须是灵活的非线性函数、对其参数可微；参数共享使模型能处理变长输入并在大型图上扩展。
 
-对于输出代表节点级预测的网络，整个网络将按要求表现出等变性。如果网络用来预测图级属性，那么可以在网络的最后添加一个对输入的排列顺序不敏感（置换不变）的层。我们还想确保网络的每一层都是一个高度灵活的非线性函数，并且对其参数具有可微性，以便可以使用自动微分计算梯度，从而通过随机梯度下降进行训练。
+\begin{proposition}[等变层的复合]\label{proposition:ch13-复合等变}
+设 $L\in\mathbb{N}$，$\bm{H}^{(l)}\in\mathbb{R}^{N\times D_l}$，$l=0,\cdots,L$，$\bm{A}\in\mathbb{R}^{N\times N}$，映射 $F_l$ 满足：对每个置换矩阵 $\bm{P}$ 与相应参数 $\bm{W}^{(l)}$ 有
+\begin{align}
+\bm{P}F_l\bigl(\bm{H},\bm{A},\bm{W}^{(l)}\bigr)=F_l\bigl(\bm{P}\bm{H},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(l)}\bigr).
+\label{align:ch13-层等变条件}
+\end{align}
+令 $\bm{H}^{(l)}:=F_l(\bm{H}^{(l-1)},\bm{A},\bm{W}^{(l)})$，并令 $\widehat{\bm{H}}^{(l)}$ 为以 $(\bm{P}\bm{H}^{(0)},\bm{P}\bm{A}\bm{P}^{\mathsf T})$ 替代 $(\bm{H}^{(0)},\bm{A})$ 后按同样递推所得的矩阵。则
+\begin{align}
+\widehat{\bm{H}}^{(l)}=\bm{P}\bm{H}^{(l)},\qquad l=0,\cdots,L.
+\label{align:ch13-复合等变}
+\end{align}
+\end{proposition}
+\begin{proof}
+对 $l$ 归纳。$l=0$ 时 $\widehat{\bm{H}}^{(0)}=\bm{P}\bm{H}^{(0)}$ 即初值。设 $\widehat{\bm{H}}^{(l-1)}=\bm{P}\bm{H}^{(l-1)}$，则由递推定义与\eqref{align:ch13-层等变条件}，
+\begin{align*}
+\widehat{\bm{H}}^{(l)}=F_l\bigl(\widehat{\bm{H}}^{(l-1)},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(l)}\bigr)
+=F_l\bigl(\bm{P}\bm{H}^{(l-1)},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(l)}\bigr)
+=\bm{P}F_l\bigl(\bm{H}^{(l-1)},\bm{A},\bm{W}^{(l)}\bigr)=\bm{P}\bm{H}^{(l)}.
+\end{align*}
+故\eqref{align:ch13-复合等变}对一切 $l$ 成立。
+\end{proof}
 
-图的规模各不相同。例如，不同的分子可以有不同数量的原子，因此标准神经网络使用固定长度表示是不合适的。因此，网络应该能够处理变长输入，正如我们在 Transformer 网络中看到的那样（参见\cref{chapter:ch12-Transformer与注意力机制}）。一些图可能非常大，例如有数百万参与者的社交网络，所以我们也希望构建具有良好扩展性的模型。为了将不变性和等变性内置于网络架构，并促进模型在大型图上的应用，参数共享将发挥重要作用，这一点毋庸置疑。
+\begin{remark}
+\cref{proposition:ch13-复合等变}只用到逐层的等变性\eqref{align:ch13-层等变条件}，未用到各层的具体形式；每层是否含可学习参数、参数是否跨层共享，都不影响结论。
+\end{remark}
 
 \subsection{卷积滤波器}\label{subsection:ch13-卷积滤波器}
 
-为了开发符合所有这些要求的框架，我们可以从使用卷积神经网络的图像处理中寻找灵感（参见\cref{chapter:ch10-卷积网络}）。首先我们注意到，图像可以视为图结构化数据的一个特定实例，在这个实例中，节点是像素，边代表图像中相邻的像素对，这里的相邻包括对角相邻的节点以及水平或垂直相邻的节点。
-
-在卷积网络中，我们对图像域进行逐层变换，某个层的一个像素的状态值是由前面层的相关像素的状态值通过计算决定的，用于计算的局部函数称为滤波器（参见\cref{section:ch10-卷积滤波器}）。
+图像是图结构化数据的一个特例：节点是像素，边连接水平、垂直与对角相邻的像素对。
 
 \begin{definition}[卷积滤波器]\label{definition:ch13-卷积滤波器}
-设 $H,W\geqslant1$ 为图像的高与宽，$\bm{Z}^{(l)}\in\mathbb{R}^{H\times W}$ 为第 $l$ 层的特征图，其 $(p,q)$ 元记为 $z^{(l)}_{p,q}$；设 $\mathcal{P}=\{0,1,2\}\times\{0,1,2\}$ 为 $3\times3$ 滤波器的相对位置集合，权重 $\{w_{a,b}\}_{(a,b)\in\mathcal{P}}\subset\mathbb{R}$ 与偏置 $b\in\mathbb{R}$ 均与像素位置无关，$f:\mathbb{R}\to\mathbb{R}$ 为逐元素作用的非线性函数且在 $\mathbb{R}$ 上可微。对像素 $i=(p,q)$，$1\leqslant p\leqslant H-2$，$1\leqslant q\leqslant W-2$，把 $(a,b)\in\mathcal{P}$ 按任一固定次序枚举为 $j=1,\cdots,9$，并置 $w_j=w_{a,b}$、$z_j^{(l)}=z^{(l)}_{p+a,q+b}$。若第 $(l+1)$ 层在像素 $i$ 处的激活由
+设 $M\in\mathbb{N}$，$f:\mathbb{R}\to\mathbb{R}$ 为可微非线性激活函数，$b\in\mathbb{R}$，$w_1,\cdots,w_{M^{2}}\in\mathbb{R}$。对第 $l$ 层中像素 $i$ 所在小块内的 $M^{2}$ 个像素 $j$ 定义
 \begin{align}
-z_i^{(l+1)}=f\!\left(\sum_j w_j\,z_j^{(l)}+b\right),
+z_i^{(l+1)}:=f\Bigl(\sum_{j}w_jz_j^{(l)}+b\Bigr),
 \label{align:ch13-卷积滤波}
 \end{align}
-给出，其中对 $j$ 的求和遍历该像素所在的 $3\times3$ 小块内的全部 $9$ 个位置，则称这一逐像素的计算为作用在第 $l$ 层特征图上的一个 $3\times3$ 卷积滤波器（如\cref{figure:ch13-卷积滤波器图结构}(a)所示），称 $w_j$ 为滤波器权重、$b$ 为偏置、$f$ 为激活函数。由于 $w_j$ 与 $b$ 不随 $i$ 改变，同一组参数在图像的全部小块上共享，因而参数个数与图像的像素数无关。
+其中 $w_j$ 与 $b$ 在各小块间共享、不带像素索引 $i$。称该局部函数为 $M\times M$ \textbf{卷积滤波器}（convolutional filter）；$M=3$ 时称 $3\times3$ 卷积滤波器。
 \end{definition}
-
-% SUPPLEMENT: parent=definition:ch13-卷积滤波器; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\eqref{align:ch13-卷积滤波}中有两点是后面推广的起点。其一是求和指标 $j$ 的取值范围：它不是全部像素，而只是与像素 $i$ 相邻的那 $9$ 个位置，这个范围由图像网格的邻接关系决定，换成一般的图就变成 $\mathcal{N}(i)$。其二是参数不带位置索引：$w_j$ 对所有小块相同，因而全部像素共享同一组权重。正是这一共享使参数量与图像大小无关，也使\eqref{align:ch13-卷积滤波}的卷积层具有平移等变性。\par
-需要区分 $w_j$ 的下标 $j$ 与节点的下标：$j$ 枚举的是一个 $3\times 3$ 小块内部的相对位置，它共有 $9$ 个取值，与图像中有多少个像素无关；而 $i$ 枚举的是像素。正因为这两类索引的性质不同，\eqref{align:ch13-卷积滤波}才可能在节点重排下失效——重排节点会打乱“相对位置”与“权重分量”的对应，而权重向量本身并没有随之重排。这一观察直接引出下面的图形式改写。
-\end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.85\textwidth]{ch13-fig13.3-conv-graph.png}
-  \caption{图像的卷积滤波器可以表示为一种图结构计算：(a) 在深度卷积网络的第 $(l+1)$ 层，节点 $i$ 的值是由第 $l$ 层局部像素区域激活值通过滤波器函数计算得来的；(b) 将同样的计算结构以图的形式表达，“消息”从节点 $i$ 的邻居节点流向节点 $i$}
+  \caption{卷积滤波器的一种图结构表示：(a) 第 $l+1$ 层节点 $i$ 的值由第 $l$ 层局部像素的激活经滤波器函数给出；(b) 同一计算表示为图，“消息”从节点 $i$ 的邻居节点流向节点 $i$。}
   \label{figure:ch13-卷积滤波器图结构}
 \end{figure}
 
-\eqref{align:ch13-卷积滤波}在第 $l$ 层节点置换下不是等变的，因为权重向量中的 $w_j$ 元素在排列上不是不变的。然而，我们可以通过进行一些简单的修改来实现等变性，具体步骤如下。首先将滤波器视为一个图，如\cref{figure:ch13-卷积滤波器图结构}(b)所示，并且从中分离出来自节点 $i$ 的贡献。其他 $8$ 个节点构成节点 $i$ 的邻居节点集合 $\mathcal{N}(i)$。
-
-\begin{definition}[图形式的卷积滤波器]\label{definition:ch13-图形式卷积滤波器}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，节点 $i$ 的邻居集合为 $\mathcal{N}(i)=\{j\in\mathcal{V}:\{i,j\}\in\mathcal{E}\}$；设 $\bm{z}^{(l)}=(z_1^{(l)},\cdots,z_N^{(l)})^{\mathsf T}\in\mathbb{R}^{N}$ 为第 $l$ 层的节点激活向量，$w_{\mathrm{neigh}},w_{\mathrm{self}},b\in\mathbb{R}$ 为三个与节点编号无关的实参数，$f:\mathbb{R}\to\mathbb{R}$ 为逐元素作用的非线性函数且在 $\mathbb{R}$ 上可微。若对每个 $i\in\mathcal{V}$，第 $(l+1)$ 层的激活由
-\begin{align}
-z_i^{(l+1)}=f\!\left(w_{\mathrm{neigh}}\sum_{j\in\mathcal{N}(i)}z_j^{(l)}+w_{\mathrm{self}}\,z_i^{(l)}+b\right),
-\label{align:ch13-图卷积滤波}
-\end{align}
-给出，其中求和遍历 $i$ 的全部邻居、$z_i^{(l)}$ 为节点自身在第 $l$ 层的激活，则把该计算称为图形式的卷积滤波器，把 $w_{\mathrm{neigh}}$ 称为邻居权重、$w_{\mathrm{self}}$ 称为自身权重、$b$ 称为偏置，并把按此式同步更新图中全部节点所得的一层称为图卷积层。这三个参数在同一层的全部节点间共享。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch13-图形式卷积滤波器; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\eqref{align:ch13-图卷积滤波}相对\eqref{align:ch13-卷积滤波}只做了两处改动，但这两处改动的地位并不相同。第一处是把“$3\times 3$ 小块内按相对位置编号的 $9$ 个权重 $w_j$”换成“邻居共用的一个标量 $w_{\mathrm{neigh}}$”：这消除了权重分量与邻居编号之间的对应关系，是获得等变性的关键。第二处是把节点自身从求和中分离出来，单独乘以 $w_{\mathrm{self}}$：这一步与等变性无关，它只是补回了“中心像素与邻居地位不同”这一信息，否则中心节点与邻居将无法区分。\par
-代价也必须说清楚：单个 $w_{\mathrm{neigh}}$ 的表达能力弱于 $9$ 个独立的 $w_j$，因为卷积层原本可以利用“上、下、左、右”等方向差异，而图形式的滤波器把所有邻居一视同仁。这正是为什么后续要引入对邻居嵌入先做变换的聚合算子（\eqref{align:ch13-深度集合聚合}）：用共享的 $\operatorname{MLP}_\phi$ 恢复表达力，同时不破坏对称性。\par
-系数 $w_{\mathrm{neigh}}$、$w_{\mathrm{self}}$ 与偏置 $b$ 必须在全部节点间共享；若允许每个节点有自己的参数，等变性立刻失效，因为重排节点会改变“哪个参数属于哪个节点”。
-\end{remark}
-
-\begin{proposition}[图形式卷积滤波器的置换等变性]\label{proposition:ch13-图滤波器等变性}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，$\mathcal{N}(i)=\{j\in\mathcal{V}:\{i,j\}\in\mathcal{E}\}$；设 $\pi:\mathcal{V}\to\mathcal{V}$ 为节点编号的一个置换，$\bm{P}\in\{0,1\}^{N\times N}$ 为相应的置换矩阵，即 $P_{\pi(m),m}=1$ 对一切 $m\in\mathcal{V}$ 成立、其余元素为 $0$，从而 $(\bm{P}\bm{z})_{\pi(m)}=z_m$ 且 $\bm{P}^{\mathsf T}\bm{P}=\bm{I}$。设 $\bm{z}^{(l)}=(z_1^{(l)},\cdots,z_N^{(l)})^{\mathsf T}\in\mathbb{R}^{N}$ 为第 $l$ 层的激活向量，$\widetilde{\bm{z}}^{(l)}=\bm{P}\bm{z}^{(l)}$，$\widetilde{\mathcal{N}}(i)=\pi\big(\mathcal{N}(\pi^{-1}(i))\big)$ 为重排后的邻接关系所确定的邻居集合，$w_{\mathrm{neigh}},w_{\mathrm{self}},b\in\mathbb{R}$ 与节点编号无关，$f:\mathbb{R}\to\mathbb{R}$ 逐元素作用。若 $\bm{z}^{(l+1)}$ 与 $\widetilde{\bm{z}}^{(l+1)}$ 分别按\eqref{align:ch13-图卷积滤波}在原图与重排图上逐节点计算，则
-\begin{align*}
-\widetilde{\bm{z}}^{(l+1)}=\bm{P}\bm{z}^{(l+1)}.
-\end{align*}
+\begin{proposition}[卷积滤波器在一般节点置换下非等变]\label{proposition:ch13-卷积滤波非等变}
+在\cref{definition:ch13-卷积滤波器}的记号下，若 $w_1,\cdots,w_{M^{2}}$ 不全相等且 $f$ 严格单调，则\eqref{align:ch13-卷积滤波}给出的局部函数作为其 $M^{2}$ 个输入的函数不是对称函数，因而不在交换两个相邻像素标号时保持等变性。
 \end{proposition}
-
 \begin{proof}
-\eqref{align:ch13-图卷积滤波}的右端由三部分组成：邻居激活经同一个标量 $w_{\mathrm{neigh}}$ 加权后的和、节点自身激活经 $w_{\mathrm{self}}$ 的加成、以及偏置 $b$，最后逐元素施加 $f$。第一步论证求和只依赖邻居激活构成的多重集：对 $\mathcal{N}(i)$ 的任一枚举 $j_1,\cdots,j_K$（$K=|\mathcal{N}(i)|$）与 $\{1,\cdots,K\}$ 的任一置换 $\sigma$，有 $\sum_{k=1}^{K}z_{j_k}^{(l)}=\sum_{k=1}^{K}z_{j_{\sigma(k)}}^{(l)}$，因为右端只是左端各项的重排。第二步论证参数与编号无关：$w_{\mathrm{neigh}}$、$w_{\mathrm{self}}$、$b$ 均为标量，不含节点下标，故对每个节点使用同一组参数。两步合起来给出：对全部节点同步施加该式计算时，节点编号的任意重排只把每个节点的输出搬到该节点的新编号上，而不改变输出的数值。
-把上述论证写成指标形式：重排之后，编号为 $i$ 的节点实际上就是原来的节点 $\pi^{-1}(i)$，于是它的邻居集合为 $\widetilde{\mathcal{N}}(i)=\pi\big(\mathcal{N}(\pi^{-1}(i))\big)$，而 $\widetilde z_j^{(l)}=z_{\pi^{-1}(j)}^{(l)}$。代入\eqref{align:ch13-图卷积滤波}得
+设 $w_1\neq w_2$，取 $a\neq b$，并取两个配置 $\bm{z},\bm{z}'$ 使 $z_1=a$、$z_2=b$、$z_1'=b$、$z_2'=a$，其余分量相同。则两配置互为交换前两个输入标号的结果，而
 \begin{align*}
-\widetilde z_i^{(l+1)}&=f\!\left(w_{\mathrm{neigh}}\sum_{j\in\widetilde{\mathcal{N}}(i)}\widetilde z_j^{(l)}+w_{\mathrm{self}}\widetilde z_i^{(l)}+b\right)\\
-&=f\!\left(w_{\mathrm{neigh}}\sum_{j'\in\mathcal{N}(\pi^{-1}(i))}z_{j'}^{(l)}+w_{\mathrm{self}}z_{\pi^{-1}(i)}^{(l)}+b\right)=z_{\pi^{-1}(i)}^{(l+1)}.
+\sum_{j}w_jz_j-\sum_{j}w_jz_j'=w_1(a-b)+w_2(b-a)=(w_1-w_2)(a-b)\neq0 .
 \end{align*}
-第二个等号只是把求和变量由 $j\in\widetilde{\mathcal{N}}(i)$ 换成 $j'=\pi^{-1}(j)\in\mathcal{N}(\pi^{-1}(i))$，这是有限集合上的重指标，不改变求和值；$w_{\mathrm{neigh}}$、$w_{\mathrm{self}}$、$b$ 与 $i$ 无关，故可原样保留。最后一式表明 $\widetilde{\bm{z}}^{(l+1)}$ 的第 $i$ 个分量等于 $\bm{z}^{(l+1)}$ 的第 $\pi^{-1}(i)$ 个分量，即 $\widetilde{\bm{z}}^{(l+1)}=\bm{P}\bm{z}^{(l+1)}$。证毕。
+由 $f$ 严格单调，两输出不相等；故输出不随输入按同一置换重排，等变性不成立。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch13-图滤波器等变性; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这条命题把“卷积可以写成图上的消息传递而不破坏对称性”这句话变成了可检验的等式，它的使用条件是三条：求和只遍历邻居集合、每个邻居的贡献只通过同一个标量 $w_{\mathrm{neigh}}$ 进入、非线性函数 $f$ 逐元素作用。第三条容易被忽略：若 $f$ 依赖分量的位置（例如对向量做固定的线性混合），等变性就不再成立。\par
-注意命题只断言等变性，没有断言不变性。$z_i$ 本身会随节点重排而换位，这是节点级量的正确行为；若要得到图级的不变量，还需在最后对全部节点做一次置换不变的聚合，这正是\cref{subsection:ch13-图分类}的内容。\par
-最后，本命题讨论的是标量激活 $z_n$，它只是下一节向量值嵌入 $\bm{h}_n$ 的一维特例；一般情形见\cref{theorem:ch13-图网络等变性}。
+原书断言\eqref{align:ch13-卷积滤波}在节点置换下不等变时未加条件。该断言要求 $w_1,\cdots,w_{M^{2}}$ 不全相等：若所有权重相等，\eqref{align:ch13-卷积滤波}与\eqref{align:ch13-图卷积滤波}在 $w_{\mathrm{neigh}}=w_{\mathrm{self}}=w$ 时一致，由\cref{proposition:ch13-图滤波等变}反而等变。等变性失效的根源是权重携带小块内位置的索引。
+\end{remark}
+
+把滤波器视为一个图（\cref{figure:ch13-卷积滤波器图结构}(b)），分离出节点 $i$ 自身的贡献，其余节点构成 $\mathcal{N}(i)$；设单个权重 $w_{\mathrm{neigh}}$ 在邻居节点间共享，则
+\begin{align}
+z_i^{(l+1)}=f\Bigl(w_{\mathrm{neigh}}\sum_{j\in\mathcal{N}(i)}z_j^{(l)}+w_{\mathrm{self}}z_i^{(l)}+b\Bigr),
+\label{align:ch13-图卷积滤波}
+\end{align}
+其中 $w_{\mathrm{self}}$ 是节点自身的权重参数。
+
+\begin{proposition}[共享邻居权重的滤波的等变性]\label{proposition:ch13-图滤波等变}
+设 $w_{\mathrm{neigh}},w_{\mathrm{self}},b\in\mathbb{R}$，$f:\mathbb{R}\to\mathbb{R}$ 为任意函数，$z_i^{(l+1)}$ 由\eqref{align:ch13-图卷积滤波}定义。设 $\pi$ 为节点标号的双射，$\widetilde{\mathcal{N}}(i):=\{\pi^{-1}(m):m\in\mathcal{N}(\pi(i))\}$，$\widetilde{z}_m^{(l)}:=z_{\pi(m)}^{(l)}$。则
+\begin{align}
+\widetilde{z}_i^{(l+1)}=z_{\pi(i)}^{(l+1)},\qquad i\in\mathcal{V},
+\label{align:ch13-图滤波等变}
+\end{align}
+其中 $\widetilde{z}_i^{(l+1)}$ 按 $\widetilde{\mathcal{N}}(i)$ 与 $\widetilde{z}^{(l)}$ 由\eqref{align:ch13-图卷积滤波}计算。
+\end{proposition}
+\begin{proof}
+由定义与代换 $m=\pi(j)$，
+\begin{align*}
+\sum_{j\in\widetilde{\mathcal{N}}(i)}\widetilde{z}_j^{(l)}
+=\sum_{j\in\pi^{-1}(\mathcal{N}(\pi(i)))}z_{\pi(j)}^{(l)}
+=\sum_{m\in\mathcal{N}(\pi(i))}z_m^{(l)} .
+\end{align*}
+故
+\begin{align*}
+\widetilde{z}_i^{(l+1)}=f\Bigl(w_{\mathrm{neigh}}\sum_{m\in\mathcal{N}(\pi(i))}z_m^{(l)}+w_{\mathrm{self}}z_{\pi(i)}^{(l)}+b\Bigr)=z_{\pi(i)}^{(l+1)} ,
+\end{align*}
+即\eqref{align:ch13-图滤波等变}。
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch13-图滤波等变}依赖 $w_{\mathrm{neigh}}$、$w_{\mathrm{self}}$ 与 $b$ 在所有节点之间共享这一假设；若权重随节点或随邻居位置变化，则等变性如\cref{proposition:ch13-卷积滤波非等变}所示失效。
 \end{remark}
 
 \subsection{图卷积网络}\label{subsection:ch13-图卷积网络}
 
-我们以卷积操作为例，构建用于处理图结构数据的深度神经网络模型。我们的目标是定义一种灵活的、非线性的节点嵌入转换，它对一组权重和偏置参数可微分，并且将第 $l$ 层中的变量映射到第 $(l+1)$ 层的相应变量。
+\eqref{align:ch13-图卷积滤波}先收集并合并邻居信息，再用当前节点嵌入与传入消息更新节点，故每一层的处理分为聚合与更新两个连续阶段。
 
-\begin{definition}[节点嵌入]\label{definition:ch13-节点嵌入}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，节点特征矩阵 $\bm{X}\in\mathbb{R}^{N\times D}$ 的第 $n$ 行为 $\bm{x}_n^{\mathsf T}$；设层数 $L\geqslant1$，各层维数 $D_0=D$、$D_1,\cdots,D_L\geqslant1$。对每个节点 $n\in\mathcal{V}$ 与每一层 $l\in\{0,1,\cdots,L\}$，若赋予该节点一个列向量 $\bm{h}_n^{(l)}\in\mathbb{R}^{D_l}$，并把它们按节点编号堆叠成矩阵 $\bm{H}^{(l)}\in\mathbb{R}^{N\times D_l}$（其第 $n$ 行为 $(\bm{h}_n^{(l)})^{\mathsf T}$），则把 $\bm{h}_n^{(l)}$ 称为节点 $n$ 在第 $l$ 层的节点嵌入，把 $\bm{H}^{(l)}$ 称为第 $l$ 层的节点嵌入矩阵。下标 $n$ 遍历 $\mathcal{V}$，上标 $(l)$ 为层号而非幂次；约定 $\bm{h}_n^{(0)}=\bm{x}_n$，即 $\bm{H}^{(0)}=\bm{X}$。
+\begin{definition}[聚合算子]\label{definition:ch13-聚合算子}
+设 $d,d'\in\mathbb{N}$，$\Theta$ 为参数空间，$\mathcal{M}$ 为由 $\mathbb{R}^{d}$ 中向量构成的有限多重集的集合类。若映射 $\operatorname{Aggregate}:\mathcal{M}\times\Theta\to\mathbb{R}^{d'}$ 满足
+\begin{enumerate}[(i)]
+\item 对每个 $S\in\mathcal{M}$ 与每个 $\theta\in\Theta$ 有定义；
+\item 对每个 $S\in\mathcal{M}$ 及 $S$ 中元素的任意列举 $(\bm{v}_1,\cdots,\bm{v}_k)$，$\operatorname{Aggregate}(S,\theta)$ 的值与列举次序无关；
+\item 对 $\theta$ 可微，
+\end{enumerate}
+则称 $\operatorname{Aggregate}$ 为类 $\mathcal{M}$ 上的\textbf{聚合算子}（aggregation operator）。$\mathcal{M}$ 可以是不含 $\varnothing$ 的类，此时空集的聚合无定义。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch13-节点嵌入; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-节点嵌入是“把结构信息写进特征”的载体：$\bm{h}_n^{(l)}$ 的第 $l$ 层版本应当同时编码节点 $n$ 自身的属性与它 $l$ 跳邻域内的结构。因此 $\bm{h}_n^{(l)}$ 的维数 $D$ 是一个建模选择，它不必等于输入特征维数——\eqref{align:ch13-更新算子}之后的初始化讨论给出了三种把 $\bm{x}_n$ 变成合适维数的方法。\par
-上标 $(l)$ 不是幂次而是层号，这一点在\eqref{align:ch13-层叠}中尤其要注意：那里 $\bm{H}^{(l)}$ 表示第 $l$ 层的整块嵌入矩阵。层号从 $0$ 开始计（$\bm{h}_n^{(0)}=\bm{x}_n$），而层的变换共 $L$ 次，因此最终的表示是 $\bm{h}_n^{(L)}$。
-\end{remark}
-
-\eqref{align:ch13-图卷积滤波}给出的转换首先从邻居节点收集和合并信息，然后用当前节点嵌入和传入消息的函数更新节点。因此，我们可以将每一层的处理视为两个连续阶段。首先是聚合阶段，对于每个节点 $n$，将消息从其邻居节点传递到该节点，并以置换不变的方式组合成一个新的向量 $\bm{z}_n^{(l)}$。然后是更新阶段，将邻居节点的聚合信息与节点本身的局部信息结合，计算出该节点更新后的嵌入向量。
+\begin{definition}[更新算子]\label{definition:ch13-更新算子}
+设 $d,d'\in\mathbb{N}$，$\Theta$ 为参数空间。若映射 $\operatorname{Update}:\mathbb{R}^{d}\times\mathbb{R}^{d'}\times\Theta\to\mathbb{R}^{d''}$ 对每个 $\theta\in\Theta$ 可微，则称 $\operatorname{Update}$ 为\textbf{更新算子}（update operator）。
+\end{definition}
 
 \begin{definition}[消息传递神经网络]\label{definition:ch13-消息传递神经网络}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，节点 $n$ 的邻居集合为 $\mathcal{N}(n)=\{m\in\mathcal{V}:\{n,m\}\in\mathcal{E}\}$，节点特征矩阵为 $\bm{X}\in\mathbb{R}^{N\times D}$，其第 $n$ 行为 $\bm{x}_n^{\mathsf T}$；设层数 $L\geqslant1$，维数 $D_0=D$、$D_1,\cdots,D_L\geqslant1$，并置 $\bm{h}_n^{(0)}=\bm{x}_n$。给定两个映射：聚合算子 $\operatorname{Aggregate}$ 把邻居嵌入构成的有限多重集 $\{\bm{h}_m^{(l)}\in\mathbb{R}^{D_l}:m\in\mathcal{N}(n)\}$ 映为 $\mathbb{R}^{D_l}$ 中的向量，更新算子 $\operatorname{Update}:\mathbb{R}^{D_l}\times\mathbb{R}^{D_l}\to\mathbb{R}^{D_{l+1}}$ 把节点自身嵌入与聚合结果映为下一层的嵌入。若对每个 $n\in\mathcal{V}$ 与每个 $l\in\{0,\cdots,L-1\}$，先计算聚合量
+设图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为简单图，节点嵌入 $\bm{h}_n^{(l)}\in\mathbb{R}^{D_l}$（\cref{definition:ch13-节点嵌入}），$l=0,\cdots,L$，$\operatorname{Aggregate}$ 为聚合算子（\cref{definition:ch13-聚合算子}），$\operatorname{Update}$ 为更新算子（\cref{definition:ch13-更新算子}）。若每一层对每个节点 $n\in\mathcal{V}$ 依次计算
 \begin{align}
-\bm{z}_n^{(l)}=\operatorname{Aggregate}\!\left(\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}\right),
-\label{align:ch13-聚合定义}
+\bm{z}_n^{(l)}&=\operatorname{Aggregate}\Bigl(\bigl\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\bigr\}\Bigr),\label{align:ch13-聚合定义}\\
+\bm{h}_n^{(l+1)}&=\operatorname{Update}\bigl(\bm{h}_n^{(l)},\bm{z}_n^{(l)}\bigr),\label{align:ch13-更新定义}
 \end{align}
-再更新节点嵌入
-\begin{align}
-\bm{h}_n^{(l+1)}=\operatorname{Update}\!\left(\bm{h}_n^{(l)},\bm{z}_n^{(l)}\right),
-\label{align:ch13-更新定义}
-\end{align}
-且满足以下三条：（i）$\operatorname{Aggregate}$ 对任意有限的邻居个数 $K\geqslant0$ 都有定义，且其取值不依赖邻居嵌入的枚举次序；（ii）$\operatorname{Update}$ 对每个节点使用同一组参数，其取值不显式依赖节点编号 $n$；（iii）$\operatorname{Aggregate}$ 与 $\operatorname{Update}$ 所含的可学习参数均可微，从而可用梯度下降训练，则把由上述两步复合而成的逐层变换称为消息传递神经网络（message-passing neural network）（Gilmer et al., 2017），并把第 $l$ 层所含可学习参数的全体称为 $\bm{W}^{(l)}$。默认各层参数互不相同，也允许各层共享同一参数集合；算法 13.1 对该计算做了总结。
+其中聚合与更新对图中的节点并行执行、参数在各节点间共享、聚合与更新中的可学习参数省略不写，则称该框架为\textbf{消息传递神经网络}（message-passing neural network）（Gilmer et al., 2017）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch13-消息传递神经网络; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这个定义把“一层图神经网络”拆成两个可以分别设计的部件，其意义在于：置换等变性只由聚合函数决定，而表达能力主要由更新函数决定。具体地说，$\operatorname{Aggregate}$ 的输入是一个集合 $\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}$，集合本身没有顺序，因此任何以集合为定义域的函数自动是置换不变的；而 $\operatorname{Update}$ 的输入是一个有序对 $(\bm{h}_n^{(l)},\bm{z}_n^{(l)})$，它逐节点作用、参数共享，因此保持等变性（\cref{theorem:ch13-图网络等变性}）。\par
-定义中的三个条件缺一不可。第一，“对变化的邻居节点数量有良好的定义”排除了把邻居向量拼接成定长向量的做法——那样一旦度数改变，输入维数就变了。第二，“不依赖于这些节点的排序”排除了带位置索引的加权求和。第三，“对参数可微分”保证梯度可以通过 $\operatorname{Aggregate}$ 与 $\operatorname{Update}$ 反传，这是整个框架能用随机梯度下降训练的前提。注意可学习参数是允许的，被禁止的只是对顺序的依赖。\par
-$\bm{h}_n^{(0)}=\bm{x}_n$ 只是最常用的初始化；当 $\bm{x}_n$ 的维数与所需的 $D$ 不同，或节点根本没有观测数据时，需要另作处理（见\eqref{align:ch13-简单更新}之后的讨论）。
-\end{remark}
-
 \begin{center}
-\fbox{\begin{minipage}{0.9\textwidth}
-\small
-\textbf{算法 13.1：一个简单的消息传递神经网络}\par\smallskip
-\textbf{输入：}无向图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$；初始节点嵌入 $\{\bm{h}_n^{(0)}=\bm{x}_n\}$；聚合函数 $\operatorname{Aggregate}(\cdot)$；更新函数 $\operatorname{Update}(\cdot,\cdot)$\par
-\textbf{输出：}最终节点嵌入 $\{\bm{h}_n^{(L)}\}$\par
-\smallskip
-\hrule\smallskip
-\emph{// 迭代进行消息传递}\\
+\setlength{\fboxsep}{7pt}%
+\fbox{\begin{minipage}{0.86\textwidth}
+\centering\textbf{算法 13.1\quad 一个简单的消息传递神经网络}\par
+\vspace{5pt}
+\begin{flushleft}
+\textbf{Input:} 无向图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$\\
+\hspace*{1.5em}初始节点嵌入 $\{\bm{h}_n^{(0)}=\bm{x}_n\}$\\
+\hspace*{1.5em}聚合函数 $\operatorname{Aggregate}(\cdot)$ 与更新函数 $\operatorname{Update}(\cdot,\cdot)$\\
+\textbf{Output:} 最终节点嵌入 $\{\bm{h}_n^{(L)}\}$\\
+// 迭代进行消息传递\\
 \textbf{for} $l\in\{0,\cdots,L-1\}$ \textbf{do}\\
-\hspace*{2em}$\bm{z}_n^{(l)}\leftarrow\operatorname{Aggregate}\left(\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}\right)$\\
-\hspace*{2em}$\bm{h}_n^{(l+1)}\leftarrow\operatorname{Update}\left(\bm{h}_n^{(l)},\bm{z}_n^{(l)}\right)$\\
+\hspace*{1.5em}$\bm{z}_n^{(l)}\leftarrow\operatorname{Aggregate}\bigl(\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}\bigr)$\\
+\hspace*{1.5em}$\bm{h}_n^{(l+1)}\leftarrow\operatorname{Update}\bigl(\bm{h}_n^{(l)},\bm{z}_n^{(l)}\bigr)$\\
 \textbf{end for}\\
 \textbf{return} $\{\bm{h}_n^{(L)}\}$
+\end{flushleft}
 \end{minipage}}
 \end{center}
 
-\subsection{聚合算子}\label{subsection:ch13-聚合算子}
-
-聚合函数有许多可能的形式，但它必须仅依赖于输入的集合，而不依赖于输入的顺序。它还必须是任何可学习参数的可微分函数。
-
-\begin{definition}[聚合算子]\label{definition:ch13-聚合算子}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，节点 $n$ 的邻居集合为 $\mathcal{N}(n)=\{m\in\mathcal{V}:\{n,m\}\in\mathcal{E}\}$，$l$ 为层号，$\{\bm{h}_m^{(l)}\in\mathbb{R}^{D_l}:m\in\mathcal{N}(n)\}$ 为邻居嵌入构成的有限多重集。若聚合算子在每个节点 $n$ 处的取值为
+\begin{proposition}[消息传递层的置换等变性]\label{proposition:ch13-消息传递等变}
+在\cref{definition:ch13-消息传递神经网络}的记号下，设 $\pi$ 为节点标号的双射，$\widetilde{\bm{h}}_m^{(l)}=\bm{h}_{\pi(m)}^{(l)}$ 对一切 $m\in\mathcal{V}$ 成立，且 $\widetilde{\bm{z}}_i^{(l)}$ 按 $\widetilde{\mathcal{N}}(i)=\{\pi^{-1}(m):m\in\mathcal{N}(\pi(i))\}$ 由\eqref{align:ch13-聚合定义}计算。则
 \begin{align}
-\operatorname{Aggregate}\!\left(\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}\right)=\sum_{m\in\mathcal{N}(n)}\bm{h}_m^{(l)},
-\label{align:ch13-求和聚合}
+\widetilde{\bm{z}}_i^{(l)}=\bm{z}_{\pi(i)}^{(l)},\qquad
+\widetilde{\bm{h}}_i^{(l+1)}=\bm{h}_{\pi(i)}^{(l+1)},\qquad i\in\mathcal{V}.
+\label{align:ch13-消息传递等变}
 \end{align}
-即对邻居嵌入逐分量求和，则把该算子称为求和聚合算子。求和聚合算子不含可学习参数，且对任意 $K\geqslant1$、任意 $\bm{u}_1,\cdots,\bm{u}_K\in\mathbb{R}^{D_l}$ 与 $\{1,\cdots,K\}$ 的任一置换 $\sigma$，有 $\sum_{k=1}^{K}\bm{u}_{\sigma(k)}=\sum_{k=1}^{K}\bm{u}_k$，故其取值只由邻居嵌入的多重集决定，与邻居的枚举次序无关。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch13-聚合算子; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-求和之所以是“最简单”的聚合，是因为它在所有置换不变的算子中形式最简，并且同时满足三条要求：对邻居集合的排序不变、对邻居个数不设上限、且与线性变换可交换（$\sum_m\bm{W}\bm{h}_m=\bm{W}\sum_m\bm{h}_m$）。最后一条尤其重要——由于 $\sum_m\bm{h}_m$ 是线性的，\eqref{align:ch13-图卷积聚合}与\eqref{align:ch13-深度集合聚合}中“先变换再求和”与“先求和再变换”只差一个矩阵乘法次序，这使整层可以写成矩阵形式（见\cref{exercise:ch13-06}）。\par
-但求和也有明确的缺陷：它的数值随度数增长。一个度为 $10^4$ 的节点，其聚合量的量级会比度为 $1$ 的节点大四个数量级，训练时容易造成梯度尺度失衡。\eqref{align:ch13-平均聚合}与\eqref{align:ch13-图卷积聚合}都是针对这一点做的修正，代价各不相同。\par
-定义中“没有可学习参数”不是缺陷而是特性：它保证聚合本身不会破坏对称性。可学习参数应当放在逐节点共享的变换里（\eqref{align:ch13-深度集合聚合}），而不是放在对邻居的加权里——后者若权重依赖邻居的编号就会破坏等变性，若权重依赖邻居的特征则变成注意力（\cref{subsection:ch13-图注意力网络}）。
-\end{remark}
-
-相对于那些邻居节点较少的节点，拥有众多邻居的节点会被求和操作赋予更强的影响力，这可能导致数值计算问题，特别是在像社交网络这样的应用中，邻居节点集合的大小可能会相差好几个数量级。这种方法的一个变体是将聚合操作定义为邻居嵌入向量的平均值，即
-\begin{align}
-\operatorname{Aggregate}\!\left(\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}\right)=\frac{1}{|\mathcal{N}(n)|}\sum_{m\in\mathcal{N}(n)}\bm{h}_m^{(l)},
-\label{align:ch13-平均聚合}
-\end{align}
-其中 $|\mathcal{N}(n)|$ 表示邻居节点集合 $\mathcal{N}(n)$ 中的节点数量。然而，这种归一化抛弃了关于网络结构的信息，并且被证明比简单的求和（Hamilton, 2020）要弱，因此是否使用它取决于节点特征和图结构相比谁更重要。
-
-这种方法的另一个变体（Kipf and Welling, 2016）则考虑到了每个节点的邻居的数量：
-\begin{align}
-\operatorname{Aggregate}\!\left(\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}\right)=\sum_{m\in\mathcal{N}(n)}\frac{\bm{h}_m^{(l)}}{\sqrt{|\mathcal{N}(n)|\,|\mathcal{N}(m)|}}.
-\label{align:ch13-图卷积聚合}
-\end{align}
-
-最后一种可能性是取邻居嵌入向量的逐元素最大值（或最小值），这同样满足所需特性，即对数量可变的邻居节点能作出良好定义，并且和邻居节点顺序无关。
-
-\begin{proposition}[图卷积聚合的谱解释]\label{proposition:ch13-图卷积谱解释}
-% SUPPLEMENT: parent=align:ch13-图卷积聚合; kind=motivation
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，$\bm{A}=(A_{nm})\in\{0,1\}^{N\times N}$ 为对称邻接矩阵，$A_{nm}=1$ 当且仅当 $\{n,m\}\in\mathcal{E}$，且 $A_{nn}=0$；设 $\bm{D}=\operatorname{diag}(d_1,\cdots,d_N)\in\mathbb{R}^{N\times N}$ 为度矩阵，$d_n=\sum_{m=1}^{N}A_{nm}=|\mathcal{N}(n)|\geqslant1$ 对一切 $n\in\mathcal{V}$ 成立（图无孤立节点），从而 $\bm{D}$ 可逆；设 $\bm{H}\in\mathbb{R}^{N\times D}$，其第 $n$ 行为 $\bm{h}_n^{\mathsf T}$。令 $\widehat{\bm{A}}=\bm{D}^{-1/2}\bm{A}\bm{D}^{-1/2}\in\mathbb{R}^{N\times N}$，并设 $\bm{Z}\in\mathbb{R}^{N\times D}$ 的第 $n$ 行为\eqref{align:ch13-图卷积聚合}右端向量的转置，该式对全部 $n\in\mathcal{V}$ 同时取用。则\eqref{align:ch13-图卷积聚合}给出的聚合量的转置恰为对称归一化矩阵 $\widehat{\bm{A}}$ 所作用的结果，即整层可写成
-\begin{align*}
-\bm{Z}=\widehat{\bm{A}}\bm{H}=\bm{D}^{-1/2}\bm{A}\bm{D}^{-1/2}\bm{H}.
-\end{align*}
-特别地，$\widehat{\bm{A}}=\bm{I}-\bm{L}_{\mathrm{sym}}$，其中 $\bm{L}_{\mathrm{sym}}\triangleq\bm{I}-\bm{D}^{-1/2}\bm{A}\bm{D}^{-1/2}$ 是对称归一化 Laplacian。
 \end{proposition}
-
 \begin{proof}
-按矩阵乘法展开，$\widehat{\bm{A}}$ 的 $(n,m)$ 元为
+由代换 $m'=\pi(m)$，
 \begin{align*}
-\widehat{A}_{nm}=\left(\bm{D}^{-1/2}\right)_{nn}A_{nm}\left(\bm{D}^{-1/2}\right)_{mm}=\frac{A_{nm}}{\sqrt{d_n d_m}}.
+\bigl\{\widetilde{\bm{h}}_m^{(l)}:m\in\widetilde{\mathcal{N}}(i)\bigr\}
+=\bigl\{\bm{h}_{\pi(m)}^{(l)}:m\in\pi^{-1}(\mathcal{N}(\pi(i)))\bigr\}
+=\bigl\{\bm{h}_{m'}^{(l)}:m'\in\mathcal{N}(\pi(i))\bigr\},
 \end{align*}
-于是 $(\widehat{\bm{A}}\bm{H})$ 的第 $n$ 行为
-\begin{align*}
-\left(\widehat{\bm{A}}\bm{H}\right)_{n:}=\sum_{m=1}^{N}\widehat{A}_{nm}\bm{h}_m^{\mathsf T}=\sum_{m\in\mathcal{N}(n)}\frac{\bm{h}_m^{\mathsf T}}{\sqrt{d_n d_m}},
-\end{align*}
-其中第二个等号用到 $A_{nm}=1$ 当且仅当 $m\in\mathcal{N}(n)$。这正是\eqref{align:ch13-图卷积聚合}的右端（取转置），故 $\bm{Z}=\widehat{\bm{A}}\bm{H}$。又因 $\bm{L}_{\mathrm{sym}}=\bm{I}-\bm{D}^{-1/2}\bm{A}\bm{D}^{-1/2}$ 逐项相减即得 $\widehat{\bm{A}}=\bm{I}-\bm{L}_{\mathrm{sym}}$。
-由于 $\bm{A}$ 对称、$\bm{D}$ 为对角正定矩阵，$\bm{L}_{\mathrm{sym}}$ 是对称半正定矩阵，故存在正交矩阵 $\bm{U}$ 与对角矩阵 $\bm{\Lambda}=\operatorname{diag}(\lambda_1,\cdots,\lambda_N)$ 使 $\bm{L}_{\mathrm{sym}}=\bm{U}\bm{\Lambda}\bm{U}^{\mathsf T}$，于是
-\begin{align*}
-\bm{Z}=\bm{U}\left(\bm{I}-\bm{\Lambda}\right)\bm{U}^{\mathsf T}\bm{H},
-\end{align*}
-即该聚合层在 $\bm{L}_{\mathrm{sym}}$ 的特征基下对节点特征逐模态地乘以响应 $1-\lambda_i$。证毕。
+即两个多重集的元素相同，只是列举次序不同（列举由 $\pi$ 给出双射）。由\cref{definition:ch13-聚合算子}(ii)，$\widetilde{\bm{z}}_i^{(l)}=\bm{z}_{\pi(i)}^{(l)}$。再由\eqref{align:ch13-更新定义}与 $\operatorname{Update}$ 是函数，$\widetilde{\bm{h}}_i^{(l+1)}=\operatorname{Update}(\widetilde{\bm{h}}_i^{(l)},\widetilde{\bm{z}}_i^{(l)})=\operatorname{Update}(\bm{h}_{\pi(i)}^{(l)},\bm{z}_{\pi(i)}^{(l)})=\bm{h}_{\pi(i)}^{(l+1)}$。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch13-图卷积谱解释; kind=motivation; location=紧随其后的 remark
+\subsection{聚合算子}\label{subsection:ch13-聚合算子}
+
+聚合函数必须只依赖输入的集合、不依赖次序，并且是其可学习参数的可微函数。
+
+\begin{proposition}[求和聚合]\label{proposition:ch13-求和聚合}
+设 $d\in\mathbb{N}$，$S$ 为 $\mathbb{R}^{d}$ 中向量的有限多重集，定义
+\begin{align}
+\operatorname{Aggregate}(S):=\sum_{\bm{v}\in S}\bm{v},
+\label{align:ch13-求和聚合}
+\end{align}
+其中 $S=\varnothing$ 时取 $\bm{0}$。则 $\operatorname{Aggregate}$ 是全部有限多重集构成的类上的聚合算子，且不含可学习参数。
+\end{proposition}
+\begin{proof}
+有限和的取值与求和次序无关，这是加法交换律与结合律的推论；对 $|S|=0$ 取 $\bm{0}$ 使 $\operatorname{Aggregate}$ 对一切 $|S|\geqslant0$ 有定义；无可学习参数，可微性条件平凡成立。
+\end{proof}
+
+拥有众多邻居的节点在求和中被赋予更强的影响，这可能造成数值计算问题。
+
+\begin{proposition}[平均聚合]\label{proposition:ch13-平均聚合}
+设 $S$ 为非空有限多重集，$|S|=k$，定义
+\begin{align}
+\operatorname{Aggregate}(S):=\frac{1}{k}\sum_{\bm{v}\in S}\bm{v}.
+\label{align:ch13-平均聚合}
+\end{align}
+则 $\operatorname{Aggregate}$ 在非空有限多重集构成的类上是聚合算子；$S=\varnothing$ 时该式无定义。
+\end{proposition}
+\begin{proof}
+$k=|S|$ 由 $S$ 唯一确定，与元素的列举次序无关；和与次序无关（\cref{proposition:ch13-求和聚合}）；$k\geqslant1$ 时分母非零。$k=0$ 时 $\frac{1}{0}$ 无定义，故需 $S\neq\varnothing$。
+\end{proof}
+
+\begin{proposition}[归一化求和聚合]\label{proposition:ch13-归一化聚合}
+设 $\mathcal{G}$ 为简单图，$\deg(m)\geqslant1$ 对一切 $m\in\mathcal{V}$ 成立，$S_n:=\{\bm{h}_m:m\in\mathcal{N}(n)\}$，定义
+\begin{align}
+\operatorname{Aggregate}(S_n):=\sum_{m\in\mathcal{N}(n)}\frac{\bm{h}_m}{\sqrt{\deg(n)\deg(m)}} .
+\label{align:ch13-图卷积聚合}
+\end{align}
+则 $\operatorname{Aggregate}$ 在由 $\{S_n:n\in\mathcal{V}\}$ 构成的类上是聚合算子（不含可学习参数）。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch13-邻接矩阵定义}与\cref{definition:ch13-度}，$\deg(n)$ 与 $\deg(m)$ 由 $\mathcal{N}(\cdot)$ 唯一确定，与列举次序无关，故每个系数 $\frac{1}{\sqrt{\deg(n)\deg(m)}}$ 是标量；由\cref{proposition:ch13-求和聚合}，和与次序无关。$\deg\geqslant1$ 保证分母非零。
+\end{proof}
+
 \begin{remark}
-这条命题补出的是原书仅以文献引用带过的 Kipf and Welling (2016) 归一化的矩阵含义：\eqref{align:ch13-图卷积聚合}的分母 $\sqrt{|\mathcal{N}(n)|\,|\mathcal{N}(m)|}$ 不是随手选的缩放，它恰好使聚合算子成为一个对称矩阵 $\widehat{\bm{A}}$ 的乘法。对称性带来两个直接后果：$\widehat{\bm{A}}$ 可正交对角化，从而上一段的谱分解成立；$\widehat{\bm{A}}$ 的特征值落在 $[-1,1]$ 内，反复相乘不会指数爆炸，这正是深堆叠图卷积比直接使用 $\bm{A}$ 更稳定的原因。\par
-与\eqref{align:ch13-平均聚合}比较可以看出归一化的两种取舍：平均按行归一，只消除度数对量级的影响，得到的是非对称算子 $\bm{D}^{-1}\bm{A}$；对称归一同时按行与列缩放，保留了 $\bm{A}$ 的对称性因而保留了谱结构。原书说“平均化抛弃了网络结构的信息”，在矩阵语言里就是 $\bm{D}^{-1}\bm{A}$ 与 $\bm{A}$ 不再相似，其特征值不再直接反映图的结构。\par
-需要指出，谱解释只是理解该算子的一种视角：它把一次聚合看作一次固定的低通滤波，滤波器形状由 $1-\lambda_i$ 决定，其中不含可学习参数。原书并未展开这一视角，本命题与证明属于内容。$\bm{D}$ 可逆（即每个节点至少有一个邻居）是本命题的前提；孤立节点会使 $d_n=0$，此时两种归一化都无定义，实际实现中通常给孤立节点补一个自环。
+\eqref{align:ch13-图卷积聚合}在 $\deg(m)=0$ 即存在孤立节点时无定义；\eqref{align:ch13-平均聚合}在 $\deg(n)=0$ 时无定义。原书未讨论孤立节点，只说明平均聚合抛弃了关于网络结构的信息，并被证明比简单求和弱（Hamilton, 2020）。
 \end{remark}
 
-图神经网络中给定层的每个节点通过聚合前一层的邻居节点信息来更新，这就出现了感受野（receptive field）的概念，类似于\cref{chapter:ch10-卷积网络}中 CNN 所使用的滤波器的感受野（见\cref{definition:ch10-感受野}）。随着信息通过连续的层被处理，对当前层某个节点的更新就会依赖于越来越多的早期层的其他节点，直到有效的感受野几乎覆盖整个图为止，如\cref{figure:ch13-感受野}所示。然而，大的稀疏图可能需要非常多的层，才能使每个输出受每个输入的影响。因此，有些架构引入了一个额外的“超级节点”，它直接连接到原始图中的每个节点，使信息得到快速传播。
+\begin{proposition}[逐元素最值聚合]\label{proposition:ch13-最值聚合}
+设 $S$ 为非空有限多重集，$S\subseteq\mathbb{R}^{d}$，定义
+\begin{align}
+\bigl(\operatorname{Aggregate}(S)\bigr)_j:=\max_{\bm{v}\in S}v_j,\qquad j=1,\cdots,d .
+\label{align:ch13-最值聚合}
+\end{align}
+则 $\operatorname{Aggregate}$ 在非空有限多重集构成的类上是聚合算子；把 $\max$ 换为 $\min$ 同样成立。
+\end{proposition}
+\begin{proof}
+$S$ 非空有限，故每个坐标上的最大值存在且由 $S$ 唯一确定（$\max$ 满足交换律与结合律，与列举次序无关）。逐坐标取 $\max$ 后所得向量属于 $\mathbb{R}^{d}$。$\min$ 的情形相同。
+\end{proof}
+
+\begin{definition}[感受野]\label{definition:ch13-感受野}
+设消息传递神经网络有 $L$ 层。递归定义节点集合
+\begin{align}
+R_0(n):=\{n\},\qquad
+R_{l+1}(n):=R_l(n)\cup\bigcup_{m\in\mathcal{N}(n)}R_l(m),\qquad l=0,\cdots,L-1 .
+\label{align:ch13-感受野}
+\end{align}
+称 $R_l(n)$ 为节点 $n$ 在第 $l$ 层的\textbf{感受野}（receptive field）。
+\end{definition}
+
+\begin{proposition}[感受野与图距离]\label{proposition:ch13-感受野}
+在\cref{definition:ch13-感受野}的记号下，
+\begin{align}
+R_l(n)=\bigl\{m\in\mathcal{V}:d(n,m)\leqslant l\bigr\},
+\label{align:ch13-感受野距离}
+\end{align}
+其中 $d(n,m)$ 是简单图中 $n$ 与 $m$ 之间的最短路径长度，$d(n,n)=0$；$m$ 与 $n$ 不连通时 $d(n,m)=\infty$。
+\end{proposition}
+\begin{proof}
+对 $l$ 归纳。$l=0$ 时两边都是 $\{n\}$。设\eqref{align:ch13-感受野距离}对 $l$ 成立。由定义，$R_{l+1}(n)$ 由 $R_l(n)$ 与全部 $R_l(m)$（$m\in\mathcal{N}(n)$）并成，即包含 $n$ 以及一切与 $n$ 的某个邻居距离不超过 $l$ 的节点；这正是 $d(n,\cdot)\leqslant l+1$ 的节点集。故\eqref{align:ch13-感受野距离}对 $l+1$ 成立。
+\end{proof}
+
+\begin{remark}
+由\eqref{align:ch13-聚合定义}，$\bm{h}_n^{(l)}$ 只可能是 $\{\bm{x}_m:m\in R_l(n)\}$ 的函数；故对大的稀疏图，需要很多层才能使输出受每个输入影响。有些架构引入直接连接原始图每个节点的“超级节点”以加速信息传播。
+\end{remark}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.62\textwidth]{ch13-fig13.4-receptive.png}
-  \caption{通过图神经网络连续层的信息流示意图。在第 3 层中，只有一个节点以红色突出显示。该节点从前一层的两个邻居节点接收信息，而这两个邻居节点又从第 1 层的邻居节点接收信息。就像用于图像的卷积神经网络一样，有效感受野——对应于显示为红色的节点数量——会随着处理层数的增加而扩大}
+  \caption{通过图神经网络连续层的信息流：第 3 层中一个节点从前一层的两个邻居节点接收信息，这两个邻居节点又从第 1 层的邻居节点接收信息，有效感受野（红色节点数）随处理层数增加而扩大。}
   \label{figure:ch13-感受野}
 \end{figure}
 
-迄今为止我们所讨论的聚合算子都没有可学习参数。如果我们在组合邻居节点的嵌入向量之前，先使用一个多层神经网络（用 $\operatorname{MLP}_\phi$ 表示）对每个嵌入向量进行变换，那么我们就可以引入这样的参数，其中 MLP 代表“多层感知机”，其下标 $\phi$ 表示网络的参数。只要网络具有跨节点共享的结构和参数值，那么这个聚合算子就是排列不变的。
-
-\begin{definition}[深度集合聚合算子]\label{definition:ch13-深度集合聚合}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，节点 $n$ 的邻居集合为 $\mathcal{N}(n)=\{m\in\mathcal{V}:\{n,m\}\in\mathcal{E}\}$，$l$ 为层号，$\{\bm{h}_m^{(l)}\in\mathbb{R}^{D_l}:m\in\mathcal{N}(n)\}$ 为邻居嵌入构成的有限多重集；设 $E_l\geqslant1$，$\operatorname{MLP}_\phi:\mathbb{R}^{D_l}\to\mathbb{R}^{E_l}$ 与 $\operatorname{MLP}_\theta:\mathbb{R}^{E_l}\to\mathbb{R}^{D_l}$ 为两个多层感知机，参数分别为 $\phi$ 与 $\theta$，二者在第 $l$ 层的全部节点间共享。若聚合算子在每个节点 $n$ 处的取值为
+迄今为止的聚合算子都没有可学习参数。若在组合前先用参数为 $\phi$ 的多层感知机 $\operatorname{MLP}_{\phi}$ 变换每个嵌入，再用参数为 $\theta$ 的 $\operatorname{MLP}_{\theta}$ 变换组合向量，则得到一般性的聚合操作
 \begin{align}
-\operatorname{Aggregate}\!\left(\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}\right)=\operatorname{MLP}_\theta\!\left(\sum_{m\in\mathcal{N}(n)}\operatorname{MLP}_\phi(\bm{h}_m^{(l)})\right),
+\operatorname{Aggregate}\Bigl(\bigl\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\bigr\}\Bigr)=\operatorname{MLP}_{\theta}\Bigl(\sum_{m\in\mathcal{N}(n)}\operatorname{MLP}_{\phi}\bigl(\bm{h}_m^{(l)}\bigr)\Bigr),
 \label{align:ch13-深度集合聚合}
 \end{align}
-即先对每个邻居嵌入施加同一变换 $\operatorname{MLP}_\phi$、再对全部邻居求和、最后施加 $\operatorname{MLP}_\theta$，则把该算子称为深度集合聚合算子。该式右端只由邻居嵌入的多重集决定：求和与枚举次序无关，两个 $\operatorname{MLP}$ 与节点编号及邻居编号均无关，故所得算子对邻居的排列不变。式中的求和可替换为平均值、逐元素最大值或逐元素最小值，替换后的算子同样对邻居的排列不变；由 $\operatorname{MLP}$ 的万能逼近性质，这一族算子能逼近任何把嵌入的有限多重集映为单个嵌入的连续置换不变函数（Zaheer et al., 2017）。
+其中 $\operatorname{MLP}_{\phi}$ 与 $\operatorname{MLP}_{\theta}$ 在第 $l$ 层共享。
+
+\begin{definition}[深度集合]\label{definition:ch13-深度集合}
+设图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 满足 $\mathcal{E}=\varnothing$，从而 $\mathcal{N}(n)=\varnothing$ 对一切 $n$ 成立；设 $\operatorname{MLP}_{\phi},\operatorname{MLP}_{\theta}$ 为多层感知机。若对每个节点定义
+\begin{align}
+\bm{h}_n^{(l+1)}:=\operatorname{MLP}_{\theta}\Bigl(\sum_{m\in\mathcal{V}\setminus\{n\}}\operatorname{MLP}_{\phi}\bigl(\bm{h}_m^{(l)}\bigr)\Bigr),
+\label{align:ch13-深度集合}
+\end{align}
+则称由\eqref{align:ch13-深度集合}给出的关于无结构变量集合的学习框架为\textbf{深度集合}（deep set）。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch13-深度集合聚合; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\eqref{align:ch13-深度集合聚合}的结构可以概括为“逐元素变换—求和—再变换”，它是“先聚合、再更新”框架中最常用的一种聚合算子。把 $\operatorname{MLP}_\phi$ 放在求和之前的理由是可以逐节点独立计算，从而可以并行；把 $\operatorname{MLP}_\theta$ 放在求和之后的理由是它需要看到整个邻域的信息，而求和已经把邻域压成一个定长向量。两个 MLP 在同一层的所有节点、所有位置之间共享参数，这既是置换等变性的来源，也是参数量与节点数无关的原因。\par
-定义中“求和可以替换为平均值、逐元素最大值或最小值”这句话有条件：替换后的函数仍必须是置换不变的。求和、平均、逐元素最大/最小都满足这一点，而按邻居编号加权求和、把邻居向量按序拼接都不满足。另外，用最大值替换求和会改变算子对邻居个数的敏感性（最大值只看“最强的那个邻居”），表达能力与稳定性都随之变化，这不是无关紧要的实现细节。\par
-定义把“通用逼近”作为一句引用的结论写在正文里。它比“置换不变”强得多：置换不变只说明函数不区分顺序，通用逼近说明任何连续置换不变函数都能被这一族算子逼近。完整的证明属于文献而不是本章，下面的\cref{proposition:ch13-深度集合置换不变性}只证明其中可以直接验证的一半。
-\end{remark}
-
-\begin{proposition}[深度集合聚合的置换不变性]\label{proposition:ch13-深度集合置换不变性}
-设 $K\geqslant1$，$\bm{h}_1,\cdots,\bm{h}_K\in\mathbb{R}^{D}$ 为某节点全部 $K$ 个邻居的嵌入向量，$\sigma$ 为 $\{1,\cdots,K\}$ 的任一置换；设 $E\geqslant1$，$\operatorname{MLP}_\phi:\mathbb{R}^{D}\to\mathbb{R}^{E}$ 与 $\operatorname{MLP}_\theta:\mathbb{R}^{E}\to\mathbb{R}^{D}$ 为固定映射，二者与下标 $k$ 无关。定义有限多重集上的映射
-\begin{align*}
-F(\{\bm{h}_1,\cdots,\bm{h}_K\})=\operatorname{MLP}_\theta\!\left(\sum_{k=1}^{K}\operatorname{MLP}_\phi(\bm{h}_k)\right),
-\end{align*}
-则对任一置换 $\sigma$ 有 $F(\{\bm{h}_{\sigma(1)},\cdots,\bm{h}_{\sigma(K)}\})=F(\{\bm{h}_1,\cdots,\bm{h}_K\})$，即 $F$ 的取值只由 $\{\bm{h}_1,\cdots,\bm{h}_K\}$ 作为多重集的内容决定，\eqref{align:ch13-深度集合聚合}所定义的聚合算子与邻居的枚举次序无关。
+\begin{proposition}[深度集合的置换不变性与等变性]\label{proposition:ch13-深度集合}
+设 $\{\bm{h}_m^{(l)}\}_{m\in\mathcal{V}}$ 为任意一组向量，$\bm{h}_n^{(l+1)}$ 由\eqref{align:ch13-深度集合}定义，$n\in\mathcal{V}$。则
+\begin{enumerate}[(i)]
+\item 对每个双射 $\pi$，若 $\widetilde{\bm{h}}_m^{(l)}=\bm{h}_{\pi(m)}^{(l)}$，则 $\widetilde{\bm{h}}_i^{(l+1)}=\bm{h}_{\pi(i)}^{(l+1)}$，即\eqref{align:ch13-深度集合}在节点标号置换下等变；
+\item 图级输出 $\operatorname{MLP}_{\theta}\bigl(\sum_{m\in\mathcal{V}}\operatorname{MLP}_{\phi}(\bm{h}_m^{(l)})\bigr)$ 在节点标号置换下不变。
+\end{enumerate}
 \end{proposition}
-
 \begin{proof}
-设 $\{\bm{h}'_1,\cdots,\bm{h}'_K\}$ 是 $\{\bm{h}_1,\cdots,\bm{h}_K\}$ 的一个重排，即存在置换 $\sigma$ 使 $\bm{h}'_k=\bm{h}_{\sigma(k)}$。则内层求和满足
-\begin{align*}
-\sum_{k=1}^{K}\operatorname{MLP}_\phi(\bm{h}'_k)=\sum_{k=1}^{K}\operatorname{MLP}_\phi(\bm{h}_{\sigma(k)})=\sum_{k'=1}^{K}\operatorname{MLP}_\phi(\bm{h}_{k'}),
-\end{align*}
-其中第二个等号是有限和的重指标（$\sigma$ 是双射，遍历 $k$ 等价于遍历 $k'=\sigma(k)$）。这里用到 $\operatorname{MLP}_\phi$ 逐元素作用、与 $\bm{h}$ 的下标无关这一事实。由于内层求和的结果完全相同，再经过同一个 $\operatorname{MLP}_\theta$ 得到的输出也相同，故 $F$ 对邻居的任意重排不变。证毕。
+(i) 由代换 $m'=\pi(m)$，$\sum_{m\in\mathcal{V}\setminus\{i\}}\operatorname{MLP}_{\phi}(\widetilde{\bm{h}}_m^{(l)})=\sum_{m\in\mathcal{V}\setminus\{i\}}\operatorname{MLP}_{\phi}(\bm{h}_{\pi(m)}^{(l)})=\sum_{m'\in\mathcal{V}\setminus\{\pi(i)\}}\operatorname{MLP}_{\phi}(\bm{h}_{m'}^{(l)})$，因为 $\pi$ 是双射且 $\pi(i)$ 对应 $i$。故 $\widetilde{\bm{h}}_i^{(l+1)}=\bm{h}_{\pi(i)}^{(l+1)}$。
+
+(ii) 求和遍历整个 $\mathcal{V}$，由代换 $m'=\pi(m)$，$\sum_m\operatorname{MLP}_{\phi}(\widetilde{\bm{h}}_m^{(l)})=\sum_{m'}\operatorname{MLP}_{\phi}(\bm{h}_{m'}^{(l)})$，故输出不变。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch13-深度集合置换不变性; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-命题的证明只有一步，但它的条件值得逐条核对。第一，$\operatorname{MLP}_\phi$ 必须对所有邻居使用同一组参数；若每个邻居有自己的 $\operatorname{MLP}$，重排会改变“哪个网络作用在哪个向量上”，结论立刻失效。第二，内层必须是对全部邻居的求和（或平均、最大），而不能是带位置权重的加权和。第三，$\operatorname{MLP}_\theta$ 只作用于求和结果这一个向量，因此它看不到邻居的顺序。\par
-反向的问题是这条命题回答不了的：满足置换不变的函数很多，为什么偏偏选“变换—求和—变换”这一族？Zaheer et al. (2017) 的结论给出了回答：在温和的连续性条件下，任何置换不变的连续函数都可以写成 $\rho\left(\sum_k\phi(\bm{h}_k)\right)$ 的形式，而 $\rho$ 与 $\phi$ 可以用 MLP 逼近。原书引用这一结论而未加证明，它属于本章范围之外的逼近论结果；本注记只说明它的地位，不把它当作已证事实使用。\par
-最后，当图没有边时 $\mathcal{N}(n)$ 只含其他所有节点，\eqref{align:ch13-深度集合聚合}就退化为作用在无结构集合上的算子，这解释了原书所说的“深度集合”（deep set）是图神经网络的特例：图神经网络严格包含深度集合，反之不成立。
+\begin{remark}\label{remark:ch13-深度集合}
+无边的图使 $\mathcal{N}(n)=\varnothing$，\eqref{align:ch13-深度集合聚合}的求和为空，而原书在深度集合的求和遍历除 $\bm{h}_n^{(l)}$ 外的所有其他向量；\cref{definition:ch13-深度集合}按后一读法取 $\mathcal{V}\setminus\{n\}$。由 $\operatorname{MLP}$ 的灵活性，\eqref{align:ch13-深度集合聚合}是任何把一组嵌入映为单个嵌入的置换不变函数的通用逼近器（Zaheer et al., 2017），该逼近结论原书只引用文献、未给证明。
 \end{remark}
-
-如果我们考虑一个没有边的图，它就退化成了一个简单的无结构节点集合，这时的图神经网络就成为一个特例。在这种情况下，如果我们对集合中的每个向量 $\bm{h}_n^{(l)}$ 应用\eqref{align:ch13-深度集合聚合}，其中求和是在除 $\bm{h}_n^{(l)}$ 外的所有其他向量上进行的，那么我们就有了一个关于无结构变量集合［称为深度集合（deep set）］的学习函数的通用框架。
 
 \subsection{更新算子}\label{subsection:ch13-更新算子}
 
-在选择了合适的聚合算子之后，我们同样需要决定更新算子的形式。类似于 CNN 的公式\eqref{align:ch13-图卷积滤波}，一种简单的更新算子形式如下：
+在选定聚合算子后，需要决定更新算子的形式。类似于\eqref{align:ch13-图卷积滤波}，一种简单的更新算子为
 \begin{align}
-\operatorname{Update}\!\left(\bm{h}_n^{(l)},\bm{z}_n^{(l)}\right)=f\!\left(\bm{W}_{\mathrm{self}}\bm{h}_n^{(l)}+\bm{W}_{\mathrm{neigh}}\bm{z}_n^{(l)}+\bm{b}\right),
+\operatorname{Update}\bigl(\bm{h}_n^{(l)},\bm{z}_n^{(l)}\bigr)=f\bigl(\bm{W}_{\mathrm{self}}\bm{h}_n^{(l)}+\bm{W}_{\mathrm{neigh}}\bm{z}_n^{(l)}+\bm{b}\bigr),
 \label{align:ch13-更新算子}
 \end{align}
-其中 $f(\cdot)$ 是一个非线性激活函数，例如可以逐元素应用到向量参数上的 ReLU 函数；$\bm{W}_{\mathrm{self}}$ 和 $\bm{W}_{\mathrm{neigh}}$ 是可学习权重；$\bm{b}$ 是偏置；$\bm{z}_n^{(l)}$ 由\eqref{align:ch13-聚合定义}定义。
+其中 $f$ 是非线性激活函数，例如逐元素作用的 $\mathrm{ReLU}$；$\bm{W}_{\mathrm{self}},\bm{W}_{\mathrm{neigh}}\in\mathbb{R}^{D_{l+1}\times D_l}$ 是可学习权重，$\bm{b}\in\mathbb{R}^{D_{l+1}}$ 是偏置，$\bm{z}_n^{(l)}$ 由\eqref{align:ch13-聚合定义}定义。
 
-\begin{definition}[更新算子]\label{definition:ch13-更新算子}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，$\mathcal{N}(n)$ 为节点 $n$ 的邻居集合，$l$ 为层号；设 $\bm{h}_n^{(l)}\in\mathbb{R}^{D_l}$ 为第 $l$ 层的节点嵌入，$D_{l+1}\geqslant1$，$\bm{W}_{\mathrm{neigh}}\in\mathbb{R}^{D_{l+1}\times D_l}$ 为与节点编号无关的实权重矩阵，$\bm{b}\in\mathbb{R}^{D_{l+1}}$ 为实偏置向量，$f:\mathbb{R}\to\mathbb{R}$ 为逐元素作用的非线性激活函数。若聚合阶段取求和聚合\eqref{align:ch13-求和聚合}，并且令节点自身与其邻居共享同一权重矩阵，即取 $\bm{W}_{\mathrm{self}}=\bm{W}_{\mathrm{neigh}}$（$\bm{W}_{\mathrm{self}}$ 见\eqref{align:ch13-更新算子}），则第 $(l+1)$ 层的嵌入为
+\begin{proposition}[共享权重下的简单更新算子]\label{proposition:ch13-简单更新}
+设聚合为求和\eqref{align:ch13-求和聚合}，更新算子由\eqref{align:ch13-更新算子}给出，且 $\bm{W}_{\mathrm{self}}=\bm{W}_{\mathrm{neigh}}=:\bm{W}$。则
 \begin{align}
-\bm{h}_n^{(l+1)}=\operatorname{Update}\!\left(\bm{h}_n^{(l)},\bm{z}_n^{(l)}\right)=f\!\left(\bm{W}_{\mathrm{neigh}}\sum_{m\in\mathcal{N}(n),n}\bm{h}_m^{(l)}+\bm{b}\right),
+\bm{h}_n^{(l+1)}=f\Bigl(\bm{W}\sum_{m\in\mathcal{N}(n)\cup\{n\}}\bm{h}_m^{(l)}+\bm{b}\Bigr).
 \label{align:ch13-简单更新}
 \end{align}
-其中求和指标 $m$ 遍历 $\mathcal{N}(n)\cup\{n\}$，即给图补上自环之后的邻居集合。把由该式定义的逐节点变换称为共享权重的更新算子。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch13-更新算子; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\eqref{align:ch13-更新算子}与\eqref{align:ch13-简单更新}的差别不只是“少了一个矩阵”。前者对“节点自身”和“邻居聚合”使用两个不同的线性映射，因而能够表达“我”与“我的邻域”在语义上的不同角色；后者令两者共用 $\bm{W}_{\mathrm{neigh}}$，相当于把节点自身也当作一个邻居，于是\eqref{align:ch13-简单更新}中的求和写成了 $\sum_{m\in\mathcal{N}(n),n}$——这个逗号加 $n$ 正是“给图补上自环”的记号版本。\par
-\eqref{align:ch13-更新算子}中的三个参数各有分工：$\bm{W}_{\mathrm{self}}$ 决定如何保留节点自身的信息，$\bm{W}_{\mathrm{neigh}}$ 决定如何吸收邻域信息，$\bm{b}$ 提供一个与节点无关的平移。若去掉 $\bm{W}_{\mathrm{self}}$ 这一项，节点在更新后会“忘记”自己原来的特征，多层之后所有节点的表示只由结构决定；若去掉 $\bm{W}_{\mathrm{neigh}}$，图结构就完全不起作用。\par
-两个矩阵的维数必须匹配：$\bm{h}_n^{(l)}\in\mathbb{R}^{D_l}$、$\bm{h}_n^{(l+1)}\in\mathbb{R}^{D_{l+1}}$ 时，$\bm{W}_{\mathrm{self}},\bm{W}_{\mathrm{neigh}}\in\mathbb{R}^{D_{l+1}\times D_l}$、$\bm{b}\in\mathbb{R}^{D_{l+1}}$。这与原书未显式写出维数的做法一致，但在实现时必须核对。
-\end{remark}
-
-消息传递算法通常通过设置 $\bm{h}_n^{(0)}=\bm{x}_n$ 来初始化。然而，有时我们可能希望每个节点都有一个内部表示向量，其维度不同于 $\bm{x}_n$ 的维度。这样的表示可以通过用额外的零填充节点向量 $\bm{x}_n$（以达到更高的维度），或者简单地使用可学习的线性变换将节点向量转换到所需维度的空间来初始化。当节点没有与之关联的数据变量时，一种替代的初始化形式是使用一个标记了每个节点度数（即邻居节点数量）的独热向量。
-
-总的来说，我们可以将图神经网络表示为一系列连续变换节点嵌入的层。如果我们将这些嵌入分组到一个矩阵 $\bm{H}$ 中，其第 $n$ 行是向量 $\bm{h}_n^{\mathsf T}$，并初始化为数据矩阵 $\bm{X}$，则可以将这些连续的变换写成以下形式：
-
-\begin{definition}[图网络的层叠表示]\label{definition:ch13-图网络层叠}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，$\bm{A}\in\{0,1\}^{N\times N}$ 为对称邻接矩阵，$\bm{X}\in\mathbb{R}^{N\times D_0}$ 为节点特征矩阵，其第 $n$ 行为 $\bm{x}_n^{\mathsf T}$；设层数 $L\geqslant1$，维数 $D_1,\cdots,D_L\geqslant1$，$\bm{F}$ 为一个把 $(\mathbb{R}^{N\times D_{l-1}},\mathbb{R}^{N\times N},\bm{W}^{(l)})$ 映到 $\mathbb{R}^{N\times D_l}$ 的映射，$\bm{W}^{(l)}$ 表示网络第 $l$ 层中全部权重和偏置的集合。若整块节点嵌入矩阵 $\bm{H}^{(1)},\cdots,\bm{H}^{(L)}$ 按
-\begin{align}
-\bm{H}^{(1)}&=\bm{F}\!\left(\bm{X},\bm{A},\bm{W}^{(1)}\right)\nonumber\\
-\bm{H}^{(2)}&=\bm{F}\!\left(\bm{H}^{(1)},\bm{A},\bm{W}^{(2)}\right)\nonumber\\
-&\vdots\nonumber\\
-\bm{H}^{(L)}&=\bm{F}\!\left(\bm{H}^{(L-1)},\bm{A},\bm{W}^{(L)}\right),
-\label{align:ch13-层叠}
-\end{align}
-逐层给出，其中每一层都使用同一个邻接矩阵 $\bm{A}$、只更换参数集合 $\bm{W}^{(l)}$，则把该复合称为图神经网络的层叠表示，把 $\bm{F}$ 称为该网络的单层变换，把 $\bm{H}^{(L)}$ 称为最终节点嵌入矩阵。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch13-图网络层叠; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\eqref{align:ch13-层叠}把“深度”写成了同一个算子 $\bm{F}$ 的反复复合，其中每一层只更换参数集合 $\bm{W}^{(l)}$，图结构 $\bm{A}$ 在所有层中保持不变。这个写法有两个直接好处：一是它把“层数”与“图的规模”彻底解耦，$L$ 是网络的超参数而 $N$ 由数据决定；二是它为归纳证明提供了合适的形式——只要证明单层 $\bm{F}$ 与置换矩阵可交换，复合的等变性就自动成立（\cref{theorem:ch13-图网络等变性}）。\par
-注意 $\bm{F}$ 的第二个自变量始终是同一个 $\bm{A}$，而不是 $\bm{A}^{(l)}$。有些架构会随层改变图的连接（例如池化后粗化图），那就不再是\eqref{align:ch13-层叠}的形式，需要另作分析。另外，$\bm{W}^{(l)}$ 逐层不同是默认设定；原书也提到参数可以跨层共享，那相当于令所有 $\bm{W}^{(l)}$ 相等，此时 $\bm{F}$ 的反复复合就是一个迭代映射，其不动点与过度平滑现象直接相关（\cref{subsection:ch13-过度平滑}）。
-\end{remark}
-
-在置换矩阵 $\bm{P}$ 定义的节点重新排序下，第 $l$ 层计算的节点嵌入的变换是等变的：
-\begin{align}
-\bm{P}\bm{H}^{(l)}=\bm{F}\!\left(\bm{P}\bm{H}^{(l-1)},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(l)}\right).
-\label{align:ch13-层等变性}
-\end{align}
-
-\begin{theorem}[图神经网络的置换等变性]\label{theorem:ch13-图网络等变性}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，$\bm{A}\in\{0,1\}^{N\times N}$ 为对称邻接矩阵，$\bm{X}\in\mathbb{R}^{N\times D_0}$ 为节点特征矩阵且 $\bm{H}^{(0)}=\bm{X}$；设层数 $L\geqslant1$，单层变换 $\bm{F}$ 由聚合式\eqref{align:ch13-聚合定义}与更新式\eqref{align:ch13-更新定义}复合而成，其中聚合算子对邻居嵌入的有限多重集的排列不变、更新算子逐节点作用且其参数在全部节点间共享。设 $\bm{P}\in\{0,1\}^{N\times N}$ 为任一置换矩阵，从而 $\bm{P}^{\mathsf T}=\bm{P}^{-1}$。若对每一层 $l=1,\cdots,L$ 单层等变性\eqref{align:ch13-层等变性}成立，则由\eqref{align:ch13-层叠}定义的整个网络满足
-\begin{align*}
-\bm{P}\bm{H}^{(L)}=\bm{F}\!\left(\bm{P}\bm{H}^{(L-1)},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(L)}\right)
-\end{align*}
-对任意置换矩阵 $\bm{P}$ 成立；即整个网络定义一个从 $(\bm{X},\bm{A})$ 到 $\bm{H}^{(L)}$ 的映射，该映射在节点编号的任意置换下是等变的。
-\end{theorem}
-
+\end{proposition}
 \begin{proof}
-对层数 $l$ 作归纳。归纳假设为：当输入数据被 $\bm{P}$ 重排，即 $\widetilde{\bm{X}}=\bm{P}\bm{X}$、$\widetilde{\bm{A}}=\bm{P}\bm{A}\bm{P}^{\mathsf T}$ 时，第 $l$ 层的嵌入满足 $\widetilde{\bm{H}}^{(l)}=\bm{P}\bm{H}^{(l)}$。\par
-奠基 $l=0$：由初始化 $\bm{H}^{(0)}=\bm{X}$ 及\eqref{align:ch13-数据矩阵置换}，$\widetilde{\bm{H}}^{(0)}=\widetilde{\bm{X}}=\bm{P}\bm{X}=\bm{P}\bm{H}^{(0)}$。
-归纳步：设 $\widetilde{\bm{H}}^{(l-1)}=\bm{P}\bm{H}^{(l-1)}$。由\eqref{align:ch13-层叠}，$\widetilde{\bm{H}}^{(l)}=\bm{F}(\widetilde{\bm{H}}^{(l-1)},\widetilde{\bm{A}},\bm{W}^{(l)})=\bm{F}(\bm{P}\bm{H}^{(l-1)},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(l)})$。由单层等变性\eqref{align:ch13-层等变性}，右端等于 $\bm{P}\bm{F}(\bm{H}^{(l-1)},\bm{A},\bm{W}^{(l)})=\bm{P}\bm{H}^{(l)}$，归纳步完成。
-还需说明\eqref{align:ch13-层等变性}本身为什么成立，否则归纳是空的。设 $\widetilde{\bm{H}}=\bm{P}\bm{H}$，即 $\widetilde{\bm{h}}_n=\bm{h}_{\pi^{-1}(n)}$，并记 $\widetilde{\mathcal{N}}(n)=\pi(\mathcal{N}(\pi^{-1}(n)))$。聚合阶段：
+由\cref{proposition:ch13-求和聚合}，$\bm{z}_n^{(l)}=\sum_{m\in\mathcal{N}(n)}\bm{h}_m^{(l)}$。代入\eqref{align:ch13-更新算子}，用 $\bm{W}_{\mathrm{self}}=\bm{W}_{\mathrm{neigh}}=\bm{W}$ 与矩阵乘法的线性性，
 \begin{align*}
-\widetilde{\bm{z}}_n&=\operatorname{Aggregate}\left(\{\widetilde{\bm{h}}_m:m\in\widetilde{\mathcal{N}}(n)\}\right)\\
-&=\operatorname{Aggregate}\left(\{\bm{h}_{m'}:m'\in\mathcal{N}(\pi^{-1}(n))\}\right)=\bm{z}_{\pi^{-1}(n)},
+\bm{W}\bm{h}_n^{(l)}+\bm{W}\bm{z}_n^{(l)}=\bm{W}\Bigl(\bm{h}_n^{(l)}+\sum_{m\in\mathcal{N}(n)}\bm{h}_m^{(l)}\Bigr)=\bm{W}\sum_{m\in\mathcal{N}(n)\cup\{n\}}\bm{h}_m^{(l)},
 \end{align*}
-第一个等号用 $\widetilde{\bm{A}}=\bm{P}\bm{A}\bm{P}^{\mathsf T}$ 所刻画的邻接关系（$\widetilde A_{nm}=A_{\pi^{-1}(n)\pi^{-1}(m)}$），第二个等号只是重指标 $m'=\pi^{-1}(m)$，最后一个等号用聚合对排序不变这一假设。更新阶段：
-\begin{align*}
-\widetilde{\bm{h}}_n^{(l+1)}&=\operatorname{Update}\left(\widetilde{\bm{h}}_n,\widetilde{\bm{z}}_n\right)\\
-&=\operatorname{Update}\left(\bm{h}_{\pi^{-1}(n)},\bm{z}_{\pi^{-1}(n)}\right)=\bm{h}_{\pi^{-1}(n)}^{(l+1)},
-\end{align*}
-其中第二个等号用归纳假设与上一式，第三个等号用更新算子逐节点作用且参数共享。合并得 $\widetilde{\bm{H}}^{(l)}=\bm{P}\bm{H}^{(l)}$，即\eqref{align:ch13-层等变性}。取 $l=L$ 即得定理结论。证毕。
+最后一步用到 $n\notin\mathcal{N}(n)$，即\cref{definition:ch13-简单图}中无自环。
 \end{proof}
 
-% SUPPLEMENT: parent=theorem:ch13-图网络等变性; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这个定理是本章的中心结论，它把“图神经网络尊重节点编号的任意性”从一句设计口号变成了对任意层数的严格断言。证明的结构值得记住：等变性不是逐层“偶然成立”的，而是由单层性质加归纳传递的，因此只要单层满足\eqref{align:ch13-层等变性}，无论堆多少层都不会破坏它。这也解释了\cref{section:ch13-神经信息传递}开头那句“如果网络的每一层都在节点重新排序后保持等变性，那么多层叠加后的网络也将保持等变性”。\par
-定理对聚合算子与更新算子的要求是充分的，但不是必要的：某些并不逐层等变的架构（例如在中间层做全局池化）仍可能给出不变的整体输出。定理也不涉及数值稳定性、表达能力或泛化，它只断言对称性。\par
-还要注意，等变的是 $\bm{H}^{(L)}$ 这一整块节点嵌入，而不是某个图级标量。若要得到图级预测，必须在 $\bm{H}^{(L)}$ 之后接一个置换不变的读出函数，否则输出会随编号改变——这正是下一小节与\cref{subsection:ch13-图分类}的分工。
+消息传递算法通常置 $\bm{h}_n^{(0)}=\bm{x}_n$ 初始化。若所需内部表示的维数不同于 $\bm{x}_n$ 的维数，可用零填充把 $\bm{x}_n$ 补到更高维，或用可学习的线性变换转换到所需维数。当节点没有关联数据变量时，一种替代的初始化形式是使用标记节点度数的独热向量（\cref{definition:ch03-1ofK编码}与\cref{definition:ch13-度}）。
+
+把第 $l$ 层的嵌入按节点分组到矩阵 $\bm{H}^{(l)}$ 中，其第 $n$ 行为 $(\bm{h}_n^{(l)})^{\mathsf T}$，并初始化为 $\bm{X}$，则连续的变换可写成
+\begin{align}
+\bm{H}^{(1)}&=\bm{F}\bigl(\bm{X},\bm{A},\bm{W}^{(1)}\bigr)\nonumber\\
+\bm{H}^{(2)}&=\bm{F}\bigl(\bm{H}^{(1)},\bm{A},\bm{W}^{(2)}\bigr)\nonumber\\
+&\;\;\vdots\nonumber\\
+\bm{H}^{(L)}&=\bm{F}\bigl(\bm{H}^{(L-1)},\bm{A},\bm{W}^{(L)}\bigr),
+\label{align:ch13-层叠}
+\end{align}
+其中 $\bm{A}$ 是邻接矩阵，$\bm{W}^{(l)}$ 表示第 $l$ 层全部权重与偏置的集合。
+
+\begin{proposition}[聚合的矩阵形式]\label{proposition:ch13-聚合矩阵形式}
+设 $\bm{H}\in\mathbb{R}^{N\times D}$ 的第 $n$ 行为 $(\bm{h}_n)^{\mathsf T}$，$\bm{z}_n:=\sum_{m\in\mathcal{N}(n)}\bm{h}_m$，$\bm{Z}$ 的第 $n$ 行为 $\bm{z}_n^{\mathsf T}$，$\bm{A}$ 为邻接矩阵。则
+\begin{align}
+\bm{Z}=\bm{A}\bm{H}.
+\label{align:ch13-聚合矩阵}
+\end{align}
+\end{proposition}
+\begin{proof}
+$(\bm{A}\bm{H})$ 的第 $n$ 行为 $\sum\limits_{k=1}^{N}A_{nk}\bm{H}_{k:}=\sum\limits_{k\in\mathcal{N}(n)}\bm{h}_k^{\mathsf T}$，其中第二个等号用 $A_{nk}=1\iff k\in\mathcal{N}(n)$；右端即 $\bm{z}_n^{\mathsf T}$。
+\end{proof}
+
+\begin{proposition}[层方程的矩阵形式]\label{proposition:ch13-层矩阵形式}
+在\cref{proposition:ch13-聚合矩阵形式}的记号下，设 $\bm{W}_{\mathrm{neigh}},\bm{W}_{\mathrm{self}}\in\mathbb{R}^{D'\times D}$，$\bm{b}\in\mathbb{R}^{D'}$，$\bm{1}_N:=(1,\cdots,1)^{\mathsf T}\in\mathbb{R}^{N}$。以 $(\bm{W}_{\mathrm{neigh}}\bm{z}_n+\bm{W}_{\mathrm{self}}\bm{h}_n+\bm{b})^{\mathsf T}$ 为第 $n$ 行所得的 $N\times D'$ 矩阵为
+\begin{align}
+\bm{A}\bm{H}\bm{W}_{\mathrm{neigh}}^{\mathsf T}+\bm{H}\bm{W}_{\mathrm{self}}^{\mathsf T}+\bm{1}_N\bm{b}^{\mathsf T}.
+\label{align:ch13-层矩阵形式}
+\end{align}
+\end{proposition}
+\begin{proof}
+$\bm{Z}=\bm{A}\bm{H}$ 的第 $n$ 行为 $\bm{z}_n^{\mathsf T}$，故 $\bm{A}\bm{H}\bm{W}_{\mathrm{neigh}}^{\mathsf T}$ 的第 $n$ 行为 $\bm{z}_n^{\mathsf T}\bm{W}_{\mathrm{neigh}}^{\mathsf T}=(\bm{W}_{\mathrm{neigh}}\bm{z}_n)^{\mathsf T}$；$\bm{H}\bm{W}_{\mathrm{self}}^{\mathsf T}$ 的第 $n$ 行为 $(\bm{W}_{\mathrm{self}}\bm{h}_n)^{\mathsf T}$；$\bm{1}_N\bm{b}^{\mathsf T}$ 的每行均为 $\bm{b}^{\mathsf T}$，因为 $\bm{1}_N$ 的每个分量都是 $1$。三式相加即得。
+\end{proof}
+
+\begin{remark}\label{remark:ch13-矩阵形式印刷}
+原书\eqref{align:ch13-层矩阵形式}处印作 $\bm{A}\bm{H}\bm{W}_{\mathrm{neigh}}+\bm{H}\bm{W}_{\mathrm{self}}+\bm{1}_D\bm{b}^{\mathsf T}$，并把 $\bm{1}_D$ 说成 $D$ 维全 $1$ 列向量。按 $\bm{H}$ 的第 $n$ 行为 $\bm{h}_n^{\mathsf T}$ 的约定，$\bm{A}\bm{H}\bm{W}_{\mathrm{neigh}}$ 的第 $n$ 行是行向量与 $D\times D'$ 矩阵之积，维数不合；令 $\bm{W}_{\mathrm{neigh}},\bm{W}_{\mathrm{self}}\in\mathbb{R}^{D'\times D}$ 取转置、全 $1$ 向量取 $N$ 维后各项才能相加。
 \end{remark}
+
+\begin{proposition}[层的置换等变性]\label{proposition:ch13-层等变}
+设 $\bm{P}$ 为\cref{definition:ch13-置换矩阵}给出的置换矩阵，层映射 $\bm{F}$ 由求和聚合\eqref{align:ch13-求和聚合}与更新算子\eqref{align:ch13-更新算子}复合而成，$\bm{H}^{(l)}$ 的第 $n$ 行为 $(\bm{h}_n^{(l)})^{\mathsf T}$。则
+\begin{align}
+\bm{P}\bm{H}^{(l)}=\bm{F}\bigl(\bm{P}\bm{H}^{(l-1)},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(l)}\bigr).
+\label{align:ch13-层等变性}
+\end{align}
+\end{proposition}
+\begin{proof}
+记 $\bm{H}:=\bm{H}^{(l-1)}$。在置换后的图上聚合，由\cref{proposition:ch13-聚合矩阵形式}得 $\bm{Z}'=(\bm{P}\bm{A}\bm{P}^{\mathsf T})(\bm{P}\bm{H})$；由\cref{proposition:ch13-置换矩阵正交}，$\bm{P}^{\mathsf T}\bm{P}=\bm{I}$，故 $\bm{Z}'=\bm{P}\bm{A}\bm{H}=\bm{P}\bm{Z}$。由\cref{proposition:ch13-层矩阵形式}，置换后层的预激活为
+\begin{align*}
+\bm{P}\bm{Z}\bm{W}_{\mathrm{neigh}}^{\mathsf T}+\bm{P}\bm{H}\bm{W}_{\mathrm{self}}^{\mathsf T}+\bm{1}_N\bm{b}^{\mathsf T}
+=\bm{P}\bigl(\bm{Z}\bm{W}_{\mathrm{neigh}}^{\mathsf T}+\bm{H}\bm{W}_{\mathrm{self}}^{\mathsf T}\bigr)+\bm{1}_N\bm{b}^{\mathsf T}
+=\bm{P}\bigl(\bm{Z}\bm{W}_{\mathrm{neigh}}^{\mathsf T}+\bm{H}\bm{W}_{\mathrm{self}}^{\mathsf T}+\bm{1}_N\bm{b}^{\mathsf T}\bigr),
+\end{align*}
+其中用到 $\bm{P}\bm{1}_N=\bm{1}_N$（$\bm{P}$ 的每行恰有一个 $1$，见\cref{proposition:ch13-置换矩阵正交}(i)）。激活函数 $f$ 逐元素作用，与行的置换可交换，故 $\bm{P}\bm{H}^{(l)}=\bm{F}(\bm{P}\bm{H}^{(l-1)},\bm{P}\bm{A}\bm{P}^{\mathsf T},\bm{W}^{(l)})$。
+\end{proof}
+
+\begin{proposition}[深度图卷积网络的等变性]\label{proposition:ch13-深度网络等变}
+设 $\bm{H}^{(l)}$ 由\eqref{align:ch13-层叠}给出，$\bm{H}^{(0)}=\bm{X}$，每层满足\eqref{align:ch13-层等变性}，$\bm{P}$ 为置换矩阵。令 $\widehat{\bm{H}}^{(l)}$ 为以 $\bm{P}\bm{X}$ 与 $\bm{P}\bm{A}\bm{P}^{\mathsf T}$ 分别替代 $\bm{X}$ 与 $\bm{A}$ 后按\eqref{align:ch13-层叠}同样递推所得的矩阵。则
+\begin{align}
+\widehat{\bm{H}}^{(l)}=\bm{P}\bm{H}^{(l)},\qquad l=0,\cdots,L
+\label{align:ch13-深度网络等变}
+\end{align}
+（见\cref{exercise:ch13-07}）。
+\end{proposition}
+\begin{proof}
+$\widehat{\bm{H}}^{(0)}=\bm{P}\bm{X}=\bm{P}\bm{H}^{(0)}$。由\cref{proposition:ch13-层等变}，每层满足\cref{proposition:ch13-复合等变}的条件\eqref{align:ch13-层等变条件}，故由\cref{proposition:ch13-复合等变}得 $\widehat{\bm{H}}^{(l)}=\bm{P}\bm{H}^{(l)}$ 对一切 $l$ 成立。
+\end{proof}
 
 \subsection{节点分类}\label{subsection:ch13-节点分类}
 
-图神经网络可以看作一系列层，其中的每一层都将一组节点嵌入向量 $\{\bm{h}_n^{(l)}\}$ 转换成同样大小和维度的新向量集合 $\{\bm{h}_n^{(l+1)}\}$。在网络的最后一个卷积层之后，我们需要得到预测结果，以便定义一个用于训练的损失函数，以及使用训练好的网络对新数据进行预测。
-
-考虑对图中节点分类的任务，这是图神经网络最常见的用途之一。我们可以定义一个输出层，有时称为读出层（readout layer），该层为每个节点计算一个与 $C$ 个分类相对应的 softmax 函数。
-
-\begin{definition}[读出层与节点分类损失]\label{definition:ch13-读出层}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，类别数 $C\geqslant1$，最终节点嵌入矩阵 $\bm{H}^{(L)}$ 为 $N\times D_L$ 实矩阵，其第 $n$ 行为 $(\bm{h}_n^{(L)})^{\mathsf T}$；设 $\bm{w}_1,\cdots,\bm{w}_C\in\mathbb{R}^{D_L}$ 为可学习的权重向量，它们在第 $L$ 层的全部节点间共享；设 $\mathcal{V}_{\mathrm{train}}\subseteq\mathcal{V}$ 为非空训练节点集，$t_{ni}\in[0,1]$ 为节点 $n$ 属于类别 $i$ 的目标值且 $\sum_{i=1}^{C}t_{ni}=1$。若读出层对每个 $n\in\mathcal{V}$ 与每个 $i=1,\cdots,C$ 输出
+\begin{definition}[读出层]\label{definition:ch13-读出层}
+设节点 $n$ 在最后一层的嵌入为 $\bm{h}_n^{(L)}\in\mathbb{R}^{D_L}$，权重向量 $\bm{w}_1,\cdots,\bm{w}_C\in\mathbb{R}^{D_L}$，$C\in\mathbb{N}$。若输出层为每个节点 $n$ 与每个类别 $i\in\{1,\cdots,C\}$ 计算
 \begin{align}
-y_{ni}=\frac{\exp\!\left(\bm{w}_i^{\mathsf T}\bm{h}_n^{(L)}\right)}{\sum_{j=1}^{C}\exp\!\left(\bm{w}_j^{\mathsf T}\bm{h}_n^{(L)}\right)},
+y_{ni}:=\frac{\exp\bigl(\bm{w}_i^{\mathsf T}\bm{h}_n^{(L)}\bigr)}{\sum_{j=1}^{C}\exp\bigl(\bm{w}_j^{\mathsf T}\bm{h}_n^{(L)}\bigr)},
 \label{align:ch13-节点softmax}
 \end{align}
-则把 $y_{ni}\in(0,1)$ 称为节点 $n$ 属于类别 $i$ 的预测概率，把由该式定义的映射称为节点划分的 softmax 读出层；此时 $\sum_{i=1}^{C}y_{ni}=1$ 对每个 $n$ 成立。若把全部节点与全部类别的交叉熵损失相加，得到
-\begin{align}
-\mathcal{L}=-\sum_{n\in\mathcal{V}_{\mathrm{train}}}\sum_{i=1}^{C}t_{ni}\ln y_{ni},
-\label{align:ch13-节点交叉熵}
-\end{align}
-则把 $\mathcal{L}$ 称为节点分类的交叉熵损失。当 $t_{n\cdot}$ 为独热向量（设节点 $n$ 的类别为 $t_n$）时，$\mathcal{L}$ 化为 $-\sum_{n\in\mathcal{V}_{\mathrm{train}}}\ln y_{n,t_n}$。
+则称该输出层为\textbf{读出层}（readout layer），称 $y_{ni}$ 为节点 $n$ 属于类别 $i$ 的预测；$\bm{w}_i$ 在输出节点间共享。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch13-读出层; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-\eqref{align:ch13-节点softmax}与普通的 softmax 回归形式完全相同，唯一的区别在于输入 $\bm{h}_n^{(L)}$ 已经通过 $L$ 层消息传递融合了邻域信息。因此“图神经网络做节点分类”并没有引入新的输出层，它只是把特征提取换成了尊重图结构的那一种。\par
-\eqref{align:ch13-节点交叉熵}中的求和范围是 $\mathcal{V}_{\mathrm{train}}$ 而不是全部节点，这是节点分类与普通分类的关键差别：图是半监督设定的载体，未标注节点仍然参与消息传递（它们出现在\eqref{align:ch13-聚合定义}的邻居集合中），只是不进入损失。这一点在下一段的三类节点划分中被明确区分。\par
-$t_{ni}$ 取独热编码是一个约定，它使\eqref{align:ch13-节点交叉熵}简化为 $-\sum_{n}\ln y_{n,t_n}$，其中 $t_n$ 是节点 $n$ 的类别。若标签有软分配（例如标注者的分歧），则保留一般的 $t_{ni}$ 即可。
-\end{remark}
-
-\begin{proposition}[节点分类损失的置换不变性]\label{proposition:ch13-节点分类损失不变性}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，$y_{ni}$ 由\eqref{align:ch13-节点softmax}给出，$\mathcal{L}$ 由\eqref{align:ch13-节点交叉熵}给出，$t_{ni}$ 为节点 $n$ 的类别目标值且满足 $\sum_{i=1}^{C}t_{ni}=1$，$\mathcal{V}_{\mathrm{train}}\subseteq\mathcal{V}$ 非空。设 $\pi:\mathcal{V}\to\mathcal{V}$ 为节点编号的置换，$\bm{P}\in\{0,1\}^{N\times N}$ 为相应的置换矩阵，$\widetilde{\bm{H}}^{(L)}=\bm{P}\bm{H}^{(L)}$，$\widetilde{t}_{ni}=t_{\pi^{-1}(n),i}$，$\widetilde{\mathcal{V}}_{\mathrm{train}}=\pi(\mathcal{V}_{\mathrm{train}})$。则对任一置换 $\pi$ 有
-\begin{align*}
-\mathcal{L}(\widetilde{\bm{H}}^{(L)},\widetilde{\bm{t}})=\mathcal{L}(\bm{H}^{(L)},\bm{t}),
-\end{align*}
-即节点分类的交叉熵损失在节点重排下取值不变。
+\begin{proposition}[读出层的输出是概率向量]\label{proposition:ch13-读出层归一}
+在\cref{definition:ch13-读出层}的记号下，对每个 $n\in\mathcal{V}$ 有 $y_{ni}>0$（$i=1,\cdots,C$）且
+\begin{align}
+\sum_{i=1}^{C}y_{ni}=1 .
+\label{align:ch13-读出层归一}
+\end{align}
 \end{proposition}
-
 \begin{proof}
-由\cref{theorem:ch13-图网络等变性}，$\widetilde{\bm{h}}_n^{(L)}=\bm{h}_{\pi^{-1}(n)}^{(L)}$。由于权重向量 $\bm{w}_i$ 在所有节点间共享，\eqref{align:ch13-节点softmax}对每个节点逐点计算，故
-\begin{align*}
-\widetilde{y}_{ni}&=\frac{\exp(\bm{w}_i^{\mathsf T}\widetilde{\bm{h}}_n^{(L)})}{\sum_j\exp(\bm{w}_j^{\mathsf T}\widetilde{\bm{h}}_n^{(L)})}\\
-&=\frac{\exp(\bm{w}_i^{\mathsf T}\bm{h}_{\pi^{-1}(n)}^{(L)})}{\sum_j\exp(\bm{w}_j^{\mathsf T}\bm{h}_{\pi^{-1}(n)}^{(L)})}=y_{\pi^{-1}(n),i},
-\end{align*}
-即输出随节点一同等变。又 $t_{ni}$ 随节点重排，$\widetilde{t}_{ni}=t_{\pi^{-1}(n),i}$，于是每一项 $\widetilde{t}_{ni}\ln\widetilde{y}_{ni}=t_{\pi^{-1}(n),i}\ln y_{\pi^{-1}(n),i}$。对 $n\in\mathcal{V}_{\mathrm{train}}$ 求和时作重指标 $n'=\pi^{-1}(n)$，训练集 $\mathcal{V}_{\mathrm{train}}$ 也随节点一同重排为 $\widetilde{\mathcal{V}}_{\mathrm{train}}=\pi(\mathcal{V}_{\mathrm{train}})$，故和值不变：$\mathcal{L}(\widetilde{\bm{H}}^{(L)},\widetilde{\bm{t}})=\mathcal{L}(\bm{H}^{(L)},\bm{t})$。证毕。
+指数函数取正值，故分子为正、分母为 $C$ 个正数之和亦为正，从而 $y_{ni}>0$。求和得
+$\frac{\sum_{i=1}^{C}\exp(\bm{w}_i^{\mathsf T}\bm{h}_n^{(L)})}{\sum_{j=1}^{C}\exp(\bm{w}_j^{\mathsf T}\bm{h}_n^{(L)})}=1$，分母非零由上述正性保证。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch13-节点分类损失不变性; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这条命题说明了“损失不变”是怎么来的：等变的输出乘上同样等变的目标，再对节点求和，重排只是把求和项重新排列。三个条件都不能少——$\bm{w}_i$ 必须共享（否则 $\widetilde{y}$ 不等于 $y$ 的重排）、目标必须随节点重排（否则求和项被错配）、求和必须遍历同一批节点（否则重排会改变训练集）。\par
-如果目标是在输出处预测连续值而非类别，则把\eqref{align:ch13-节点softmax}换成线性变换、把\eqref{align:ch13-节点交叉熵}换成平方和误差即可，命题的论证逐字不变，因为只用到“逐节点计算 + 共享参数 + 对节点求和”这三点。
-\end{remark}
+损失函数取所有训练节点和所有类别的交叉熵损失之和（\cref{definition:ch05-多类交叉熵}），
+\begin{align}
+\mathcal{L}:=-\sum_{n\in\mathcal{V}_{\mathrm{train}}}\sum_{i=1}^{C}t_{ni}\ln y_{ni},
+\label{align:ch13-节点交叉熵}
+\end{align}
+其中 $t_{ni}$ 是目标值，对每个 $n$ 由独热编码给出（\cref{definition:ch03-1ofK编码}）。
 
-式\eqref{align:ch13-节点交叉熵}中对 $n$ 的求和是在用于训练的节点子集 $\mathcal{V}_{\mathrm{train}}$ 上进行的。我们需要区分以下 3 种类型的节点。
+\begin{proposition}[节点交叉熵损失的置换不变性]\label{proposition:ch13-节点损失不变}
+设 $y_{ni}$ 对节点标号置换等变，$t_{ni}$ 为目标值，$\mathcal{L}$ 由\eqref{align:ch13-节点交叉熵}定义。则在同时置换节点标号、训练集与目标值后 $\mathcal{L}$ 不变。
+\end{proposition}
+\begin{proof}
+设 $\widetilde y_{ni}=y_{\pi(n)i}$，$\widetilde t_{ni}=t_{\pi(n)i}$，$\widetilde{\mathcal{V}}_{\mathrm{train}}=\pi^{-1}(\mathcal{V}_{\mathrm{train}})$。则
+\begin{align*}
+\widetilde{\mathcal{L}}=-\sum_{n\in\widetilde{\mathcal{V}}_{\mathrm{train}}}\sum_{i=1}^{C}t_{\pi(n)i}\ln y_{\pi(n)i}
+=-\sum_{m\in\mathcal{V}_{\mathrm{train}}}\sum_{i=1}^{C}t_{mi}\ln y_{mi}=\mathcal{L},
+\end{align*}
+其中第二式作了代换 $m=\pi(n)$，用到 $\pi$ 是双射及 $\pi(\widetilde{\mathcal{V}}_{\mathrm{train}})=\mathcal{V}_{\mathrm{train}}$。
+\end{proof}
 
-\begin{enumerate}[label=（\arabic*）]
-\item 节点子集 $\mathcal{V}_{\mathrm{train}}$ 中的节点是有标签的，既参与图神经网络的消息传递操作，也用于计算训练的损失函数。
-\item 可能还有一个名为 $\mathcal{V}_{\mathrm{trans}}$ 的节点子集，里面是未标记的直推式（transductive）节点并且不参与用于训练的损失函数的计算。然而，它们仍然参与训练和推理阶段的消息传递，它们的标签可能会作为推理过程的一部分被预测。
-\item 剩余的节点标记为 $\mathcal{V}_{\mathrm{induct}}$，是一组归纳节点，它们不用于计算损失函数，并且这些节点及其关联的边在训练阶段不参与消息传递。然而，它们在推理阶段参与消息传递，它们的标签预测为推理的结果。
+\begin{definition}[训练、直推与归纳节点]\label{definition:ch13-节点子集}
+设 $\mathcal{V}_{\mathrm{train}},\mathcal{V}_{\mathrm{trans}},\mathcal{V}_{\mathrm{induct}}$ 为 $\mathcal{V}$ 的两两不交子集，且 $\mathcal{V}_{\mathrm{train}}\cup\mathcal{V}_{\mathrm{trans}}\cup\mathcal{V}_{\mathrm{induct}}=\mathcal{V}$，其中 $\mathcal{V}_{\mathrm{trans}}$ 可以为空。称
+\begin{enumerate}[(i)]
+\item $\mathcal{V}_{\mathrm{train}}$ 中的节点为\textbf{训练节点}：有标签，既参与消息传递，也参与\eqref{align:ch13-节点交叉熵}的计算；
+\item $\mathcal{V}_{\mathrm{trans}}$ 中的节点为\textbf{直推节点}：无标签，不参与\eqref{align:ch13-节点交叉熵}的计算，但在训练与推理阶段都参与消息传递；
+\item $\mathcal{V}_{\mathrm{induct}}$ 中的节点为\textbf{归纳节点}：不参与\eqref{align:ch13-节点交叉熵}的计算，且其本身与关联的边在训练阶段不参与消息传递，只在推理阶段参与消息传递。
 \end{enumerate}
-
-\begin{definition}[归纳学习与直推式学习]\label{definition:ch13-归纳与直推学习}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$\mathcal{V}_{\mathrm{train}},\mathcal{V}_{\mathrm{trans}},\mathcal{V}_{\mathrm{induct}}$ 为 $\mathcal{V}$ 的两两不交子集，分别表示参与损失计算的节点、不参与损失计算但在训练阶段参与消息传递的未标注节点、以及训练阶段连同关联边一并移出的节点。若 $\mathcal{V}_{\mathrm{trans}}=\varnothing$，即测试节点及其关联边在训练阶段不可用，则把该训练设定称为归纳学习（inductive learning），它属于监督学习（supervised learning）；若 $\mathcal{V}_{\mathrm{trans}}\neq\varnothing$，则把该训练设定称为直推式学习（transductive learning），它属于半监督（semi-supervised）学习。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch13-归纳与直推学习; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这三类节点的划分不是术语游戏，它决定了训练时哪些边可以出现在计算图中。$\mathcal{V}_{\mathrm{train}}$ 与 $\mathcal{V}_{\mathrm{trans}}$ 的节点在训练阶段参与消息传递，因此它们的特征会通过邻居影响有标签节点的嵌入；$\mathcal{V}_{\mathrm{induct}}$ 的节点及其边在训练阶段被完全移出，因此模型在训练时从未见过它们。\par
-这个区别对应两种不同的泛化问题。直推式学习回答的是“在这张已经给定的图上，未标注节点的标签是什么”，模型可以（也必然）利用测试节点的结构位置；归纳学习回答的是“对一张训练时从未出现过的新图，如何预测”，因此要求模型对任意图都能前向计算。分子性质预测属于后者，社交网络中的用户分类通常属于前者。\par
-从工程角度看，直推式的代价是模型与特定图绑定，图一变就必须重新训练；归纳式的代价是必须让所有参数与 $N$ 无关，而这正好由参数共享（\cref{theorem:ch13-图网络等变性}）保证。
+\begin{definition}[归纳学习与直推式学习]\label{definition:ch13-归纳与直推学习}
+在\cref{definition:ch13-节点子集}的记号下，若 $\mathcal{V}_{\mathrm{trans}}=\varnothing$，即测试节点及其关联的边在训练阶段不可用，则称该训练为\textbf{归纳学习}（inductive learning），它可视为监督学习的一种形式；若 $\mathcal{V}_{\mathrm{trans}}\neq\varnothing$，则称该训练为\textbf{直推式学习}（transductive learning），它可视为半监督学习的一种形式。
+\end{definition}
+
+\begin{remark}\label{remark:ch13-交叉熵印刷}
+原书\eqref{align:ch13-节点交叉熵}处印作 $\mathcal{L}=-\sum_{n\in\mathcal{V}_{\mathrm{train}}}\sum_{i=1}^{C}y_{ni}^{t_{ni}}$；按交叉熵损失的定义（\cref{definition:ch05-多类交叉熵}）与该式在训练中的用法，应为 $t_{ni}\ln y_{ni}$。
 \end{remark}
 
 \subsection{边分类}\label{subsection:ch13-边分类}
 
-在某些应用中，我们希望对图的边而不是节点进行预测。一种常见的边分类任务是边补全。在这种任务中，目标是确定两个节点之间是否应该存在一条边。给定一组节点嵌入，可以使用嵌入向量之间的点积，通过逻辑斯谛 sigmoid 函数定义两个节点 $n$ 和 $m$ 之间存在边的概率 $p(n,m)$。
-
-\begin{definition}[边存在概率]\label{definition:ch13-边存在概率}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，最终节点嵌入矩阵 $\bm{H}$ 为 $N\times D$ 实矩阵，其第 $n$ 行为 $(\bm{h}_n)^{\mathsf T}$；设 $\sigma:\mathbb{R}\to(0,1)$ 为逻辑斯谛 sigmoid 函数，即 $\sigma(x)=1/(1+e^{-x})$。对任意一对不同节点 $n,m\in\mathcal{V}$，若
+边分类任务中，给定一组节点嵌入，可用嵌入向量之间的点积并通过逻辑斯谛 sigmoid 函数（\cref{definition:ch03-sigmoid}）定义两个节点 $n$ 与 $m$ 之间存在边的概率
 \begin{align}
-p(n,m)=\sigma\!\left(\bm{h}_n^{\mathsf T}\bm{h}_m\right),
+p(n,m):=\sigma\bigl(\bm{h}_n^{\mathsf T}\bm{h}_m\bigr),
 \label{align:ch13-边概率}
 \end{align}
-则把 $p(n,m)\in(0,1)$ 称为节点 $n$ 与节点 $m$ 之间存在边的概率（边存在概率）。该量满足 $p(n,m)=p(m,n)$，且 $p(n,m)>\tfrac12$ 当且仅当 $\bm{h}_n^{\mathsf T}\bm{h}_m>0$。
-\end{definition}
+其中 $\sigma$ 为逻辑斯谛 sigmoid 函数。
 
-% SUPPLEMENT: parent=definition:ch13-边存在概率; kind=motivation; location=紧随其后的 remark
+\begin{proposition}[边概率的取值与对称性]\label{proposition:ch13-边概率}
+设 $\bm{h}_n,\bm{h}_m\in\mathbb{R}^{D}$，$p(n,m)$ 由\eqref{align:ch13-边概率}定义。则 $0<p(n,m)<1$，且 $p(n,m)=p(m,n)$。
+\end{proposition}
+\begin{proof}
+对一切 $\eta\in\mathbb{R}$ 有 $\sigma(\eta)=\frac{1}{1+\exp(-\eta)}\in(0,1)$，故 $0<p(n,m)<1$。又 $\bm{h}_n^{\mathsf T}\bm{h}_m=\bm{h}_m^{\mathsf T}\bm{h}_n$，故 $p(n,m)=p(m,n)$。
+\end{proof}
+
 \begin{remark}
-用内积构造边得分是“嵌入空间几何”的直接体现：两个节点的嵌入越同向、模越长，内积越大，判定存在边的概率越高。它的一个好处是对称——$p(n,m)=p(m,n)$，与本章的无向图假设一致；若图是有向的，就需要把 $\bm{h}_n^{\mathsf T}\bm{h}_m$ 换成 $\bm{h}_n^{\mathsf T}\bm{W}\bm{h}_m$ 之类的不对称形式。\par
-\eqref{align:ch13-边概率}对节点重排是等变的：重排只会把 $p(n,m)$ 换成 $p(\pi(n),\pi(m))$，而不会改变任何一对节点之间的数值，因此以边为单位计算损失时整体不变。这一点与\cref{proposition:ch13-节点分类损失不变性}同理，不再单列命题。\par
-注意 $p(n,m)$ 只用了两个端点的嵌入，没有显式使用边的特征。若边本身带有观测数据，应当把它们并入 $\bm{h}$ 或改用\cref{definition:ch13-边嵌入消息传递}中的边嵌入。
+\eqref{align:ch13-边概率}对每个节点对独立定义概率，不要求 $\sum_{m}p(n,m)=1$；原书未对该族概率作归一化要求。
 \end{remark}
-
-\begin{example}[ 社交网络中的边预测]\label{example:ch13-社交网络边预测}
-一个典型的应用实例是，预测社交网络中任意两个用户是否拥有共同的兴趣爱好，并愿意建立联系。
-\end{example}
 
 \subsection{图分类}\label{subsection:ch13-图分类}
 
-在图神经网络的某些应用中，我们要在给定一组带标签的训练图 $\mathcal{G}_1,\cdots,\mathcal{G}_N$ 的情况下，预测新图的属性。这要求我们以不依赖于任意节点排序的方式组合最终层的嵌入向量，从而确保输出的预测结果与节点的排序无关。这任务有点像聚合函数，只不过这里考虑的是图中所有节点，而不仅仅是单个节点的邻域集。
-
-\begin{definition}[图级读出函数]\label{definition:ch13-图级读出}
-设 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 为无向简单图，$N=|\mathcal{V}|$，最终节点嵌入矩阵 $\bm{H}^{(L)}$ 为 $N\times D_L$ 实矩阵，其第 $n$ 行为 $(\bm{h}_n^{(L)})^{\mathsf T}$；设 $K\geqslant1$，$f:\mathbb{R}^{D_L}\to\mathbb{R}^{K}$ 为给定的映射，其参数可选自一个确定的参数集（线性变换与神经网络均属此类）。若图级输出 $y\in\mathbb{R}^{K}$ 由
+图级预测要求以不依赖任意节点排序的方式组合最终层的嵌入向量；该任务类似于聚合函数，只是考虑图中所有节点而非单个节点的邻域集。最简单的方法是对节点嵌入向量求和，
 \begin{align}
-y=f\!\left(\sum_{n\in\mathcal{V}}\bm{h}_n^{(L)}\right),
+y:=f\Bigl(\sum_{n\in\mathcal{V}}\bm{h}_n^{(L)}\Bigr),
 \label{align:ch13-图级读出}
 \end{align}
-给出，即先对全部节点的嵌入求和、再施加 $f$，则把该映射称为图级读出函数（readout function），把 $y$ 称为图级表示。把式中的求和替换为平均值、逐元素最小值或逐元素最大值，所得映射同样对节点的排列不变，也称为图级读出函数。
-\end{definition}
+其中 $f$ 可能包含可学习参数，例如线性变换或神经网络。
 
-% SUPPLEMENT: parent=definition:ch13-图级读出; kind=motivation; location=紧随其后的 remark
+\begin{proposition}[图级读出的置换不变性]\label{proposition:ch13-图级读出}
+设 $\bm{h}_n^{(L)}$ 对节点标号置换等变，$f:\mathbb{R}^{D_L}\to\mathbb{R}^{K}$ 为任意函数，$y$ 由\eqref{align:ch13-图级读出}定义。则 $y$ 对节点标号的置换不变（\cref{definition:ch13-置换不变}）。
+\end{proposition}
+\begin{proof}
+置换后 $\sum_{n\in\mathcal{V}}\widetilde{\bm{h}}_n^{(L)}=\sum_{n\in\mathcal{V}}\bm{h}_{\pi(n)}^{(L)}=\sum_{m\in\mathcal{V}}\bm{h}_m^{(L)}$，其中第二式作了代换 $m=\pi(n)$ 并用 $\pi(\mathcal{V})=\mathcal{V}$。故 $f$ 的自变量不变，$y$ 不变。
+\end{proof}
+
 \begin{remark}
-读出函数是“等变 → 不变”的转换器：$\bm{H}^{(L)}$ 是等变的，对它做一次置换不变的归约就得到与节点编号无关的 $y$。\eqref{align:ch13-图级读出}选的是求和，于是 $y$ 只依赖全部节点嵌入的多重集合，而不依赖它们分别属于哪个节点——这正是图级预测需要的语义。\par
-求和与平均在这里的差别比在聚合算子中更实质：求和使 $y$ 随图的规模（节点数）增长，因此同一个模型在不同大小的图上给出的 $y$ 量级不同；平均则消除了节点数的影响。分子性质预测通常用求和或平均都能工作，但若训练集与测试集的分子大小分布差异很大，平均更稳妥。逐元素最大值只保留每个维度上最突出的节点，适合“是否存在某种子结构”这类问题。\par
-$f$ 中是否含可学习参数不影响不变性，因为 $f$ 作用在已经归约好的单个向量上，看不到节点顺序。
+\eqref{align:ch13-图级读出}中的求和可换为平均值、逐元素最小值或最大值而不破坏不变性（\cref{proposition:ch13-平均聚合}与\cref{proposition:ch13-最值聚合}）。图级预测对应归纳任务，因为训练与推理必须使用不同的图集合（\cref{definition:ch13-图级预测}）。
 \end{remark}
-
-\begin{example}[ 候选药物分子的图分类]\label{example:ch13-药物分子图分类}
-对于分类问题，例如将候选药物分子标记为有毒或安全，通常采用交叉熵损失函数；而对于回归问题，例如预测候选药物分子的溶解度，则通常采用平方误差损失函数。图级别的预测对应于归纳任务，因为必须有不同的图集合用于训练和推理。
-\end{example}
 
 \end{document}

@@ -1,0 +1,20 @@
+import LeanProject.MathNote.PDE.ScalarChain
+open MeasureTheory
+open scoped ENNReal Topology
+namespace LeanProject.PDE
+variable {n : ℕ}
+example {p : ℝ≥0∞} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : LocallyIntegrable u volume) : LocallyIntegrable (fun x => |u x|) volume := by
+  simpa using hu.norm
+example {p : ℝ≥0∞} {f g : EuclideanSpace ℝ (Fin n) → ℝ} (hf : MemLp f p volume)
+    (hg : AEStronglyMeasurable g volume) (h : ∀ᵐ x ∂volume, ‖g x‖ ≤ ‖f x‖) : MemLp g p volume :=
+  MemLp.of_le hf hg h
+example (a : ℝ) : max a 0 = (a + |a|) / 2 := by
+  rcases le_or_lt 0 a with h | h
+  · rw [abs_of_nonneg h, max_eq_left h]; ring
+  · rw [abs_of_neg h, max_eq_right (le_of_lt h)]; ring
+example (a : ℝ) : max (-a) 0 = (|a| - a) / 2 := by
+  rcases le_or_lt 0 a with h | h
+  · rw [abs_of_nonneg h, max_eq_right (by linarith)]; ring
+  · rw [abs_of_neg h, max_eq_left (by linarith)]; ring
+end LeanProject.PDE

@@ -4,354 +4,400 @@
 
 \begin{document}
 
-\section{Gauss 混合分布}\label{section:ch15-Gauss混合分布}
+\section{高斯混合分布}\label{section:ch15-Gauss混合分布}
 
-我们之前已经将 Gauss 混合分布描述为 Gauss 分量的简单线性叠加，目的是提供比单个 Gauss 分布更丰富的密度模型类别（参见\cref{subsection:ch03-Gauss混合}）。在本节中，将转向用离散潜变量的形式来描述 Gauss 混合分布。这将帮助我们更深入地理解这个重要分布，并有助于激励我们去探究 EM（Expectation--Maximization，最大期望）算法。
-
-回想一下\eqref{align:ch03-Gauss混合}，Gauss 混合分布可以写成 Gauss 分量的线性叠加形式。
-
-\begin{definition}[Gauss 混合分布]\label{definition:ch15-Gauss混合分布}
-设 $D\geqslant1$，$K\geqslant1$，$\bm{\mu}_k\in\mathbb{R}^{D}$ 为均值向量，$\bm{\Sigma}_k$ 为 $D\times D$ 实对称正定协方差矩阵，$k=1,\cdots,K$；设 $\pi_1,\cdots,\pi_K$ 为实参数。若 $\mathbb{R}^{D}$ 上的函数 $p$ 由
-\begin{align}
-p(\bm{x})=\sum_{k=1}^{K}\pi_k\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)
-\label{align:ch15-gmm-marginal}
-\end{align}
-给出，其中 $\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$ 称为第 $k$ 个\textbf{分量}，$\pi_k$ 称为第 $k$ 个\textbf{混合系数}，且 $\pi_1,\cdots,\pi_K$ 满足
+\begin{definition}[高斯混合分布]\label{definition:ch15-高斯混合分布}
+设 $K\geqslant1$，$D\geqslant1$，$\bm{\mu}_k\in\mathbb{R}^{D}$，$\bm{\Sigma}_k$ 为 $D\times D$ 实对称正定矩阵，$\pi_k\in\mathbb{R}$（$k=1,\cdots,K$）满足
 \begin{align}
 0\leqslant\pi_k\leqslant1
 \label{align:ch15-pi-bounds}
 \end{align}
-（$k=1,\cdots,K$）与
+与
 \begin{align}
-\sum_{k=1}^{K}\pi_k=1,
+\sum_{k=1}^{K}\pi_k=1.
 \label{align:ch15-pi-sum}
 \end{align}
-则称 $p$ 为 $K$ 个分量的 Gauss 混合分布（Gaussian mixture distribution，GMM），称 $\bm{\pi}=(\pi_1,\cdots,\pi_K)^{\mathsf T}\in\mathbb{R}^{K}$ 为\textbf{混合权重}。此时 $\bm{\pi}$ 属于概率单纯形
-\begin{align*}
-\Delta^{K-1}=\left\{\bm{\pi}\in\mathbb{R}^{K}:\pi_k\geqslant0,\ k=1,\cdots,K,\ \sum_{k=1}^{K}\pi_k=1\right\},
-\end{align*}
-且 $p$ 是 $\mathbb{R}^{D}$ 上的概率密度：每个分量密度非负，由\eqref{align:ch15-pi-sum}得 $\int_{\mathbb{R}^{D}}p(\bm{x})\,\mathrm{d}\bm{x}=\sum_{k=1}^{K}\pi_k=1$。参数组 $(\bm{\pi},\bm{\mu}_1,\cdots,\bm{\mu}_K,\bm{\Sigma}_1,\cdots,\bm{\Sigma}_K)$ 的全体称为该模型的\textbf{参数空间}。
+由
+\begin{align}
+p(\bm{x})=\sum_{k=1}^{K}\pi_k\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k),\qquad\bm{x}\in\mathbb{R}^{D},
+\label{align:ch15-gmm}
+\end{align}
+定义的函数 $p$ 称为\textbf{高斯混合分布}的密度，$\pi_k$ 称为第 $k$ 个分量的\textbf{混合系数}，$\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$ 称为第 $k$ 个\textbf{分量}。$K=1$ 时 $p=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_1,\bm{\Sigma}_1)$。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch15-Gauss混合分布; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-把若干 Gauss 密度加权相加，动机是让每个分量只负责一个“局部团块”，从而用简单的分量拼出多峰的复杂密度；\cref{section:ch15-K均值聚类}的 K 均值正是每个分量协方差都相同且趋于零时的极限情形（见\cref{subsection:ch15-em与kmeans}）。条件\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}的作用各不相同：前者保证每一项都非负，从而 $p(\bm{x})\geqslant0$；后者保证 $\int p(\bm{x})\,\mathrm{d}\bm{x}=\sum_k\pi_k=1$，即 $p$ 是合法的概率密度。二者缺一不可——只去掉非负性，$\pi_k$ 为负时积分仍可能为 $1$，但 $p$ 在某些区域会取负值。各 $\bm{\Sigma}_k$ 的正定性保证 $\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$ 良定义且可归一化。注意分量个数 $K$ 不是由\eqref{align:ch15-gmm-marginal}决定的参数，而是模型结构的一部分；$K$ 越大模型越灵活，但参数个数 $K-1+K(D+D(D+1)/2)$ 也随之线性增长，且似然函数会出现\cref{proposition:ch15-似然奇异性}所述的奇异性。
+\cref{definition:ch15-高斯混合分布}与\cref{definition:ch03-Gauss混合}描述同一对象；后者不预先要求 $\pi_k\geqslant0$，而由“$p$ 是概率密度”推出\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}（\cref{proposition:ch03-混合系数}）。本节补充它的离散潜变量表示。
 \end{remark}
 
-让我们引入一个 $K$ 维的二进制随机向量 $\bm{z}$，它采用 1-of-$K$ 表示形式，其中一个元素等于 $1$，其他所有元素等于 $0$。因此 $z_k$ 的值满足 $z_k\in\{0,1\}$ 以及 $\sum_k z_k=1$，并且根据哪个元素非零，向量 $\bm{z}$ 有 $K$ 种可能的状态。将联合分布 $p(\bm{x},\bm{z})$ 定义为边缘分布 $p(\bm{z})$ 和条件分布 $p(\bm{x}\,|\,\bm{z})$ 的形式。
-
-\begin{definition}[1-of-$K$ 离散潜变量表示]\label{definition:ch15-离散潜变量}
-设 $K\geqslant1$，$D\geqslant1$，$\bm{x}\in\mathbb{R}^{D}$，$\bm{z}=(z_1,\cdots,z_K)^{\mathsf T}\in\{0,1\}^{K}$ 满足 $\sum_{k=1}^{K}z_k=1$；设混合权重 $\pi_1,\cdots,\pi_K$ 满足\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}，$\bm{\mu}_k\in\mathbb{R}^{D}$，$\bm{\Sigma}_k$ 为 $D\times D$ 实对称正定矩阵，$k=1,\cdots,K$。若 $\bm{z}$ 的边缘分布由
-\begin{align*}
-p(z_k=1)=\pi_k,\qquad k=1,\cdots,K
-\end{align*}
-指定，且给定 $z_k=1$ 时 $\bm{x}$ 的条件分布为 Gauss 分布
-\begin{align*}
-p(\bm{x}\,|\,z_k=1)=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k),
-\end{align*}
-则 $\bm{z}$ 称为 $K$ 分量 Gauss 混合模型的 1-of-$K$ \textbf{离散潜变量}，并称
+\begin{definition}[高斯混合的潜变量表示]\label{definition:ch15-潜变量表示}
+设 $K\geqslant1$，$D\geqslant1$，$\pi_k$ 满足\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}，$(\bm{\mu}_k,\bm{\Sigma}_k)$ 如\cref{definition:ch15-高斯混合分布}。设 $\bm{z}$ 为取值于 $\mathcal{E}_K$（\cref{definition:ch03-1ofK编码}）的随机向量，其分量记为 $z_1,\cdots,z_K$，并设
 \begin{align}
-p(\bm{z})=\prod_{k=1}^{K}\pi_k^{z_k}
-\label{align:ch15-prior-factorized}
+p(\bm{z})&=\prod_{k=1}^{K}\pi_k^{z_k},\label{align:ch15-prior}\\
+p(\bm{x}\,|\,\bm{z})&=\prod_{k=1}^{K}\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)^{z_k},\label{align:ch15-conditional}
 \end{align}
-为 $\bm{z}$ 的概率质量函数（右端只有满足 $z_k=1$ 的因子 $\pi_k$ 不等于 $1$，由\eqref{align:ch15-pi-sum}得 $\sum_{\bm{z}}p(\bm{z})=\sum_{k=1}^{K}\pi_k=1$），称
+约定 $0^{0}:=1$。称 $\bm{z}$ 为该模型的\textbf{离散潜变量}（\cref{definition:ch15-离散潜变量}），称 $(p(\bm{z}),p(\bm{x}\,|\,\bm{z}))$ 为高斯混合分布的\textbf{潜变量表示}，并定义联合分布
 \begin{align}
-p(\bm{x}\,|\,\bm{z})=\prod_{k=1}^{K}\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)^{z_k}
-\label{align:ch15-conditional-x}
+p(\bm{x},\bm{z}):=p(\bm{z})\,p(\bm{x}\,|\,\bm{z}).
+\label{align:ch15-joint}
 \end{align}
-为给定 $\bm{z}$ 时 $\bm{x}$ 的\textbf{条件密度}。这里 $\bm{z}$ 的取值集合是 1-of-$K$ 向量全体，共 $K$ 个元素。
+由\eqref{align:ch15-prior}，$p(\bm{z}=\bm{e}_k)=\pi_k$；$\bm{z}$ 有 $K$ 个可能状态 $\bm{e}_1,\cdots,\bm{e}_K$。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch15-离散潜变量; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这个定义把“混合分布”改写成一个两层的生成过程：先按 $p(\bm{z})$ 抽一个状态（即选出分量），再按对应的 Gauss 密度抽 $\bm{x}$。定义中的两条乘积式\eqref{align:ch15-prior-factorized}与\eqref{align:ch15-conditional-x}是该表示能工作的关键：由于 $\bm{z}$ 是 1-of-$K$ 向量，$\prod_k\pi_k^{z_k}$ 中只有第 $k$ 个（$z_k=1$ 的那个）因子存活，值恰为 $\pi_k$，其余因子都是 $\pi_j^{0}=1$；同理\eqref{align:ch15-conditional-x}中只有第 $k$ 个 Gauss 因子存活。这样就把“按状态取分支”写成了统一的乘积形式，从而可以直接取对数、求和与求导。注意 $z_k\in\{0,1\}$ 与 $\sum_kz_k=1$ 是硬约束：$\bm{z}$ 的取值只有 $K$ 个，而不是 $2^{K}$ 个，这正是“离散潜变量”中“离散”的含义。
+对每个 $k$，$p(z_k=1)=\pi_k$。原书把潜变量表示理解为给每个数据点指定归属，即决定该数据点由混合模型的哪一个分量生成。\cref{definition:ch03-1ofK编码}要求 $K\geqslant2$；$K=1$ 时取 $\mathcal{E}_1=\{(1)\}$，\eqref{align:ch15-prior}与\eqref{align:ch15-conditional}退化为 $p(\bm{z})=1$ 与 $p(\bm{x}\,|\,\bm{z})=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_1,\bm{\Sigma}_1)$，联合分布与边缘分布都退化为单个高斯分布。
 \end{remark}
 
-联合分布由 $p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 给出，它可以用\cref{figure:ch15-gmm-graph}中的图模型来描述（参见\cref{exercise:ch15-03}）。可以通过对所有可能的 $\bm{z}$ 的状态求和联合分布来获得 $\bm{x}$ 的边缘分布：
+\begin{proposition}[边缘分布]\label{proposition:ch15-边缘分布}
+设 $p(\bm{x},\bm{z})$ 由\cref{definition:ch15-潜变量表示}给出。则 $\bm{x}$ 的边缘密度为
 \begin{align}
-p(\bm{x})=\sum_{\bm{z}}p(\bm{z})p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^{K}\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k),
-\label{align:ch15-gmm-marginal-2}
+p(\bm{x})=\sum_{\bm{z}}p(\bm{z})\,p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^{K}\pi_k\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k),
+\label{align:ch15-marginal}
 \end{align}
-其中我们利用了\eqref{align:ch15-prior-factorized}和\eqref{align:ch15-conditional-x}。因此，$\bm{x}$ 的边缘分布是形式为\eqref{align:ch15-gmm-marginal}的 Gauss 混合分布。如果我们有多个观测值 $\bm{x}_1,\cdots,\bm{x}_N$，那么因为边缘分布的形式是 $p(\bm{x})=\sum_{\bm{z}}p(\bm{x},\bm{z})$，所以每个观测到的数据点 $\bm{x}_n$ 都对应一个潜变量 $\bm{z}_n$。
+即 $\bm{x}$ 的边缘分布是\eqref{align:ch15-gmm}的高斯混合分布。
+\end{proposition}
+\begin{proof}
+$\bm{z}$ 只取 $\mathcal{E}_K=\{\bm{e}_1,\cdots,\bm{e}_K\}$ 中的 $K$ 个值，且 $p(\bm{z}=\bm{e}_k)=\pi_k$、$p(\bm{x}\,|\,\bm{z}=\bm{e}_k)=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$。由\cref{proposition:ch15-边缘化混合}（取 $p_k=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$）即得\eqref{align:ch15-marginal}。
+\end{proof}
+
+\begin{remark}
+\eqref{align:ch15-marginal}表明边缘密度与\eqref{align:ch15-gmm}一致，因而潜变量表示与\cref{definition:ch15-高斯混合分布}刻画同一分布族。若有多个观测值 $\bm{x}_1,\cdots,\bm{x}_N$，则每个观测值 $\bm{x}_n$ 对应一个潜变量 $\bm{z}_n$，因为 $p(\bm{x}_n)=\sum_{\bm{z}_n}p(\bm{x}_n,\bm{z}_n)$。用联合分布 $p(\bm{x},\bm{z})$ 代替边缘分布 $p(\bm{x})$ 的作用在\cref{subsection:ch15-Gauss混合em}中体现：完全数据对数似然中的对数直接作用于高斯分量。
+\end{remark}
+
+\begin{definition}[责任]\label{definition:ch15-责任}
+设 $p(\bm{x},\bm{z})$ 由\cref{definition:ch15-潜变量表示}给出，$\bm{x}$ 满足 $p(\bm{x})>0$。对 $k=1,\cdots,K$，称条件概率
+\begin{align}
+\gamma(z_k):=p(z_k=1\,|\,\bm{x})
+&=\frac{p(z_k=1)\,p(\bm{x}\,|\,z_k=1)}{\sum_{j=1}^{K}p(z_j=1)\,p(\bm{x}\,|\,z_j=1)}
+=\frac{\pi_k\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{\sum_{j=1}^{K}\pi_j\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)}
+\label{align:ch15-responsibility}
+\end{align}
+为第 $k$ 个分量对观测 $\bm{x}$ 的\textbf{责任}（responsibility）。对数据点 $\bm{x}_n$ 与相应的潜变量 $\bm{z}_n$，记 $\gamma(z_{nk}):=p(z_{nk}=1\,|\,\bm{x}_n)$。
+\end{definition}
+
+\begin{remark}
+$\pi_k$ 是 $z_k=1$ 的先验概率，$\gamma(z_k)$ 是观测到 $\bm{x}$ 之后的后验概率；\cref{definition:ch03-责任}以分量指标 $k$ 的随机变量定义同一量 $\gamma_k(\bm{x})=p(k\,|\,\bm{x})$，本节的 $\gamma(z_k)$ 是原书对 $p(z_k=1\,|\,\bm{x})$ 的记号。
+\end{remark}
+
+\begin{proposition}[潜变量的后验分布]\label{proposition:ch15-后验}
+设 $p(\bm{x},\bm{z})$ 由\cref{definition:ch15-潜变量表示}给出，$p(\bm{x})>0$，$\gamma(z_k)$ 为\cref{definition:ch15-责任}的责任。则对 $k=1,\cdots,K$，
+\begin{align}
+p(\bm{z}=\bm{e}_k\,|\,\bm{x})=\gamma(z_k),\qquad\sum_{k=1}^{K}\gamma(z_k)=1,
+\label{align:ch15-posterior-prob}
+\end{align}
+且条件期望为
+\begin{align}
+\mathbb{E}\left[\bm{z}\,|\,\bm{x}\right]=\sum_{k=1}^{K}\gamma(z_k)\,\bm{e}_k.
+\label{align:ch15-z-mean}
+\end{align}
+\end{proposition}
+\begin{proof}
+由贝叶斯定理，$p(\bm{z}=\bm{e}_k\,|\,\bm{x})=p(\bm{z}=\bm{e}_k)p(\bm{x}\,|\,\bm{z}=\bm{e}_k)/p(\bm{x})$，分子为 $\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$；由\eqref{align:ch15-marginal}，$p(\bm{x})=\sum_j\pi_j\mathcal{N}(\bm{x}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)$，即得第一式。对 $k$ 求和得
+$\sum_k\gamma(z_k)=\sum_k\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)/p(\bm{x})=1$。最后由 $\bm{z}$ 以概率 $\gamma(z_k)$ 取 $\bm{e}_k$ 得\eqref{align:ch15-z-mean}。
+\end{proof}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.085\textwidth]{ch15-fig15.4-latent-graph.png}
-\caption{联合分布的图模型表示，其中联合分布以 $p(\bm{x},\bm{z})=p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 的形式给出}
-\label{figure:ch15-gmm-graph}
+\caption{联合分布 $p(\bm{x},\bm{z})=p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 的图模型表示。}
+\label{figure:ch15-latent-graph}
 \end{figure}
 
-\begin{proposition}[边缘化恢复混合分布]\label{proposition:ch15-边缘化}
-设 $K\geqslant1$，$D\geqslant1$，$\bm{x}\in\mathbb{R}^{D}$，$\bm{z}\in\{0,1\}^{K}$ 为满足 $\sum_{k=1}^{K}z_k=1$ 的 1-of-$K$ 向量，$\pi_1,\cdots,\pi_K$ 满足\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}，$\bm{\mu}_k\in\mathbb{R}^{D}$，$\bm{\Sigma}_k$ 为 $D\times D$ 实对称正定矩阵。设 $p(\bm{z})$ 由\eqref{align:ch15-prior-factorized}给出，$p(\bm{x}\,|\,\bm{z})$ 由\eqref{align:ch15-conditional-x}给出，且 $p(\bm{x},\bm{z})=p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 是 $(\bm{x},\bm{z})$ 的联合密度。则 $\bm{x}$ 的边缘密度为
-\begin{align*}
-p(\bm{x})=\sum_{\bm{z}}p(\bm{z})p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^{K}\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k),
-\end{align*}
-求和只含 $\bm{z}$ 的 $K$ 个取值所对应的 $K$ 项；即 $p(\bm{x})$ 恰为\eqref{align:ch15-gmm-marginal}所定义的 $K$ 分量 Gauss 混合密度，且其混合权重仍为 $\pi_1,\cdots,\pi_K$。
-\end{proposition}
-\begin{proof}
-对 $\bm{z}$ 的所有 $K$ 种可能取值求和。由于 $\bm{z}$ 取遍 1-of-$K$ 向量，求和只有 $K$ 个非零项，且第 $k$ 项对应 $z_k=1$、其余 $z_j=0$。对这样的 $\bm{z}$，
-\begin{align*}
-p(\bm{z})=\prod_{j=1}^{K}\pi_j^{z_j}=\pi_k,\qquad
-p(\bm{x}\,|\,\bm{z})=\prod_{j=1}^{K}\mathcal{N}(\bm{x}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)^{z_j}=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k).
-\end{align*}
-于是
-\begin{align*}
-p(\bm{x})=\sum_{\bm{z}}p(\bm{z})p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^{K}\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k),
-\end{align*}
-即\eqref{align:ch15-gmm-marginal}。
-\end{proof}
+\cref{figure:ch15-latent-graph}给出联合分布的图模型。依据\cref{subsection:ch14-祖先采样}的祖先采样，先从边缘分布 $p(\bm{z})$ 生成 $\bm{z}$ 的值 $\hat{\bm{z}}$，再从条件分布 $p(\bm{x}\,|\,\hat{\bm{z}})$ 生成 $\bm{x}$ 的值，即得联合分布 $p(\bm{x},\bm{z})$ 的样本；忽略 $\bm{z}$ 的值、只保留 $\bm{x}$ 即得边缘分布 $p(\bm{x})$ 的样本。用红、绿、蓝三色按 $z$ 的状态给样本着色，即得\cref{figure:ch15-responsibility}(a)；去掉颜色标记即得\cref{figure:ch15-responsibility}(b)。
 
-% SUPPLEMENT: parent=proposition:ch15-边缘化; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这条命题说明了“引入潜变量没有改变模型”：$\bm{z}$ 只是把\eqref{align:ch15-gmm-marginal}中的求和换了一种说法，边缘分布仍然是同一个 Gauss 混合分布。它的价值在于把\textbf{求和}搬到了联合分布这一层，从而在完全数据情形下对数可以直接作用到每个分量（见\cref{subsection:ch15-Gauss混合em}）。证明只用到 $\bm{z}$ 的 1-of-$K$ 结构：求和项数等于 $K$ 而不是 $2^{K}$，这既保证了对 $\bm{z}$ 求和的可行性，也是后面 E 步骤只需计算 $K$ 个责任值的原因。若 $\bm{z}$ 的各分量独立（而非 1-of-$K$ 约束），边缘化将产生 $2^{K}$ 项，模型就不再是混合分布了。
-\end{remark}
-
-另一个起到重要作用的量是给定 $\bm{x}$ 时 $\bm{z}$ 的条件概率。我们使用 $\gamma(z_k)$ 来表示 $p(z_k=1\,|\,\bm{x})$，其值可以使用 Bayes 定理找到：
-\begin{align}
-\gamma(z_k)\equiv p(z_k=1\,|\,\bm{x})
-&=\frac{p(z_k=1)p(\bm{x}\,|\,z_k=1)}{\sum_{j=1}^{K}p(z_j=1)p(\bm{x}\,|\,z_j=1)}\nonumber\\
-&=\frac{\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{\sum_{j=1}^{K}\pi_j\mathcal{N}(\bm{x}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)}.
-\label{align:ch15-responsibility}
-\end{align}
-
-\begin{definition}[责任]\label{definition:ch15-责任}
-设 $K\geqslant1$，$D\geqslant1$，$\bm{x}\in\mathbb{R}^{D}$，混合权重 $\pi_1,\cdots,\pi_K$ 满足\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}，$\bm{\mu}_k\in\mathbb{R}^{D}$，$\bm{\Sigma}_k$ 为 $D\times D$ 实对称正定矩阵，$k=1,\cdots,K$，并设
-\begin{align*}
-p(\bm{x}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=\sum_{j=1}^{K}\pi_j\mathcal{N}(\bm{x}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)>0.
-\end{align*}
-设 $\bm{z}$ 为\cref{definition:ch15-离散潜变量}中的 1-of-$K$ 潜变量。对 $k=1,\cdots,K$，令
-\begin{align*}
-\gamma(z_k)\equiv p(z_k=1\,|\,\bm{x})=\frac{\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{\sum_{j=1}^{K}\pi_j\mathcal{N}(\bm{x}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)},
-\end{align*}
-则 $\gamma(z_k)$ 称为第 $k$ 个分量对观测值 $\bm{x}$ 的\textbf{责任}（responsibility），即\eqref{align:ch15-responsibility}所定义的量。由 Bayes 公式与\eqref{align:ch15-pi-sum}得 $\gamma(z_k)\in[0,1]$ 且 $\sum_{k=1}^{K}\gamma(z_k)=1$，故 $(\gamma(z_1),\cdots,\gamma(z_K))^{\mathsf T}\in\Delta^{K-1}$。
-\end{definition}
-
-% SUPPLEMENT: parent=definition:ch15-责任; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-$\pi_k$ 可以视为 $z_k=1$ 的先验概率，$\gamma(z_k)$ 可以视为观测到 $\bm{x}$ 之后的相应后验概率。正如我们稍后将看到的，$\gamma(z_k)$ 也可以视为分量 $k$ 对“解释”观测值 $\bm{x}$ 所要承担的责任。从定义可以直接读出两条性质：$\gamma(z_k)\in[0,1]$ 且 $\sum_{k=1}^{K}\gamma(z_k)=1$，即责任是一个合法的“软分配”权重；这正是它与 K 均值中 $r_{nk}\in\{0,1\}$ 的硬分配的本质区别。责任依赖于 $\bm{x}$ 与全部分量参数的比较（分母对所有 $j$ 求和），因此它不是某个分量的“局部”属性；但当某个分量的密度远大于其他分量时，$\gamma(z_k)$ 会迅速趋近于 $1$，这正是\cref{subsection:ch15-em与kmeans}中 $\varepsilon\to0$ 极限下退化为硬分配的原因。名字“责任”的来历也在这里：$\gamma(z_k)$ 衡量的是“观测到 $\bm{x}$ 之后，把这一点归因于第 $k$ 个分量的可信程度”。
-\end{remark}
-
-参见\cref{subsection:ch14-祖先采样}，我们可以使用祖先采样（ancestral sampling）生成随机样本，这些样本按照 Gauss 混合模型分布。为此，我们首先从边缘分布 $p(\bm{z})$ 中生成一个 $\bm{z}$ 的值，记为 $\hat{\bm{z}}$，然后从条件分布 $p(\bm{x}\,|\,\hat{\bm{z}})$ 中生成一个 $\bm{x}$ 的值。我们可以通过在对应的 $\bm{x}$ 值处绘制点，然后根据 $\bm{z}$ 的值（即生成这些点的 Gauss 分量）对点进行着色来描绘联合分布 $p(\bm{x},\bm{z})$ 中的样本，如\cref{figure:ch15-responsibility}(a) 所示。类似地，边缘分布 $p(\bm{x})$ 中的样本是通过选取联合分布中的样本并忽略 $\bm{z}$ 的值获得的。这些样本如\cref{figure:ch15-responsibility}(b) 所示，仅依据 $\bm{x}$ 值绘制出点而不带任何颜色标签。
+对同一样本，用红、蓝、绿三种墨水的比例表示与 $\bm{x}_n$ 相关的责任 $\gamma(z_{nk})$（$k=1,2,3$），即得\cref{figure:ch15-responsibility}(c)：$\gamma(z_{n1})=1$ 的点染成红色，$\gamma(z_{n2})=\gamma(z_{n3})=0.5$ 的点以等比例的蓝色与绿色染色而呈青色。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{ch15-fig15.5-responsibility.png}
-\caption{从\cref{figure:ch03-混合等值线}所示的三个 Gauss 混合分布中抽取 500 个数据点的示例。(a)~来自联合分布 $p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 的样本，其中 $\bm{z}$ 的三种状态分别对应于混合的三个分量，分别用红色、绿色和蓝色表示。(b)~来自边缘分布 $p(\bm{x})$ 的相应样本，该边缘分布是通过简单地忽略 $\bm{z}$ 的值并仅绘制 $\bm{x}$ 的值获得的，数据集在 (a) 中被认为是完整的，而在 (b) 中被认为是不完整的（参见\cref{section:ch15-em算法}）。(c)~相同的样本，其中颜色代表与数据点 $\bm{x}_n$ 相关的责任 $\gamma(z_{nk})$，当 $k$ 取值分别为 $1,2,3$ 时，可通过调配红色、蓝色和绿色比例来绘制相应的点来获得}
+\caption{从三个高斯混合分布中抽取 $500$ 个数据点：(a) 联合分布 $p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 的样本，(b) 边缘分布 $p(\bm{x})$ 的样本，(c) 按责任 $\gamma(z_{nk})$ 调配三色比例的样本。}
 \label{figure:ch15-responsibility}
 \end{figure}
 
-我们还可以使用这个合成的数据集来说明“责任”，即评估每个数据点关于生成此数据集的 Gauss 混合分布中每个分量的后验概率。特别地，我们可以使用红色、蓝色和绿色墨水的比例来表示与数据点 $\bm{x}_n$ 相关的责任 $\gamma(z_{nk})$ 的值。每个点所用的这三种墨水的比例由 $\gamma(z_{nk})$ 给出，$k=1,2,3$，如\cref{figure:ch15-responsibility}(c) 所示。例如，一个 $\gamma(z_{n1})=1$ 的数据点将染成红色，而一个 $\gamma(z_{n2})=\gamma(z_{n3})=0.5$ 的数据点将以等比例的蓝色和绿色染色，因此呈现为青色。而在\cref{figure:ch15-responsibility}(a) 中，将数据点标记成什么颜色依据的是它们实际所属的分量。
-
-我们找到了一个涉及显式潜变量的 Gauss 混合分布的等效表示，其中联合分布以图模型的形式给出。这么做的收益看起来并不大。然而，现在我们已经能够用联合分布 $p(\bm{x},\bm{z})=p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 代替边缘分布 $p(\bm{x})$ 工作，这将带来显著的简化（特别是在引入 EM 算法时）。
-
 \subsection{似然函数}\label{subsection:ch15-似然函数}
 
-假设我们有一组观测数据 $\{\bm{x}_1,\cdots,\bm{x}_N\}$，我们希望使用 Gauss 混合模型来对这些数据进行建模。我们可以将这个数据集表示为一个 $N\times D$ 的矩阵 $\bm{X}$，其中第 $n$ 行由 $\bm{x}_n^{\mathsf T}$ 给出。
-
-由\eqref{align:ch15-gmm-marginal}可知，似然函数的对数由下式给出：
+\begin{proposition}[高斯混合的对数似然]\label{proposition:ch15-对数似然}
+设 $\bm{x}_1,\cdots,\bm{x}_N$ 独立同分布，公共密度为\eqref{align:ch15-gmm}，$\bm{X}$ 为第 $n$ 行为 $\bm{x}_n^{\mathsf T}$ 的 $N\times D$ 矩阵。记 $\bm{\pi}=\{\pi_1,\cdots,\pi_K\}$、$\bm{\mu}=\{\bm{\mu}_1,\cdots,\bm{\mu}_K\}$、$\bm{\Sigma}=\{\bm{\Sigma}_1,\cdots,\bm{\Sigma}_K\}$。则对数似然函数为
 \begin{align}
-\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=\sum_{n=1}^{N}\ln\!\left\{\sum_{k=1}^{K}\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)\right\}.
-\label{align:ch15-gmm-nll}
+\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=\sum_{n=1}^{N}\ln\left\{\sum_{k=1}^{K}\pi_k\,\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)\right\}.
+\label{align:ch15-nll}
 \end{align}
-
-最大化这个对数似然函数比针对单个 Gauss 分布更复杂。难点在于\eqref{align:ch15-gmm-nll}中的对数内部的求和项会导致对数不再直接作用于 Gauss 分布。如果将对数似然函数关于模型参数的导数设为零，我们将不再获得闭合解，这一点我们很快就会看到。
-
-在讨论如何最大化这个函数之前，值得强调的是，在应用到 Gauss 混合模型时，最大似然框架存在一个显著的问题，就是有奇异性。为了简单起见，考虑一个 Gauss 混合模型，其组成部分的协方差矩阵由 $\bm{\Sigma}_k=\sigma_k^2\bm{I}$ 给出，其中 $\bm{I}$ 是单位矩阵，但所得结论对于一般的协方差矩阵也是成立的。假设该 Gauss 混合模型的一个分量，比如第 $j$ 个分量，其均值 $\bm{\mu}_j$ 恰好等于某个数据点，即 $\bm{\mu}_j=\bm{x}_n$，则这个数据点将在似然函数中贡献一个如下形式的项：
-\begin{align}
-\mathcal{N}\big(\bm{x}_n\,|\,\bm{x}_n,\sigma_j^2\bm{I}\big)=\frac{1}{(2\pi)^{1/2}}\frac{1}{\sigma_j}.
-\label{align:ch15-singularity}
-\end{align}
-
-\begin{remark}（原文问题说明）
-\eqref{align:ch15-singularity}印出的是\textbf{一元}情形（$D=1$）的取值：$D=1$ 时 $\mathcal{N}(x\,|\,x,\sigma_j^2)=(2\pi\sigma_j^2)^{-1/2}=\frac{1}{(2\pi)^{1/2}}\frac{1}{\sigma_j}$，正是右端的形状。但同一式左端写的是向量 $\bm{x}_n$ 与矩阵 $\bm{I}$，按此记号应为 $D$ 元密度
-\begin{align*}
-\mathcal{N}\big(\bm{x}_n\,|\,\bm{x}_n,\sigma_j^2\bm{I}\big)=\frac{1}{(2\pi\sigma_j^2)^{D/2}},
-\end{align*}
-它在 $\sigma_j\to0$ 时以 $\sigma_j^{-D}$ 的速度发散，比一元情形更快。两种读法在“$\sigma_j\to0$ 时趋于无穷”这一定性结论上完全一致，下文与\cref{proposition:ch15-似然奇异性}的论证对一般 $D$ 成立。这里照译原式，并指出右端应按 $D=1$ 理解，引用时请以 $D$ 元形式为准。
-\end{remark}
-
-考虑极限 $\sigma_j\rightarrow0$，我们会看到该项趋向于无穷大，所以对数似然函数也将趋向于无穷大。由此可见，最大化对数似然函数并不是一个良定义的问题，因为这种奇异性总是存在的，并且每当一个 Gauss 分量“坍缩”到一个特定的数据点时就会发生。
-
-\begin{proposition}[似然函数的奇异性]\label{proposition:ch15-似然奇异性}
-设 $D\geqslant1$，$K\geqslant1$，$N\geqslant1$，观测数据 $\bm{X}=(\bm{x}_1,\cdots,\bm{x}_N)^{\mathsf T}\in\mathbb{R}^{N\times D}$ 固定，其对数似然 $\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})$ 由\eqref{align:ch15-gmm-nll}给出，参数空间为所有满足 $\bm{\pi}\in\Delta^{K-1}$、$\bm{\mu}_k\in\mathbb{R}^{D}$、$\bm{\Sigma}_k$ 取 $D\times D$ 实对称正定矩阵（$k=1,\cdots,K$）的参数组。若某个混合系数满足 $\pi_j>0$，则对数似然在该参数空间上无上界：对任意 $M>0$，存在一个参数组使 $\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})>M$。
 \end{proposition}
 \begin{proof}
-固定 $n$ 与分量 $j$，取 $\bm{\mu}_j=\bm{x}_n$、$\bm{\Sigma}_j=\sigma_j^2\bm{I}$，其余分量任意固定。由于每一项 $\pi_k\mathcal{N}(\cdot)\geqslant0$，有
-\begin{align*}
-p(\bm{x}_n\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})
-\geqslant\pi_j\,\mathcal{N}\big(\bm{x}_n\,|\,\bm{x}_n,\sigma_j^2\bm{I}\big)
-=\frac{\pi_j}{(2\pi\sigma_j^2)^{D/2}}.
-\end{align*}
-当 $\sigma_j\to0^{+}$ 时右端趋于 $+\infty$，故 $p(\bm{x}_n\,|\,\cdot)\to+\infty$；又对数似然是 $N$ 项之和，其中第 $n$ 项为 $\ln p(\bm{x}_n\,|\,\cdot)$，而其余各项非负项的对数可能为负但有限，于是
-\begin{align*}
-\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})\geqslant\ln p(\bm{x}_n\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})\longrightarrow+\infty.
-\end{align*}
-因此对任意 $M$ 都可取 $\sigma_j$ 足够小使对数似然超过 $M$，即无上界。
+由独立同分布假设，似然函数为 $\prod_{n=1}^{N}p(\bm{x}_n)$，其中 $p$ 由\eqref{align:ch15-gmm}给出。取对数得
+$\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=\sum_{n=1}^{N}\ln p(\bm{x}_n)$，代入\eqref{align:ch15-gmm}即得\eqref{align:ch15-nll}。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch15-似然奇异性; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这条命题说明“最大似然在 Gauss 混合模型中不是一个良定义的问题”：不是解不存在，而是目标函数没有上界，所谓“最大值”根本不存在（$\sup=+\infty$）。奇异性只要求某一个分量的均值精确落在某个数据点上、同时其协方差退化到零，因此它在参数空间中是一个低维但\textbf{稠密可达}的“坏集”：只要允许 $\bm{\Sigma}_k$ 任意小，优化过程就可能被吸引过去。条件“$\pi_j>0$”不可省——若某个混合系数严格为零，该分量对密度没有贡献，也就不会产生这个奇异项。对一般的（非各向同性）协方差矩阵，证明完全相同，只需把 $\sigma_j^2\bm{I}$ 换成一个行列式趋于零的正定矩阵，此时密度按 $\lvert\bm{\Sigma}_j\rvert^{-1/2}$ 发散。这一现象是最大似然过拟合的典型例子，处理办法见下文的启发式重置与参数先验（\cref{subsection:ch15-参数先验}）。
+\eqref{align:ch15-nll}在对数内部对 $k$ 求和，导致对数不直接作用于高斯分量；其驻点方程不给出参数的闭式解（\cref{remark:ch03-混合无闭式}）。\cref{subsection:ch15-最大似然}用 EM 算法处理这一困难。
 \end{remark}
 
-这种奇异性提供了一个最大似然方法中可能出现过拟合的例子。当把最大似然方法应用到 Gauss 混合模型时，我们必须采取措施以避免找到这样的病态（pathological）解，比如转而寻求似然函数的局部最大值，这些局部最大值通常表现良好。我们可以试图通过使用适当的启发式方法来避免奇异性，例如检测到 Gauss 分量在坍缩时将其均值重置为随机选择的值，同时将其协方差重置为某个较大值，然后继续优化。通过添加一个对应于参数先验分布的正则化项到对数似然函数中，也可以避免奇异性（参见\cref{subsection:ch15-参数先验}）。
+\begin{proposition}[似然函数的奇异性]\label{proposition:ch15-奇异性}
+设 $K\geqslant2$，$N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$j\in\{1,\cdots,K\}$，$\pi_j>0$，且存在 $l\neq j$ 使 $\pi_l>0$，$\sigma>0$。置 $\bm{\mu}_j:=\bm{x}_{n_0}$、$\bm{\Sigma}_j:=\sigma^{2}\bm{I}$，其余分量的参数固定。则
+\begin{align}
+\mathcal{N}\bigl(\bm{x}_{n_0}\,|\,\bm{\mu}_j,\bm{\Sigma}_j\bigr)=\frac{1}{(2\pi\sigma^{2})^{D/2}},
+\label{align:ch15-singularity}
+\end{align}
+且置
+\begin{align}
+c_n:=\sum_{l\neq j}\pi_l\,\mathcal{N}\bigl(\bm{x}_n\,|\,\bm{\mu}_l,\bm{\Sigma}_l\bigr)>0,
+\label{align:ch15-singularity-c}
+\end{align}
+则
+\begin{align}
+\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})\geqslant\ln\pi_j-\frac{D}{2}\ln\left(2\pi\sigma^{2}\right)+\sum_{n\neq n_0}\ln c_n,
+\label{align:ch15-singularity-bound}
+\end{align}
+其中 $c_n$ 与 $\sigma$ 无关。因此 $\sigma\to0^{+}$ 时对数似然趋于 $+\infty$，从而
+\begin{align}
+\sup_{\bm{\mu},\bm{\Sigma}}\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=+\infty.
+\label{align:ch15-singularity-sup}
+\end{align}
+\end{proposition}
+\begin{proof}
+$\bm{\Sigma}_j=\sigma^{2}\bm{I}$ 时 $\det\bm{\Sigma}_j=\sigma^{2D}$，且 $\bm{x}_{n_0}-\bm{\mu}_j=\bm{0}$，故
+$\mathcal{N}(\bm{x}_{n_0}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)=(2\pi)^{-D/2}(\sigma^{2})^{-D/2}$，即\eqref{align:ch15-singularity}。各分量密度处处为正，$\pi_l>0$，故 $c_n>0$。
+
+对 $n=n_0$，由 $p(\bm{x}_{n_0})\geqslant\pi_j\mathcal{N}(\bm{x}_{n_0}\,|\,\bm{\mu}_j,\bm{\Sigma}_j)$ 得
+$\ln p(\bm{x}_{n_0})\geqslant\ln\pi_j-\frac{D}{2}\ln(2\pi\sigma^{2})$；对 $n\neq n_0$，由\eqref{align:ch15-singularity-c}得 $p(\bm{x}_n)\geqslant c_n$。由\eqref{align:ch15-nll}，
+\begin{align*}
+\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=\sum_{n=1}^{N}\ln p(\bm{x}_n)\geqslant\ln\pi_j-\frac{D}{2}\ln\left(2\pi\sigma^{2}\right)+\sum_{n\neq n_0}\ln c_n,
+\end{align*}
+即\eqref{align:ch15-singularity-bound}。右端除 $-\frac{D}{2}\ln(2\pi\sigma^{2})$ 外均与 $\sigma$ 无关，而 $\sigma\to0^{+}$ 时该项趋于 $+\infty$，故对数似然沿该参数序列趋于 $+\infty$，\eqref{align:ch15-singularity-sup}成立。
+\end{proof}
+
+\begin{remark}
+原书式 (15.14) 的右端印为一元情形的 $\frac{1}{(2\pi)^{1/2}}\frac{1}{\sigma_j}$；按左端的 $\bm{x}_n\in\mathbb{R}^{D}$ 与单位矩阵 $\bm{I}$，$D$ 元各向同性高斯密度应为 $\frac{1}{(2\pi)^{D/2}}\frac{1}{\sigma_j^{D}}$（\eqref{align:ch15-singularity}）。两种写法在 $\sigma_j\to0$ 时同样发散，原书的定性结论不变。
+\end{remark}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.3\textwidth]{ch15-fig15.6-singularity.png}
-\caption{在 Gauss 混合模型中，似然函数中的奇异点是如何出现的。请和\cref{figure:ch02-似然函数}中显示的没有奇异点的情况进行比较}
+\caption{高斯混合模型中似然函数奇异点的出现方式：一个分量坍缩到数据点，另一个分量保持有限方差。}
 \label{figure:ch15-singularity}
 \end{figure}
 
-在寻找最大似然解时还有一个问题，因为对于任何给定的最大似然解，一个包含 $K$ 个组分的 Gauss 混合模型将有总共 $K!$ 个等效解，对应于将 $K$ 组参数分配给 $K$ 个组分的 $K!$ 种方式。换句话说，对于参数值空间中的任何给定（非退化）点，都会存在额外的 $K!-1$ 个点。所有这些点都将产生完全相同的分布。这个问题称为可识别性（identifiability）问题（Casella and Berger, 2002），当我们希望解释模型发现的参数值时，这是一个重要问题。当我们讨论具有连续潜变量的模型（参见\cref{chapter:ch16-连续潜变量}）时，可识别性问题也会出现。然而，当我们寻找一个好的密度模型时，这个问题无关紧要，因为任何等效解都和其他解一样好。
-
-\begin{proposition}[交换对称性导致的 $K!$ 个等价解]\label{proposition:ch15-交换对称性}
-设 $D\geqslant1$，$K\geqslant1$，$\bm{\theta}=(\pi_1,\cdots,\pi_K,\bm{\mu}_1,\cdots,\bm{\mu}_K,\bm{\Sigma}_1,\cdots,\bm{\Sigma}_K)$ 为\eqref{align:ch15-gmm-marginal}的一个参数组，即 $\pi_1,\cdots,\pi_K$ 满足\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}，$\bm{\mu}_k\in\mathbb{R}^{D}$，$\bm{\Sigma}_k$ 为 $D\times D$ 实对称正定矩阵，$k=1,\cdots,K$；并设三元组 $(\pi_k,\bm{\mu}_k,\bm{\Sigma}_k)$（$k=1,\cdots,K$）两两不同。对 $\{1,\cdots,K\}$ 的任一置换 $\sigma$（$\sigma$ 属于 $K$ 元对称群 $S_K$），令 $\pi'_k=\pi_{\sigma(k)}$、$\bm{\mu}'_k=\bm{\mu}_{\sigma(k)}$、$\bm{\Sigma}'_k=\bm{\Sigma}_{\sigma(k)}$（$k=1,\cdots,K$），并记 $\bm{\theta}'=(\pi'_1,\cdots,\pi'_K,\bm{\mu}'_1,\cdots,\bm{\mu}'_K,\bm{\Sigma}'_1,\cdots,\bm{\Sigma}'_K)$。则：
-\begin{enumerate}
-\item $\bm{\theta}'$ 是\eqref{align:ch15-gmm-marginal}的合法参数组，且对一切 $\bm{x}\in\mathbb{R}^{D}$，$\bm{\theta}'$ 与 $\bm{\theta}$ 给出的密度值相等；
-\item 映射 $\sigma\mapsto\bm{\theta}'$ 是 $S_K$ 到参数空间的单射，因此与 $\bm{\theta}$ 给出同一密度的参数组恰有 $K!=|S_K|$ 个，它们构成 $S_K$ 作用下的一条轨道。
-\end{enumerate}
+\begin{proposition}[单个高斯分布的对照]\label{proposition:ch15-单高斯坍缩}
+设 $K=1$，$\bm{\mu}=\bm{x}_1$，$\bm{\Sigma}=\sigma^{2}\bm{I}$，$\sigma>0$，且存在 $n$ 使 $\bm{x}_n\neq\bm{x}_1$。则
+\begin{align}
+\ln p(\bm{X}\,|\,\bm{\mu},\bm{\Sigma})=-\frac{ND}{2}\ln\left(2\pi\sigma^{2}\right)-\frac{1}{2\sigma^{2}}\sum_{n=1}^{N}\lVert\bm{x}_n-\bm{x}_1\rVert^{2},
+\label{align:ch15-single-gauss}
+\end{align}
+且 $\sigma\to0^{+}$ 时该式趋于 $-\infty$。
 \end{proposition}
 \begin{proof}
-由于 $\{\pi'_k\}_{k=1}^{K}$ 与 $\{\pi_k\}_{k=1}^{K}$ 是同一多重集，\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}对 $\bm{\pi}'$ 仍成立；$\bm{\mu}'_k$ 与 $\bm{\Sigma}'_k$ 只是原参数的重新排列，其维数与对称正定性不变，故 $\bm{\theta}'$ 为合法参数组。
-
-对任意 $\bm{x}$，
+$K=1$ 时 $p(\bm{x})=\mathcal{N}(\bm{x}\,|\,\bm{x}_1,\sigma^{2}\bm{I})$，由\eqref{align:ch15-nll}，
 \begin{align*}
-\sum_{k=1}^{K}\pi'_k\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}'_k,\bm{\Sigma}'_k)
-=\sum_{k=1}^{K}\pi_{\sigma(k)}\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_{\sigma(k)},\bm{\Sigma}_{\sigma(k)})
-=\sum_{j=1}^{K}\pi_j\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_j,\bm{\Sigma}_j),
+\ln p(\bm{X}\,|\,\bm{\mu},\bm{\Sigma})=-\frac{ND}{2}\ln\left(2\pi\sigma^{2}\right)-\frac{1}{2\sigma^{2}}\sum_{n=1}^{N}(\bm{x}_n-\bm{x}_1)^{\mathsf T}(\bm{x}_n-\bm{x}_1),
 \end{align*}
-这是因为 $\sigma$ 只是把求和指标 $\{1,\cdots,K\}$ 重新排列了一遍（令 $j=\sigma(k)$）。故两参数组给出同一密度。
-
-再证不同的置换给出不同的参数组。置换群有 $K!$ 个元素；若 $\sigma\neq\sigma'$，则存在 $k$ 使 $\sigma(k)\neq\sigma'(k)$。若两参数组相同，则 $\pi_{\sigma(k)}=\pi_{\sigma'(k)}$、$\bm{\mu}_{\sigma(k)}=\bm{\mu}_{\sigma'(k)}$、$\bm{\Sigma}_{\sigma(k)}=\bm{\Sigma}_{\sigma'(k)}$；由非退化性（各分量互不相同，故分量由其参数三元组唯一标识），这迫使 $\sigma(k)=\sigma'(k)$，矛盾。因此这 $K!$ 个参数组两两不同。
+即\eqref{align:ch15-single-gauss}。记 $S:=\sum_n\lVert\bm{x}_n-\bm{x}_1\rVert^{2}>0$（存在 $\bm{x}_n\neq\bm{x}_1$）。当 $\sigma<\frac{1}{\sqrt{2\pi}}$ 时 $-\frac{ND}{2}\ln(2\pi\sigma^{2})<0$，故
+\begin{align*}
+\ln p(\bm{X}\,|\,\bm{\mu},\bm{\Sigma})\leqslant-\frac{S}{2\sigma^{2}}\to-\infty\qquad(\sigma\to0^{+}).
+\end{align*}
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch15-交换对称性; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这条命题是“可识别性”讨论的核心：模型作为\textbf{密度}是可识别的（不同分量组合给出不同密度，在非退化点处），但作为\textbf{参数化}不可识别（同一个密度对应 $K!$ 个参数组）。$K!$ 来自对称群而非参数的连续自由度，所以它不是“近似解”而是\textbf{精确}的等价：两参数组给出的 $p(\bm{x})$ 处处相等。后果有两点。其一，任何以参数为对象的推断（例如“第 3 个分量对应哪个簇”）都必须先固定一个规范次序或事后重新排序，否则结论没有意义。其二，$K!$ 个等价解使似然函数的驻点成倍出现，但它们的最优值相同，故对“找好的密度模型”这一目标没有影响；这也解释了为什么 EM 算法可以收敛到其中任意一个。非退化条件不可省：若两个分量参数完全相同，则交换它们得到的是同一个参数组，$K!$ 的计数需要按重数修正。
+\cref{proposition:ch15-奇异性}与\cref{proposition:ch15-单高斯坍缩}说明：高斯混合的似然函数无上界，而单个高斯的似然函数在分量坍缩时趋于零。原书据此把奇异性视为最大似然方法中的过拟合（病态解），并给出两种处理：检测到分量坍缩时重置其均值与协方差，或在\eqref{align:ch15-nll}中加入对应参数先验的正则化项（\cref{subsection:ch15-参数先验}）。原书未排除奇异性，故\eqref{align:ch15-nll}的最大化不是良定义问题。
+\end{remark}
+
+\begin{definition}[可识别性]\label{definition:ch15-可识别性}
+设 $\Theta$ 为参数集，$\theta\mapsto p(\cdot\,|\,\theta)$ 为从 $\Theta$ 到 $\mathbb{R}^{D}$ 上概率密度族的映射。若该映射不是单射，即存在 $\theta_1\neq\theta_2$ 使 $p(\bm{x}\,|\,\theta_1)=p(\bm{x}\,|\,\theta_2)$ 对一切 $\bm{x}\in\mathbb{R}^{D}$ 成立，则称该参数化存在\textbf{可识别性}问题（identifiability problem），并称 $\theta_1,\theta_2$ 为\textbf{等价的参数设置}。
+\end{definition}
+
+\begin{proposition}[置换对称性]\label{proposition:ch15-置换}
+设 $K\geqslant2$，$\theta=(\pi_k,\bm{\mu}_k,\bm{\Sigma}_k)_{k=1}^{K}$ 满足\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}，$\sigma$ 为 $\{1,\cdots,K\}$ 的置换。置
+\begin{align}
+\theta^{\sigma}:=\left(\pi_{\sigma(k)},\bm{\mu}_{\sigma(k)},\bm{\Sigma}_{\sigma(k)}\right)_{k=1}^{K}.
+\label{align:ch15-permutation}
+\end{align}
+则 $p(\cdot\,|\,\theta^{\sigma})=p(\cdot\,|\,\theta)$，即 $\theta$ 与 $\theta^{\sigma}$ 是等价的参数设置；若 $(\pi_k,\bm{\mu}_k,\bm{\Sigma}_k)$（$k=1,\cdots,K$）两两不同，则映射 $\sigma\mapsto\theta^{\sigma}$ 是单射，故与 $\theta$ 等价的参数设置共 $K!$ 个（含 $\theta$ 自身）。
+\end{proposition}
+\begin{proof}
+由\eqref{align:ch15-permutation}与\eqref{align:ch15-gmm}，
+\begin{align*}
+p(\bm{x}\,|\,\theta^{\sigma})=\sum_{k=1}^{K}\pi_{\sigma(k)}\mathcal{N}\bigl(\bm{x}\,|\,\bm{\mu}_{\sigma(k)},\bm{\Sigma}_{\sigma(k)}\bigr).
+\end{align*}
+令 $l=\sigma(k)$；因 $\sigma$ 是 $\{1,\cdots,K\}$ 的置换，$l$ 取遍 $\{1,\cdots,K\}$，故右端等于 $\sum_{l=1}^{K}\pi_l\mathcal{N}(\bm{x}\,|\,\bm{\mu}_l,\bm{\Sigma}_l)=p(\bm{x}\,|\,\theta)$。
+
+若 $\theta^{\sigma}=\theta^{\tau}$，则对每个 $k$，
+$(\pi_{\sigma(k)},\bm{\mu}_{\sigma(k)},\bm{\Sigma}_{\sigma(k)})=(\pi_{\tau(k)},\bm{\mu}_{\tau(k)},\bm{\Sigma}_{\tau(k)})$；由三元组两两不同得 $\sigma(k)=\tau(k)$ 对一切 $k$ 成立，即 $\sigma=\tau$。$\{1,\cdots,K\}$ 的置换共 $K!$ 个，故等价设置共 $K!$ 个。
+\end{proof}
+
+\begin{remark}
+原书指出，可识别性问题在解释模型发现的参数值时重要，但在寻找好的密度模型时无关紧要，因为任何等价解都给出同一分布；具有连续潜变量的模型（\cref{chapter:ch16-连续潜变量}）也有同类问题。原书称参数空间中每个非退化点对应额外的 $K!-1$ 个点，与\cref{proposition:ch15-置换}一致。
 \end{remark}
 
 \subsection{最大似然}\label{subsection:ch15-最大似然}
 
-在为含有隐变量的模型寻找最大似然解的探索中，EM 算法是一种优雅而强大的方法（Dempster, Laird and Rubin, 1977; McLachlan and Krishnan, 1997）。在本章中，我们将先后给出三种不同的 EM 算法推导，每一种都比前一种更加通用。下面让我们在 Gauss 混合模型的背景下以相对非正式的方式开始。首先需要强调的是，EM 算法具有广泛的适用性，它的底层概念我们将在本书涉及的多个模型中遇到。
+为计算对数似然关于 $\bm{\Sigma}_k$ 的驻点条件，需要下列方向导数。
 
-我们选择从写下似然函数最大值处必须满足的条件开始。将\eqref{align:ch15-gmm-nll}中的 $\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})$ 关于 Gauss 分量均值 $\bm{\mu}_k$ 的导数设为零，便可得到
+\begin{lemma}[对称正定矩阵的方向导数]\label{lemma:ch15-矩阵导数}
+设 $\bm{A}$ 为 $D\times D$ 实对称正定矩阵，$\bm{H}$ 为 $D\times D$ 实对称矩阵，$\bm{a}\in\mathbb{R}^{D}$。则
 \begin{align}
-0=\sum_{n=1}^{N}\underbrace{\frac{\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{\sum_j\pi_j\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_j,\bm{\Sigma}_j)}}_{\gamma(z_{nk})}\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k),
+\left.\frac{\mathrm{d}}{\mathrm{d}t}\ln\det\left(\bm{A}+t\bm{H}\right)\right|_{t=0}&=\operatorname{tr}\left(\bm{A}^{-1}\bm{H}\right),\label{align:ch15-det导数}\\
+\left.\frac{\mathrm{d}}{\mathrm{d}t}\left[\bm{a}^{\mathsf T}\left(\bm{A}+t\bm{H}\right)^{-1}\bm{a}\right]\right|_{t=0}&=-\bm{a}^{\mathsf T}\bm{A}^{-1}\bm{H}\bm{A}^{-1}\bm{a}.\label{align:ch15-逆导数}
+\end{align}
+\end{lemma}
+\begin{proof}
+$\bm{A}$ 对称正定，故 $\bm{A}^{-1/2}$ 存在且对称正定。记 $\bm{C}:=\bm{A}^{-1/2}\bm{H}\bm{A}^{-1/2}$，它是对称矩阵。则
+$\bm{A}+t\bm{H}=\bm{A}^{1/2}\left(\bm{I}+t\bm{C}\right)\bm{A}^{1/2}$，故 $\det(\bm{A}+t\bm{H})=\det\bm{A}\cdot\det(\bm{I}+t\bm{C})$。设 $\bm{C}$ 的特征值为 $\lambda_1,\cdots,\lambda_{D}$（实数），则 $\det(\bm{I}+t\bm{C})=\prod_{i=1}^{D}(1+t\lambda_i)$，于是
+\begin{align*}
+\left.\frac{\mathrm{d}}{\mathrm{d}t}\ln\det\left(\bm{I}+t\bm{C}\right)\right|_{t=0}=\sum_{i=1}^{D}\lambda_i=\operatorname{tr}\bm{C}=\operatorname{tr}\left(\bm{A}^{-1}\bm{H}\right),
+\end{align*}
+其中用了 $\operatorname{tr}(\bm{A}^{-1}\bm{H})=\operatorname{tr}(\bm{A}^{-1/2}\bm{A}^{-1/2}\bm{H})=\operatorname{tr}(\bm{A}^{-1/2}\bm{H}\bm{A}^{-1/2})=\operatorname{tr}\bm{C}$。结合 $\ln\det(\bm{A}+t\bm{H})=\ln\det\bm{A}+\ln\det(\bm{I}+t\bm{C})$，得\eqref{align:ch15-det导数}。
+
+对 $\left(\bm{A}+t\bm{H}\right)\left(\bm{A}+t\bm{H}\right)^{-1}=\bm{I}$ 关于 $t$ 求导，得
+$\bm{H}\left(\bm{A}+t\bm{H}\right)^{-1}+\left(\bm{A}+t\bm{H}\right)\frac{\mathrm{d}}{\mathrm{d}t}\left(\bm{A}+t\bm{H}\right)^{-1}=0$，故
+\begin{align*}
+\left.\frac{\mathrm{d}}{\mathrm{d}t}\left(\bm{A}+t\bm{H}\right)^{-1}\right|_{t=0}=-\bm{A}^{-1}\bm{H}\bm{A}^{-1}.
+\end{align*}
+于是
+\begin{align*}
+\left.\frac{\mathrm{d}}{\mathrm{d}t}\left[\bm{a}^{\mathsf T}\left(\bm{A}+t\bm{H}\right)^{-1}\bm{a}\right]\right|_{t=0}=\bm{a}^{\mathsf T}\left(-\bm{A}^{-1}\bm{H}\bm{A}^{-1}\right)\bm{a},
+\end{align*}
+即\eqref{align:ch15-逆导数}。
+\end{proof}
+
+\begin{proposition}[对数似然关于均值的驻点条件]\label{proposition:ch15-mu驻点}
+设 $N\geqslant1$，$K\geqslant1$，$\bm{\Sigma}_k$ 非奇异，对数似然由\eqref{align:ch15-nll}给出，$\gamma(z_{nk})$ 由\cref{definition:ch15-责任}给出且 $p(\bm{x}_n)>0$。则
+\begin{align}
+\frac{\partial}{\partial\bm{\mu}_k}\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=\sum_{n=1}^{N}\gamma(z_{nk})\,\bm{\Sigma}_k^{-1}\left(\bm{x}_n-\bm{\mu}_k\right),
+\label{align:ch15-mu-gradient}
+\end{align}
+故 $\partial\ln p/\partial\bm{\mu}_k=\bm{0}$ 等价于
+\begin{align}
+0=\sum_{n=1}^{N}\gamma(z_{nk})\,\bm{\Sigma}_k^{-1}\left(\bm{x}_n-\bm{\mu}_k\right).
 \label{align:ch15-mu-deriv}
 \end{align}
-其中我们利用了 Gauss 分布的形式\eqref{align:ch03-多元Gauss}。注意，后验概率或责任 $\gamma(z_{nk})$ 由\eqref{align:ch15-responsibility}给出，因而自然地出现在公式的右侧。乘以 $\bm{\Sigma}_k$（我们假设它是非奇异的）并重新排列后，便可得到
+\end{proposition}
+\begin{proof}
+由 $\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)=-\frac{1}{2}(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)-\frac{1}{2}\ln\det(2\pi\bm{\Sigma}_k)$ 与
+$\frac{\partial}{\partial\bm{\mu}_k}(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)=-2\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)$，
+得 $\frac{\partial}{\partial\bm{\mu}_k}\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)=\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)$。对\eqref{align:ch15-nll}的每一项用链式法则：
+\begin{align*}
+\frac{\partial}{\partial\bm{\mu}_k}\ln\left\{\sum_{j}\pi_j\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_j,\bm{\Sigma}_j)\right\}
+=\frac{\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{p(\bm{x}_n)}\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k),
+\end{align*}
+其中因子 $\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)/p(\bm{x}_n)=\gamma(z_{nk})$（\eqref{align:ch15-responsibility}）。对 $n$ 求和得\eqref{align:ch15-mu-gradient}，置零即\eqref{align:ch15-mu-deriv}。
+\end{proof}
+
+\begin{definition}[有效点数]\label{definition:ch15-有效点数}
+设 $N\geqslant1$，$\gamma(z_{nk})$ 为\cref{definition:ch15-责任}的责任。称
 \begin{align}
-\bm{\mu}_k=\frac{1}{N_k}\sum_{n=1}^{N}\gamma(z_{nk})\,\bm{x}_n,
-\label{align:ch15-mu-update}
-\end{align}
-其中我们定义了
-\begin{align}
-N_k=\sum_{n=1}^{N}\gamma(z_{nk}).
+N_k:=\sum_{n=1}^{N}\gamma(z_{nk}),\qquad k=1,\cdots,K,
 \label{align:ch15-effective-n}
 \end{align}
+为第 $k$ 个分量的\textbf{有效点数}（effective number of points）。
+\end{definition}
 
-可以将 $N_k$ 解释为分配给聚类 $k$ 的有效点数。仔细观察这个解的形式，可以看到，第 $k$ 个 Gauss 分量的均值 $\bm{\mu}_k$ 是通过对数据集中的所有点进行加权平均得到的。在这个加权因子中，数据点 $\bm{x}_n$ 的权重是由后验概率 $\gamma(z_{nk})$ 给出的，即第 $k$ 个 Gauss 分量负责生成 $\bm{x}_n$ 的概率。
-
-如果将 $\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})$ 关于 $\bm{\Sigma}_k$ 的导数设为零并遵循类似的推理线索，利用单个 Gauss 分布的最大似然解的结果（参见\cref{subsection:ch03-最大似然}），便可得到
+\begin{proposition}[均值的驻点解]\label{proposition:ch15-mu更新}
+设 $N\geqslant1$，$K\geqslant1$，$\bm{\Sigma}_k$ 非奇异，$\pi_k>0$，$N_k$ 为\cref{definition:ch15-有效点数}的有效点数。则\eqref{align:ch15-mu-deriv}等价于
 \begin{align}
-\bm{\Sigma}_k=\frac{1}{N_k}\sum_{n=1}^{N}\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}.
+\bm{\mu}_k=\frac{1}{N_k}\sum_{n=1}^{N}\gamma(z_{nk})\,\bm{x}_n.
+\label{align:ch15-mu-update}
+\end{align}
+\end{proposition}
+\begin{proof}
+$\pi_k>0$ 使 $\gamma(z_{nk})>0$，故 $N_k>0$。由\eqref{align:ch15-mu-deriv}，
+$0=\bm{\Sigma}_k^{-1}\sum_n\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)$；$\bm{\Sigma}_k$ 非奇异，左乘 $\bm{\Sigma}_k$ 得
+$\sum_n\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)=\bm{0}$，即 $N_k\bm{\mu}_k=\sum_n\gamma(z_{nk})\bm{x}_n$；除以 $N_k$ 得\eqref{align:ch15-mu-update}。反之\eqref{align:ch15-mu-update}代入\eqref{align:ch15-mu-deriv}左端得零。
+\end{proof}
+
+\begin{remark}
+\eqref{align:ch15-mu-update}是全部数据点的加权平均，$\bm{x}_n$ 的权重为后验概率 $\gamma(z_{nk})$；$N_k$ 可解释为分配给分量 $k$ 的有效点数，此处 $N_k$ 是实数，与\cref{definition:ch15-硬分配}中作为容量的整数 $N_k$ 不同；当 $\pi_k>0$ 时 $0<N_k\leqslant N$。$\pi_k=0$ 时该分量不参与似然，$\bm{\mu}_k$ 由\eqref{align:ch15-mu-update}不能确定。
+\end{remark}
+
+\begin{proposition}[协方差的驻点条件]\label{proposition:ch15-sigma更新}
+设 $N\geqslant1$，$K\geqslant1$，$\bm{\Sigma}_k$ 对称正定，$\pi_k>0$，$N_k$ 为\cref{definition:ch15-有效点数}的有效点数，$\gamma(z_{nk})$ 为责任。则对数似然关于 $\bm{\Sigma}_k$ 的驻点条件（在对称矩阵空间内对一切对称 $\bm{H}$ 的方向导数都为零）等价于
+\begin{align}
+\bm{\Sigma}_k=\frac{1}{N_k}\sum_{n=1}^{N}\gamma(z_{nk})\left(\bm{x}_n-\bm{\mu}_k\right)\left(\bm{x}_n-\bm{\mu}_k\right)^{\mathsf T}.
 \label{align:ch15-sigma-update}
 \end{align}
-这与用单个 Gauss 分布拟合数据集的对应结果形式相同，但每个数据点都由相应的后验概率加权，并且分母由与相应分量相关联的有效点数给出。
+\end{proposition}
+\begin{proof}
+固定 $\bm{\mu}$ 与其余分量，令 $\bm{\Sigma}_k(t)=\bm{\Sigma}_k+t\bm{H}$。由
+$\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)=-\frac{1}{2}\ln\det(2\pi\bm{\Sigma}_k)-\frac{1}{2}(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)$
+与\cref{lemma:ch15-矩阵导数}，方向导数为
+\begin{align*}
+\left.\frac{\mathrm{d}}{\mathrm{d}t}\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma}_k(t))\right|_{t=0}
+=\frac{1}{2}\sum_{n=1}^{N}\gamma(z_{nk})\left\{\left(\bm{x}_n-\bm{\mu}_k\right)^{\mathsf T}\bm{\Sigma}_k^{-1}\bm{H}\bm{\Sigma}_k^{-1}\left(\bm{x}_n-\bm{\mu}_k\right)-\operatorname{tr}\left(\bm{\Sigma}_k^{-1}\bm{H}\right)\right\}.
+\end{align*}
+利用 $\bm{a}^{\mathsf T}\bm{B}\bm{a}=\operatorname{tr}(\bm{a}\bm{a}^{\mathsf T}\bm{B})$，右端等于
+\begin{align*}
+\frac{1}{2}\operatorname{tr}\left\{\left[\sum_{n=1}^{N}\gamma(z_{nk})\left(\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}\bm{\Sigma}_k^{-1}-\bm{\Sigma}_k^{-1}\right)\right]\bm{H}\right\}.
+\end{align*}
+它对一切对称 $\bm{H}$ 为零，当且仅当方括号内的矩阵为零：该矩阵对称，若其 $(i,j)$ 元非零，取 $\bm{H}=\bm{e}_i\bm{e}_j^{\mathsf T}+\bm{e}_j\bm{e}_i^{\mathsf T}$ 即得非零迹。于是
+$\sum_n\gamma(z_{nk})\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}\bm{\Sigma}_k^{-1}=\sum_n\gamma(z_{nk})\bm{\Sigma}_k^{-1}$。左乘、右乘 $\bm{\Sigma}_k$ 得
+$\sum_n\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}=N_k\bm{\Sigma}_k$，即\eqref{align:ch15-sigma-update}。
+\end{proof}
 
-最后，我们调整混合系数 $\pi_k$ 的值，目的是最大化对数似然函数 $\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})$。此处我们必须考虑一个约束［\eqref{align:ch15-pi-sum}］，该约束要求混合系数的和为 $1$。这可以通过使用 Lagrange 乘子 $\lambda$ 并最大化以下量来实现：
+\begin{remark}
+\eqref{align:ch15-sigma-update}与单个高斯分布的最大似然协方差形式相同，但每个数据点由后验概率 $\gamma(z_{nk})$ 加权，分母为有效点数 $N_k$（\cref{proposition:ch03-Gauss最大似然}）。与\cref{proposition:ch15-奇异性}一致，当某一分量的有效点数不足以使\eqref{align:ch15-sigma-update}右端正定时，似然仍可沿该方向增大。
+\end{remark}
+
+\begin{proposition}[混合系数的驻点条件]\label{proposition:ch15-pi更新}
+设 $N\geqslant1$，$K\geqslant1$，$\pi_k>0$，$\bm{\mu}$、$\bm{\Sigma}$ 固定。在约束\eqref{align:ch15-pi-sum}下，对数似然的驻点满足
 \begin{align}
-\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})+\lambda\!\left(\sum_{k=1}^{K}\pi_k-1\right).
+\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})+\lambda\left(\sum_{k=1}^{K}\pi_k-1\right)
 \label{align:ch15-lagrangian}
 \end{align}
-这样便可得到
+关于 $\pi_k$ 的偏导数为零，即
 \begin{align}
-0=\sum_{n=1}^{N}\frac{\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{\sum_j\pi_j\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_j,\bm{\Sigma}_j)}+\lambda.
+0=\sum_{n=1}^{N}\frac{\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{\sum_{j=1}^{K}\pi_j\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_j,\bm{\Sigma}_j)}+\lambda,
 \label{align:ch15-pi-deriv}
 \end{align}
-
-可以看到“责任”再次出现了。如果对\eqref{align:ch15-pi-deriv}的两边乘以 $\pi_k$ 并利用\eqref{align:ch15-pi-sum}对 $k$ 进行求和，就会发现 $\lambda=-N$。消除 $\lambda$ 并重新排列后，便可得到
+且 $\lambda=-N$，从而
 \begin{align}
 \pi_k=\frac{N_k}{N}.
 \label{align:ch15-pi-update}
 \end{align}
-
-因此，第 $k$ 个 Gauss 分量的混合系数由该分量对解释数据点所要承担的平均责任给出。
-
-\begin{proposition}[Gauss 混合模型的最大似然方程]\label{proposition:ch15-GMM最大似然}
-设 $D\geqslant1$，$K\geqslant1$，$N\geqslant1$，观测数据 $\bm{X}=(\bm{x}_1,\cdots,\bm{x}_N)^{\mathsf T}\in\mathbb{R}^{N\times D}$ 固定，对数似然 $\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})$ 由\eqref{align:ch15-gmm-nll}给出，参数空间为所有满足 $\pi_k>0$、$\sum_{k=1}^{K}\pi_k=1$、$\bm{\mu}_k\in\mathbb{R}^{D}$、$\bm{\Sigma}_k$ 取 $D\times D$ 实对称正定矩阵（$k=1,\cdots,K$）的参数组；$\gamma(z_{nk})$ 由\eqref{align:ch15-responsibility}定义，$N_k=\sum_{n=1}^{N}\gamma(z_{nk})$。设 $(\bm{\pi},\bm{\mu},\bm{\Sigma})$ 是对数似然在约束 $\sum_{k=1}^{K}\pi_k=1$ 下的驻点，即存在 Lagrange 乘子 $\lambda\in\mathbb{R}$ 使各偏导数为零，且 $N_k>0$（$k=1,\cdots,K$）。则 $(\bm{\pi},\bm{\mu},\bm{\Sigma})$ 满足\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}与\eqref{align:ch15-pi-update}，且 $\lambda=-N$。
 \end{proposition}
 \begin{proof}
-\textbf{（关于 $\bm{\mu}_k$）}记 $p_n=\sum_j\pi_j\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_j,\bm{\Sigma}_j)$。由 $\partial\ln p_n/\partial\bm{\mu}_k=\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)\cdot\big(-\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)\big)/p_n$ 与恒等式 $\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)/p_n=\gamma(z_{nk})$，得
-\begin{align*}
-\frac{\partial\ln p(\bm{X}\,|\,\cdot)}{\partial\bm{\mu}_k}
-=-\sum_{n=1}^{N}\gamma(z_{nk})\,\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k).
-\end{align*}
-置零并左乘 $\bm{\Sigma}_k$ 得 $\sum_n\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)=0$，即\eqref{align:ch15-mu-deriv}，从而 $\bm{\mu}_k=N_k^{-1}\sum_n\gamma(z_{nk})\bm{x}_n$。
+由\eqref{align:ch15-nll}，$\frac{\partial}{\partial\pi_k}\ln p=\sum_{n=1}^{N}\frac{\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{p(\bm{x}_n)}$，其中 $p(\bm{x}_n)=\sum_j\pi_j\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_j,\bm{\Sigma}_j)$；对\eqref{align:ch15-lagrangian}求偏导并置零即得\eqref{align:ch15-pi-deriv}。
 
-\textbf{（关于 $\bm{\Sigma}_k$）}由 $\partial\ln p_n/\partial\bm{\Sigma}_k=\gamma(z_{nk})\,\partial\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)/\partial\bm{\Sigma}_k$ 以及单个 Gauss 密度的矩阵导数
+将\eqref{align:ch15-pi-deriv}乘以 $\pi_k$ 并对 $k$ 求和：
 \begin{align*}
-\frac{\partial}{\partial\bm{\Sigma}_k}\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)
-=\frac{1}{2}\bm{\Sigma}_k^{-1}-\frac{1}{2}\bm{\Sigma}_k^{-1}(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}\bm{\Sigma}_k^{-1},
+0=\sum_{k=1}^{K}\pi_k\sum_{n=1}^{N}\frac{\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{p(\bm{x}_n)}+\lambda\sum_{k=1}^{K}\pi_k
+=\sum_{n=1}^{N}\frac{\sum_{k}\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{p(\bm{x}_n)}+\lambda=N+\lambda,
 \end{align*}
-置零得
-\begin{align*}
-\frac{1}{2}\bm{\Sigma}_k^{-1}\sum_{n=1}^{N}\gamma(z_{nk})
-=\frac{1}{2}\bm{\Sigma}_k^{-1}\left[\sum_{n=1}^{N}\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}\right]\bm{\Sigma}_k^{-1}.
-\end{align*}
-左乘 $\bm{\Sigma}_k$、右乘 $\bm{\Sigma}_k$，并用 $N_k=\sum_n\gamma(z_{nk})$，即得\eqref{align:ch15-sigma-update}。这与单 Gauss 最大似然协方差（\cref{proposition:ch03-Gauss最大似然}）的推导完全平行，区别只在于每个数据点带着权重 $\gamma(z_{nk})$。
-
-\textbf{（关于 $\bm{\pi}_k$）}在约束\eqref{align:ch15-pi-sum}下引入 Lagrange 乘子，得\eqref{align:ch15-lagrangian}。对 $\pi_k$ 求偏导并置零：
-\begin{align*}
-0=\sum_{n=1}^{N}\frac{\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{p_n}+\lambda,
-\end{align*}
-即\eqref{align:ch15-pi-deriv}。两边乘 $\pi_k$，由 $\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)/p_n=\gamma(z_{nk})$ 得 $\sum_n\gamma(z_{nk})+\lambda\pi_k=0$。对 $k$ 求和并用 $\sum_k\pi_k=1$ 与 $\sum_k\gamma(z_{nk})=1$：
-\begin{align*}
-\sum_{k=1}^{K}\sum_{n=1}^{N}\gamma(z_{nk})+\lambda\sum_{k=1}^{K}\pi_k=N+\lambda=0,
-\end{align*}
-故 $\lambda=-N$。代回得 $\pi_k=N_k/N$，即\eqref{align:ch15-pi-update}。
+故 $\lambda=-N$。再由\eqref{align:ch15-pi-deriv}乘以 $\pi_k$：$\sum_n\frac{\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)}{p(\bm{x}_n)}=N\pi_k$，左端即 $\sum_n\gamma(z_{nk})=N_k$，故 $\pi_k=N_k/N$。
 \end{proof}
 
-% SUPPLEMENT: parent=proposition:ch15-GMM最大似然; kind=motivation; location=紧随其后的 remark
 \begin{remark}
-这条命题给出了 EM 算法在 GMM 上的 M 步骤的全部内容，但要注意它是一个\textbf{隐式}方程组：右端的 $\gamma(z_{nk})$ 通过\eqref{align:ch15-responsibility}依赖于 $\bm{\mu}_k,\bm{\Sigma}_k,\bm{\pi}_k$ 本身，所以\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}、\eqref{align:ch15-pi-update}并不是参数的闭合解，而是一组“若把责任看作已知量则成立”的方程。这正是 EM 的出发点：把责任当作缺失数据代入，方程就变成显式的。$N_k$ 的解释是“有效点数”，它不必是整数；当责任退化为 $0/1$ 时 $N_k$ 就是第 $k$ 个聚类中数据点的个数，于是\eqref{align:ch15-mu-update}退化为 K 均值的均值更新\eqref{align:ch15-kmeans-mu}。推导中用到的两个条件——$\bm{\Sigma}_k$ 非奇异（否则 $\bm{\Sigma}_k^{-1}$ 无定义）与 $N_k>0$（否则均值无定义）——在数值实现中都要显式检查：前者由\cref{proposition:ch15-似然奇异性}说明可能失效，后者意味着某个分量“没有分到任何质量”，此时应删除该分量或重新初始化。
+\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}与\eqref{align:ch15-pi-update}并不构成参数的闭式解：责任 $\gamma(z_{nk})$ 通过\eqref{align:ch15-responsibility}依赖 $\bm{\mu}_k,\bm{\Sigma}_k,\bm{\pi}$。它们给出的是迭代格式：以当前参数计算责任（E 步），再以责任更新参数（M 步）；更新时先用\eqref{align:ch15-mu-update}算出新的均值，再用这些新值由\eqref{align:ch15-sigma-update}算出协方差。\cref{subsection:ch15-em回顾}证明每一对 E 步与 M 步都不减小对数似然。原书称 $\pi_k$ 是该分量对解释数据点所要承担的平均责任。
 \end{remark}
 
-请注意，\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}和\eqref{align:ch15-pi-update}并不构成 Gauss 混合模型参数的闭合解，因为责任 $\gamma(z_{nk})$ 通过\eqref{align:ch15-responsibility}以复杂的方式依赖于这些参数。然而，这些结果确实提出了一种简单的迭代方案来寻找最大似然问题的解。正如我们将看到的，对于 Gauss 混合模型的特定情况，这实际上是 EM 算法的一个实例。我们首先选择均值、协方差和混合系数的一些初始值，然后交替进行以下两个步骤——期望步骤（E 步骤）和最大化步骤（M 步骤）。在 E 步骤中，我们使用参数的当前值来估计后验概率或责任，其由\eqref{align:ch15-responsibility}给出。然后在 M 步骤中使用这些概率重新估计均值、协方差和混合系数，它们分别由\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}和\eqref{align:ch15-pi-update}给出。请注意，当决定这样做时，我们首先使用\eqref{align:ch15-mu-update}计算新的均值，然后使用这些新值通过\eqref{align:ch15-sigma-update}找到协方差，其与单个 Gauss 分布的相应结果一致。我们将证明每次进行 E 步骤之后，紧跟着进行的 M 步骤导致的参数更新都会增大对数似然函数的值。在实践中，当对数似然函数的值的变化，或者说参数的值的变化低于某个阈值时，算法就被认为已经收敛。
-
-下面我们用重缩放的老忠实喷泉数据集来说明应用于 Gauss 混合模型的 EM 算法，如\cref{figure:ch15-em-iter}所示。这里使用了两个 Gauss 分量，其聚类中心使用与\cref{figure:ch15-kmeans}中 K 均值算法相同的值进行初始化，协方差矩阵则初始化为与单位矩阵成比例。\cref{figure:ch15-em-iter}(a) 显示了绿色的数据点以及 Gauss 混合模型的初始配置，其中两个 Gauss 分量的一倍标准差轮廓线分别显示为蓝色和红色圆圈。\cref{figure:ch15-em-iter}(b) 显示了 E 步骤的初始结果，其中每个数据点使用与从蓝色分量生成的后验概率相等的蓝色墨水比例绘制，并且绘制时还使用了由红色分量生成的后验概率所给出的相应比例的红色墨水。因此，那些属于两个聚类的概率大致相等的点呈现为紫色。第一次进行 M 步骤后的情况如\cref{figure:ch15-em-iter}(c) 所示，蓝色分量的均值已移动到由每个数据点属于蓝色聚类的概率加权的数据集的均值上。换句话说，其已经移动到了蓝色墨水的中心位置。同样，蓝色分量的协方差已设定为蓝色墨水的协方差。对于红色分量也有类似的结果。\cref{figure:ch15-em-iter}(d)$\sim$\cref{figure:ch15-em-iter}(f) 分别展示了进行 2 次、5 次和 20 次完整的 EM 循环后的结果。在\cref{figure:ch15-em-iter}(f) 中，算法接近收敛。
+于是得到应用于高斯混合模型的 EM 算法：先为 $\bm{\mu}$、$\bm{\Sigma}$、$\bm{\pi}$ 选择初始值，然后交替执行 E 步（用\eqref{align:ch15-responsibility}估计责任）与 M 步（用\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}、\eqref{align:ch15-pi-update}重新估计参数）；实践中当对数似然或参数的变化低于给定阈值时认为收敛。算法 15.2 作了总结。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{ch15-fig15.7-em-iter.png}
-\caption{将 EM 算法应用于老忠实喷泉数据集，该数据集在\cref{figure:ch15-kmeans}中用于说明 K 均值算法}
+\caption{将 EM 算法应用于\cref{figure:ch15-kmeans}所用的老忠实喷泉数据集：(a) 初始配置与一倍标准差轮廓线，(b) 首次 E 步的责任着色，(c) 首次 M 步后的配置，(d)$\sim$(f) 进行 $2$、$5$、$20$ 次完整 EM 循环后的结果。}
 \label{figure:ch15-em-iter}
 \end{figure}
 
-\begin{remark}
-\cref{figure:ch15-em-iter}中每个分图左上角的 $L$ 表示已经完成的完整 EM 循环次数，而每个分量画出的两条轮廓线分别是一倍标准差与两倍标准差的等密度线。由于参数是在 E 步骤之后、M 步骤之前被固定的，图中每一轮“颜色（责任）—轮廓（参数）”的交替正好对应\cref{proposition:ch15-GMM最大似然}中方程组的迭代求根：先按当前参数算责任，再按责任算参数。注意 (f) 中两个分量仍有部分重叠，这说明 EM 收敛到的是对数似然的一个局部极大点，而不是把两个簇完全分开的“理想”解；初值若选得更差，收敛结果可能完全不同（见本节末的讨论）。
-\end{remark}
+\cref{figure:ch15-em-iter}(a) 的两个分量以与\cref{figure:ch15-kmeans}相同的聚类中心初始化，协方差矩阵初始化为与单位矩阵成比例；(b) 中每个数据点按由蓝、红两个分量生成的后验概率比例着色，两概率大致相等的点呈紫色；(c) 中分量的均值与协方差已更新为对应墨水颜色的均值与协方差。
 
-请注意，与 K 均值算法相比，EM 算法需要进行更多的迭代才能达到（近似）收敛，而且每个循环都需要进行更多的计算。因此，人们通常会运行 K 均值算法来找到 Gauss 混合模型的初始状态，随后使用 EM 算法进行调整。一种便捷的做法就是把协方差矩阵初始化为 K 均值算法以找到各个聚类的样本协方差，而混合系数可以设置为数据点被分配给相应聚类的比例。为了规避似然函数的奇异性——Gauss 分量坍缩至特定数据点的情况——我们必须采取诸如参数正则化的技术。需要强调的是，对数似然函数通常会有多个局部最大值，并且 EM 算法不能保证找到全局最大值。考虑到应用于 Gauss 混合模型的 EM 算法的重要性，我们在算法 15.2 中对它做了总结。
+\begin{remark}
+与 K 均值算法相比，EM 算法需要更多迭代、每个循环计算量更大；原书建议先运行 K 均值算法得到初始状态，再以各类的样本协方差初始化协方差矩阵，并以数据点被分配给相应聚类的比例初始化混合系数。原书强调对数似然函数通常有多个局部最大值，EM 算法不能保证找到全局最大值；为规避\cref{proposition:ch15-奇异性}的奇异性，需采用参数正则化等技术（\cref{subsection:ch15-参数先验}）。
+\end{remark}
 
 \begin{center}
 \setlength{\fboxsep}{7pt}%
 \fbox{\begin{minipage}{0.8\textwidth}
-\centering\textbf{算法 15.2\quad 应用于 Gauss 混合模型的 EM 算法}\par
+\centering\textbf{算法 15.2\quad 应用于高斯混合模型的 EM 算法}\par
 \vspace{5pt}
 \begin{flushleft}
 \textbf{Input:} 初始模型参数 $\{\bm{\mu}_k\},\{\bm{\Sigma}_k\},\{\pi_k\}$\\
 \hspace*{1.5em}数据集 $\{\bm{x}_1,\cdots,\bm{x}_N\}$\\
 \textbf{Output:} 最终模型参数 $\{\bm{\mu}_k\},\{\bm{\Sigma}_k\},\{\pi_k\}$\\
 \textbf{repeat}\\
-\hspace*{1.5em}// E 步骤\\
+\hspace*{1.5em}// E 步\\
 \hspace*{1.5em}\textbf{for} $n\in\{1,\cdots,N\}$ \textbf{do}\\
 \hspace*{3em}\textbf{for} $k\in\{1,\cdots,K\}$ \textbf{do}\\
 \hspace*{3em}$\gamma(z_{nk})\leftarrow\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)\big/\sum_{j=1}^{K}\pi_j\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_j,\bm{\Sigma}_j)$\\
 \hspace*{3em}\textbf{end for}\\
 \hspace*{1.5em}\textbf{end for}\\
-\hspace*{1.5em}// M 步骤\\
+\hspace*{1.5em}// M 步\\
 \hspace*{1.5em}\textbf{for} $k\in\{1,\cdots,K\}$ \textbf{do}\\
 \hspace*{3em}$N_k\leftarrow\sum_{n=1}^{N}\gamma(z_{nk})$\\
 \hspace*{3em}$\bm{\mu}_k\leftarrow\dfrac{1}{N_k}\sum_{n=1}^{N}\gamma(z_{nk})\bm{x}_n$\\
@@ -359,19 +405,19 @@ N_k=\sum_{n=1}^{N}\gamma(z_{nk}).
 \hspace*{3em}$\pi_k\leftarrow\dfrac{N_k}{N}$\\
 \hspace*{1.5em}\textbf{end for}\\
 \hspace*{1.5em}// 对数似然\\
-\hspace*{1.5em}$\mathcal{L}\leftarrow\sum_{n=1}^{N}\ln\!\left\{\sum_{k=1}^{K}\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)\right\}$\\
+\hspace*{1.5em}$\mathcal{L}\leftarrow\sum_{n=1}^{N}\ln\left\{\sum_{k=1}^{K}\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)\right\}$\\
 \textbf{until} 收敛\\
 \textbf{return} $\{\bm{\mu}_k\},\{\bm{\Sigma}_k\},\{\pi_k\}$
 \end{flushleft}
 \end{minipage}}
 \end{center}
 
-Gauss 混合模型非常灵活，如果模型参数选择得当，只需要给定足够数量的分量，就可以高精度地逼近复杂的数据分布。然而在实践中，尤其在高维空间中，分量的数量可能非常大。这个问题在\cref{figure:ch15-twomoons}中有所体现。尽管如此，Gauss 混合模型仍十分有用。此外，理解 Gauss 混合模型能为我们理解具有连续潜变量的模型和基于深度神经网络的生成式模型奠定基础，后者对高维空间的扩展性要好得多（参见\cref{chapter:ch16-连续潜变量}）。
+高斯混合模型非常灵活：给定足够数量的分量并适当选择参数，可以高精度地逼近复杂的数据分布。但在实践中，尤其在高维空间中，所需分量的数量可能非常大，如\cref{figure:ch15-twomoons}所示。原书据此指出高斯混合仍是理解连续潜变量模型与深度生成模型的基础，后者对高维空间的扩展性更好（\cref{chapter:ch16-连续潜变量}）。
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.42\textwidth]{ch15-fig15.8-twomoons-gmm.png}
-\caption{拟合到“双月”数据集的 Gauss 混合模型，这表明可能需要大量的混合分量才能准确表示复杂的数据分布。这里椭圆表示对应混合分量的恒定密度等值线。随着我们进入更高维空间，精确建模分布所需的分量的数量可能会大到不可接受}
+\caption{拟合到“双月”数据集的高斯混合模型，椭圆为各分量的等密度线。}
 \label{figure:ch15-twomoons}
 \end{figure}
 

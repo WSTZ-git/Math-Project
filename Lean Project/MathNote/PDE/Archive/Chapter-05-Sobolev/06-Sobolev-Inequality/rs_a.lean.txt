@@ -1,0 +1,52 @@
+import Mathlib
+import LeanProject.MathNote.PDE.SobolevBasic
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 光滑化核 `x ↦ (‖x‖² + ε²)^{-α/2}` 是 `C^∞` 的。 -/
+theorem contDiff_radial_smooth {α : ℝ} {ε : ℝ} (hε : 0 < ε) :
+    ContDiff ℝ (↑(⊤ : ℕ∞))
+      (fun x : EuclideanSpace ℝ (Fin n) => (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2)) := by
+  have hne : ∀ x : EuclideanSpace ℝ (Fin n), ‖x‖ ^ 2 + ε ^ 2 ≠ 0 := by
+    intro x
+    have : (0 : ℝ) < ‖x‖ ^ 2 + ε ^ 2 := by positivity
+    exact ne_of_gt this
+  have hsq : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2) :=
+    contDiff_norm_sq (𝕜 := ℝ) (n := (⊤ : ℕ∞))
+  exact (hsq.add contDiff_const).rpow_const_of_ne hne
+
+/-- 上述核的（Fréchet）导数。 -/
+theorem hasFDerivAt_radial_smooth {α : ℝ} {ε : ℝ} (hε : 0 < ε)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (-α / 2))
+      (((-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1)) • (2 • innerSL ℝ x)) x := by
+  have hsq : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2) :=
+    contDiff_norm_sq (𝕜 := ℝ) (n := (⊤ : ℕ∞))
+  have h1 : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2)
+      (2 • innerSL ℝ x) x := by
+    have h := (hsq.differentiable (by simp) x).hasFDerivAt
+    rwa [fderiv_norm_sq_apply] at h
+  have h2 : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => ‖y‖ ^ 2 + ε ^ 2)
+      (2 • innerSL ℝ x) x := by
+    simpa using h1.add_const (ε ^ 2)
+  have hne : (‖x‖ ^ 2 + ε ^ 2) ≠ 0 := by positivity
+  exact h2.rpow_const (Or.inl hne)
+
+/-- 上述核沿坐标方向的经典一阶导数。 -/
+theorem iterDeriv_radial_smooth {α : ℝ} {ε : ℝ} (hε : 0 < ε) (i : Fin n)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    iterDeriv (fun y : EuclideanSpace ℝ (Fin n) => (‖y‖ ^ 2 + ε ^ 2) ^ (-α / 2)) [i] x
+      = (-α / 2) * (‖x‖ ^ 2 + ε ^ 2) ^ (-α / 2 - 1) * (2 * x i) := by
+  have h := hasFDerivAt_radial_smooth (n := n) (α := α) hε x
+  simp only [iterDeriv_cons, iterDeriv_nil]
+  rw [h.fderiv]
+  simp only [smul_apply, smul_eq_mul, innerSL_apply_apply, EuclideanSpace.inner_single_right,
+    one_mul]
+  simp
+
+end LeanProject.PDE

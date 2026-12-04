@@ -1,0 +1,106 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Holder
+
+open MeasureTheory Filter
+open scoped Topology ENNReal NNReal
+
+namespace LeanProject.PDE
+namespace HolderAux
+
+variable {n : ℕ}
+
+/-- 有界集完全有界（有限维）。 -/
+theorem totallyBounded_of_isBounded {U : Set (EuclideanSpace ℝ (Fin n))}
+    (h : Bornology.IsBounded U) : TotallyBounded U := by
+  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall (0 : EuclideanSpace ℝ (Fin n))).mp h
+  exact (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) r).totallyBounded.subset hr
+
+/-- 完全有界集上的等度连续 + 逐点收敛 ⟹ 一致收敛（ε/3 论证）。 -/
+theorem tendstoUniformlyOn_of_totallyBounded {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hU : TotallyBounded U) {f : ℕ → EuclideanSpace ℝ (Fin n) → ℝ}
+    {f₀ : EuclideanSpace ℝ (Fin n) → ℝ}
+    (heq : ∀ ε > 0, ∃ δ > 0, ∀ m, ∀ x ∈ U, ∀ y ∈ U, dist x y < δ → dist (f m x) (f m y) < ε)
+    (hpt : ∀ x ∈ U, Tendsto (fun m => f m x) atTop (𝓝 (f₀ x))) :
+    TendstoUniformlyOn f f₀ atTop U := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  have hε3 : 0 < ε / 3 := by linarith
+  obtain ⟨δ, hδ, hδeq⟩ := heq (ε / 3) hε3
+  have hδ2 : (0 : ℝ) < δ / 2 := by linarith
+  have hdne : (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0) ≠ 0 :=
+    ne_of_gt (show (0 : ℝ≥0) < ⟨δ / 2, le_of_lt hδ2⟩ from hδ2)
+  obtain ⟨N, hNU, hNfin, hNcov⟩ := Metric.exists_finite_isCover_of_totallyBounded
+    (ε := (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0)) hdne hU
+  have hNev : ∀ y ∈ N, ∀ᶠ m in atTop, dist (f₀ y) (f m y) < ε / 3 := by
+    intro y hy
+    have h1 : Tendsto (fun m => dist (f₀ y) (f m y)) atTop (𝓝 0) := by
+      have h0 : Tendsto (fun _ : ℕ => f₀ y) atTop (𝓝 (f₀ y)) := tendsto_const_nhds
+      simpa using h0.dist (hpt y (hNU hy))
+    exact (tendsto_order.1 h1).2 (ε / 3) hε3
+  have hev : ∀ᶠ m in atTop, ∀ y ∈ N, dist (f₀ y) (f m y) < ε / 3 :=
+    hNfin.eventually_all.mpr hNev
+  filter_upwards [hev] with m hm
+  intro x hx
+  obtain ⟨y, hyN, hxy⟩ := hNcov hx
+  have hxy' : dist x y < δ := by
+    have h1 : nndist x y ≤ (⟨δ / 2, le_of_lt hδ2⟩ : ℝ≥0) := edist_le_coe.mp hxy
+    have h2 : dist x y ≤ δ / 2 := NNReal.coe_le_coe.mp h1
+    linarith
+  have h1 : dist (f m x) (f m y) < ε / 3 := hδeq m x hx y (hNU hyN) hxy'
+  have h2 : dist (f₀ x) (f₀ y) ≤ ε / 3 := by
+    have hlim : Tendsto (fun m => dist (f m x) (f m y)) atTop (𝓝 (dist (f₀ x) (f₀ y))) :=
+      (hpt x hx).dist (hpt y (hNU hyN))
+    exact le_of_tendsto hlim (Eventually.of_forall fun m => le_of_lt (hδeq m x hx y (hNU hyN) hxy'))
+  have h3 : dist (f m y) (f m x) < ε / 3 := by rw [dist_comm]; exact h1
+  have h4 : dist (f₀ y) (f m y) < ε / 3 := hm y hyN
+  calc dist (f₀ x) (f m x)
+      ≤ dist (f₀ x) (f₀ y) + dist (f₀ y) (f m y) + dist (f m y) (f m x) := dist_triangle4 _ _ _ _
+    _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+    _ = ε := by ring
+
+/-- 一致收敛极限保持连续。 -/
+theorem continuousOn_of_tendstoUniformlyOn {U : Set (EuclideanSpace ℝ (Fin n))}
+    {f : ℕ → EuclideanSpace ℝ (Fin n) → ℝ} {f₀ : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hconv : TendstoUniformlyOn f f₀ atTop U)
+    (hc : ∀ m, ContinuousOn (f m) U) : ContinuousOn f₀ U := by
+  rw [Metric.tendstoUniformlyOn_iff] at hconv
+  intro x hx
+  rw [Metric.continuousWithinAt_iff]
+  intro ε hε
+  have hε3 : 0 < ε / 3 := by linarith
+  obtain ⟨m, hm⟩ : ∃ m, ∀ y ∈ U, dist (f₀ y) (f m y) < ε / 3 :=
+    (hconv (ε / 3) hε3).exists
+  have hcm : ContinuousWithinAt (f m) U x := (hc m) x hx
+  rw [Metric.continuousWithinAt_iff] at hcm
+  obtain ⟨δ, hδ, hδ'⟩ := hcm (ε / 3) hε3
+  refine ⟨δ, hδ, fun y hy hxy => ?_⟩
+  have h1 : dist (f₀ y) (f m y) < ε / 3 := hm y hy
+  have h2 : dist (f m y) (f m x) < ε / 3 := hδ' hy hxy
+  have h3 : dist (f m x) (f₀ x) < ε / 3 := by rw [dist_comm]; exact hm x hx
+  calc dist (f₀ y) (f₀ x)
+      ≤ dist (f₀ y) (f m y) + dist (f m y) (f m x) + dist (f m x) (f₀ x) := dist_triangle4 _ _ _ _
+    _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+    _ = ε := by ring
+
+/-- 一致收敛极限保持「有界子集上一致连续」。 -/
+theorem uniformContinuousOnBdd_of_tendstoUniformlyOn {U : Set (EuclideanSpace ℝ (Fin n))}
+    {f : ℕ → EuclideanSpace ℝ (Fin n) → ℝ} {f₀ : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hconv : TendstoUniformlyOn f f₀ atTop U)
+    (huc : ∀ m, UniformContinuousOnBdd U (f m)) : UniformContinuousOnBdd U f₀ := by
+  intro R hR ε hε
+  rw [Metric.tendstoUniformlyOn_iff] at hconv
+  have hε3 : 0 < ε / 3 := by linarith
+  obtain ⟨m, hm⟩ : ∃ m, ∀ y ∈ U, dist (f₀ y) (f m y) < ε / 3 :=
+    (hconv (ε / 3) hε3).exists
+  obtain ⟨δ, hδ, hδ'⟩ := huc m R hR (ε / 3) hε3
+  refine ⟨δ, hδ, fun x hx y hy hxy => ?_⟩
+  have h1 : dist (f₀ x) (f m x) < ε / 3 := hm x hx.1
+  have h2 : dist (f m x) (f m y) < ε / 3 := hδ' x hx y hy hxy
+  have h3 : dist (f m y) (f₀ y) < ε / 3 := by rw [dist_comm]; exact hm y hy.1
+  calc dist (f₀ x) (f₀ y)
+      ≤ dist (f₀ x) (f m x) + dist (f m x) (f m y) + dist (f m y) (f₀ y) := dist_triangle4 _ _ _ _
+    _ < ε / 3 + ε / 3 + ε / 3 := by linarith
+    _ = ε := by ring
+
+end HolderAux
+end LeanProject.PDE

@@ -58,7 +58,7 @@ Burgers 方程有一个著名的非线性变换。令
   w_{\rm ex}=\frac{4\nu\ln 9}{A}.
   \label{eq:layer-width}
 \end{equation}
-本文取 $u_L=1$、$u_R=0$，此时 $s=1/2$，$w_{\rm ex}=4\nu\ln9\approx8.789\nu$。当 $\nu=0.01$ 时，$w_{\rm ex}\approx0.0879$。这一解析解将作为第五章数值实验的基准。
+本文取 $u_L=1$、$u_R=0$，此时 $s=\frac{1}{2}$，$w_{\rm ex}=4\nu\ln9\approx8.789\nu$。当 $\nu=0.01$ 时，$w_{\rm ex}\approx0.0879$。这一解析解将作为第五章数值实验的基准。
 
 \section{有限体积半离散格式}
 \label{sec:fv-discretization}
@@ -67,8 +67,8 @@ Burgers 方程有一个著名的非线性变换。令
 
 将区间 $\Omega=[x_{\min},x_{\max}]$ 划分为 $N$ 个等长单元
 \begin{equation}
-  I_j=\left[x_{j-1/2},x_{j+1/2}\right],\qquad
-  x_{j+1/2}=x_{\min}+j\Delta x,\quad \Delta x=\frac{x_{\max}-x_{\min}}{N}.
+  I_j=\left[x_{j-\frac{1}{2}},x_{j+\frac{1}{2}}\right],\qquad
+  x_{j+\frac{1}{2}}=x_{\min}+j\Delta x,\quad \Delta x=\frac{x_{\max}-x_{\min}}{N}.
 \end{equation}
 记单元平均
 \begin{equation}
@@ -77,31 +77,31 @@ Burgers 方程有一个著名的非线性变换。令
 在 $I_j$ 上积分 \eqref{eq:burgers-conservation}，得
 \begin{equation}
   \frac{\dd\bar u_j}{\dd t}
-  =-\frac{1}{\Delta x}\left(F^{c}_{j+1/2}-F^{c}_{j-1/2}\right)
+  =-\frac{1}{\Delta x}\left(F^{c}_{j+\frac{1}{2}}-F^{c}_{j-\frac{1}{2}}\right)
   +\frac{\nu}{\Delta x}\left(\frac{\bar u_{j+1}-\bar u_j}{\Delta x}
   -\frac{\bar u_j-\bar u_{j-1}}{\Delta x}\right),
   \label{eq:fv-semidiscrete}
 \end{equation}
-其中 $F^{c}_{j+1/2}$ 为对流数值通量。式 \eqref{eq:fv-semidiscrete} 即本文的半离散系统。
+其中 $F^{c}_{j+\frac{1}{2}}$ 为对流数值通量。式 \eqref{eq:fv-semidiscrete} 即本文的半离散系统。
 
 \subsection{Rusanov 通量与 MUSCL 重构}
 
 本文采用局部 Lax--Friedrichs（Rusanov）通量
 \begin{equation}
-  F^{c}_{j+1/2}
-  =\frac12\left(f(u^-_{j+1/2})+f(u^+_{j+1/2})\right)
-  -\frac{\alpha_{j+1/2}}{2}\left(u^+_{j+1/2}-u^-_{j+1/2}\right),
+  F^{c}_{j+\frac{1}{2}}
+  =\frac12\left(f(u^-_{j+\frac{1}{2}})+f(u^+_{j+\frac{1}{2}})\right)
+  -\frac{\alpha_{j+\frac{1}{2}}}{2}\left(u^+_{j+\frac{1}{2}}-u^-_{j+\frac{1}{2}}\right),
   \label{eq:rusanov-burgers}
 \end{equation}
-其中 $\alpha_{j+1/2}=\max(|u^-_{j+1/2}|,|u^+_{j+1/2}|)$。一阶格式取
+其中 $\alpha_{j+\frac{1}{2}}=\max(|u^-_{j+\frac{1}{2}}|,|u^+_{j+\frac{1}{2}}|)$。一阶格式取
 \begin{equation}
-  u^-_{j+1/2}=\bar u_j,\qquad u^+_{j+1/2}=\bar u_{j+1}.
+  u^-_{j+\frac{1}{2}}=\bar u_j,\qquad u^+_{j+\frac{1}{2}}=\bar u_{j+1}.
   \label{eq:first-order-states}
 \end{equation}
 二阶格式采用 MUSCL 重构
 \begin{equation}
-  u^-_{j+1/2}=\bar u_j+\frac12\sigma_j\Delta x,\qquad
-  u^+_{j+1/2}=\bar u_{j+1}-\frac12\sigma_{j+1}\Delta x,
+  u^-_{j+\frac{1}{2}}=\bar u_j+\frac12\sigma_j\Delta x,\qquad
+  u^+_{j+\frac{1}{2}}=\bar u_{j+1}-\frac12\sigma_{j+1}\Delta x,
   \label{eq:muscl-burgers}
 \end{equation}
 其中
@@ -181,7 +181,7 @@ Burgers 方程有一个著名的非线性变换。令
     $\theta$ & 显式部分 & 隐式部分 \\
     \midrule
     $0$ & 对流 & 全部耗散 \\
-    $1/2$ & 对流 $+$ 一半耗散 & 一半耗散 \\
+    $\frac{1}{2}$ & 对流 $+$ 一半耗散 & 一半耗散 \\
     $1$ & 对流 $+$ 全部耗散 & 无 \\
     \bottomrule
   \end{tabular}
@@ -191,7 +191,7 @@ Burgers 方程有一个著名的非线性变换。令
 
 一个自然的问题是：为什么不把对流项也纳入隐式部分？原因有两方面。其一，对流项是非线性的，隐式处理需要在每个时间步求解非线性方程组，计算量大；其二，对本文考虑的粘性激波，刚性主要来自扩散项，其 Jacobian 特征值为 $O(\nu/\Delta x^2)$，而对流项只有 $O(1/\Delta x)$。把扩散项隐式化，已经足以消除最严苛的稳定性限制；对流项保持显式，则可以沿用成熟的有限体积通量计算。
 
-按比例分裂耗散，而不是简单地“全隐式或全显式”，是为了研究稳定性边界的位置与机制。全隐式（$\theta=0$）具有最好的稳定性，但每步的线性系统更“重”；全显式（$\theta=1$）最便宜，却受 $\Delta t\lesssim\Delta x^2/(2\nu)$ 的限制。中间取值可能在这两者之间取得平衡，也可能在某个临界值处失稳。第四章将证明，临界值恰好是 $\theta=1/2$。
+按比例分裂耗散，而不是简单地“全隐式或全显式”，是为了研究稳定性边界的位置与机制。全隐式（$\theta=0$）具有最好的稳定性，但每步的线性系统更“重”；全显式（$\theta=1$）最便宜，却受 $\Delta t\lesssim\Delta x^2/(2\nu)$ 的限制。中间取值可能在这两者之间取得平衡，也可能在某个临界值处失稳。第四章将证明，临界值恰好是 $\theta=\frac{1}{2}$。
 
 \subsection{与算子分裂的区别}
 
@@ -232,10 +232,10 @@ Burgers 方程有一个著名的非线性变换。令
 \end{equation}
 以及显式扩散部分的扩散数条件。在扩散主导（$c\ll1$）时，网格尺度条件给出
 \begin{equation}
-  r=\frac{\nu\Delta t}{\Delta x^2}\le\frac{1}{2(2\theta-1)}\quad(\theta>1/2).
+  r=\frac{\nu\Delta t}{\Delta x^2}\le\frac{1}{2(2\theta-1)}\quad(\theta>\frac{1}{2}).
   \label{eq:diffusion-number}
 \end{equation}
-当 $\theta\le1/2$ 时，第二个约束消失，时间步长主要由 CFL 条件或低波数的扩散条件控制；当 $\theta=1/2$ 时，约束退化为 $c\le1$。第四章将给出这些条件的严格推导，并说明它们与连续极限的关系。
+当 $\theta\le\frac{1}{2}$ 时，第二个约束消失，时间步长主要由 CFL 条件或低波数的扩散条件控制；当 $\theta=\frac{1}{2}$ 时，约束退化为 $c\le1$。第四章将给出这些条件的严格推导，并说明它们与连续极限的关系。
 
 \section{离散参数与实验设计}
 \label{sec:parameters}

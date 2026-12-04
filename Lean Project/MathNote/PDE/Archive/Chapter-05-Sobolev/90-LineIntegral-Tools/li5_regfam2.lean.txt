@@ -1,0 +1,40 @@
+import LeanProject.MathNote.PDE.Approximation
+
+open MeasureTheory Filter
+open scoped Topology ENNReal Manifold
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+set_option maxHeartbeats 1600000
+
+/-- **有限族的内正则性**：对有限多个 `L^p(Ω)` 函数与任意 `δ > 0`，存在**公共**紧集
+`K ⊆ Ω`，使每个函数在 `Ω \ K` 上的 `L^p` 范数都 `≤ δ`。
+
+证明：对 `g = Σ_{i∈s} |f i|` 用单函数版本 `exists_isCompact_eLpNorm_restrict_sdiff_le`
+（`g ∈ L^p(Ω)`），再用逐点估计 `|f i| ≤ g` 与 `eLpNorm_mono` 转移。
+Evans 定理 2 的对角线组装需要它对弱导数族 `{D^β u}` 使用。 -/
+theorem exists_isCompact_forall_eLpNorm_restrict_sdiff_le {p : ℝ≥0∞} (hp0 : p ≠ 0)
+    (hp : p ≠ ⊤) {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩo : IsOpen Ω)
+    {ι : Type*} (s : Finset ι) {f : ι → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : ∀ i ∈ s, MemLp (f i) p (volume.restrict Ω)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K ∧ K ⊆ Ω ∧
+      ∀ i ∈ s, eLpNorm (f i) p (volume.restrict (Ω \ K)) ≤ ENNReal.ofReal δ := by
+  classical
+  set g : EuclideanSpace ℝ (Fin n) → ℝ := fun x => ∑ i ∈ s, |f i x| with hgdef
+  have hgmem : MemLp g p (volume.restrict Ω) := by
+    have h1 : ∀ i ∈ s, MemLp (fun x => |f i x|) p (volume.restrict Ω) :=
+      fun i hi => (hf i hi).abs
+    simpa only [hgdef] using MemLp.sum h1
+  obtain ⟨K, hKc, hKΩ, hK⟩ :=
+    exists_isCompact_eLpNorm_restrict_sdiff_le hp0 hp hΩo hgmem hδ
+  refine ⟨K, hKc, hKΩ, fun i hi => ?_⟩
+  refine (eLpNorm_mono ?_).trans hK
+  intro x
+  rw [hgdef]
+  simp only [Real.norm_eq_abs]
+  rw [abs_of_nonneg (Finset.sum_nonneg (fun j _ => abs_nonneg (f j x)))]
+  exact Finset.single_le_sum (f := fun j => |f j x|) (fun j _ => abs_nonneg (f j x)) hi
+
+end LeanProject.PDE

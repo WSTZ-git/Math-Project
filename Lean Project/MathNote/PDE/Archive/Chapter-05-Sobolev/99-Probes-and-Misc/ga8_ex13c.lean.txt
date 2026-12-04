@@ -1,0 +1,167 @@
+import LeanProject.MathNote.PDE.Exercises
+
+open MeasureTheory Filter
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+variable {n : ℕ}
+
+theorem test13c {U : Set (EuclideanSpace ℝ (Fin n))}
+    {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n} (hu : HasWeakDeriv u g i) :
+    ∀ᵐ x ∂(volume.restrict (U ∩ {x | u x = 0})), g x = 0 := by
+  classical
+  set δ : ℕ → ℝ := fun k => 1 / ((k : ℝ) + 1) with hδdef
+  have hδpos : ∀ k : ℕ, 0 < δ k := by intro k; rw [hδdef]; positivity
+  have hδtend : Tendsto δ atTop (nhds 0) := by
+    rw [hδdef]
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  -- 主链式法则
+  have hchain : HasWeakDeriv (fun x => u x / 3)
+      (fun x => (if u x = 0 then (0 : ℝ) else 1 / 3) * g x) i := by
+    refine hasWeakDeriv_of_tendsto_scalar hu
+      (F := fun k t => t ^ 3 / (3 * (t ^ 2 + δ k ^ 2)))
+      (F' := fun k t => t ^ 2 * (t ^ 2 + 3 * δ k ^ 2) / (3 * (t ^ 2 + δ k ^ 2) ^ 2))
+      (f := fun t => t / 3) (f' := fun t => if t = 0 then (0 : ℝ) else 1 / 3)
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · intro k
+      simp
+    · intro k
+      refine ContDiff.div (contDiff_id.pow 3) ?_ ?_
+      · exact contDiff_const.mul ((contDiff_id.pow 2).add contDiff_const)
+      · intro t
+        have h := hδpos k
+        positivity
+    · intro k
+      refine Continuous.div ?_ ?_ ?_
+      · exact (continuous_id.pow 2).mul ((continuous_id.pow 2).add continuous_const)
+      · exact continuous_const.mul ((continuous_id.pow 2).add continuous_const).pow 2
+      · intro t
+        have h := hδpos k
+        positivity
+    · intro k t
+      have hd : (0 : ℝ) < δ k ^ 2 := by have h := hδpos k; positivity
+      have hden : (0 : ℝ) < 3 * (t ^ 2 + δ k ^ 2) ^ 2 := by positivity
+      have hnn : (0 : ℝ) ≤ t ^ 2 * (t ^ 2 + 3 * δ k ^ 2) := by positivity
+      have hkey : t ^ 2 * (t ^ 2 + 3 * δ k ^ 2) ≤ 3 * (t ^ 2 + δ k ^ 2) ^ 2 := by
+        nlinarith [sq_nonneg (t ^ 2), sq_nonneg (δ k ^ 2), sq_nonneg (t * δ k)]
+      rw [abs_of_nonneg (div_nonneg hnn hden.le), div_le_one hden]
+      exact hkey
+    · intro k t
+      have hd : (0 : ℝ) < δ k ^ 2 := by have h := hδpos k; positivity
+      have hden : 3 * (t ^ 2 + δ k ^ 2) ≠ 0 := by positivity
+      have hnum : HasDerivAt (fun t : ℝ => t ^ 3) (3 * t ^ 2) t := by
+        have h := (hasDerivAt_id t).pow 3
+        simpa using h
+      have hden' : HasDerivAt (fun t : ℝ => 3 * (t ^ 2 + δ k ^ 2)) (3 * (2 * t)) t := by
+        have h1 : HasDerivAt (fun t : ℝ => t ^ 2 + δ k ^ 2) (2 * t) t := by
+          simpa using ((hasDerivAt_id t).pow 2).add_const (δ k ^ 2)
+        exact h1.const_mul 3
+      have h := hnum.div hden' hden
+      have hval : (3 * t ^ 2 * (3 * (t ^ 2 + δ k ^ 2)) - t ^ 3 * (3 * (2 * t)))
+            / (3 * (t ^ 2 + δ k ^ 2)) ^ 2
+          = t ^ 2 * (t ^ 2 + 3 * δ k ^ 2) / (3 * (t ^ 2 + δ k ^ 2)) ^ 2 := by
+        field_simp
+        ring
+      rwa [hval] at h
+    · intro t
+      rcases eq_or_ne t 0 with ht | ht
+      · subst ht
+        simp
+      · have h1 : Tendsto (fun k => 3 * (t ^ 2 + δ k ^ 2)) atTop (nhds (3 * t ^ 2)) := by
+          have h2 : Tendsto (fun k => t ^ 2 + δ k ^ 2) atTop (nhds (t ^ 2 + 0)) :=
+            (tendsto_const_nhds (x := t ^ 2)).add (hδtend.pow 2)
+          have h3 := h2.const_mul 3
+          simpa using h3
+        have hne : 3 * t ^ 2 ≠ 0 := by
+          have h2 : t ^ 2 ≠ 0 := pow_ne_zero 2 ht
+          positivity
+        have h2 : Tendsto (fun k => t ^ 3 / (3 * (t ^ 2 + δ k ^ 2))) atTop
+            (nhds (t ^ 3 / (3 * t ^ 2))) :=
+          tendsto_const_nhds.div h1 hne
+        have hval : t ^ 3 / (3 * t ^ 2) = t / 3 := by
+          field_simp
+        rw [hval] at h2
+        exact h2
+    · intro k t
+      have hd : (0 : ℝ) < δ k ^ 2 := by have h := hδpos k; positivity
+      have hden : (0 : ℝ) < 3 * (t ^ 2 + δ k ^ 2) := by positivity
+      rw [abs_div, abs_of_pos hden, abs_pow, div_le_iff₀ hden]
+      have h1 : |t| ^ 2 = t ^ 2 := sq_abs t
+      nlinarith [abs_nonneg t, h1]
+    · intro t
+      rcases eq_or_ne t 0 with ht | ht
+      · subst ht
+        simp
+      · have ht2 : t ^ 2 ≠ 0 := pow_ne_zero 2 ht
+        have h1 : Tendsto (fun k => 3 * (t ^ 2 + δ k ^ 2) ^ 2) atTop (nhds (3 * t ^ 4)) := by
+          have h2 : Tendsto (fun k => t ^ 2 + δ k ^ 2) atTop (nhds (t ^ 2 + 0)) :=
+            (tendsto_const_nhds (x := t ^ 2)).add (hδtend.pow 2)
+          have h3 : Tendsto (fun k => (t ^ 2 + δ k ^ 2) ^ 2) atTop (nhds ((t ^ 2) ^ 2)) :=
+            h2.pow 2
+          have h4 := h3.const_mul 3
+          simpa [show (3 : ℝ) * (t ^ 2) ^ 2 = 3 * t ^ 4 by ring] using h4
+        have h2 : Tendsto (fun k => t ^ 2 * (t ^ 2 + 3 * δ k ^ 2)) atTop (nhds (t ^ 4)) := by
+          have h3 : Tendsto (fun k => 3 * δ k ^ 2) atTop (nhds (3 * 0)) := (hδtend.pow 2).const_mul 3
+          have h4 : Tendsto (fun k => t ^ 2 + 3 * δ k ^ 2) atTop (nhds (t ^ 2 + 0)) :=
+            (tendsto_const_nhds (x := t ^ 2)).add h3
+          have h5 := h4.const_mul (t ^ 2)
+          simpa [show t ^ 2 * t ^ 2 = t ^ 4 by ring] using h5
+        have hne : 3 * t ^ 4 ≠ 0 := by positivity
+        have h3 := h2.div h1 hne
+        have hval : t ^ 4 / (3 * t ^ 4) = 1 / 3 := by
+          field_simp
+        rw [hval] at h3
+        exact h3
+    · refine hu.1.mono ?_ (Eventually.of_forall (fun x => ?_))
+      · exact hu.1.aestronglyMeasurable.const_mul (1 / 3)
+      · show ‖u x * (1 / 3)‖ ≤ ‖u x‖
+        rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs,
+          abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 3)]
+        nlinarith [abs_nonneg (u x)]
+    · have heq : (fun x : EuclideanSpace ℝ (Fin n) => (if u x = 0 then (0 : ℝ) else 1 / 3))
+          = fun x => (1 / 3) * (u x / u x) := by
+        funext x
+        rcases eq_or_ne (u x) 0 with h | h
+        · simp [h]
+        · simp [h]
+      have hmeas : AEStronglyMeasurable
+          (fun x : EuclideanSpace ℝ (Fin n) => (if u x = 0 then (0 : ℝ) else 1 / 3) * g x)
+          volume := by
+        rw [show (fun x : EuclideanSpace ℝ (Fin n) => (if u x = 0 then (0 : ℝ) else 1 / 3) * g x)
+            = fun x => (1 / 3) * (u x / u x) * g x from by
+          rw [heq]; rfl]
+        refine (((hu.1.aestronglyMeasurable.aemeasurable.div
+          hu.1.aestronglyMeasurable.aemeasurable).const_mul (1 / 3)).mul
+          hu.2.1.aestronglyMeasurable.aemeasurable).aestronglyMeasurable
+      refine hu.2.1.mono hmeas (Eventually.of_forall (fun x => ?_))
+      have hle : |(if u x = 0 then (0 : ℝ) else 1 / 3)| ≤ 1 := by
+        split_ifs <;> norm_num
+      calc ‖(if u x = 0 then (0 : ℝ) else 1 / 3) * g x‖
+          = |(if u x = 0 then (0 : ℝ) else 1 / 3)| * |g x| := by
+            rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+        _ ≤ 1 * |g x| := by gcongr
+        _ = ‖g x‖ := by rw [one_mul, Real.norm_eq_abs]
+  -- 与 `hu` 的 `1/3` 缩放比较
+  have hscale : HasWeakDeriv (fun x => u x / 3) (fun x => (1 / 3 : ℝ) * g x) i := by
+    have hs : HasWeakDeriv ((1 / 3 : ℝ) • u) ((1 / 3 : ℝ) • g) i := hu.const_mul (1 / 3)
+    refine hs.congr ?_ (EventuallyEq.refl _ _)
+    filter_upwards with x
+    simp only [Pi.smul_apply, smul_eq_mul, Pi.div_apply]
+    ring
+  have hae : (fun x => (if u x = 0 then (0 : ℝ) else 1 / 3) * g x)
+      =ᵐ[volume] fun x => (1 / 3) * g x := hchain.ae_eq hscale
+  -- `{u = 0}` 上 `g = 0`
+  have hzero : ∀ᵐ x ∂volume, u x = 0 → g x = 0 := by
+    filter_upwards [hae] with x hx hxu
+    rw [hxu] at hx
+    simp only [if_true] at hx
+    linarith [hx]
+  have hNM : NullMeasurableSet {x : EuclideanSpace ℝ (Fin n) | u x = 0} volume :=
+    hu.1.aestronglyMeasurable.nullMeasurableSet_eq_fun aestronglyMeasurable_const
+  have hmain : ∀ᵐ x ∂(volume.restrict {x : EuclideanSpace ℝ (Fin n) | u x = 0}), g x = 0 := by
+    rw [ae_restrict_iff'₀ hNM]
+    filter_upwards [hzero] with x hx hxu
+    exact hx hxu
+  exact ae_mono (Measure.restrict_mono (Set.inter_subset_right) (le_refl volume)) hmain
+
+end LeanProject.PDE

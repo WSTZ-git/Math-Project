@@ -6,11 +6,42 @@
 
 \chapter{离散潜变量}\label{chapter:ch15-离散潜变量}
 
-我们已经了解到复杂的分布是如何通过组合多个简单的分布构建出来的，以及这些生成的模型是怎样用有向图来表示的（参见\cref{chapter:ch11-结构化分布}）。除了数据集里的观测变量之外，这类模型常常还会引入一些隐藏的变量（即隐变量）或者说潜在变量（即潜变量）。这些潜变量，可能对应于数据生成过程中的特定属性，比如图像分析中物体在三维空间中的未知朝向；也可能仅是作为建模构造被引入，以便构建更丰富的模型。如果定义了一个包括观测变量和潜变量在内的联合分布，则可以通过边缘化（marginalization）来获得单独观测变量的分布。这样一来，就能用一个更容易处理的联合分布来描述观测变量上相对复杂的边缘分布，其中联合分布是在观测变量和潜变量的扩展空间上定义的。
+\begin{definition}[离散潜变量]\label{definition:ch15-离散潜变量}
+设 $(\Omega,\mathcal{F},\mathbb{P})$ 为概率空间，$\bm{x}:\Omega\to\mathcal{X}\subseteq\mathbb{R}^{D}$ 与 $\bm{z}:\Omega\to\mathcal{Z}$ 为随机向量，$\bm{z}$ 为潜变量（\cref{definition:ch11-潜变量与观测变量}）。若 $\mathcal{Z}$ 为有限集或可数集，则称 $\bm{z}$ 为\textbf{离散潜变量}（discrete latent variable）。若 $\mathcal{Z}$ 有 $K\geqslant1$ 个元素，称 $K$ 为 $\bm{z}$ 的\textbf{状态数}；$K=1$ 时 $\bm{z}$ 几乎必然取唯一值，联合分布关于 $\bm{z}$ 退化。
+\end{definition}
 
-在本章中，我们将看到通过对离散潜变量（discrete latent variable）进行边缘化会产生混合分布。我们将重点了解 Gauss 混合模型，它不仅很好地展示了混合分布的特点，而且在机器学习中也得到了广泛应用。混合模型的一个简单应用是帮助我们发现在数据中的聚类。我们将首先讨论 K 均值算法（K-means algorithm）这一聚类技术，它对应于 Gauss 混合模型的一个特定非概率极限。然后我们将介绍混合分布的潜变量视角（latent-variable view），其中离散潜变量可以理解为给数据点指定归属，以决定每个数据点属于混合模型中的哪一个特定成分。
+\begin{remark}
+原书把“隐藏的变量（隐变量）”与“潜在变量（潜变量）”作为同义词引入；\cref{definition:ch11-潜变量与观测变量}已给出图模型中的定义。\cref{definition:ch15-离散潜变量}只补充取值空间离散这一条件；$\mathcal{Z}=\varnothing$ 不对应任何概率分布，故要求 $K\geqslant1$。原书以图像分析中物体在三维空间中的未知朝向为例，说明潜变量可对应数据生成过程的特定属性；此类属性不进入本章的形式化定义。
+\end{remark}
 
-在潜变量模型中找到最大似然估计的一种通用技术是期望最大化（Expectation-Maximization，EM）算法。我们将首先利用 Gauss 混合分布以非正式的方式介绍 EM 算法，然后我们会从潜变量的角度给出更详细的解释。最后，我们通过探讨证据下界（Evidence Lower BOund，ELBO）来展开话题，ELBO 在变分自编码器和扩散模型等生成式模型中起着重要作用。
+\begin{definition}[混合分布]\label{definition:ch15-混合分布}
+设 $K\geqslant1$，$\mathcal{X}\subseteq\mathbb{R}^{D}$，$p_1,\cdots,p_K$ 为 $\mathcal{X}$ 上的概率密度（离散情形为概率质量函数），$\pi_1,\cdots,\pi_K\in[0,1]$ 且 $\sum_{k=1}^{K}\pi_k=1$。由
+\begin{align}
+p(\bm{x}):=\sum_{k=1}^{K}\pi_k\,p_k(\bm{x}),\qquad\bm{x}\in\mathcal{X},
+\label{align:ch15-混合分布}
+\end{align}
+定义的函数 $p$ 称为\textbf{混合分布}的密度（质量函数），$\pi_k$ 称为\textbf{混合系数}，$p_k$ 称为第 $k$ 个\textbf{分量}。$K=1$ 时 $p=p_1$。
+\end{definition}
+
+\begin{proposition}[边缘化产生混合分布]\label{proposition:ch15-边缘化混合}
+设 $\bm{z}$ 为状态数为 $K\geqslant1$ 的离散潜变量，$p(z_k=1)=\pi_k$，$p(\bm{x}\,|\,z_k=1)=p_k(\bm{x})$，其中 $p_k$ 为 $\mathcal{X}$ 上的概率密度，且
+\begin{align}
+p(\bm{x},\bm{z})=p(\bm{z})\,p(\bm{x}\,|\,\bm{z}),\qquad p(\bm{z})=\prod_{k=1}^{K}\pi_k^{z_k},\qquad p(\bm{x}\,|\,\bm{z})=\prod_{k=1}^{K}p_k(\bm{x})^{z_k},
+\label{align:ch15-潜变量联合}
+\end{align}
+约定 $0^{0}:=1$。则 $\bm{x}$ 的边缘密度为\eqref{align:ch15-混合分布}。
+\end{proposition}
+\begin{proof}
+$\bm{z}$ 取 $\mathcal{E}_K$ 中的 $K$ 个状态，故由\cref{definition:ch02-边缘概率}与\eqref{align:ch15-潜变量联合}，
+\begin{align*}
+p(\bm{x})=\sum_{\bm{z}\in\mathcal{E}_K}p(\bm{z})p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^{K}p(z_k=1)p(\bm{x}\,|\,z_k=1)=\sum_{k=1}^{K}\pi_kp_k(\bm{x}).
+\end{align*}
+每个 $\bm{z}$ 只有一个分量非零，故求和中每一项恰有一个 $k$ 的贡献。
+\end{proof}
+
+\begin{remark}
+\cref{proposition:ch15-边缘化混合}是\cref{section:ch15-Gauss混合分布}与\cref{subsection:ch15-混合bernoulli}中两个混合模型的共同结构；原书把它作为本章的出发点。原书把发现数据中的聚类列为混合模型的一个简单应用：\cref{section:ch15-K均值聚类}给出其非概率极限，\cref{section:ch15-Gauss混合分布}给出概率形式，其中责任即数据点到分量的软分配。
+\end{remark}
 
 \subfile{Chapter-15/section-01.tex}
 \subfile{Chapter-15/section-02.tex}

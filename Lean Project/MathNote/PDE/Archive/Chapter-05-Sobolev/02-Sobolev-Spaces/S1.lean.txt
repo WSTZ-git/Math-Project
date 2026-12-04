@@ -1,0 +1,70 @@
+import Mathlib
+import LeanProject.MathNote.PDE.OtherSpaces
+
+open MeasureTheory
+open scoped Topology ENNReal RealInnerProductSpace
+
+namespace LeanProject.PDE
+namespace otherSpaces
+
+variable {n : ℕ}
+
+/-- L² 空间 -/
+abbrev L2 (Ω : Set (EuclideanSpace ℝ (Fin n))) := Lp ℝ 2 (volume.restrict Ω)
+
+/-- 环境空间 `L² × (L²)^n`，带上积范数。 -/
+abbrev H1Amb (Ω : Set (EuclideanSpace ℝ (Fin n))) := L2 Ω × (Fin n → L2 Ω)
+
+-- 测试 1：Submodule 是否有 NormedAddCommGroup 实例
+noncomputable example (Ω : Set (EuclideanSpace ℝ (Fin n))) (S : Submodule ℝ (H1Amb Ω)) :
+    NormedAddCommGroup S := inferInstance
+
+noncomputable example (Ω : Set (EuclideanSpace ℝ (Fin n))) (S : Submodule ℝ (H1Amb Ω)) :
+    NormedSpace ℝ S := inferInstance
+
+-- 测试 2：Submodule 的范数就是环境范数
+theorem test_sub_norm (Ω : Set (EuclideanSpace ℝ (Fin n))) (S : Submodule ℝ (H1Amb Ω))
+    (x : S) : ‖x‖ = ‖(x : H1Amb Ω)‖ := rfl
+
+-- 测试 3：Lp 元素的 MemLp
+theorem test_lp_memLp (Ω : Set (EuclideanSpace ℝ (Fin n))) (f : L2 Ω) : MemLp f 2 (volume.restrict Ω) :=
+  Lp.memLp f
+
+-- 测试 4：Pi 的 single 的范数
+theorem test_pi_norm_single (Ω : Set (EuclideanSpace ℝ (Fin n))) (i : Fin n) (z : L2 Ω) :
+    ‖(Pi.single i z : Fin n → L2 Ω)‖ = ‖z‖ := by
+  rw [Pi.norm_def, Finset.sup_eq_ciSup]
+  · rw [ciSup_eq_of_forall_le_of_forall_lt_exists_gt]
+    · intro j
+      by_cases hj : j = i
+      · subst hj; simp
+      · simp [Pi.single_eq_of_ne hj]
+    · intro w hw
+      exact ⟨i, by simpa using hw⟩
+  · infer_instance
+
+-- 测试 5：univ_sum_single
+theorem test_sum_single (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (x : Fin n → L2 Ω) : (∑ i, Pi.single i (x i)) = x := by
+  exact Finset.univ_sum_single x
+
+-- 测试 6：toLp_add 形式
+theorem test_toLp_add (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    {u v : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemLp u 2 (volume.restrict Ω)) (hv : MemLp v 2 (volume.restrict Ω)) :
+    hu.toLp u + hv.toLp v = (hu.add hv).toLp (u + v) := by
+  rw [MemLp.toLp_add]
+
+-- 测试 7：证明无关
+theorem test_toLp_irrel (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h1 h2 : MemLp u 2 (volume.restrict Ω)) : h1.toLp u = h2.toLp u := by
+  rw [MemLp.toLp_eq_toLp_iff]
+
+-- 测试 8：Submodule 的加法在底层是函数加法
+theorem test_sub_add (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (S : Submodule ℝ (EuclideanSpace ℝ (Fin n) → ℝ)) (p q : S) :
+    (p + q).1 = p.1 + q.1 := rfl
+
+end otherSpaces
+end LeanProject.PDE

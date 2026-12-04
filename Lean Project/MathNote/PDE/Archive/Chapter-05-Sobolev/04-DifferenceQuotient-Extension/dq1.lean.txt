@@ -1,0 +1,243 @@
+import LeanProject.MathNote.PDE.SobolevInequality
+import LeanProject.MathNote.PDE.DifferenceQuotient
+
+open MeasureTheory Filter
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 三点的 `eNorm` 三角不等式。 -/
+theorem enorm_sub_le_three {a b c d : ℝ} :
+    ‖a - b‖ₑ ≤ ‖a - c‖ₑ + ‖c - d‖ₑ + ‖d - b‖ₑ := by
+  have h1 : a - b = (a - c) + (c - d) + (d - b) := by ring
+  rw [h1]
+  refine le_trans (eNorm_add_le ((a - c) + (c - d)) (d - b)) ?_
+  exact add_le_add (eNorm_add_le (a - c) (c - d)) le_rfl
+
+/-- `(a + b + c)^r ≤ 2^{r-1} (2^{r-1}(a^r + b^r) + c^r)`（`r ≥ 1`）。 -/
+theorem rpow_add_three_le {r : ℝ} (hr : 1 ≤ r) (a b c : ℝ≥0∞) :
+    (a + b + c) ^ r ≤ (2 : ℝ≥0∞) ^ (r - 1) *
+      ((2 : ℝ≥0∞) ^ (r - 1) * (a ^ r + b ^ r) + c ^ r) := by
+  refine le_trans (ENNReal.rpow_add_le_mul_rpow_add_rpow (a + b) c hr) ?_
+  gcongr
+  exact ENNReal.rpow_add_le_mul_rpow_add_rpow a b hr
+
+set_option maxHeartbeats 4000000 in
+theorem dq_test {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤) {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n}
+    (hg : HasWeakDeriv u g i) (hgL : MemLp g p (volume.restrict U)) (K : Set _)
+    (hK : IsCompact K) (hKU : K ⊆ U) :
+    Filter.Tendsto (fun h : ℝ =>
+        eLpNorm (fun x => diffQuot i h u x - g x) p (volume.restrict K))
+      (nhdsWithin (0 : ℝ) {h : ℝ | h ≠ 0} ⊓ Filter.principal {h : ℝ | |h| < 1})
+      (nhds 0) := by
+  classical
+  have hp0 : p ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hp1)
+  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hp1
+  have hr0 : 0 < p.toReal := lt_of_lt_of_le zero_lt_one hr1
+  have hrne : p.toReal ≠ 0 := hr0.ne'
+  -- 紧集到边界的距离
+  obtain ⟨d, hd, hdK⟩ := exists_dist_pos_of_isCompact_subset_open hUo hK hKU
+  -- 磨光尺度序列
+  set eps : ℕ → ℝ := fun k => min (1 / ((k : ℝ) + 1)) (d / 32) with hepsdef
+  have heps_pos : ∀ k, 0 < eps k := by
+    intro k
+    rw [hepsdef]
+    exact lt_min (by positivity) (by linarith)
+  have heps_small : ∀ k, 4 * eps k ≤ d / 8 := by
+    intro k
+    have h := min_le_right (1 / ((k : ℝ) + 1)) (d / 32)
+    rw [hepsdef]
+    linarith
+  have heps_tend : Tendsto eps atTop (𝓝 0) := by
+    have h1 : Tendsto (fun k : ℕ => (1 : ℝ) / ((k : ℝ) + 1)) atTop (𝓝 0) := by
+      simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+    have h2 : Tendsto (fun _ : ℕ => d / 32) atTop (𝓝 (d / 32)) := tendsto_const_nhds
+    have h3 : Tendsto (fun k : ℕ => min (1 / ((k : ℝ) + 1)) (d / 32)) atTop
+        (𝓝 (min 0 (d / 32))) := h1.min h2
+    have h4 : min (0 : ℝ) (d / 32) = 0 := min_eq_left (by linarith)
+    rw [h4] at h3
+    exact h3
+  -- 把 `g` 截断到 `U` 上
+  set ĝ : EuclideanSpace ℝ (Fin n) → ℝ := U.indicator g with hĝdef
+  have hĝAESM : AEStronglyMeasurable ĝ volume := by
+    rw [hĝdef]
+    exact hg.2.1.aestronglyMeasurable.indicator hUo.measurableSet
+  have hĜint : ∫⁻ x, ‖ĝ x‖ₑ ^ p.toReal ∂(volume : Measure (EuclideanSpace ℝ (Fin n)))
+      = ∫⁻ x in U, ‖g x‖ₑ ^ p.toReal := by
+    rw [hĝdef, ← lintegral_indicator hUo.measurableSet (fun x => ‖g x‖ₑ ^ p.toReal)]
+    congr 1
+    funext x
+    by_cases hx : x ∈ U
+    · rw [Set.indicator_of_mem hx g, Set.indicator_of_mem hx (fun y => ‖g y‖ₑ ^ p.toReal)]
+    · rw [Set.indicator_of_notMem hx g,
+        Set.indicator_of_notMem hx (fun y => ‖g y‖ₑ ^ p.toReal), eNorm_zero,
+        ENNReal.zero_rpow_of_pos hr0]
+  have hĝL : MemLp ĝ p volume := by
+    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hĝAESM, hĜint,
+      ← eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hgL.aestronglyMeasurable]
+    exact memLp_iff.mp hgL
+  have hĝloc : LocallyIntegrable ĝ volume := hĝL.locallyIntegrable hp1
+  have hĝAEM : AEMeasurable ĝ volume := hĝAESM.aemeasurable
+  have hgĝ : ∀ x ∈ U, g x = ĝ x := by
+    intro x hx
+    rw [hĝdef]
+    exact (Set.indicator_of_mem hx g).symm
+  -- 平移后仍在 `U` 中
+  have hmem : ∀ (s : EuclideanSpace ℝ (Fin n)), ‖s‖ < d → ∀ x ∈ K, x + s ∈ U := by
+    intro s hs x hx
+    by_contra hcon
+    have h1 := hdK x hx _ hcon
+    have h2 : dist x (x + s) = ‖s‖ := by
+      rw [dist_eq_norm, show x - (x + s) = -s by abel, norm_neg]
+    linarith
+  -- 把 `g` 换成 `ĝ`
+  have hcongr_K : ∀ (s : EuclideanSpace ℝ (Fin n)), ‖s‖ < d →
+      ∫⁻ x in K, ‖g (x + s) - g x‖ₑ ^ p.toReal
+        = ∫⁻ x in K, ‖ĝ (x + s) - ĝ x‖ₑ ^ p.toReal := by
+    intro s hs
+    have hpt : ∀ x ∈ K, ‖g (x + s) - g x‖ₑ ^ p.toReal
+        = ‖ĝ (x + s) - ĝ x‖ₑ ^ p.toReal := by
+      intro x hx
+      have hxU : x ∈ U := by simpa using hmem 0 (by simpa using hd) x hx
+      have h1 : x + s ∈ U := hmem s hs x hx
+      rw [hgĝ x hxU, hgĝ (x + s) h1]
+    rw [← lintegral_indicator hK.measurableSet (fun x => ‖g (x + s) - g x‖ₑ ^ p.toReal),
+      ← lintegral_indicator hK.measurableSet (fun x => ‖ĝ (x + s) - ĝ x‖ₑ ^ p.toReal)]
+    congr 1
+    funext x
+    by_cases hx : x ∈ K
+    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, hpt x hx]
+    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx]
+  -- 基本量
+  set T : ℝ → ℝ≥0∞ := fun τ =>
+    ∫⁻ x in K, ‖g (x + τ • EuclideanSpace.single i 1) - g x‖ₑ ^ p.toReal with hTdef
+  set S : ℝ → ℝ≥0∞ := fun h =>
+    ∫⁻ t in Set.Ioc (0:ℝ) 1, T (t * h) with hSdef
+  -- 每个平移的全局 `L^p` 收敛
+  have hEtrans : Tendsto (fun s : EuclideanSpace ℝ (Fin n) =>
+      eLpNorm (fun x => ĝ (x + s) - ĝ x) p volume) (𝓝 0) (𝓝 0) := by
+    have h0 : Tendsto (fun t : EuclideanSpace ℝ (Fin n) =>
+        eLpNorm (fun x => ĝ (x - t) - ĝ x) p volume) (𝓝 0) (𝓝 0) :=
+      lpTools_tendsto_eLpNorm_sub_translation hp1 hp hĝL
+    have hneg : Tendsto (fun t : EuclideanSpace ℝ (Fin n) => -t) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_neg (G := EuclideanSpace ℝ (Fin n))).tendsto (0 : EuclideanSpace ℝ (Fin n))
+    have hcomp := h0.comp hneg
+    simpa only [Function.comp_def, sub_neg_eq_add] using hcomp
+  -- `∫⁻ ‖ĝ(· + τ eᵢ) - ĝ‖^r = ‖ĝ(· + τ eᵢ) - ĝ‖_{L^p}^r`
+  have hDeq : ∀ τ : ℝ, ∫⁻ x, ‖ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x‖ₑ ^ p.toReal
+      = (eLpNorm (fun x => ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x) p volume) ^ p.toReal := by
+    intro τ
+    have hmp : MeasurePreserving
+        (fun x : EuclideanSpace ℝ (Fin n) => x + τ • EuclideanSpace.single i 1) volume volume :=
+      measurePreserving_add_right volume _
+    have haesm : AEStronglyMeasurable
+        (fun x => ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x) volume :=
+      (hĝAESM.comp_measurePreserving hmp).sub hĝAESM
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp haesm, ← ENNReal.rpow_mul,
+      div_mul_cancel₀ (1 : ℝ) hrne, ENNReal.rpow_one]
+  -- `T τ → 0`
+  have hTend : Tendsto T (𝓝 0) (𝓝 0) := by
+    -- 全空间的 `eLpNorm^r → 0`
+    have hX : Tendsto (fun τ : ℝ => ∫⁻ x,
+        ‖ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x‖ₑ ^ p.toReal) (𝓝 0) (𝓝 0) := by
+      have hcomp : Tendsto (fun τ : ℝ => τ • EuclideanSpace.single i 1) (𝓝 0)
+          (𝓝 (0 : EuclideanSpace ℝ (Fin n))) := by
+        have h1 : Tendsto (fun τ : ℝ => τ • EuclideanSpace.single i (1:ℝ)) (𝓝 0)
+            (𝓝 ((0:ℝ) • EuclideanSpace.single i (1:ℝ))) :=
+          tendsto_id.smul_const _
+        simpa using h1
+      have h1 : Tendsto (fun τ : ℝ => eLpNorm (fun x => ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x) p volume)
+          (𝓝 0) (𝓝 0) := hEtrans.comp hcomp
+      have h2 : Tendsto (fun τ : ℝ => (eLpNorm (fun x => ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x) p volume) ^ p.toReal)
+          (𝓝 0) (𝓝 ((0:ℝ≥0∞) ^ p.toReal)) :=
+        ((ENNReal.continuous_rpow_const (y := p.toReal)).tendsto (0:ℝ≥0∞)).comp h1
+      rw [ENNReal.zero_rpow_of_pos hr0] at h2
+      refine h2.congr' (Filter.Eventually.of_forall fun τ => ?_)
+      exact (hDeq τ).symm
+    -- `T` 被全空间积分控制（局部）
+    have hbridge : ∀ τ : ℝ, |τ| < d → T τ ≤ ∫⁻ x,
+        ‖ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x‖ₑ ^ p.toReal := by
+      intro τ hτ
+      have hnorm : ‖τ • EuclideanSpace.single i (1:ℝ)‖ = |τ| := by
+        simpa only [shiftVec] using shiftVec_norm (n := n) i τ
+      show ∫⁻ x in K, ‖g (x + τ • EuclideanSpace.single i (1:ℝ)) - g x‖ₑ ^ p.toReal ≤ _
+      rw [hcongr_K _ (by rw [hnorm]; exact hτ)]
+      exact lintegral_mono_set (Set.subset_univ K)
+    have hev : (fun τ : ℝ => T τ) =ᶠ[𝓝 0] (fun τ : ℝ => min (T τ) (∫⁻ x,
+        ‖ĝ (x + τ • EuclideanSpace.single i (1:ℝ)) - ĝ x‖ₑ ^ p.toReal)) := by
+      filter_upwards [Metric.ball_mem_nhds (0:ℝ) hd] with τ hτ
+      have hτ' : |τ| < d := by
+        rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hτ
+        exact hτ
+      exact (min_eq_left (hbridge τ hτ')).symm
+    have hmin : Tendsto (fun τ : ℝ => min (T τ) (∫⁻ x,
+        ‖ĝ (x + τ • EuclideanSpace.single i 1) - ĝ x‖ₑ ^ p.toReal)) (𝓝 0) (𝓝 0) :=
+      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hX
+        (fun _ => bot_le) (fun _ => min_le_right _ _)
+    exact hmin.congr' hev.symm
+  -- `S h → 0`
+  have hSend : Tendsto S (𝓝 0) (𝓝 0) := by
+    rw [ENNReal.tendsto_nhds_zero]
+    intro a ha
+    rw [ENNReal.tendsto_nhds_zero] at hTend
+    have hev := hTend a ha
+    obtain ⟨δ, hδ, hδT⟩ := Metric.mem_nhds_iff.mp hev
+    filter_upwards [Metric.ball_mem_nhds (0:ℝ) hδ] with h hh
+    have hh' : |h| < δ := by
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hh
+      exact hh
+    have hbound : ∀ t ∈ Set.Ioc (0:ℝ) 1, T (t * h) ≤ a := by
+      intro t ht
+      refine hδT ?_
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero]
+      have ht1 : |t| ≤ 1 := by
+        rw [abs_of_pos ht.1]
+        exact ht.2
+      calc |t * h| = |t| * |h| := abs_mul t h
+        _ ≤ 1 * |h| := by gcongr
+        _ = |h| := one_mul _
+        _ < δ := hh'
+    rw [hSdef]
+    calc ∫⁻ t in Set.Ioc (0:ℝ) 1, T (t * h)
+        ≤ ∫⁻ _t in Set.Ioc (0:ℝ) 1, a := by
+          refine lintegral_mono_ae ?_
+          filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+          exact hbound t ht
+      _ = a := by simp [Real.volume_Ioc]
+  -- 磨光序列及其全局 `L^p` 收敛
+  set D : ℕ → ℝ≥0∞ := fun k =>
+    ∫⁻ y, ‖mollify (eps k) (heps_pos k) ĝ y - ĝ y‖ₑ ^ p.toReal with hDdef
+  have hDmeas : ∀ k : ℕ, AEStronglyMeasurable
+      (fun x => mollify (eps k) (heps_pos k) ĝ x - ĝ x) (volume : Measure _) := by
+    intro k
+    exact ((mollify_contDiff hĝloc _ _).continuous.aestronglyMeasurable).sub hĝAESM
+  have hDeqD : ∀ k : ℕ, D k = (eLpNorm
+      (fun x => mollify (eps k) (heps_pos k) ĝ x - ĝ x) p volume) ^ p.toReal := by
+    intro k
+    rw [hDdef,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hDmeas k), ← ENNReal.rpow_mul,
+      div_mul_cancel₀ (1 : ℝ) hrne, ENNReal.rpow_one]
+  have hD0 : Tendsto D atTop (𝓝 0) := by
+    have hconv : Tendsto (fun k : ℕ => eLpNorm
+        (fun x => mollify (eps k) (heps_pos k) ĝ x - ĝ x) p volume) atTop (𝓝 0) := by
+      have h1 : Tendsto (fun ε : ℝ => eLpNorm
+          (fun x => lpToolsMollify (n := n) ε ĝ x - ĝ x) p volume) (𝓝[>] (0:ℝ)) (𝓝 0) :=
+        mollify_tendsto_Lp' hp1 hp hĝL
+      have h2 : Tendsto eps atTop (𝓝[>] (0:ℝ)) := by
+        rw [tendsto_nhdsWithin_iff]
+        exact ⟨heps_tend, Filter.Eventually.of_forall heps_pos⟩
+      have h3 := h1.comp h2
+      refine h3.congr' (Filter.Eventually.of_forall fun k => ?_)
+      simp only [Function.comp_apply, lpToolsMollify_of_pos (heps_pos k)]
+    have hpow : Tendsto (fun k : ℕ => (eLpNorm
+        (fun x => mollify (eps k) (heps_pos k) ĝ x - ĝ x) p volume) ^ p.toReal)
+        atTop (𝓝 ((0:ℝ≥0∞) ^ p.toReal)) :=
+      ((ENNReal.continuous_rpow_const (y := p.toReal)).tendsto (0:ℝ≥0∞)).comp hconv
+    rw [ENNReal.zero_rpow_of_pos hr0] at hpow
+    refine hpow.congr' (Filter.Eventually.of_forall fun k => ?_)
+    exact (hDeqD k).symm
+  -- @@INSERT@@
+  sorry

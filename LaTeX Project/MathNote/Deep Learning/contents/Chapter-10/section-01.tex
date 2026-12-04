@@ -6,43 +6,59 @@
 
 \section{计算机视觉}\label{section:ch10-计算机视觉}
 
-图像数据的自动分析和解释是计算机视觉（computer vision）领域的焦点，代表了机器学习的一个主要应用领域（Szeliski, 2022）。计算机视觉主要基于三维投影几何，人们曾手工构建特征并用作简单学习算法的输入（Hartley and Zisserman, 2004）。然而，计算机视觉是最早被深度学习革命改变的领域之一，这主要归功于 CNN 架构。虽然该架构最初是在图像分析场景下开发的，但它也被应用于序列数据分析等其他场景。最近，基于 Transformer（参见\cref{chapter:ch12-Transformer与注意力机制}）的替代架构在一些应用中已经与 CNN 架构形成竞争态势。
+计算机视觉研究图像数据的自动分析与解释。机器学习在计算机视觉中的典型任务包括：
 
-机器学习在计算机视觉领域的应用有很多，其中最常见的一些应用如下：
+\begin{definition}[图像分类]\label{definition:ch10-图像分类}
+设 $\mathcal{X}$ 为图像空间，$\mathcal{C}=\{1,\cdots,C\}$，$C\geqslant2$。\textbf{硬图像分类器}是映射 $f:\mathcal{X}\to\mathcal{C}$；\textbf{软图像分类器}是映射 $f:\mathcal{X}\to\Delta^{C-1}$，其中 $\Delta^{C-1}$ 为概率单纯形。称相应任务为\textbf{图像分类}。$C=2$ 时称二分类，$C=1$ 时任务退化。
+\end{definition}
+
 \begin{enumerate}
-  \item 图像分类，例如将一幅皮肤病变的图像分类为良性或恶性（参见\cref{figure:ch01-皮肤病变}），这有时称为“图像识别”；
-  \item 目标检测，检测图像中的目标并确定它们在图像中的位置，例如从自动驾驶汽车收集的相机数据中检测行人（参见\cref{figure:ch10-边界框}）；
-  \item 图像分割，其中每个像素被单独分类，从而将图像划分为共享相同标签的区域。例如，自然场景可能分割成天空、草地、树木和建筑物（参见\cref{figure:ch10-语义分割}），而医学扫描图像可以分割成癌变组织和正常组织；
-  \item 标题生成，即从图像中自动生成文本描述（参见\cref{chapter:ch12-Transformer与注意力机制}）；
-  \item 图像合成，例如生成人脸图像（参见\cref{figure:ch01-生成人脸}），也可以根据描述所需图像内容的文本输入来合成图像；
-  \item 图像修补，将图像的一个区域替换为与图像其余部分一致的合成像素，这可用于在图像编辑过程中删除不需要的对象（参见\cref{chapter:ch20-扩散模型}）；
-  \item 风格迁移，即将一种风格的输入图像（例如一张照片）转换为不同风格的相应图像，例如一幅油画（参见\cref{figure:ch10-风格迁移}）；
-  \item 图像超分，通过增加像素数量以及与合成相关的高频信息来提高图像的分辨率（参见\cref{chapter:ch20-扩散模型}）；
-  \item 深度预测，即使用一个或多个视图来预测目标图像中每个像素处场景与相机的距离；
-  \item 场景重建，即使用一个或多个场景的二维图像来重建三维表示。
+  \item 图像分类：把一幅图像归入一个类别，例如把皮肤病变图像分为良性或恶性（\cref{figure:ch01-皮肤病变}）。
+  \item 目标检测：检测图像中的对象并确定其位置，例如从自动驾驶汽车的相机数据中检测行人（\cref{figure:ch10-边界框}）。
+  \item 图像分割：对每个像素单独分类，把图像划分为共享标签的区域（\cref{figure:ch10-语义分割}）。
+  \item 标题生成：从图像自动生成文本描述（\cref{chapter:ch12-Transformer与注意力机制}）。
+  \item 图像合成：生成人脸等图像，或按文本描述合成图像（\cref{figure:ch01-生成人脸}）。
+  \item 图像修补：用与其余部分一致的合成像素替换图像的一个区域（\cref{figure:ch20-图像修复}）。
+  \item 风格迁移：把一幅图像的内容按另一幅图像的风格重新渲染（\cref{figure:ch10-风格迁移}）。
+  \item 图像超分：增加像素数量与高频信息，提高分辨率（\cref{figure:ch20-超分}）。
+  \item 深度预测：由一个或多个视图预测每个像素处场景到相机的距离。
+  \item 场景重建：由一个或多个二维图像重建三维表示。
 \end{enumerate}
 
 \subsection{图像数据}\label{subsection:ch10-图像数据}
 
-图像由像素的矩形数组组成，其中每个像素要么具有灰度强度，要么具有更常见的红、绿、蓝通道的三元组强度值。这些强度值是非负数，同时也有最大值，对应于相机或用于捕捉图像的其他硬件设备的限制。大多数情况下，我们将强度视为连续变量，但在实践中它们是用有限精度表示的，例如用 8 比特表示范围 $0\sim 255$ 内的整数。一些图像，例如医学诊断中使用的磁共振成像（Magnetic Resonance Imaging, MRI）扫描图像，是包含体素的三维网格。类似地，视频包含一系列二维图像，因此也可以视为三维结构，其中连续的帧随着时间堆叠在一起。
-
-\begin{definition}[图像数据]\label{definition:ch10-图像数据}
-设 $J,K,C$ 为正整数。一个三阶张量 $X\in\mathbb{R}^{J\times K\times C}$ 称为
-\textbf{图像}（image），若其元素按 $J$ 行、$K$ 列的二维网格排列，$C$ 为通道数，且
-每个元素取非负强度值。$C=1$ 时 $X$ 称为\textbf{灰度图像}，其元素称为\textbf{像素}
-（pixel）；$C=3$ 时 $X$ 称为\textbf{彩色图像}，三个通道依次对应红、绿、蓝强度，
-$X(j,k,1),X(j,k,2),X(j,k,3)$ 是位置 $(j,k)$ 处像素的三个强度值。强度存在上界
-$M>0$，即 $X(j,k,c)\in[0,M]$；用 $b$ 比特无符号整数表示时 $M=2^{b}-1$，$b=8$ 时
-$M=255$。若图像元素排列成三维网格 $X\in\mathbb{R}^{J\times K\times L}$，则其元素称为
-\textbf{体素}（voxel）；视频是沿时间轴堆叠的二维图像序列，灰度视频为三阶张量
-$J\times K\times T$、彩色视频为四阶张量 $J\times K\times C\times T$，其中 $T$ 为帧数。
+\begin{definition}[数字图像]\label{definition:ch10-数字图像}
+设 $J,K\in\mathbb{N}$，$C\in\{1,3\}$，$\mathcal{V}=[0,1]$ 或 $\mathcal{V}=\{0,1,\cdots,2^{b}-1\}$（$b\in\mathbb{N}$）。称映射
+\begin{align}
+I:\{0,\cdots,J-1\}\times\{0,\cdots,K-1\}&\longrightarrow\mathcal{V}^{C},\notag\\
+(j,k)&\longmapsto I(j,k)=\bigl(I_1(j,k),\cdots,I_C(j,k)\bigr)
+\label{align:ch10-数字图像}
+\end{align}
+为\textbf{数字图像}（digital image）；$J\times K$ 称其\textbf{空间尺寸}，$C$ 称其\textbf{通道数}，$(j,k)$ 称一个\textbf{像素}（pixel），$I_c(j,k)$ 称该像素在第 $c$ 通道的\textbf{强度}（intensity）。$C=1$ 时称\textbf{灰度图像}，$C=3$ 时称\textbf{彩色图像}，三个通道依次称红、绿、蓝通道。约定 $(0,0)$ 为左上角，$(J-1,K-1)$ 为右下角。$J,K\geqslant1$；$\mathcal{V}=[0,1]$ 对应连续强度，$\mathcal{V}=\{0,\cdots,255\}$ 对应 $8$ 比特量化。$J=K=1$ 时图像退化为单个像素。
 \end{definition}
 
-% SUPPLEMENT: parent=definition:ch10-图像数据; kind=motivation; location=紧随其后的 remark
-\begin{remark}
-这个定义把“图像”从直观的图片转成可直接送入网络的对象：一个三阶张量。定义中的三件事各有用处。第一，通道维 $C$ 与空间维 $J\times K$ 分离，使\cref{definition:ch10-多维卷积}可以把“在空间上共享权重、在通道上求和”写成四阶滤波器张量。第二，强度有界（如 $0\sim 255$）意味着输入落在紧集中，于是梯度下降与梯度符号法（\cref{definition:ch10-对抗攻击}）中的像素更新必须再投影回该集合，否则会越界。第三，“视为连续变量还是有限精度”只是建模约定：把强度视为连续变量是为了可微，存储上的离散化不改变前向计算。注意体素网格与视频序列虽然都是三维结构，但第三维的语义分别是空间深度与时间，滤波器在这两维上是否共享权重必须另行规定。
+\begin{remark}\label{remark:ch10-数字图像}
+原书只说明强度非负且有上界，并说明常用 $8$ 比特整数表示；\cref{definition:ch10-数字图像}把连续与量化两种情形并列。视频是图像序列 $(I_t)_{t=0}^{T-1}$，可视为三维数组；三维医学扫描的对应概念是体素（voxel）。
 \end{remark}
 
-考虑在图像数据上应用神经网络实现上述应用所面临的挑战。图像通常具有高维特性，通过相机捕获的图像包含数千万像素。因此，将图像数据视为非结构化数据可能需要一个具有大量参数的模型，而这会导致模型难以训练。更重要的是，这样的方法没有考虑到图像数据的高度结构化性质，其中不同像素的相对位置起着至关重要的作用。我们之所以关注这一点，是因为如果我们将图像的像素随机排列，那么结果就不再像自然图像了。如果我们为每个像素独立地随机采样像素强度来生成合成图像，那么生成的合成图像看起来像自然图像（参见\cref{figure:ch06-自然与随机图像}）的可能性基本为零。局部相关性很重要：在自然图像中，与两个相距很远的像素相比，两个邻近像素具有相似颜色和强度的概率要高得多。这表明我们可以将图像的先验知识通过强大的归纳偏置编码到神经网络中，从而得到参数少得多、泛化精度高得多的模型。
+\begin{definition}[体数据与体素]\label{definition:ch10-体数据}
+设 $J,K,L\in\mathbb{N}$，$C\in\{1,3\}$，$\mathcal{V}$ 如\cref{definition:ch10-数字图像}。称映射
+\begin{align}
+V:\{0,\cdots,J-1\}\times\{0,\cdots,K-1\}\times\{0,\cdots,L-1\}\to\mathcal{V}^{C}
+\label{align:ch10-体数据}
+\end{align}
+为\textbf{体数据}，其定义域的元素称\textbf{体素}（voxel）。
+\end{definition}
+
+\begin{proposition}[图像数据的维数]\label{proposition:ch10-图像维数}
+设 $I$ 为空间尺寸 $J\times K$、通道数 $C$ 的数字图像，强度取 $\mathcal{V}=\{0,\cdots,2^{b}-1\}$。则 $I$ 由 $JKC$ 个标量确定，全部此类图像的个数为 $2^{bJKC}$。
+\end{proposition}
+\begin{proof}
+定义域 $\{0,\cdots,J-1\}\times\{0,\cdots,K-1\}$ 有 $JK$ 个元素，每个元素取值于 $\mathcal{V}^{C}$，而 $\mathcal{V}^{C}$ 有 $(2^{b})^{C}=2^{bC}$ 个元素。由乘法原理，图像总数为 $(2^{bC})^{JK}=2^{bJKC}$；每个图像由这 $JKC$ 个分量确定。
+\end{proof}
+
+\begin{remark}\label{remark:ch10-高维性}
+$10^{3}\times10^{3}$ 的彩色图像有 $JKC=3\times10^{6}$ 个标量。自然图像中相邻像素的强度高度相关，而独立随机采样或随机排列像素所得图像几乎不可能是自然图像；这一经验事实是卷积架构引入局部性与权重共享的依据（\cref{section:ch10-卷积滤波器}）。
+\end{remark}
 
 \end{document}

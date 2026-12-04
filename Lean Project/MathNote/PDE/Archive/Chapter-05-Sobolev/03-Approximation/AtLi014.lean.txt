@@ -1,0 +1,41 @@
+import Mathlib
+import LeanProject.MathNote.PDE.LineIntegral
+import LeanProject.MathNote.PDE.BoundaryTools
+import LeanProject.MathNote.PDE.Product
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+namespace LiS
+
+variable {m : ℕ}
+
+noncomputable def ofLpCLM (n : ℕ) : traceRn n →L[ℝ] (Fin n → ℝ) :=
+  (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n => ℝ)).toContinuousLinearMap
+
+noncomputable def coordCLM (i : Fin (m + 1)) : traceRn (m + 1) →L[ℝ] ℝ :=
+  (ContinuousLinearMap.proj (φ := fun _ : Fin (m + 1) => ℝ) i).comp (ofLpCLM (m + 1))
+
+noncomputable def transCLM (i : Fin (m + 1)) : traceRn (m + 1) →L[ℝ] bndParam m :=
+  (ContinuousLinearMap.pi (fun j => ContinuousLinearMap.proj (φ := fun _ : Fin (m + 1) => ℝ)
+    (i.succAbove j))).comp (ofLpCLM (m + 1))
+
+example (i : Fin (m + 1)) (x : traceRn (m + 1)) : coordCLM i x = x i := rfl
+example (i : Fin (m + 1)) (x : traceRn (m + 1)) :
+    transCLM i x = (fun j => x (i.succAbove j) : bndParam m) := rfl
+
+example (i : Fin (m + 1)) : ContDiff ℝ (↑(⊤ : ℕ∞)) fun x : traceRn (m + 1) => x i := by
+  fun_prop
+
+example (i : Fin (m + 1)) :
+    ContDiff ℝ (↑(⊤ : ℕ∞)) fun x : traceRn (m + 1) => (fun j => x (i.succAbove j) : bndParam m) := by
+  fun_prop
+
+example (i : Fin (m + 1)) : ContDiff ℝ (↑(⊤ : ℕ∞)) fun p : ℝ × bndParam m =>
+    bndPoint (n := m) i p.1 p.2 := by
+  simp only [bndPoint]
+  fun_prop
+
+end LiS
+end LeanProject.PDE

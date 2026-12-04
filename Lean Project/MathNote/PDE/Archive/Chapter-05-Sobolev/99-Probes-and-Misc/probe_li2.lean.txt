@@ -1,0 +1,40 @@
+import Mathlib
+import LeanProject.MathNote.PDE.WeakDeriv
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+noncomputable def sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : ℝ → EuclideanSpace ℝ (Fin n)
+  := fun t => x + (t - x i) • EuclideanSpace.single i 1
+
+-- A: coordinate of compound term with type annotation
+example (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    ((x + (t - x i) • EuclideanSpace.single i 1 : EuclideanSpace ℝ (Fin n))) i = t := by simp
+
+-- B: extensionality from coordinates
+example (y z : EuclideanSpace ℝ (Fin n)) (h : ∀ j, y j = z j) : y = z := by
+  ext j
+  exact h j
+
+-- B2: via WithLp.ofLp
+example (y z : EuclideanSpace ℝ (Fin n)) (h : ∀ j, y j = z j) : y = z := by
+  have h' : y.ofLp = z.ofLp := funext h
+  exact WithLp.ofLp_injective h'
+
+-- C: sliceAt_sliceAt via coordinates
+theorem test_sliceAt_coord_of_ne {i j : Fin n} (h : j ≠ i) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    (sliceAt i x t) j = x j := by
+  simp [sliceAt, h]
+
+theorem test_sliceAt_sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (s t : ℝ) :
+    sliceAt i (sliceAt i x t) s = sliceAt i x s := by
+  ext j
+  by_cases hj : j = i
+  · subst hj; simp
+  · rw [test_sliceAt_coord_of_ne hj, test_sliceAt_coord_of_ne hj, test_sliceAt_coord_of_ne hj]
+
+end LeanProject.PDE

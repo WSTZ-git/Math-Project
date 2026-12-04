@@ -1,0 +1,253 @@
+/-! ### 三、`wkpENorm` 与环境空间范数的比较 -/
+
+/-- `eLpNorm` 在 a.e. 相等下不变（零函数版本）。 -/
+theorem eLpNorm_eq_zero_of_ae_eq_zero {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (h : f =ᵐ[volume.restrict Ω] 0) :
+    eLpNorm f 2 (volume.restrict Ω) = 0 := by
+  rw [eLpNorm_congr_ae h, eLpNorm_zero]
+
+/-- **关键比较**：`W^{1,2}_0` 半范数被环境空间范数控制。
+
+`wkpENorm 2 1` 是 `|α| ≤ 1` 各项 `‖D^α u‖_{L²}` 之和（共 `card (listsUpTo 1)` 项），
+而环境范数是各分量的最大值，故半范数 ≤ 项数 × 环境范数。 -/
+theorem wkpENorm_toReal_le_card_mul_norm_img {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkp0On 2 1 Ω u) :
+    (wkpENorm 2 1 Ω u (MemWkp0On.toMemWkpOn hu)).toReal ≤
+      (((listsUpTo (n := n) 1).card : ℝ)) * ‖imgFun Ω u hu‖ := by
+  classical
+  have hfin : ∀ is ∈ (listsUpTo (n := n) 1).attach,
+      eLpNorm (Classical.choose ((MemWkp0On.toMemWkpOn hu) is.1
+        (mem_listsUpTo.mp is.2))) 2 (volume.restrict Ω) ≠ ⊤ := by
+    rintro ⟨l, hl⟩ -
+    exact (Classical.choose_spec ((MemWkp0On.toMemWkpOn hu) l
+      (mem_listsUpTo.mp hl))).2.eLpNorm_lt_top.ne
+  have hterm : ∀ is ∈ (listsUpTo (n := n) 1).attach,
+      (eLpNorm (Classical.choose ((MemWkp0On.toMemWkpOn hu) is.1
+        (mem_listsUpTo.mp is.2))) 2 (volume.restrict Ω)).toReal ≤ ‖imgFun Ω u hu‖ := by
+    rintro ⟨l, hl⟩ -
+    have hfst : ‖(imgFun Ω u hu).1‖ ≤ ‖imgFun Ω u hu‖ := by
+      rw [show ‖imgFun Ω u hu‖ =
+        max ‖(imgFun Ω u hu).1‖ ‖(imgFun Ω u hu).2‖ from rfl]
+      exact le_max_left _ _
+    have hsnd : ‖(imgFun Ω u hu).2‖ ≤ ‖imgFun Ω u hu‖ := by
+      rw [show ‖imgFun Ω u hu‖ =
+        max ‖(imgFun Ω u hu).1‖ ‖(imgFun Ω u hu).2‖ from rfl]
+      exact le_max_right _ _
+    rcases l with _ | ⟨i, l'⟩
+    · -- `α = []`：弱导数代表就是 `u` 本身
+      have hg : Classical.choose ((MemWkp0On.toMemWkpOn hu) [] (mem_listsUpTo.mp hl)) = u :=
+        (Classical.choose_spec ((MemWkp0On.toMemWkpOn hu) [] (mem_listsUpTo.mp hl))).1
+      rw [hg, ← Lp.norm_toLp u (memLp_of_memWkp0On hu)]
+      calc ‖(memLp_of_memWkp0On hu).toLp u‖ = ‖(imgFun Ω u hu).1‖ := rfl
+        _ ≤ ‖imgFun Ω u hu‖ := hfst
+    · rcases l' with _ | ⟨j, l''⟩
+      · -- `α = [i]`
+        have hgd : HasWeakDeriv u (Classical.choose ((MemWkp0On.toMemWkpOn hu) [i]
+            (mem_listsUpTo.mp hl))) i := by
+          obtain ⟨h', hh', hg'⟩ :=
+            (Classical.choose_spec ((MemWkp0On.toMemWkpOn hu) [i]
+              (mem_listsUpTo.mp hl))).1
+          rwa [show h' = u from hh'] at hg'
+        have hae : Classical.choose ((MemWkp0On.toMemWkpOn hu) [i]
+            (mem_listsUpTo.mp hl)) =ᵐ[volume] weakDerivRep u i :=
+          (weakDerivRep_ae_eq hgd).symm
+        rw [show eLpNorm (Classical.choose ((MemWkp0On.toMemWkpOn hu) [i]
+              (mem_listsUpTo.mp hl))) 2 (volume.restrict Ω)
+            = eLpNorm (weakDerivRep u i) 2 (volume.restrict Ω) from
+          eLpNorm_congr_ae (ae_restrict_of_ae hae)]
+        rw [← Lp.norm_toLp (weakDerivRep u i) (memLp_weakDerivRep_of_memWkp0On hu i)]
+        calc ‖(memLp_weakDerivRep_of_memWkp0On hu i).toLp (weakDerivRep u i)‖
+            = ‖(imgFun Ω u hu).2 i‖ := rfl
+          _ ≤ ‖(imgFun Ω u hu).2‖ := by
+              rw [Pi.norm_def]
+              exact_mod_cast Finset.le_sup (f := fun b => ‖(imgFun Ω u hu).2 b‖₊)
+                (Finset.mem_univ i)
+          _ ≤ ‖imgFun Ω u hu‖ := hsnd
+      · -- `α` 长度至少 2，不可能
+        exfalso
+        have hlen := mem_listsUpTo.mp hl
+        simp only [List.length_cons] at hlen
+        omega
+  have hsum : (∑ is ∈ (listsUpTo (n := n) 1).attach,
+      eLpNorm (Classical.choose ((MemWkp0On.toMemWkpOn hu) is.1
+        (mem_listsUpTo.mp is.2))) 2 (volume.restrict Ω)).toReal
+      = ∑ is ∈ (listsUpTo (n := n) 1).attach,
+        (eLpNorm (Classical.choose ((MemWkp0On.toMemWkpOn hu) is.1
+          (mem_listsUpTo.mp is.2))) 2 (volume.restrict Ω)).toReal :=
+    ENNReal.toReal_sum hfin
+  rw [wkpENorm, hsum]
+  calc ∑ is ∈ (listsUpTo (n := n) 1).attach,
+        (eLpNorm (Classical.choose ((MemWkp0On.toMemWkpOn hu) is.1
+          (mem_listsUpTo.mp is.2))) 2 (volume.restrict Ω)).toReal
+      ≤ ∑ _is ∈ (listsUpTo (n := n) 1).attach, ‖imgFun Ω u hu‖ :=
+        Finset.sum_le_sum hterm
+    _ = ((listsUpTo (n := n) 1).attach.card : ℝ) * ‖imgFun Ω u hu‖ := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ = ((listsUpTo (n := n) 1).card : ℝ) * ‖imgFun Ω u hu‖ := by
+        rw [Finset.card_attach]
+
+/-! ### 四、`f` 在 `H^1_0` 的 a.e. 类上下良定义 -/
+
+/-- **`weakDerivRep (u - v)` 的 a.e. 表达式**：`D_i(u-v) = D_i u - D_i v`（a.e.）。 -/
+theorem weakDerivRep_sub_ae {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {u v : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkp0On 2 1 Ω u)
+    (hv : MemWkp0On 2 1 Ω v) (i : Fin n) :
+    weakDerivRep (u - v) i =ᵐ[volume] weakDerivRep u i - weakDerivRep v i := by
+  have h1 : weakDerivRep (u - v) i =ᵐ[volume]
+      weakDerivRep (u + (-1 : ℝ) • v) i := by
+    rw [show u - v = u + (-1 : ℝ) • v by rw [neg_one_smul, sub_eq_add_neg]]
+  have h2 : weakDerivRep (u + (-1 : ℝ) • v) i =ᵐ[volume]
+      weakDerivRep u i + weakDerivRep ((-1 : ℝ) • v) i :=
+    weakDerivRep_add (exists_hasWeakDeriv_of_memWkp0On hu i)
+      (exists_hasWeakDeriv_of_memWkp0On (MemWkp0On.const_mul (-1) hv) i)
+  have h3 : weakDerivRep ((-1 : ℝ) • v) i =ᵐ[volume] (-1 : ℝ) • weakDerivRep v i :=
+    weakDerivRep_const_mul (-1) (exists_hasWeakDeriv_of_memWkp0On hv i)
+  have h4 : weakDerivRep u i + (-1 : ℝ) • weakDerivRep v i =ᵐ[volume]
+      weakDerivRep u i - weakDerivRep v i := by
+    filter_upwards with x
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  exact h1.trans (h2.trans ((EventuallyEq.add EventuallyEq.rfl h3).trans h4))
+
+/-- `H^{-1}` 泛函在 `H^1_0` 的像上良定义：若两个函数的像相同，则泛函值相同。 -/
+theorem MemHneg1.congr_img {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f)
+    {u v : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkp0On 2 1 Ω u)
+    (hv : MemWkp0On 2 1 Ω v) (h : imgFun Ω u hu = imgFun Ω v hv) : f u = f v := by
+  obtain ⟨hadd, hsmul, C, hC, hb⟩ := hf
+  -- 第一分量相等：`u =ᵐ v`（在 `Ω` 上）
+  have huv_ae : u =ᵐ[volume.restrict Ω] v := by
+    have h1 : (memLp_of_memWkp0On hu).toLp u = (memLp_of_memWkp0On hv).toLp v :=
+      congrArg Prod.fst h
+    exact (MemLp.toLp_eq_toLp_iff (memLp_of_memWkp0On hu) (memLp_of_memWkp0On hv)).mp h1
+  -- 各分量导数相等（在 `Ω` 上）
+  have hder : ∀ i : Fin n,
+      weakDerivRep u i =ᵐ[volume.restrict Ω] weakDerivRep v i := by
+    intro i
+    have h1 : (memLp_weakDerivRep_of_memWkp0On hu i).toLp (weakDerivRep u i)
+        = (memLp_weakDerivRep_of_memWkp0On hv i).toLp (weakDerivRep v i) :=
+      congrFun (congrArg Prod.snd h) i
+    exact (MemLp.toLp_eq_toLp_iff (memLp_weakDerivRep_of_memWkp0On hu i)
+      (memLp_weakDerivRep_of_memWkp0On hv i)).mp h1
+  have huv : MemWkp0On 2 1 Ω (u - v) := MemWkp0On.sub hu hv
+  -- `D_i(u-v)` 在 `Ω` 上 a.e. 为 `0`
+  have hrep : ∀ i : Fin n, weakDerivRep (u - v) i =ᵐ[volume.restrict Ω] 0 := by
+    intro i
+    have hglob := weakDerivRep_sub_ae hu hv i
+    have hrestrict : weakDerivRep u i - weakDerivRep v i =ᵐ[volume.restrict Ω] 0 := by
+      filter_upwards [hder i] with x hx
+      simp only [Pi.sub_apply, Pi.zero_apply]
+      rw [hx]
+      ring
+    exact (ae_restrict_of_ae hglob).trans hrestrict
+  have hnorm : wkpENorm 2 1 Ω (u - v) (MemWkp0On.toMemWkpOn huv) = 0 := by
+    rw [wkpENorm]
+    apply Finset.sum_eq_zero
+    rintro ⟨l, hl⟩ -
+    rcases l with _ | ⟨i, l'⟩
+    · have hg : Classical.choose ((MemWkp0On.toMemWkpOn huv) [] (mem_listsUpTo.mp hl))
+          = (u - v) :=
+        (Classical.choose_spec ((MemWkp0On.toMemWkpOn huv) [] (mem_listsUpTo.mp hl))).1
+      rw [hg]
+      exact eLpNorm_eq_zero_of_ae_eq_zero huv_ae
+    · rcases l' with _ | ⟨j, l''⟩
+      · have hgd : HasWeakDeriv (u - v) (Classical.choose ((MemWkp0On.toMemWkpOn huv) [i]
+            (mem_listsUpTo.mp hl))) i := by
+          obtain ⟨h', hh', hg'⟩ :=
+            (Classical.choose_spec ((MemWkp0On.toMemWkpOn huv) [i]
+              (mem_listsUpTo.mp hl))).1
+          rwa [show h' = u - v from hh'] at hg'
+        have hae : Classical.choose ((MemWkp0On.toMemWkpOn huv) [i]
+            (mem_listsUpTo.mp hl)) =ᵐ[volume.restrict Ω] 0 :=
+          (ae_restrict_of_ae (weakDerivRep_ae_eq hgd)).trans (hrep i)
+        exact eLpNorm_eq_zero_of_ae_eq_zero hae
+      · exfalso
+        have hlen := mem_listsUpTo.mp hl
+        simp only [List.length_cons] at hlen
+        omega
+  have hfuv : f (u - v) = 0 := by
+    have hbnd := hb (u - v) huv
+    rw [hnorm] at hbnd
+    simp only [ENNReal.toReal_zero, mul_zero] at hbnd
+    exact abs_eq_zero.mp (le_antisymm hbnd (abs_nonneg _))
+  have hlin : f (u - v) = f u - f v := by
+    have hsub : u - v = u + (-1 : ℝ) • v := by rw [neg_one_smul, sub_eq_add_neg]
+    rw [hsub, hadd u ((-1 : ℝ) • v) hu (MemWkp0On.const_mul (-1) hv),
+      hsmul (-1) v hv]
+    ring
+  linarith
+
+/-! ### 五、像上的线性泛函 -/
+
+/-- `H^{-1}` 泛函在像上的取值与代表元的选取无关。 -/
+theorem repFunctional_eq {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f)
+    (p : H1Submodule Ω) (x : ambientSubmodule Ω) (hx : imgSub Ω p = x.1) :
+    f (Classical.choose x.2).1 = f p.1 := by
+  apply MemHneg1.congr_img hf (Classical.choose x.2).2 p.2
+  have h1 : imgSub Ω (Classical.choose x.2) = imgSub Ω p := by
+    rw [Classical.choose_spec x.2, hx]
+  exact h1
+
+/-- `f` 在 `H^1_0` 的像上诱导的线性泛函。 -/
+noncomputable def repFunctional (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) (hf : MemHneg1 Ω f) :
+    ambientSubmodule Ω →ₗ[ℝ] ℝ where
+  toFun x := f (Classical.choose x.2).1
+  map_add' x y := by
+    obtain ⟨p, hp⟩ := x.2
+    obtain ⟨q, hq⟩ := y.2
+    have hx : f (Classical.choose x.2).1 = f p.1 := repFunctional_eq hf p x hp
+    have hy : f (Classical.choose y.2).1 = f q.1 := repFunctional_eq hf q y hq
+    have hxy : f (Classical.choose (x + y).2).1 = f (p + q).1 := by
+      apply repFunctional_eq hf (p + q) (x + y)
+      rw [imgSub_add, hp, hq, Submodule.coe_add]
+    rw [hxy, hx, hy]
+    obtain ⟨hadd, -, -⟩ := hf
+    exact hadd p.1 q.1 p.2 q.2
+  map_smul' c x := by
+    obtain ⟨p, hp⟩ := x.2
+    have hx : f (Classical.choose x.2).1 = f p.1 := repFunctional_eq hf p x hp
+    have hcx : f (Classical.choose (c • x).2).1 = f (c • p).1 := by
+      apply repFunctional_eq hf (c • p) (c • x)
+      rw [imgSub_smul, hp, Submodule.coe_smul]
+    rw [hcx, hx]
+    obtain ⟨-, hsmul, -⟩ := hf
+    exact hsmul c p.1 p.2
+
+/-- `MemHneg1` 有界性常数。 -/
+noncomputable def hneg1Const (Ω : Set (EuclideanSpace ℝ (Fin n)))
+    (f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ) (hf : MemHneg1 Ω f) : ℝ :=
+  Classical.choose hf.2.2
+
+theorem hneg1Const_nonneg {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f) :
+    0 ≤ hneg1Const Ω f hf :=
+  (Classical.choose_spec hf.2.2).1
+
+theorem hneg1Const_spec {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : MemWkpOn 2 1 Ω u) :
+    |f u| ≤ hneg1Const Ω f hf * (wkpENorm 2 1 Ω u hu).toReal :=
+  (Classical.choose_spec hf.2.2).2 u hu
+
+/-- `repFunctional` 的范数估计。 -/
+theorem repFunctional_bound {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {f : (EuclideanSpace ℝ (Fin n) → ℝ) → ℝ} (hf : MemHneg1 Ω f)
+    (x : ambientSubmodule Ω) :
+    ‖repFunctional Ω f hf x‖ ≤
+      (hneg1Const Ω f hf * ((listsUpTo (n := n) 1).card : ℝ)) * ‖x‖ := by
+  obtain ⟨p, hp⟩ := x.2
+  have hx : repFunctional Ω f hf x = f p.1 := repFunctional_eq hf p x hp
+  have hC := hneg1Const_nonneg hf
+  rw [hx, Real.norm_eq_abs]
+  calc |f p.1|
+      ≤ hneg1Const Ω f hf *
+          (wkpENorm 2 1 Ω p.1 (MemWkp0On.toMemWkpOn p.2)).toReal :=
+        hneg1Const_spec hf p.1 (MemWkp0On.toMemWkpOn p.2)
+    _ ≤ hneg1Const Ω f hf * (((listsUpTo (n := n) 1).card : ℝ) * ‖imgSub Ω p‖) := by
+        apply mul_le_mul_of_nonneg_left _ hC
+        exact wkpENorm_toReal_le_card_mul_norm_img p.2
+    _ = (hneg1Const Ω f hf * ((listsUpTo (n := n) 1).card : ℝ)) * ‖x‖ := by
+        rw [hp]
+        ring

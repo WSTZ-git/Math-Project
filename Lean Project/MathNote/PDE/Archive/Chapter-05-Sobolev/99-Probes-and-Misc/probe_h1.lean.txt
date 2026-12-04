@@ -1,0 +1,27 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Mollifier
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+#check @squeeze_zero
+#check @squeeze_zero'
+#check @Measure.restrict_le_self
+#check @eLpNorm_mono_measure
+#check @tendsto_of_tendsto_of_tendsto_of_le_of_le
+
+theorem approx_mollify_eLpNorm_tendsto_restrict {u : EuclideanSpace ℝ (Fin n) → ℝ} {p : ℝ≥0∞}
+    (hp : p ≠ ⊤) (hu : MemLp u p volume) (K : Set (EuclideanSpace ℝ (Fin n))) :
+    Filter.Tendsto
+      (fun ε : {ε : ℝ // 0 < ε} =>
+        eLpNorm (fun x => mollify (n := n) ε.1 ε.2 u x - u x) p (volume.restrict K))
+      (Filter.atBot ⊓ Filter.principal {ε : {ε : ℝ // 0 < ε} | ε.1 < 1}) (nhds 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (mollify_tendsto_Lp (n := n) hp hu) (fun ε => bot_le) (fun ε => ?_)
+  exact eLpNorm_mono_measure _ Measure.restrict_le_self
+
+end LeanProject.PDE

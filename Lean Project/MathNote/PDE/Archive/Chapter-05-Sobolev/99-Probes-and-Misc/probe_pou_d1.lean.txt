@@ -1,0 +1,39 @@
+import Mathlib
+
+open MeasureTheory Function
+open scoped Topology ENNReal ContDiff Manifold
+
+namespace Probe
+
+variable {n : ℕ}
+
+theorem test_general {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    {ι : Type} (Uι : ι → Set (EuclideanSpace ℝ (Fin n))) (hUιo : ∀ i, IsOpen (Uι i))
+    (hcov : closure U ⊆ ⋃ i, Uι i) (hcpt : ∀ i, IsCompact (closure (Uι i))) :
+    ∃ ζ : ι → EuclideanSpace ℝ (Fin n) → ℝ,
+      (∀ i, ContDiff ℝ (↑(⊤ : ℕ∞)) (ζ i)) ∧
+      (∀ i, HasCompactSupport (ζ i)) ∧
+      (∀ i, tsupport (ζ i) ⊆ Uι i) ∧
+      (∀ i x, 0 ≤ ζ i x) ∧ (∀ i x, ζ i x ≤ 1) ∧
+      (∀ x ∈ U, ∑' i, ζ i x = 1) := by
+  classical
+  obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate
+    (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) (s := closure U) isClosed_closure Uι hUιo hcov
+  refine ⟨fun i => ⇑(f i), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i
+    exact contMDiff_iff_contDiff.mp (f i).contMDiff
+  · intro i
+    exact (hcpt i).of_isClosed_subset (isClosed_tsupport (f i))
+      ((hf i).trans (subset_closure))
+  · intro i
+    exact hf i
+  · intro i x
+    exact f.nonneg i x
+  · intro i x
+    exact f.le_one i x
+  · intro x hx
+    have hfin : Function.HasFiniteSupport (fun i => ⇑(f i) x) := f.locallyFinite.point_finite x
+    rw [tsum_eq_finsum hfin]
+    exact f.sum_eq_one (subset_closure hx)
+
+end Probe

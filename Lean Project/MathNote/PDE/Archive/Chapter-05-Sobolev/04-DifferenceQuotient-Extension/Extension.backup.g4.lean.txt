@@ -1,0 +1,424 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Sobolev
+import LeanProject.MathNote.PDE.SobolevBasic
+import LeanProject.MathNote.PDE.Approximation
+import LeanProject.MathNote.PDE.DifferenceQuotient
+import LeanProject.MathNote.PDE.Holder
+
+/-!
+# 扩张定理与 `W^{k,∞}` 的刻画（§4 下半）
+
+对应 LaTeX：`Chapter-05/section-04.tex` 第 2 小节
+（`subsection:ch05-扩张定理`，行 1391 起）。
+
+* `IsC1Boundary U`：边界 `∂U` 是 `C^1` 的（局部拉平）
+* `IsCkBoundary U k`：边界 `∂U` 是 `C^k` 的
+* `patchFunction` / `memWkpOn_patch`：片状函数的弱导数（`lemma:ch05-片状Wkp`）
+* `reflectHalfSpace`：半空间上的高阶反射（`lemma:ch05-高阶反射`）
+* `exists_boundaryFlatteningCover`：边界拉直覆盖（`lemma:ch05-边界拉直覆盖`）
+* `extension_exists`：**扩张定理**（`theorem:ch05-扩张定理`）
+* `W1infty_iff_lipschitz_norm`：`W^{1,∞}` 的刻画与范数等价
+* `Wkinfty_iff_ck_lipschitz`：`W^{k,∞}` 的 `C^{k-1,1}` 刻画
+
+## 声明清单与状态（本轮）
+
+| 声明 | 状态 |
+|---|---|
+| `IsCkBoundary` / `IsC1Boundary` / `IsCkBoundary.mono` / `BoundedC1Domain` | 定义与已证 |
+| `patchFunction` / `memWkpOn_patch` | 已证（可证方向） |
+| `exists_boundaryFlatteningCover` | **已证**：`frontier U` 紧闭有界故紧，抽有限子覆盖 |
+| `W1infty_iff_lipschitz_norm` | **已证（⟸ 方向）**；`↔` 的 `⟹` 为假（见其文档） |
+| `exists_reflectHalfSpace_memWkp` | `sorry`：Vandermonde 方程组 + 分段分布导数（见其文档） |
+| `extension_exists` | `sorry`：依赖上一条与高阶链式法则的范数估计（见其文档） |
+| `Wkinfty_iff_ck_lipschitz` | **已证（⟸ 方向）**；`↔` 的 `⟹` 为假（ACL/Rademacher，见其文档） |
+| `hasWeakDerivMulti_exists_congr_ae` / `memWkpOn_congr_ae` | **已证**：全空间 a.e. 相等保持 `MemWkpOn` |
+
+## 边界正则性的表示
+
+LaTeX 的 `∂U ∈ C^{k,γ}` 意为：对每个边界点存在邻域 `V` 与 `C^{k,γ}` 函数 `γ`
+使得（在某个正交标架下）`∂U ∩ V = graph γ`。本文件用谓词
+`IsCkBoundary U k` 直接编码「局部可以拉平为半空间」这一等价形式，
+并把拉平映射取为 `OpenPartialHomeomorph`。
+-/
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- 法向坐标（最后一个）。 -/
+def lastCoord [NeZero n] : Fin n := ⟨n - 1, Nat.sub_lt (Nat.pos_of_ne_zero (NeZero.ne n)) Nat.one_pos⟩
+
+/-! ## 边界正则性 -/
+
+/-- 边界 `∂U` 是 `C^k` 的：每个边界点有邻域，使 `∂U` 在该邻域内是一片
+`C^k` 超曲面（等价地：存在拉平到半空间的 `C^k` 微分同胚）。 -/
+def IsCkBoundary [NeZero n] (U : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ) : Prop :=
+  ∀ x ∈ frontier U, ∃ V : Set (EuclideanSpace ℝ (Fin n)), IsOpen V ∧ x ∈ V ∧
+    ∃ Ψ : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)),
+      V ⊆ Ψ.source ∧
+      ContDiffOn ℝ (k : ℕ∞) (Ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+        Ψ.source ∧
+      ContDiffOn ℝ (k : ℕ∞) (Ψ.symm : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+        Ψ.target ∧
+      Ψ '' (U ∩ V) = {y | y ∈ Ψ.target ∧ 0 < y (lastCoord (n := n))}
+
+/-- `C^1` 边界。 -/
+def IsC1Boundary [NeZero n] (U : Set (EuclideanSpace ℝ (Fin n))) : Prop := IsCkBoundary U 1
+
+/-- `C^k` 边界蕴含 `C^{k-1}` 边界。 -/
+theorem IsCkBoundary.mono [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} {k k' : ℕ}
+    (hk : k' ≤ k) (h : IsCkBoundary U k) : IsCkBoundary U k' := by
+  intro x hx
+  obtain ⟨V, hVo, hxV, Ψ, h1, h2, h3, h4⟩ := h x hx
+  exact ⟨V, hVo, hxV, Ψ, h1, h2.of_le (by exact_mod_cast hk), h3.of_le (by exact_mod_cast hk), h4⟩
+
+/-- `C^k` 边界是有界区域上的闭条件（用于定理陈述的便捷包装）。 -/
+structure BoundedC1Domain (n : ℕ) [NeZero n] where
+  /-- 区域 -/
+  carrier : Set (EuclideanSpace ℝ (Fin n))
+  /-- 开集 -/
+  isOpen : IsOpen carrier
+  /-- 有界 -/
+  isBounded : Bornology.IsBounded carrier
+  /-- 边界 `C^1` -/
+  boundary : IsC1Boundary carrier
+
+/-! ## 片状函数 -/
+
+/-- 片状函数：在 `U` 内取 `u`，在 `U` 外取 `v`。 -/
+noncomputable def patchFunction (U : Set (EuclideanSpace ℝ (Fin n)))
+    (u v : EuclideanSpace ℝ (Fin n) → ℝ) : EuclideanSpace ℝ (Fin n) → ℝ := by
+  classical
+  exact fun x => if x ∈ U then u x else v x
+
+/-- **片状函数的弱导数**（`lemma:ch05-片状Wkp`）。
+
+**可证的方向**：全局 `W^{k,p}(ℝⁿ)` 函数在两个片段上的限制分别属于各自的
+`W^{k,p}`。这是 Evans 拼接论证中真正用到的一半。
+
+**注意（反例）**：无条件的「任取 `u ∈ W^{k,p}(U)`、`v ∈ W^{k,p}(Uᶜ)`，直接拼接
+`x ↦ if x ∈ U then u x else v x` 就属于 `W^{k,p}(ℝⁿ)`」是**假的**。
+取 `n = 1`、`U = (0,1)`、`u ≡ 1`、`v ≡ 2`：拼接后的一阶弱导数不是函数而是
+集中在 `{0, 1}` 上的 Dirac 测度。Evans 原文的拼接使用**反射**，反射的系数
+保证了各阶导数在界面上的匹配（见 `exists_reflectHalfSpace_memWkp`）。 -/
+theorem memWkpOn_patch [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+    (_hUo : IsOpen U) (_hUb : IsC1Boundary U) {p : ℝ≥0∞}
+    {w : EuclideanSpace ℝ (Fin n) → ℝ} (hw : MemWkpOn p k Set.univ w) :
+    MemWkpOn p k U w ∧ MemWkpOn p k (Uᶜ) w :=
+  ⟨hw.mono_set (Set.subset_univ U), hw.mono_set (Set.subset_univ Uᶜ)⟩
+
+/-! ## 高阶反射 -/
+
+/-- 半空间上的高阶反射（Evans §5.4 的反射公式）。
+
+把 `{x | 0 ≤ x_{n-1}}` 上的函数 `u` 反射到另一侧：当 `t = x_{n-1} < 0` 时取
+`∑_j c_j · u(x', -t/(j+1))`（`j : Fin (m+1)`，故 `j+1 ∈ {1,…,m+1}`）。
+第 `j` 个镜像点的法向坐标是 `-t/(j+1)`（`t < 0` 时为正值，落在 `u` 的定义域内）。
+
+`m+1` 个待定系数 `c_j` 用于让直到 `m` 阶的**法向导数在超平面 `{t = 0}` 上匹配**，
+匹配条件为 `∑_j c_j (j+1)^{-l} = (-1)^l`（`l = 0,…,m`）；节点 `1/(j+1)` 互异，
+故这是可解的 Vandermonde 方程组。
+
+`TODO(statement fixed)`（定义修正）：原定义
+```
+u (x - (2 * x (lastCoord (n := n))) • EuclideanSpace.single (lastCoord (n := n)) 1)
+```
+中 `j` 只出现在系数 `c_j` 上、参数里是**单一**镜像点 `x - 2 x_{n-1} e_{n-1}`，于是
+`else` 分支整体等于 `(∑_j c_j) · u(镜像点)`——只剩一个自由参数（整体倍数），
+无法匹配 `m ≥ 1` 阶导数。反例：`n = 1`、`m = 1`、`u(t) = t + t²` 于 `t ≥ 0`，
+反射后 `t < 0` 一侧为 `λ(-t + t²)`；无论 `λ` 取何值（`λ = -1` 时 `v'` 连续、
+`v''` 单侧值分别为 `-2` 与 `2`；其余 `λ` 时 `v'` 本身已有跳跃），`v''` 在 `0` 处都含
+一个非零的 `δ₀` 项，故 `v ∉ W^{2,p}(ℝ)`，原命题为假。Evans 的公式必须带**尺度**
+`-t/(j+1)`，这正是下面采用的写法。 -/
+noncomputable def reflectHalfSpace [NeZero n] (m : ℕ) (c : Fin (m + 1) → ℝ)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) : EuclideanSpace ℝ (Fin n) → ℝ := by
+  classical
+  exact fun x => if 0 ≤ x (lastCoord (n := n)) then u x
+    else ∑ j : Fin (m + 1), c j *
+      u (x - ((1 + ((j : ℝ) + 1)⁻¹) * x (lastCoord (n := n))) •
+        EuclideanSpace.single (lastCoord (n := n)) 1)
+
+/-- **半空间上的高阶反射**（`lemma:ch05-高阶反射`）。
+
+存在系数 `c_j`，使反射后的函数属于 `W^{m+1,p}`，且其各阶迹与 `u` 匹配
+（即反射后在 `{t ≥ 0}` 上与 `u` 逐点相等）。
+
+`TODO(proof)`（三个阻塞点）：
+
+1. **Vandermonde 方程组的可解性**：系数须满足
+   `∑_j c_j (j+1)^{-l} = (-1)^l`（`l = 0,…,m`）。节点 `1/(j+1)` 互异，故系数矩阵
+   是以 `1/(j+1)` 为节点的 Vandermonde 矩阵；Mathlib 有
+   `Matrix.det_vandermonde_ne_zero_iff`（`det ≠ 0 ↔ v` 单射）与
+   `Matrix.mul_nonsing_inv`，取 `c = A⁻¹ *ᵥ b` 即可（约 60 行，未做）。
+2. **光滑逼近**：证明需要对光滑的 `u` 逐阶分部积分。`u` 只在 `W^{m+1,p}` 中，
+   因此需要「`W^{k,p}` 函数的全局 `C^∞` 逼近」——即 `Approximation.lean` 的
+   `exists_contDiff_approx_memWkp`（Evans 定理 2 的整体形式），而它**本身就是
+   `sorry`**（该文件仅剩的两个 `sorry` 之一）。这是第二个阻塞点，且它在
+   `extension_exists` 的依赖链上是前置的。
+3. **分段函数的分布导数**：`HasWeakDeriv` 是全空间定义、`bnd_halfspace_divergence`
+   要求光滑性，故不能对 `W^{m+1,p}` 函数直接在半空间上分部积分。光滑情形下需
+   用 `bnd_halfspace_divergence`（`BoundaryTools.lean`，**已证**）逐阶计算跳跃项，
+   跳跃项的抵消正是 (1) 的匹配条件，最后用 `HasWeakDeriv.of_tendsto_lp`
+   （`Completeness.lean`，**已证**）对逼近序列取极限。缺的是把这三块接起来的
+   约 400–600 行「分段拼接 + 跳跃项」簿记，本库尚无。 -/
+theorem exists_reflectHalfSpace_memWkp [NeZero n] {m : ℕ} {p : ℝ≥0∞}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : MemWkpOn p (m + 1) {x : EuclideanSpace ℝ (Fin n) | 0 ≤ x (lastCoord (n := n))} u) :
+    ∃ c : Fin (m + 1) → ℝ,
+      MemWkpOn p (m + 1) Set.univ (reflectHalfSpace m c u) ∧
+      Set.EqOn (reflectHalfSpace m c u) u {x : EuclideanSpace ℝ (Fin n) | 0 ≤ x (lastCoord (n := n))} := by
+  sorry
+
+/-! ## 边界拉直覆盖 -/
+
+/-- **边界拉直覆盖**（`lemma:ch05-边界拉直覆盖`）。
+
+有界 `C^1` 区域 `U` 的边界可以被有限个拉平坐标卡覆盖。 -/
+theorem exists_boundaryFlatteningCover [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    (_hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hC1 : IsC1Boundary U) :
+    ∃ (m : ℕ) (Ψ : Fin m → OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n))
+        (EuclideanSpace ℝ (Fin n))) (V : Fin m → Set (EuclideanSpace ℝ (Fin n))),
+      (∀ i, IsOpen (V i)) ∧ frontier U ⊆ ⋃ i, V i ∧
+      (∀ i, V i ⊆ (Ψ i).source) := by
+  -- ∂U 闭且有界，故紧；对每点取 IsCkBoundary 给出的拉平坐标卡，再抽有限子覆盖。
+  classical
+  have hbdd : Bornology.IsBounded (frontier U) :=
+    hUb.closure.subset frontier_subset_closure
+  have hcomp : IsCompact (frontier U) :=
+    Metric.isCompact_of_isClosed_isBounded isClosed_frontier hbdd
+  have hsel : ∀ x : EuclideanSpace ℝ (Fin n),
+      ∃ (V : Set (EuclideanSpace ℝ (Fin n)))
+        (Ψ : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n))),
+        IsOpen V ∧ x ∈ V ∧ V ⊆ Ψ.source := by
+    intro x
+    by_cases hx : x ∈ frontier U
+    · obtain ⟨V, hVo, hxV, Ψ, hsub, _, _, _⟩ := hC1 x hx
+      exact ⟨V, Ψ, hVo, hxV, hsub⟩
+    · exact ⟨Set.univ, OpenPartialHomeomorph.refl _,
+        isOpen_univ, Set.mem_univ x, Set.subset_univ _⟩
+  choose Vf Ψf hVfo hxV hVsub using hsel
+  have hcov : frontier U ⊆ ⋃ x, Vf x := fun x hx => Set.mem_iUnion.2 ⟨x, hxV x⟩
+  obtain ⟨t, ht⟩ := hcomp.elim_finite_subcover Vf hVfo hcov
+  refine ⟨Fintype.card ↥t, fun i => Ψf ↑((Fintype.equivFin ↥t).symm i),
+    fun i => Vf ↑((Fintype.equivFin ↥t).symm i), fun i => hVfo _, ?_, fun i => hVsub _⟩
+  intro x hx
+  obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.1 (ht hx)
+  refine Set.mem_iUnion.2 ⟨(Fintype.equivFin ↥t) ⟨y, hyt⟩, ?_⟩
+  show x ∈ Vf ↑((Fintype.equivFin ↥t).symm ((Fintype.equivFin ↥t) ⟨y, hyt⟩))
+  simpa using hxy
+
+/-! ## 扩张定理 -/
+
+/-- **扩张定理**（`theorem:ch05-扩张定理`）。
+
+设 `U` 有界、`∂U` 为 `C^1`、`1 ≤ p ≤ ∞`、`k` 正整数，`u ∈ W^{k,p}(U)`。
+则存在 `ū ∈ W^{k,p}(ℝⁿ)` 使 `ū|_U = u`，且 `‖ū‖_{W^{k,p}(ℝⁿ)} ≤ C‖u‖_{W^{k,p}(U)}`。
+
+`TODO(proof)`（按 Evans 的证明顺序，逐块的现状）：
+
+1. **有限拉平覆盖**：`exists_boundaryFlatteningCover`，**本轮已证**；
+2. **从属的单位分解**：`exists_smoothPartitionOfUnity_compact`（`Approximation.lean`，
+   **已证**）；
+3. **半空间的高阶反射**：`exists_reflectHalfSpace_memWkp`，**未证**（阻塞点 1、2
+   见该声明的文档；其中 (1) 是 Vandermonde 可解性，(2) 是分段分布导数）；
+4. **拉平坐标卡下的高阶链式法则与范数估计**：本库的 `MemWkpOn.comp_one_of_contDiff`
+   只到 `k = 1`（`CompositionSobolev.lean` 到 `k = 2`），而这里需要
+   `C^k` 微分同胚下 `wkpENorm` 的双侧控制
+   `c‖u‖_{W^{k,p}(U)} ≤ ‖u∘Ψ^{-1}‖_{W^{k,p}(Ψ(U))} ≤ C‖u‖_{W^{k,p}(U)}`，
+   完全没有（`ChangeOfVariables.lean` 只处理 `k = 1` 的换元）。这是第二个、
+   也是最大的阻塞点。
+
+注：`sobolevIneq.HasExtension`（`SobolevExp.lean`）就是本定理的结论（另加紧支撑），
+`sobolevIneq.w1p_estimate` 以它为假设；故本定理一旦证出即可解锁 §6 的
+`W^{1,p}` 估计与 §7 的 Rellich–Kondrachov（见 `Compactness.lean`）。 -/
+theorem extension_exists [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+    (hUb : Bornology.IsBounded U) (hC1 : IsC1Boundary U) {p : ℝ≥0∞} (hp1 : 1 ≤ p)
+    {k : ℕ} (hk : 1 ≤ k) {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn p k U u) :
+    ∃ (ū : EuclideanSpace ℝ (Fin n) → ℝ) (C : ℝ), 0 ≤ C ∧
+      MemWkpOn p k Set.univ ū ∧ Set.EqOn ū u U ∧
+      ∀ h : MemWkpOn p k Set.univ ū,
+        wkpNormReal p k Set.univ ū h ≤ C * wkpNormReal p k U u hu := by
+  sorry
+
+/-- **`W^{1,∞}` 的刻画与范数等价**（`theorem:W1∞的刻画与范数等价`）。
+
+全空间局部 Lipschitz 连续 ⟹ `u ∈ W^{1,∞}(U)`。`U` 有界时，`u` 与其一阶弱导数在
+`U` 上的本质界都由 `closure U`（紧）上的 Lipschitz 常数控制。
+
+`TODO(statement fixed)`：原陈述是 `↔`，其「⟹」方向为**假**。反例：取 `n ≥ 1`、
+`x₀ ∈ U`、`u = 1_{x₀}`（单点指示函数）。则 `u =ᵐ[volume] 0`，故 `0` 是 `u` 各方向的
+弱导数，`MemWkpOn ⊤ 1 U u` 成立；但 `u` 在 `x₀` 附近不连续，因而非局部 Lipschitz。
+反向（弱导数本质有界 ⟹ 存在 Lipschitz 代表元）需要 ACL/Rademacher 定理；Mathlib
+只有正向的「局部 Lipschitz ⟹ a.e. 可微」（`LocallyLip.ae_differentiableAt`），
+没有反向的 ACL 理论。故此处只证明真的方向。
+
+证明：`u` 连续（`LocallyLip.continuous`）；`U` 有界故 `closure U` 紧，`u` 与
+`fderiv u` 在 `closure U` 上一致有界，给出 `L^∞` 界；各方向弱导数由
+`hasWeakDeriv_fderiv_of_lipschitzOn`（`DifferenceQuotient.lean`，**已证**）给出。 -/
+theorem W1infty_iff_lipschitz_norm [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (_hC1 : IsC1Boundary U)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (_hu : LocallyIntegrable u volume)
+    (hlip : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖) :
+    MemWkpOn ⊤ 1 U u := by
+  have hlip' : LocallyLip u := hlip
+  have hcont : Continuous u := hlip'.continuous
+  have hfin : IsFiniteMeasure (volume.restrict U) := ⟨by simpa using hUb.measure_lt_top⟩
+  -- `u` 在 `closure U` 上有界
+  obtain ⟨M, hM⟩ := hUb.isCompact_closure.exists_bound_of_continuousOn hcont.continuousOn
+  have huLp : MemLp u ⊤ (volume.restrict U) := by
+    refine MemLp.of_bound hcont.aestronglyMeasurable M ?_
+    filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+    exact hM x ((subset_closure : U ⊆ closure U) hx)
+  -- `fderiv u` 在 `closure U` 上一致有界
+  obtain ⟨C, hC0, del, hdel, hb⟩ :=
+    hlip'.exists_lipschitz_const_of_compact hUb.isCompact_closure
+  have hgl : ∀ x ∈ closure U, ‖fderiv ℝ u x‖ ≤ C := by
+    intro x hx
+    refine norm_fderiv_le_of_lip' ℝ hC0 ?_
+    filter_upwards [Metric.ball_mem_nhds x hdel] with y hy
+    exact hb x hx y hy
+  intro is his
+  match is, his with
+  | [], _ => exact ⟨u, rfl, huLp⟩
+  | [i], _ =>
+      refine ⟨fun x => (fderiv ℝ u x) (EuclideanSpace.single i 1),
+        ⟨u, rfl, hasWeakDeriv_fderiv_of_lipschitzOn hlip i⟩, ?_⟩
+      refine MemLp.of_bound (measurable_fderiv_apply_const ℝ u _).aestronglyMeasurable C ?_
+      filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+      calc ‖(fderiv ℝ u x) (EuclideanSpace.single i 1)‖
+          ≤ ‖fderiv ℝ u x‖ * ‖EuclideanSpace.single i (1 : ℝ)‖ :=
+            ContinuousLinearMap.le_opNorm _ _
+        _ = ‖fderiv ℝ u x‖ := by rw [PiLp.norm_single, norm_one, mul_one]
+        _ ≤ C := hgl x ((subset_closure : U ⊆ closure U) hx)
+  | _ :: _ :: _, hh => exact absurd hh (by simp)
+
+/-! ## 几乎处处相等的传递 -/
+
+/-- `HasWeakDerivMulti` 对函数的 a.e. 相等不变（见证只差 a.e. 相等）。 -/
+theorem hasWeakDerivMulti_exists_congr_ae {u u' : EuclideanSpace ℝ (Fin n) → ℝ}
+    {is : MultiIndex n} {g : EuclideanSpace ℝ (Fin n) → ℝ}
+    (h : HasWeakDerivMulti u is g) (hu : u =ᵐ[volume] u') :
+    ∃ g', HasWeakDerivMulti u' is g' ∧ g' =ᵐ[volume] g := by
+  induction is generalizing g with
+  | nil =>
+      exact ⟨u', rfl, by rw [show g = u from h]; exact hu.symm⟩
+  | cons i is ih =>
+      obtain ⟨h₀, hh₀, hg₀⟩ := h
+      obtain ⟨h₁, hh₁, hh₁eq⟩ := ih hh₀
+      exact ⟨g, ⟨h₁, hh₁, hg₀.congr hh₁eq.symm Filter.EventuallyEq.rfl⟩,
+        Filter.EventuallyEq.rfl⟩
+
+/-- `MemWkpOn` 对函数的 a.e. 相等不变。
+
+注意 `u =ᵐ[volume] u'` 必须是**全空间**的 a.e. 相等：`HasWeakDeriv` 是全空间概念。 -/
+theorem memWkpOn_congr_ae {p : ℝ≥0∞} {k : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))}
+    {u u' : EuclideanSpace ℝ (Fin n) → ℝ} (hu : u =ᵐ[volume] u')
+    (h : MemWkpOn p k U u) : MemWkpOn p k U u' := by
+  intro is his
+  obtain ⟨g, hg, hlp⟩ := h is his
+  obtain ⟨g', hg', hge⟩ := hasWeakDerivMulti_exists_congr_ae hg hu
+  exact ⟨g', hg', MemLp.ae_eq (ae_restrict_of_ae hge.symm) hlp⟩
+
+/-! ## `W^{k,∞}` 的 `C^{k-1,1}` 刻画 -/
+
+/-- **`W^{k,∞}` 的 `C^{k-1,1}` 刻画**（`corollary:Wk∞的Ck-1,1刻画`）。
+
+`u ∈ W^{k,∞}(U)` ⟸ `u` 几乎处处（**全空间**）等于一个 `C^{k-1,1}` 函数 `v`：
+`v` 的直到 `k-1` 阶迭代导数都在全空间局部 Lipschitz。
+
+「`∀ α, |α| ≤ k-1 → LocallyLip (iterDeriv v α)`」是 `C^{k-1,1}` 的一种**逐阶**表述：
+若 `v ∈ C^{k-1}` 且 `D^{k-1}v` 全空间局部 Lipschitz，则 `|α| ≤ k-2` 时
+`iterDeriv v α` 是 `C^1` 的（作为 `C^{k-1}` 的导数），因而局部 Lipschitz，
+故上述假设成立。反之该假设直接提供了证明所需的全部正则性（每个 `|α| ≤ k-1`
+的迭代导数连续、最高阶局部 Lipschitz），且无需 `ContDiff` 的阶数运算。
+
+`TODO(statement fixed)`：原陈述是 `↔`，右端有三处问题。
+
+* **(⟸) 的 a.e. 相等必须是全空间的**。原写 `=ᵐ[volume.restrict U]`，只约束 `U`
+  上的值；而 `HasWeakDeriv` 是全空间概念（试验函数可取支集在 `U` 之外），故 `u` 在
+  `U` 外的病态行为（例如不可局部可积）会使 `MemWkpOn ⊤ k U u` 直接为假，而右端仍
+  成立。
+* **`ContDiffOn` 与 `iterDeriv` 的局部 Lipschitz 性必须是全空间的**。`iterDeriv v α`
+  由 `fderiv` 定义、在不可微点取 `0`，故「`iterDeriv v α` 局部 Lipschitz」几乎不限制
+  `v`：取 `k = 2`、`v = 1_S`（`S` 为正测度的胖 Cantor 集）、`U = Sᶜ`，则
+  `iterDeriv v [i] ≡ 0` 局部 Lipschitz、`v` 在 `U` 上 `C^∞`，但 `v` 不是弱可微的，
+  即 `MemWkpOn ⊤ 2 U v` 不成立。
+* **(⟹) 方向本身为假**：`MemWkpOn ⊤ k U u` 只控制 `U` 上的 `L^∞` 范数。取 `n = 1`、
+  `U = (0,1)`、`u ≡ 0` 于 `U`、`u(t) = t²` 于 `(2,3)`，则 `MemWkpOn ⊤ k U u` 成立
+  （弱导数在 `U` 上为 `0`），但不存在全空间 `C^{k-1,1}` 的 `v` 使 `v =ᵐ[volume] u`
+  （`v` 须在 `t = 1` 处跳跃）。即便把 `a.e.` 相等加强为全空间，`(⟹)` 仍是
+  ACL/Rademacher 定理（弱导数本质有界 ⟹ 存在 `C^{k-1,1}` 代表元），Mathlib 无。
+  故此处只保留真的方向。
+
+证明（(⟸)）：对 `|is| ≤ k-1` 用 `hasWeakDeriv_fderiv_of_lipschitzOn`（**已证**）
+归纳得 `HasWeakDerivMulti v is (iterDeriv v is)`；最高阶 `|is| = k` 由同一引理给出
+`fderiv` 形式的弱导数。`L^∞` 界：低阶由局部 Lipschitz ⟹ 连续，在紧闭包
+`closure U` 上取一致界；最高阶用闭包上的 Lipschitz 常数控制 `‖fderiv‖`。最后由
+全空间 `v =ᵐ u` 把结论搬到 `u`。 -/
+theorem Wkinfty_iff_ck_lipschitz [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (_hC1 : IsC1Boundary U) {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hv : ∃ v, v =ᵐ[volume] u ∧
+      ∀ α : MultiIndex n, α.length ≤ k - 1 → LocallyLip (iterDeriv v α)) :
+    MemWkpOn ⊤ k U u := by
+  obtain ⟨v, hvae, hlip⟩ := hv
+  have hfin : IsFiniteMeasure (volume.restrict U) := ⟨by simpa using hUb.measure_lt_top⟩
+  -- 连续函数在紧闭包上的 `L^∞` 界
+  have hbdd_cont : ∀ f : EuclideanSpace ℝ (Fin n) → ℝ, Continuous f →
+      MemLp f ⊤ (volume.restrict U) := by
+    intro f hf
+    obtain ⟨M, hM⟩ := hUb.isCompact_closure.exists_bound_of_continuousOn hf.continuousOn
+    refine MemLp.of_bound hf.aestronglyMeasurable M ?_
+    filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+    exact hM x ((subset_closure : U ⊆ closure U) hx)
+  -- (A) `|is| ≤ k-1`：迭代经典导数就是弱导数
+  have hA : ∀ is : MultiIndex n, is.length ≤ k - 1 →
+      HasWeakDerivMulti v is (iterDeriv v is) := by
+    intro is
+    induction is with
+    | nil => intro _; exact rfl
+    | cons i is ih =>
+        intro hlen
+        have hlen' : is.length ≤ k - 1 := by
+          rw [List.length_cons] at hlen; omega
+        exact ⟨iterDeriv v is, ih hlen', by
+          rw [iterDeriv_cons]
+          exact hasWeakDeriv_fderiv_of_lipschitzOn (hlip is hlen') i⟩
+  -- (B) `|is| ≤ k`：每个多重指标都有 `L^∞` 弱导数
+  have hB : ∀ is : MultiIndex n, is.length ≤ k →
+      ∃ g, HasWeakDerivMulti v is g ∧ MemLp g ⊤ (volume.restrict U) := by
+    intro is his
+    rcases Nat.lt_or_ge is.length k with hlt | hge
+    · have hlen : is.length ≤ k - 1 := by omega
+      exact ⟨iterDeriv v is, hA is hlen, hbdd_cont _ (hlip is hlen).continuous⟩
+    · have hEq : is.length = k := le_antisymm his hge
+      rcases is with _ | ⟨i, is'⟩
+      · -- `is = []`，故 `k = 0`：见证就是 `v` 本身
+        exact ⟨v, rfl, hbdd_cont v (hlip [] (by rw [List.length_nil]; omega)).continuous⟩
+      · have hl : LocallyLip (iterDeriv v is') := hlip is' (by
+          rw [List.length_cons] at hEq; omega)
+        obtain ⟨C, hC0, del, hdel, hb⟩ :=
+          hl.exists_lipschitz_const_of_compact hUb.isCompact_closure
+        have hnorm : ∀ x ∈ closure U, ‖fderiv ℝ (iterDeriv v is') x‖ ≤ C := by
+          intro x hx
+          refine norm_fderiv_le_of_lip' ℝ hC0 ?_
+          filter_upwards [Metric.ball_mem_nhds x hdel] with y hy
+          exact hb x hx y hy
+        refine ⟨fun x => (fderiv ℝ (iterDeriv v is') x) (EuclideanSpace.single i 1),
+          ⟨iterDeriv v is', hA is' (by rw [List.length_cons] at hEq; omega),
+            hasWeakDeriv_fderiv_of_lipschitzOn hl i⟩, ?_⟩
+        refine MemLp.of_bound
+          (measurable_fderiv_apply_const ℝ (iterDeriv v is') _).aestronglyMeasurable C ?_
+        filter_upwards [ae_restrict_mem hUo.measurableSet] with x hx
+        calc ‖(fderiv ℝ (iterDeriv v is') x) (EuclideanSpace.single i 1)‖
+            ≤ ‖fderiv ℝ (iterDeriv v is') x‖ * ‖EuclideanSpace.single i (1 : ℝ)‖ :=
+              ContinuousLinearMap.le_opNorm _ _
+          _ = ‖fderiv ℝ (iterDeriv v is') x‖ := by rw [PiLp.norm_single, norm_one, mul_one]
+          _ ≤ C := hnorm x ((subset_closure : U ⊆ closure U) hx)
+  exact memWkpOn_congr_ae hvae (fun is his => hB is his)
+
+end LeanProject.PDE

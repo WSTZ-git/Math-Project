@@ -1,0 +1,70 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Holder
+
+/-!
+# `MemCkGamma.banach` 陈述的反例（关键事实的 Lean 验证）
+
+反例（`n = 1`, `k = 1`, `γ = 1`, `U = (0,1)`）：
+`u m x = sqrt ((x - 2)^2 + c_m^2) + x`，其中 `c_m = 1/(m+1)`。
+
+* 每个 `u m` 在 `U` 上光滑，`U` 上的各阶导数一致有界、最高阶导数一致 Hölder；
+* `u m` 逐点收敛到 `u₀ x = |x - 2| + x`；
+* `u₀` 在 `x = 2`（`∉ U`）不可微，故 `fderiv ℝ u₀ 2 = 0`（junk 值），
+  而 `iterDeriv (u m) [0] 2 = 1` 对所有 `m` 成立，极限为 `1 ≠ 0`。
+
+因此 `MemCkGamma.banach` 的结论（对**所有** `x : ℝⁿ` 都要求 `iterDeriv` 收敛到
+`u₀` 的对应导数）为假；把结论限制到 `x ∈ U` 才是正确的陈述。
+-/
+
+open MeasureTheory
+open scoped Topology
+
+namespace LeanProject.PDE
+
+/-- `x ↦ |x - 2| + x` 在 `x = 2` 处不可微。 -/
+theorem not_differentiableAt_abs_sub_add : ¬ DifferentiableAt ℝ (fun x : ℝ => |x - 2| + x) 2 := by
+  intro hd
+  have hx : DifferentiableAt ℝ (fun x : ℝ => x) 2 := differentiableAt_id
+  have h1 : DifferentiableAt ℝ (fun x : ℝ => |x - 2|) 2 := by
+    have := hd.sub hx
+    simpa using this
+  -- 与 `abs` 在 `0` 处不可微矛盾
+  have h2 : DifferentiableAt ℝ (fun y : ℝ => |y|) (2 - 2) := by
+    have h3 : DifferentiableAt ℝ (fun x : ℝ => x - 2) 2 := differentiableAt_id.sub_const 2
+    have := h1.comp 2 h3
+    simpa using this
+  rw [sub_self] at h2
+  exact not_differentiableAt_abs_zero (by simpa using h2)
+
+/-- 于是 `fderiv` 在 `x = 2` 处取 junk 值 `0`。 -/
+theorem fderiv_abs_sub_add_eq_zero : fderiv ℝ (fun x : ℝ => |x - 2| + x) 2 = 0 :=
+  fderiv_zero_of_not_differentiableAt not_differentiableAt_abs_sub_add
+
+/-- 一维空间中 `iterDeriv u₀ [0] 2 = (fderiv ℝ u₀ 2) 1 = 0`。 -/
+theorem iterDeriv_abs_sub_add_eq_zero :
+    iterDeriv (fun x : ℝ => |x - 2| + x) [0] 2 = 0 := by
+  show (fderiv ℝ (fun x : ℝ => |x - 2| + x) 2) (EuclideanSpace.single 0 1) = 0
+  rw [fderiv_abs_sub_add_eq_zero]
+  simp
+
+/-- 光滑逼近在 `x = 2` 处的导数恒为 `1`。 -/
+theorem hasDerivAt_sqrt_add {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (fun x : ℝ => Real.sqrt ((x - 2) ^ 2 + c ^ 2) + x) 1 2 := by
+  have hg : HasDerivAt (fun x : ℝ => (x - 2) ^ 2 + c ^ 2) (2 * (2 - 2)) 2 := by
+    have h1 : HasDerivAt (fun x : ℝ => (x - 2) ^ 2) (2 * (2 - 2) ^ (2 - 1)) 2 := by
+      have hbase : HasDerivAt (fun x : ℝ => x - 2) 1 2 := (hasDerivAt_id 2).sub_const 2
+      simpa using hbase.pow 2
+    have h2 : HasDerivAt (fun x : ℝ => (x - 2) ^ 2 + c ^ 2) (2 * (2 - 2) ^ (2 - 1) + 0) 2 :=
+      h1.add_const (c ^ 2)
+    simpa using h2
+  have hval : (2 - 2) ^ 2 + c ^ 2 ≠ 0 := by
+    have : c ^ 2 ≠ 0 := pow_ne_zero 2 hc
+    simp [this]
+  have hsq := hg.sqrt hval
+  have hzero : (2 * (2 - 2)) / (2 * Real.sqrt ((2 - 2) ^ 2 + c ^ 2)) = 0 := by
+    rw [show (2 : ℝ) * (2 - 2) = 0 by norm_num]
+    simp
+  rw [hzero] at hsq
+  simpa using hsq.add (hasDerivAt_id 2)
+
+end LeanProject.PDE

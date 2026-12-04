@@ -1,0 +1,30 @@
+import Mathlib
+import LeanProject.MathNote.PDE.Approximation
+import LeanProject.MathNote.PDE.SobolevInequality
+
+open MeasureTheory
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+set_option maxHeartbeats 2000000
+
+#print MeasureTheory.MemLp
+
+/-- 若 `f = g` 在 `U` 上逐点成立（`f`、`g` 对 `μ` 均 a.e. 强可测），
+则 `f =ᵐ[μ.restrict U] g`。 -/
+theorem ae_eq_restrict_of_forall_mem {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {U : Set α} {f g : α → ℝ} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
+    (h : ∀ x ∈ U, f x = g x) : f =ᵐ[μ.restrict U] g := by
+  rw [Filter.EventuallyEq, MeasureTheory.ae_iff]
+  have hnull : NullMeasurableSet {x | ¬ f x = g x} (μ.restrict U) :=
+    ((hf.restrict).nullMeasurableSet_eq_fun hg.restrict).compl
+  rw [MeasureTheory.Measure.restrict_apply₀ hnull]
+  have hdisj : {x | ¬ f x = g x} ∩ U = ∅ := by
+    ext x
+    simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
+    intro hx
+    exact hx (h x hx)
+  rw [hdisj, measure_empty]
+
+end LeanProject.PDE

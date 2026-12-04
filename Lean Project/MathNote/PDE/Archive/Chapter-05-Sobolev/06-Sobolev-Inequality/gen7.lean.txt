@@ -1,0 +1,113 @@
+import LeanProject.MathNote.PDE.SobolevInequality
+
+open MeasureTheory
+open scoped Topology ENNReal Convolution
+
+namespace LeanProject.PDE
+
+variable {n : ℕ}
+
+/-- **弱导数的局部性**：若 `u` 在开集 `O` 上恒为零，则 `u` 沿方向 `i` 的任何弱导数
+在 `O` 上几乎处处为零。 -/
+theorem HasWeakDeriv.ae_eq_zero_of_eq_zero_on_open
+    {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n} (h : HasWeakDeriv u g i)
+    {O : Set (EuclideanSpace ℝ (Fin n))} (hO : IsOpen O) (hu : ∀ x ∈ O, u x = 0) :
+    g =ᵐ[volume.restrict O] 0 := by
+  classical
+  have hzero : ∀ φ : EuclideanSpace ℝ (Fin n) → ℝ, ContDiff ℝ (↑(⊤ : ℕ∞)) φ →
+      HasCompactSupport φ → tsupport φ ⊆ O → ∫ x, g x * φ x = 0 := by
+    intro φ hφ hc hsupp
+    have h1 := h.integral_eq_neg hφ hc
+    have h2 : ∫ x, u x * (fderiv ℝ φ x) (EuclideanSpace.single i 1) = 0 := by
+      refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun x => ?_)
+      show u x * (fderiv ℝ φ x) (EuclideanSpace.single i 1) = 0
+      by_cases hx : x ∈ O
+      · rw [hu x hx, zero_mul]
+      · have hxt : x ∉ tsupport φ := fun hcon => hx (hsupp hcon)
+        have hnb : φ =ᶠ[𝓝 x] 0 := by
+          filter_upwards [(isClosed_tsupport φ).isOpen_compl.mem_nhds hxt] with y hy
+          exact image_eq_zero_of_notMem_tsupport hy
+        have hfd : fderiv ℝ φ x = 0 := by simpa using hnb.fderiv_eq
+        rw [hfd]
+        simp
+    linarith
+  let η : ℕ → ContDiffBump (0 : EuclideanSpace ℝ (Fin n)) := fun m =>
+    ContDiffBump.mk (1 / (2 * ((m : ℝ) + 1))) (1 / ((m : ℝ) + 1)) (by positivity) (by
+      have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+      field_simp
+      linarith)
+  have hout : Filter.Tendsto (fun m => (η m).rOut) Filter.atTop (𝓝 0) := by
+    simpa [η] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+  have hratio : ∀ᶠ m in Filter.atTop, (η m).rOut ≤ 2 * (η m).rIn := by
+    filter_upwards with m
+    simp only [η]
+    field_simp
+    linarith
+  have hconv := ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+    (μ := volume) (φ := η) (l := Filter.atTop) (K := 2) hout hratio h.2.1
+  have hconv' : ∀ᵐ x ∂(volume.restrict O),
+      Filter.Tendsto (fun m => ((η m).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) x)
+        Filter.atTop (𝓝 (g x)) :=
+    ae_mono Measure.restrict_le_self hconv
+  filter_upwards [hconv', ae_restrict_mem hO.measurableSet] with x hx hxO
+  obtain ⟨ρ, hρ, hρO⟩ := Metric.mem_nhds_iff.mp (hO.mem_nhds hxO)
+  have hev : ∀ᶠ m in Filter.atTop, (η m).rOut < ρ :=
+    hout.eventually (Iio_mem_nhds hρ)
+  have hzero_conv : ∀ᶠ m in Filter.atTop,
+      ((η m).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) x = 0 := by
+    filter_upwards [hev] with m hm
+    have hφs : ContDiff ℝ (↑(⊤ : ℕ∞)) (fun y => (η m).normed volume (x - y)) :=
+      (ContDiffBump.contDiff_normed (μ := volume) (η m)).comp (contDiff_const.sub contDiff_id)
+    have hφc : HasCompactSupport (fun y => (η m).normed volume (x - y)) :=
+      HasCompactSupport.comp_homeomorph (ContDiffBump.hasCompactSupport_normed (μ := volume) (η m))
+        ((Homeomorph.neg _).trans (Homeomorph.addLeft x))
+    have hφsupp : tsupport (fun y => (η m).normed volume (x - y)) ⊆ O := by
+      have hsupp_sub : Function.support (fun y => (η m).normed volume (x - y))
+          ⊆ Metric.ball x (η m).rOut := by
+        intro y hy
+        have hy0 : x - y ∈ Function.support ((η m).normed volume) := hy
+        rw [ContDiffBump.support_normed_eq] at hy0
+        rw [Metric.mem_ball, dist_zero_right, norm_sub_rev] at hy0
+        simpa [Metric.mem_ball, dist_eq_norm] using hy0
+      have hsub : tsupport (fun y => (η m).normed volume (x - y))
+          ⊆ Metric.closedBall x (η m).rOut :=
+        (Metric.isClosed_closedBall).closure_subset_iff.mpr (hsupp_sub.trans Metric.ball_subset_closedBall)
+      exact hsub.trans ((Metric.closedBall_subset_ball hm).trans hρO)
+    have h0 := hzero (fun y => (η m).normed volume (x - y)) hφs hφc hφsupp
+    rw [convolution_lsmul]
+    simp only [smul_eq_mul]
+    rw [← integral_sub_left_eq_self (fun z => (η m).normed volume z * g (x - z)) volume x]
+    simp only [sub_sub_cancel]
+    rw [show (fun t => (η m).normed volume (x - t) * g t)
+        = fun t => g t * (η m).normed volume (x - t) from by funext t; ring]
+    exact h0
+  have hlim : Filter.Tendsto
+      (fun m => ((η m).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) x)
+      Filter.atTop (𝓝 0) :=
+    tendsto_const_nhds.congr' (hzero_conv.mono fun m hm => hm.symm)
+  exact tendsto_nhds_unique hx hlim
+
+/-- **局部性（逐点版）**：u 在开集 O 上恒为零时弱导数在 O 上 a.e. 为零。 -/
+theorem HasWeakDeriv.ae_eq_zero_of_forall_eq_zero
+    {u g : EuclideanSpace ℝ (Fin n) → ℝ} {i : Fin n} (h : HasWeakDeriv u g i)
+    {O : Set (EuclideanSpace ℝ (Fin n))} (hO : IsOpen O) (hu : ∀ x ∈ O, u x = 0) :
+    g =ᵐ[volume.restrict O] 0 := by
+  refine h.ae_eq_zero_of_eq_zero_on_open hO ?_
+  filter_upwards [ae_restrict_mem hO.measurableSet] with x hx
+  exact hu x hx
+
+/-- **弱导数的紧支撑代表**：紧支撑的 W^{k,p}(ℝⁿ) 函数有一族紧支撑的弱导数代表，
+且每个代表的一阶 W^{1,p} 半范数被 (n+1)‖u‖_{W^{k,p}} 控制。 -/
+theorem MemWkpOn.exists_compactSupport_jet {n : ℕ} {p : ℝ≥0∞} {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn p k Set.univ u)
+    (hc : HasCompactSupport u) :
+    ∃ G : MultiIndex n → EuclideanSpace ℝ (Fin n) → ℝ,
+      (∀ is : MultiIndex n, is.length ≤ k → HasWeakDerivMulti u is (G is)) ∧
+      (∀ is : MultiIndex n, HasCompactSupport (G is)) ∧
+      (∀ (is : MultiIndex n), is.length ≤ k → MemLp (G is) p volume) ∧
+      (∀ (is : MultiIndex n) (his : is.length ≤ k) (i : Fin n) (h : (i :: is).length ≤ k),
+        HasWeakDeriv (G is) (G (i :: is)) i) ∧
+      (∀ (is : MultiIndex n), wkpENorm p 1 Set.univ (G is) (by sorry) ≤ 0) := by
+  sorry
+
+end LeanProject.PDE

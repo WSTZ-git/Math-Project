@@ -1,0 +1,66 @@
+/-! ### `limsup` 的 Hölder 型极限引理
+
+用于 `w1p_bounded_estimate`：一族一致有界、一致 Hölder 的函数列，其 `limsup`
+仍满足同样的界。 -/
+
+/-- `limsup` 保持绝对值的上界。 -/
+theorem abs_limsup_le {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {v : ι → ℝ} {R : ℝ} (h : ∀ i, |v i| ≤ R) :
+    |Filter.limsup v l| ≤ R := by
+  have hbdd : l.IsBoundedUnder (· ≤ ·) v := ⟨R, Filter.Eventually.of_forall fun i => (abs_le.mp (h i)).2⟩
+  have hcobdd : l.IsCoboundedUnder (· ≤ ·) v :=
+    ⟨-R, Filter.Eventually.of_forall fun i => (abs_le.mp (h i)).1⟩
+  have hcobdd' : l.IsCoboundedUnder (· ≥ ·) v :=
+    ⟨R, Filter.Eventually.of_forall fun i => (abs_le.mp (h i)).2⟩
+  have hbdd' : l.IsBoundedUnder (· ≥ ·) v :=
+    ⟨-R, Filter.Eventually.of_forall fun i => (abs_le.mp (h i)).1⟩
+  refine abs_le.mpr ⟨?_, ?_⟩
+  · rw [Filter.le_limsup_iff hcobdd hbdd]
+    intro y hy
+    exact Filter.Eventually.frequently (Filter.Eventually.of_forall fun i => le_trans (le_of_lt hy) (abs_le.mp (h i)).1)
+  · rw [Filter.limsup_le_iff hcobdd' hbdd']
+    intro y hy
+    exact Filter.Eventually.of_forall fun i => lt_of_le_of_lt (abs_le.mp (h i)).2 hy
+
+/-- 若两列逐点相差不超过 `K`，则它们的 `limsup` 相差不超过 `K`。 -/
+theorem abs_limsup_sub_le {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {u v : ι → ℝ} {K : ℝ} (h : ∀ i, |u i - v i| ≤ K) :
+    |Filter.limsup u l - Filter.limsup v l| ≤ K := by
+  have hu_b : l.IsBoundedUnder (· ≤ ·) u :=
+    ⟨Filter.limsup v l + K, Filter.Eventually.of_forall fun i => by
+      have := (abs_le.mp (h i)).2
+      have h1 : u i - v i ≤ K := this
+      have h2 : v i ≤ Filter.limsup v l := Filter.le_limsup_of_le rfl
+      linarith⟩
+  have hu_c : l.IsCoboundedUnder (· ≤ ·) u :=
+    ⟨Filter.limsup v l - K, Filter.Eventually.of_forall fun i => by
+      have := (abs_le.mp (h i)).1
+      have h2 : v i ≤ Filter.limsup v l := Filter.le_limsup_of_le rfl
+      linarith⟩
+  have hv_b : l.IsBoundedUnder (· ≤ ·) v :=
+    ⟨Filter.limsup u l + K, Filter.Eventually.of_forall fun i => by
+      have := (abs_le.mp (h i)).1
+      have h2 : u i ≤ Filter.limsup u l := Filter.le_limsup_of_le rfl
+      linarith⟩
+  have hv_c : l.IsCoboundedUnder (· ≤ ·) v :=
+    ⟨Filter.limsup u l - K, Filter.Eventually.of_forall fun i => by
+      have := (abs_le.mp (h i)).2
+      have h2 : u i ≤ Filter.limsup u l := Filter.le_limsup_of_le rfl
+      linarith⟩
+  refine abs_le.mpr ⟨?_, ?_⟩
+  · rw [sub_le_iff_le_add, Filter.limsup_le_iff hu_c hu_b]
+    intro y hy
+    have hy' : Filter.limsup v l < y - K := by linarith
+    have h2 : ∀ᶠ i in l, v i < y - K :=
+      (Filter.limsup_le_iff hv_c hv_b).mp hy'.le y (by linarith)
+    filter_upwards [h2] with i hi
+    have := (abs_le.mp (h i)).2
+    linarith
+  · rw [sub_le_iff_le_add', Filter.limsup_le_iff hv_c hv_b]
+    intro y hy
+    have hy' : Filter.limsup u l < y - K := by linarith
+    have h2 : ∀ᶠ i in l, u i < y - K :=
+      (Filter.limsup_le_iff hu_c hu_b).mp hy'.le y (by linarith)
+    filter_upwards [h2] with i hi
+    have := (abs_le.mp (h i)).1
+    linarith

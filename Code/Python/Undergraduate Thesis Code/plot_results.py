@@ -56,7 +56,7 @@ ax.semilogy(emp[:, 0], emp[:, 1], "o", color=ps.C["red"], ms=5.0,
             label="非线性实验")
 ax.axvline(0.5, color="k", ls="--", lw=1.0)
 ax.axhline(0.005, color=ps.C["grey"], ls=":", lw=0.9)
-ax.text(0.505, 0.35, r"$\theta=1/2$", fontsize=9)
+ax.text(0.505, 0.35, r"$\theta=\frac{1}{2}$", fontsize=9)
 ax.text(0.02, 0.0058, r"$\Delta t=\Delta x$", fontsize=8, color=ps.C["grey"])
 ax.set_xlabel(r"分裂参数 $\theta$")
 ax.set_ylabel(r"最大稳定步长 $\Delta t_{\max}$")

@@ -1,0 +1,555 @@
+import Mathlib
+import LeanProject.MathNote.PDE.LineIntegral
+import LeanProject.MathNote.PDE.SobolevExp
+
+/-!
+# Gagliardo–Nirenberg–Sobolev 不等式与 Morrey 不等式（§5.6）
+
+对应 LaTeX：`Chapter-05/section-06.tex`。Evans《偏微分方程》5.6 节。
+
+本文件在 `namespace LeanProject.PDE` 中以 `gns.` 为前缀，给出 Evans §5.6 的
+Gagliardo–Nirenberg–Sobolev 不等式的**完整证明**（常数尖锐），并给出 Morrey 不等式的
+陈述与精确阻塞点。
+
+本文件 import 定义层 `SobolevExp.lean`（而非 `SobolevInequality.lean`），
+因此 `SobolevInequality.lean` 可以反过来 import 本文件并把 `gns.gns_shadow`
+接入为 `sobolevIneq.gns`；依赖图无环。
+
+## 已证明的定理
+
+| 名称 | 内容 | LaTeX |
+|---|---|---|
+| `gns.ofLp_sliceAt` | `sliceAt` 在 `WithLp.ofLp` 下即 `Function.update` | — |
+| `gns.measurable_lintegral_sliceAt` | 沿坐标直线的 `lintegral` 保持可测 | — |
+| `gns.gridLines` | 网格线引理（迭代 Hölder） | `theorem:Gagliardo--Nirenberg--Sobolev不等式` |
+| `gns.gagliardo` | Gagliardo 不等式 `∫\|u\|^{n/(n-1)} ≤ (∫‖Du‖)^{n/(n-1)}` | 同上，Evans 5.6.1 Step 1–2 |
+| `gns.gagliardo_testFunction` | 上式对试验函数的形式 | 同上 |
+| `gns.gagliardo_eLpNorm` | `‖u‖_{L^{n/(n-1)}} ≤ ‖Du‖_{L¹}`（常数 1） | 同上 |
+| `gns.testFunction` | GNS：`‖φ‖_{L^{p*}} ≤ (p(n-1)/(n-p))‖Dφ‖_{L^p}` | `theorem:Gagliardo--Nirenberg--Sobolev不等式` |
+| `gns.gns_shadow` | 与 `sobolevIneq.gns` 逐字相同的陈述（已证） | 同上 |
+
+`gns.gridLines` 是本文件的关键技术砖块：它把 Mathlib 的
+`MeasureTheory.lintegral_prod_lintegral_pow_le`（`Fin n → ℝ` 上带乘积测度的网格线引理）
+沿 `PiLp.volume_preserving_ofLp` 搬运到 `EuclideanSpace ℝ (Fin n)` 上，从而可以直接与
+`LineIntegral.lean` 中的坐标切片 `sliceAt` 配合使用，且**不需要**换到乘积空间。
+
+## 常数
+
+GNS 的常数恰为 `p(n-1)/(n-p)`（Evans 的常数），因为 `p = 1` 的 Gagliardo 不等式
+常数恰为 `1`（不是某个只依赖 `n` 的常数）。这是本文件把网格线引理搬运到
+`EuclideanSpace` 上直接证明 `p = 1` 情形（而不是引用
+`MeasureTheory.lintegral_pow_le_pow_lintegral_fderiv`，后者的常数是
+`lintegralPowLePowLIntegralFDerivConst`，不可控）的原因。
+
+## 未完成的定理（1 个 `sorry`）
+
+`gns.morrey_testFunction`：**Morrey 不等式**（`theorem:Morrey不等式`）。
+其陈述为真（已按 `sobolevIneq.morrey` 的形状核对，并补上了 `‖u‖_{L^p}` 项，
+否则一致范数那条为假），证明的缺口见该定理的 `TODO(proof)`。
+-/
+
+open MeasureTheory Set
+open scoped Topology ENNReal
+
+namespace LeanProject.PDE
+
+set_option maxHeartbeats 1000000
+
+variable {n : ℕ}
+
+/-! ## 0. 坐标搬运：`EuclideanSpace ℝ (Fin n)` 与 `Fin n → ℝ` -/
+
+/-- `WithLp.ofLp` 把 `sliceAt` 送成 `Function.update`。
+
+这是把 `Fin n → ℝ` 上的网格线引理（`MeasureTheory.lintegral_prod_lintegral_pow_le`）
+搬到 `EuclideanSpace ℝ (Fin n)` 上的关键恒等式：沿第 `i` 个坐标方向的直线
+正好对应「把第 `i` 个坐标改成 `t`」。 -/
+theorem gns.ofLp_sliceAt (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    WithLp.ofLp (sliceAt i x t) = Function.update (WithLp.ofLp x) i t := by
+  ext j
+  by_cases hj : j = i
+  · subst hj
+    simp [sliceAt, Function.update_self]
+  · rw [Function.update_of_ne hj]
+    simp [sliceAt, hj]
+
+/-- 沿坐标直线的 `lintegral` 保持可测性。 -/
+theorem gns.measurable_lintegral_sliceAt {f : EuclideanSpace ℝ (Fin n) → ℝ≥0∞}
+    (hf : Measurable f) (i : Fin n) :
+    Measurable fun x : EuclideanSpace ℝ (Fin n) => ∫⁻ t : ℝ, f (sliceAt i x t) := by
+  have hmp : MeasurePreserving (WithLp.ofLp : EuclideanSpace ℝ (Fin n) → (Fin n → ℝ))
+      volume volume := PiLp.volume_preserving_ofLp (Fin n)
+  set F : (Fin n → ℝ) → ℝ≥0∞ := fun y => f (WithLp.toLp 2 y) with hFdef
+  have hF : Measurable F := hf.comp (WithLp.measurable_toLp 2 (Fin n → ℝ))
+  have h := hF.lmarginal (fun _ : Fin n => (volume : Measure ℝ)) (s := {i})
+  rw [lmarginal_singleton] at h
+  have heq : (fun x : EuclideanSpace ℝ (Fin n) => ∫⁻ t : ℝ, f (sliceAt i x t))
+      = (fun x => ∫⁻ t : ℝ, F (Function.update (WithLp.ofLp x) i t)) := by
+    funext x
+    congr 1 with t
+    show f (sliceAt i x t) = f (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i t))
+    rw [← gns.ofLp_sliceAt i x t, WithLp.toLp_ofLp]
+  rw [heq]
+  exact h.comp hmp.measurable
+
+/-- **网格线引理**（`EuclideanSpace` 版本，Evans 5.6.1 Step 2）。
+
+对 `1/p + 1/n = 1`（`Real.HolderConjugate n p`）与可测 `f : ℝⁿ → ℝ≥0∞`，
+
+`∫_x ∏_i (∫_{t} f(x + (t - x_i)e_i) dt)^{1/(n-1)} dx ≤ (∫_x f)^{p}`。
+
+这正是 Gagliardo 证明中「逐个变量积分并反复使用广义 Hölder」的严格形式，
+由 Mathlib 的 `MeasureTheory.lintegral_prod_lintegral_pow_le` 沿
+`PiLp.volume_preserving_ofLp` 搬运得到。 -/
+theorem gns.gridLines {p : ℝ} (hp : Real.HolderConjugate (n : ℝ) p)
+    {f : EuclideanSpace ℝ (Fin n) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x, (∏ i : Fin n, (∫⁻ t : ℝ, f (sliceAt i x t)) ^ (1 / ((n : ℝ) - 1)))
+      ≤ (∫⁻ x, f x) ^ p := by
+  have hmp : MeasurePreserving (WithLp.ofLp : EuclideanSpace ℝ (Fin n) → (Fin n → ℝ))
+      volume volume := PiLp.volume_preserving_ofLp (Fin n)
+  set F : (Fin n → ℝ) → ℝ≥0∞ := fun y => f (WithLp.toLp 2 y) with hFdef
+  have hF : Measurable F := hf.comp (WithLp.measurable_toLp 2 (Fin n → ℝ))
+  have hQ : Measurable fun y : Fin n → ℝ =>
+      ∏ i : Fin n, (∫⁻ t : ℝ, F (Function.update y i t)) ^ (1 / ((n : ℝ) - 1)) := by
+    refine Finset.measurable_prod _ (fun i _ => ?_)
+    have h := hF.lmarginal (fun _ : Fin n => (volume : Measure ℝ)) (s := {i})
+    rw [lmarginal_singleton] at h
+    exact h.pow_const _
+  have hp' : Real.HolderConjugate (↑(Fintype.card (Fin n))) p := by simpa using hp
+  have key := MeasureTheory.lintegral_prod_lintegral_pow_le
+    (fun _ : Fin n => (volume : Measure ℝ)) hp' hF
+  simp only [Fintype.card_fin] at key
+  rw [← volume_pi] at key
+  have hQeq : ∀ x : EuclideanSpace ℝ (Fin n),
+      (∏ i : Fin n, (∫⁻ t : ℝ, F (Function.update (WithLp.ofLp x) i t)) ^ (1 / ((n : ℝ) - 1)))
+        = (∏ i : Fin n, (∫⁻ t : ℝ, f (sliceAt i x t)) ^ (1 / ((n : ℝ) - 1))) := by
+    intro x
+    refine Finset.prod_congr rfl (fun i _ => ?_)
+    congr 1
+    refine lintegral_congr (fun t => ?_)
+    show f (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i t)) = f (sliceAt i x t)
+    rw [← gns.ofLp_sliceAt i x t, WithLp.toLp_ofLp]
+  have hleft : ∫⁻ x : EuclideanSpace ℝ (Fin n),
+      (∏ i : Fin n, (∫⁻ t : ℝ, f (sliceAt i x t)) ^ (1 / ((n : ℝ) - 1)))
+      = ∫⁻ y : Fin n → ℝ,
+        (∏ i : Fin n, (∫⁻ t : ℝ, F (Function.update y i t)) ^ (1 / ((n : ℝ) - 1))) := by
+    have h1 : ∫⁻ x : EuclideanSpace ℝ (Fin n),
+        (∏ i : Fin n, (∫⁻ t : ℝ, f (sliceAt i x t)) ^ (1 / ((n : ℝ) - 1)))
+        = ∫⁻ x : EuclideanSpace ℝ (Fin n),
+          (∏ i : Fin n, (∫⁻ t : ℝ, F (Function.update (WithLp.ofLp x) i t)) ^ (1 / ((n : ℝ) - 1))) :=
+      lintegral_congr (fun x => (hQeq x).symm)
+    rw [h1, ← lintegral_map hQ hmp.measurable, hmp.map_eq]
+  have hright : ∫⁻ x : EuclideanSpace ℝ (Fin n), f x = ∫⁻ y : Fin n → ℝ, F y := by
+    have h1 : ∫⁻ x : EuclideanSpace ℝ (Fin n), f x
+        = ∫⁻ x : EuclideanSpace ℝ (Fin n), F (WithLp.ofLp x) := by
+      refine lintegral_congr (fun x => ?_)
+      show f x = f (WithLp.toLp 2 (WithLp.ofLp x))
+      rw [WithLp.toLp_ofLp]
+    rw [h1, ← lintegral_map hF hmp.measurable, hmp.map_eq]
+  rw [hleft, hright]
+  exact key
+
+/-! ## 1. Gagliardo 不等式（Evans §5.6.1 Step 1–2） -/
+
+/-- **Gagliardo 不等式**（`theorem:Gagliardo--Nirenberg--Sobolev不等式` 的 `p = 1` 情形，
+Evans 5.6.1 Step 1–2）。
+
+设 `n ≥ 2`，`u : ℝⁿ → ℝ` 是 `C¹` 且有紧支撑。则
+
+`∫ |u|^{n/(n-1)} ≤ (∫ ‖Du‖)^{n/(n-1)}`，
+
+其中 `‖Du(x)‖` 是 Fréchet 导数的算子范数。常数恰为 `1`。
+
+证明：对每个 `i` 与每个 `x`，由沿第 `i` 条坐标直线的线段公式
+（`lineIntegral_contDiff_abs_le_lintegral`）得
+`|u x| ≤ ∫_t ‖∂_i u(sliceAt i x t)‖ ≤ ∫_t ‖Du(sliceAt i x t)‖`。
+对 `i` 连乘并开 `n-1` 次方得逐点估计
+`|u x|^{n/(n-1)} ≤ ∏_i (∫_t ‖Du(sliceAt i x t)‖)^{1/(n-1)}`，
+再对 `x` 积分并用网格线引理 `gns.gridLines`。 -/
+theorem gns.gagliardo {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) (hn : 2 ≤ n) :
+    ∫⁻ x, ENNReal.ofReal |u x| ^ ((n : ℝ) / ((n : ℝ) - 1))
+      ≤ (∫⁻ x, ENNReal.ofReal ‖fderiv ℝ u x‖) ^ ((n : ℝ) / ((n : ℝ) - 1)) := by
+  have hn1 : (1 : ℝ) < (n : ℝ) := by
+    have h : 1 < n := by omega
+    exact_mod_cast h
+  have hq0 : (0 : ℝ) ≤ 1 / ((n : ℝ) - 1) := by
+    have h : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+    positivity
+  have hp : Real.HolderConjugate (n : ℝ) ((n : ℝ) / ((n : ℝ) - 1)) :=
+    Real.HolderConjugate.conjExponent hn1
+  have hpt : ∀ (x : EuclideanSpace ℝ (Fin n)) (i : Fin n),
+      ENNReal.ofReal |u x| ≤ ∫⁻ t, ENNReal.ofReal ‖fderiv ℝ u (sliceAt i x t)‖ := by
+    intro x i
+    refine le_trans (lineIntegral_contDiff_abs_le_lintegral hu hc i x) (lintegral_mono fun t => ?_)
+    exact ENNReal.ofReal_le_ofReal (by
+      calc ‖(fderiv ℝ u (sliceAt i x t)) (EuclideanSpace.single i 1)‖
+          ≤ ‖fderiv ℝ u (sliceAt i x t)‖ * ‖EuclideanSpace.single i 1‖ :=
+            ContinuousLinearMap.le_opNorm _ _
+        _ = ‖fderiv ℝ u (sliceAt i x t)‖ := by simp)
+  have hmeas : Measurable fun x : EuclideanSpace ℝ (Fin n) => ENNReal.ofReal ‖fderiv ℝ u x‖ :=
+    ((continuous_norm.comp (contDiff_one_iff_fderiv.mp hu).2).measurable).ennreal_ofReal
+  calc ∫⁻ x, ENNReal.ofReal |u x| ^ ((n : ℝ) / ((n : ℝ) - 1))
+      = ∫⁻ x, (ENNReal.ofReal |u x| ^ (1 / ((n : ℝ) - 1))) ^ (n : ℝ) := by
+        refine lintegral_congr (fun x => ?_)
+        have hexp : ((n : ℝ) / ((n : ℝ) - 1)) = (1 / ((n : ℝ) - 1)) * (n : ℝ) := by
+          rw [div_eq_inv_mul, one_div, mul_comm]
+        rw [hexp]
+        exact ENNReal.rpow_mul _ _ _
+    _ = ∫⁻ x, ∏ _i : Fin n, ENNReal.ofReal |u x| ^ (1 / ((n : ℝ) - 1)) := by
+        refine lintegral_congr (fun x => ?_)
+        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.rpow_natCast]
+    _ ≤ ∫⁻ x, ∏ i : Fin n,
+          (∫⁻ t, ENNReal.ofReal ‖fderiv ℝ u (sliceAt i x t)‖) ^ (1 / ((n : ℝ) - 1)) := by
+        refine lintegral_mono (fun x => ?_)
+        exact Finset.prod_le_prod (fun i _ => ENNReal.rpow_le_rpow (hpt x i) hq0)
+    _ ≤ (∫⁻ x, ENNReal.ofReal ‖fderiv ℝ u x‖) ^ ((n : ℝ) / ((n : ℝ) - 1)) :=
+        gns.gridLines (n := n) (p := (n : ℝ) / ((n : ℝ) - 1))
+          (f := fun x => ENNReal.ofReal ‖fderiv ℝ u x‖) hp hmeas
+
+/-- **Gagliardo 不等式**（`TestFunction` 形式）。 -/
+theorem gns.gagliardo_testFunction {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    {φ : EuclideanSpace ℝ (Fin n) → ℝ} (hφ : TestFunction Ω φ) (hn : 2 ≤ n) :
+    ∫⁻ x, ENNReal.ofReal |φ x| ^ ((n : ℝ) / ((n : ℝ) - 1))
+      ≤ (∫⁻ x, ENNReal.ofReal ‖fderiv ℝ φ x‖) ^ ((n : ℝ) / ((n : ℝ) - 1)) :=
+  gns.gagliardo (hφ.contDiff.of_le (by simp)) hφ.hasCompactSupport hn
+
+/-- **Gagliardo 不等式**（`eLpNorm` 形式，常数 1）。
+
+`‖u‖_{L^{n/(n-1)}} ≤ ‖Du‖_{L¹}`。 -/
+theorem gns.gagliardo_eLpNorm {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) (hn : 2 ≤ n) :
+    eLpNorm u (ENNReal.ofReal ((n : ℝ) / ((n : ℝ) - 1))) volume
+      ≤ eLpNorm (fun x => ‖fderiv ℝ u x‖) (1 : ℝ≥0∞) volume := by
+  have hn1 : (1 : ℝ) < (n : ℝ) := by
+    have h : 1 < n := by omega
+    exact_mod_cast h
+  have hepos : 0 < (n : ℝ) / ((n : ℝ) - 1) := by
+    have h : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+    positivity
+  have hcont : Continuous fun x : EuclideanSpace ℝ (Fin n) => ‖fderiv ℝ u x‖ :=
+    continuous_norm.comp (contDiff_one_iff_fderiv.mp hu).2
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_ne_zero_iff.mpr hepos)
+      ENNReal.ofReal_ne_top hu.continuous.aestronglyMeasurable,
+    ENNReal.toReal_ofReal hepos.le,
+    eLpNorm_one_eq_lintegral_eNorm hcont.aestronglyMeasurable]
+  have h1 : ∫⁻ x : EuclideanSpace ℝ (Fin n), ‖u x‖ₑ ^ ((n : ℝ) / ((n : ℝ) - 1))
+      = ∫⁻ x, ENNReal.ofReal |u x| ^ ((n : ℝ) / ((n : ℝ) - 1)) := by
+    refine lintegral_congr (fun x => ?_)
+    rw [Real.eNorm_eq_ofReal_abs]
+  have h2 : ∫⁻ x : EuclideanSpace ℝ (Fin n), ‖(fun x => ‖fderiv ℝ u x‖) x‖ₑ
+      = ∫⁻ x, ENNReal.ofReal ‖fderiv ℝ u x‖ := by
+    refine lintegral_congr (fun x => ?_)
+    rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _)]
+  rw [h1, h2]
+  have hgag := gns.gagliardo hu hc hn
+  refine le_trans (ENNReal.rpow_le_rpow hgag (by positivity)) ?_
+  have hexp : ((n : ℝ) / ((n : ℝ) - 1)) * (1 / ((n : ℝ) / ((n : ℝ) - 1))) = 1 := by
+    field_simp
+  rw [← ENNReal.rpow_mul, hexp, ENNReal.rpow_one]
+
+/-! ## 2. Gagliardo–Nirenberg–Sobolev 不等式（Evans 5.6.1 Step 3） -/
+
+/-- **Gagliardo–Nirenberg–Sobolev 不等式**
+（`theorem:Gagliardo--Nirenberg--Sobolev不等式`，`align:ch05-GNS`）。
+
+设 `1 ≤ p < n`，`p* = np/(n-p)`。则对一切试验函数 `φ ∈ C_c^∞(Ω)`，
+
+`‖φ‖_{L^{p*}(ℝⁿ)} ≤ (p(n-1)/(n-p)) ‖Dφ‖_{L^p(ℝⁿ)}`，
+
+其中 `‖Dφ(x)‖` 是 Fréchet 导数的算子范数。
+
+证明（Evans 5.6.1 Step 3）：令 `γ = p(n-1)/(n-p)`，对 `v = |φ|^γ` 用 `p = 1` 的
+Gagliardo 不等式得
+
+`(∫ |φ|^{p*})^{1/n'} ≤ γ ∫ |φ|^{γ-1}‖Dφ‖`，`n' = n/(n-1)`，
+
+再用 Hölder（指数 `q = p/(p-1)` 与 `p`，注意 `(γ-1)q = p*`）得
+
+`(∫ |φ|^{p*})^{1/n'} ≤ γ (∫ |φ|^{p*})^{1/q} (∫ ‖Dφ‖^p)^{1/p}`，
+
+两端除以 `(∫ |φ|^{p*})^{1/q}` 并用 `1/n' - 1/q = 1/p*` 即得。 -/
+theorem gns.testFunction {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n)
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} {φ : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hφ : TestFunction Ω φ) :
+    eLpNorm φ (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) volume ≤
+      ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+        eLpNorm (sobolevIneq.gradNorm φ) (ENNReal.ofReal p) volume := by
+  rw [sobolevIneq.conjugateExponent]
+  rw [show sobolevIneq.gradNorm φ = (fun x => ‖fderiv ℝ φ x‖) from rfl]
+  have hN1 : (1 : ℝ) < (n : ℝ) := lt_of_le_of_lt hp hpn
+  have hN0 : (0 : ℝ) < (n : ℝ) := lt_trans zero_lt_one hN1
+  have hn2 : 2 ≤ n := by
+    have h2 : 1 < n := by exact_mod_cast hN1
+    omega
+  rcases eq_or_lt_of_le hp with hp1 | hp1
+  · -- `p = 1`：直接由 Gagliardo 不等式
+    rw [← hp1]
+    have hconst : (1 : ℝ) * ((n : ℝ) - 1) / ((n : ℝ) - 1) = 1 := by
+      have h : (n : ℝ) - 1 ≠ 0 := by linarith
+      field_simp
+    rw [mul_one, hconst, ENNReal.ofReal_one, one_mul]
+    exact gns.gagliardo_eLpNorm (hφ.contDiff.of_le (by simp)) hφ.hasCompactSupport hn2
+  · -- `1 < p`
+    have hp0 : (0 : ℝ) < p := lt_trans zero_lt_one hp1
+    have hnp : (0 : ℝ) < (n : ℝ) - p := sub_pos.mpr hpn
+    have hNp' : (n : ℝ) - 1 ≠ 0 := by linarith
+    have hpn' : p - 1 ≠ 0 := by linarith
+    have hN0' : (n : ℝ) ≠ 0 := hN0.ne'
+    have hNp : (n : ℝ) - p ≠ 0 := hnp.ne'
+    -- `γ = p(n-1)/(n-p)` 作为 `ℝ≥0`，`v = |φ|^γ`
+    set Γ : NNReal := ⟨p * ((n : ℝ) - 1) / ((n : ℝ) - p), by positivity⟩ with hΓ
+    have hΓcoe : (Γ : ℝ) = p * ((n : ℝ) - 1) / ((n : ℝ) - p) := rfl
+    have hΓpos : (0 : ℝ) < (Γ : ℝ) := by rw [hΓcoe]; positivity
+    have h1Γ : 1 < (Γ : ℝ) := by
+      rw [hΓcoe, one_lt_div hnp]
+      nlinarith
+    set v : EuclideanSpace ℝ (Fin n) → ℝ := fun x => ‖φ x‖ ^ (Γ : ℝ) with hv
+    have hv_cont : ContDiff ℝ 1 v := (hφ.contDiff.of_le (by simp)).norm_rpow h1Γ
+    have hv_supp : HasCompactSupport v := hφ.hasCompactSupport.norm.rpow_const hΓpos.ne'
+    -- 指数别名
+    set N' : ℝ := (n : ℝ) / ((n : ℝ) - 1) with hN'def
+    set pStar : ℝ := (n : ℝ) * p / ((n : ℝ) - p) with hpStardef
+    set q : ℝ := p / (p - 1) with hqdef
+    have hpStar_pos : 0 < pStar := by rw [hpStardef]; positivity
+    have hN'pos : 0 < N' := by rw [hN'def]; positivity
+    have hq_eq : q = Real.conjExponent p := rfl
+    have hqpos : 0 < q := by rw [hqdef]; positivity
+    -- 三个指数恒等式
+    have hγN : (Γ : ℝ) * N' = pStar := by
+      rw [hΓcoe, hN'def, hpStardef]
+      field_simp
+    have h3γ : ((Γ : ℝ) - 1) * q = pStar := by
+      rw [hΓcoe, hqdef, hpStardef]
+      field_simp
+      ring
+    have h2q : 1 / N' - 1 / q = 1 / pStar := by
+      rw [hN'def, hqdef, hpStardef]
+      field_simp
+      ring
+    -- 核心 `lintegral`
+    set A : ℝ≥0∞ := ∫⁻ x : EuclideanSpace ℝ (Fin n), ‖φ x‖ₑ ^ pStar with hAdef
+    set B : ℝ≥0∞ := ∫⁻ x : EuclideanSpace ℝ (Fin n), ‖fderiv ℝ φ x‖ₑ ^ p with hBdef
+    set Cc : ℝ≥0∞ := ∫⁻ x : EuclideanSpace ℝ (Fin n),
+      ‖φ x‖ₑ ^ ((Γ : ℝ) - 1) * ‖fderiv ℝ φ x‖ₑ with hCdef
+    -- `eLpNorm φ p* = A^{1/p*}`
+    have hφaesm : AEStronglyMeasurable φ (volume : Measure (EuclideanSpace ℝ (Fin n))) :=
+      hφ.contDiff.continuous.aestronglyMeasurable
+    have hfdiff : Differentiable ℝ φ := (hφ.contDiff.of_le (by simp)).differentiable one_ne_zero
+    have hfdcont : Continuous fun x : EuclideanSpace ℝ (Fin n) => ‖fderiv ℝ φ x‖ :=
+      continuous_norm.comp (contDiff_one_iff_fderiv.mp (hφ.contDiff.of_le (by simp))).2
+    have hAeLp : eLpNorm φ (ENNReal.ofReal pStar) volume = A ^ (1 / pStar) := by
+      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal
+        (ENNReal.ofReal_ne_zero_iff.mpr hpStar_pos) ENNReal.ofReal_ne_top hφaesm,
+        ENNReal.toReal_ofReal hpStar_pos.le]
+    have hBeLp : eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume = B ^ (1 / p) := by
+      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal
+        (ENNReal.ofReal_ne_zero_iff.mpr hp0) ENNReal.ofReal_ne_top hfdcont.aestronglyMeasurable,
+        ENNReal.toReal_ofReal hp0.le]
+      congr 1
+      rw [hBdef]
+      refine lintegral_congr (fun x => ?_)
+      rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _), ofReal_norm]
+    -- `A` 有限
+    have hAfin : A ≠ ⊤ := by
+      have hEq : eLpNorm φ (ENNReal.ofReal pStar) volume = eLpNorm' φ pStar volume := by
+        rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_ne_zero_iff.mpr hpStar_pos)
+          ENNReal.ofReal_ne_top hφaesm, ENNReal.toReal_ofReal hpStar_pos.le]
+      have hmem : eLpNorm' φ pStar volume < ⊤ := by
+        rw [← hEq]
+        exact hφ.contDiff.continuous.memLp_of_hasCompactSupport hφ.hasCompactSupport |>.eLpNorm_lt_top
+      have := lintegral_rpow_eNorm_lt_top_of_eLpNorm'_lt_top hpStar_pos hmem
+      rw [hAdef]
+      exact this.ne
+    by_cases hA0 : A = 0
+    · rw [hAeLp, hA0, ENNReal.zero_rpow_of_pos (by positivity : (0:ℝ) < 1 / pStar), hBeLp]
+      positivity
+    -- Gagliardo 应用于 `v`
+    have hgns := gns.gagliardo_eLpNorm hv_cont hv_supp hn2
+    have hveLp : eLpNorm v (ENNReal.ofReal N') volume = A ^ (1 / N') := by
+      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal
+        (ENNReal.ofReal_ne_zero_iff.mpr hN'pos) ENNReal.ofReal_ne_top
+        hv_cont.continuous.aestronglyMeasurable,
+        ENNReal.toReal_ofReal hN'pos.le]
+      congr 1
+      rw [hAdef]
+      refine lintegral_congr (fun x => ?_)
+      have h1 : ‖v x‖ₑ = ‖φ x‖ₑ ^ (Γ : ℝ) := by
+        rw [hv]
+        show ‖‖φ x‖ ^ (Γ : ℝ)‖ₑ = ‖φ x‖ₑ ^ (Γ : ℝ)
+        rw [Real.eNorm_rpow_of_nonneg (norm_nonneg _) hΓpos.le]
+        congr 1
+        rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _), ofReal_norm]
+      rw [h1, ← ENNReal.rpow_mul, hγN]
+    -- 导数估计
+    have hstep1 : ∫⁻ x : EuclideanSpace ℝ (Fin n), ‖fderiv ℝ v x‖ₑ ≤ (Γ : ℝ≥0∞) * Cc := by
+      have hpt : ∀ x : EuclideanSpace ℝ (Fin n),
+          ‖fderiv ℝ v x‖ₑ ≤ (Γ : ℝ≥0∞) * (‖φ x‖ₑ ^ ((Γ : ℝ) - 1) * ‖fderiv ℝ φ x‖ₑ) := by
+        intro x
+        calc ‖fderiv ℝ v x‖ₑ
+            ≤ (Γ : ℝ≥0∞) * ‖φ x‖ₑ ^ ((Γ : ℝ) - 1) * ‖fderiv ℝ φ x‖ₑ :=
+              eNorm_fderiv_norm_rpow_le hfdiff h1Γ
+          _ = (Γ : ℝ≥0∞) * (‖φ x‖ₑ ^ ((Γ : ℝ) - 1) * ‖fderiv ℝ φ x‖ₑ) := by ring
+      calc ∫⁻ x, ‖fderiv ℝ v x‖ₑ
+          ≤ ∫⁻ x, (Γ : ℝ≥0∞) * (‖φ x‖ₑ ^ ((Γ : ℝ) - 1) * ‖fderiv ℝ φ x‖ₑ) :=
+            lintegral_mono hpt
+        _ = (Γ : ℝ≥0∞) * Cc := lintegral_const_mul _ (by
+            refine Measurable.mul ?_ ?_
+            · exact (measurable_eNorm.comp hφ.contDiff.continuous.measurable).pow_const _
+            · exact measurable_eNorm.comp ((contDiff_one_iff_fderiv.mp
+                (hφ.contDiff.of_le (by simp))).2).measurable)
+    -- Hölder
+    have hholder : Cc ≤ A ^ (1 / q) * B ^ (1 / p) := by
+      have hqp : Real.HolderConjugate q p := by
+        rw [hq_eq]
+        exact (Real.HolderConjugate.conjExponent hp1).symm
+      have hfmeas : AEMeasurable (fun x : EuclideanSpace ℝ (Fin n) =>
+          ‖φ x‖ₑ ^ ((Γ : ℝ) - 1)) volume :=
+        (measurable_eNorm.comp hφ.contDiff.continuous.measurable).pow_const _ |>.aemeasurable
+      have hgmeas : AEMeasurable (fun x : EuclideanSpace ℝ (Fin n) => ‖fderiv ℝ φ x‖ₑ) volume :=
+        (measurable_eNorm.comp ((contDiff_one_iff_fderiv.mp
+          (hφ.contDiff.of_le (by simp))).2).measurable).aemeasurable
+      have hmain := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume : Measure (EuclideanSpace ℝ (Fin n)))
+        hqp hfmeas hgmeas
+      calc Cc = ∫⁻ x : EuclideanSpace ℝ (Fin n),
+            (fun x => ‖φ x‖ₑ ^ ((Γ : ℝ) - 1)) x * (fun x => ‖fderiv ℝ φ x‖ₑ) x := by
+            rw [hCdef]
+        _ ≤ _ := hmain
+        _ = A ^ (1 / q) * B ^ (1 / p) := by
+            have h1 : (∫⁻ x : EuclideanSpace ℝ (Fin n),
+                (‖φ x‖ₑ ^ ((Γ : ℝ) - 1)) ^ q) = A := by
+              rw [hAdef]
+              refine lintegral_congr (fun x => ?_)
+              rw [← ENNReal.rpow_mul, h3γ]
+            rw [h1, hBdef]
+    -- 组装
+    have hstep : A ^ (1 / N') ≤ (Γ : ℝ≥0∞) * (A ^ (1 / q) * B ^ (1 / p)) := by
+      calc A ^ (1 / N') = eLpNorm v (ENNReal.ofReal N') volume := hveLp.symm
+        _ ≤ eLpNorm (fun x => ‖fderiv ℝ v x‖) (1 : ℝ≥0∞) volume := hgns
+        _ = ∫⁻ x : EuclideanSpace ℝ (Fin n), ‖fderiv ℝ v x‖ₑ := by
+            rw [eLpNorm_one_eq_lintegral_eNorm (μ := volume)
+              (f := fun x : EuclideanSpace ℝ (Fin n) => ‖fderiv ℝ v x‖)
+              (continuous_norm.comp (contDiff_one_iff_fderiv.mp hv_cont).2).aestronglyMeasurable]
+            refine lintegral_congr (fun x => ?_)
+            rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (norm_nonneg _), ofReal_norm]
+        _ ≤ (Γ : ℝ≥0∞) * Cc := hstep1
+        _ ≤ (Γ : ℝ≥0∞) * (A ^ (1 / q) * B ^ (1 / p)) := by
+            exact mul_le_mul_right hholder (Γ : ℝ≥0∞)
+    have hAq0 : A ^ (1 / q) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hA0) hAfin).ne'
+    have hAqt : A ^ (1 / q) ≠ ⊤ := by
+      intro h
+      rw [ENNReal.rpow_eq_top_iff] at h
+      rcases h with ⟨h, _⟩ | ⟨h, _⟩
+      · exact hA0 h
+      · exact hAfin h
+    have hfinal : A ^ (1 / pStar) ≤ (Γ : ℝ≥0∞) * B ^ (1 / p) := by
+      have hsub : (1 : ℝ) / pStar = 1 / N' - 1 / q := h2q.symm
+      rw [hsub, ENNReal.rpow_sub _ _ hA0 hAfin, ENNReal.div_le_iff hAq0 hAqt]
+      calc A ^ (1 / N')
+          ≤ (Γ : ℝ≥0∞) * (A ^ (1 / q) * B ^ (1 / p)) := hstep
+        _ = (Γ : ℝ≥0∞) * B ^ (1 / p) * A ^ (1 / q) := by ring
+    have hΓeq : (Γ : ℝ≥0∞) = ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) := by
+      conv_rhs => rw [← hΓcoe]
+      rw [ENNReal.ofReal, Real.toNNReal_of_nonneg hΓpos.le]
+      rfl
+    rw [← hAeLp, ← hBeLp, hΓeq] at hfinal
+    exact hfinal
+
+
+/-- **`sobolevIneq.gns` 的陈述**在此被**证明**（`SobolevInequality.lean` 中已接线）。
+
+这条推论与 `sobolevIneq.gns` 的陈述逐字一致（`ContDiff ⊤` + `HasCompactSupport`
+而非 `TestFunction`），故 `SobolevInequality.lean` 中该定理的证明项就是
+`gns.gns_shadow hp hpn`。 -/
+theorem gns.gns_shadow {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < n) :
+    ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ), ContDiff ℝ (↑(⊤ : ℕ∞)) u → HasCompactSupport u →
+      eLpNorm u (ENNReal.ofReal (sobolevIneq.conjugateExponent n p)) volume ≤
+        ENNReal.ofReal (p * ((n : ℝ) - 1) / ((n : ℝ) - p)) *
+          eLpNorm (sobolevIneq.gradNorm u) (ENNReal.ofReal p) volume := by
+  intro u hu hc
+  exact gns.testFunction hp hpn ⟨hu, hc, subset_univ _⟩
+
+
+/-! ## 3. Morrey 不等式（Evans §5.6.2）
+
+本节只给出陈述与**精确的阻塞点**。Evans 5.6.2 的证明分两步：
+
+1. **（已具备）** 沿射线的线段公式：`|u(x)-u(y)| ≤ ‖x-y‖ ∫_0^1 ‖Du(y+t(x-y))‖ dt`
+   （即本库 `LineIntegral.lean` 中的 `lineIntegral_contDiff_sub_eq_integral`）；
+2. **（阻塞）** 奇异积分估计
+   `⨍_{B(x,r)}|u(x)-u(z)| dz ≤ C r^{1-n/p} ‖Du‖_{L^p}`，
+   它由极坐标/球体积公式把 `∫_{B(x,r)} ‖Du(z)‖/‖z-x‖^{n-1} dz` 用 Hölder 估计得到，
+   或等价地用二进环壳分解 `B(x,r) = ⋃_k {r2^{-k-1} < ‖z-x‖ ≤ r2^{-k}}`。
+
+阻塞的**具体**缺失引理（形式化时需要的名字）：
+
+* `EuclideanSpace.volume_ball`（Mathlib 已有）给出 `volume (ball x r) = r^n · ω_n`，
+  但本库缺少**变量替换** `∫_{B(x,r)} f(x + t(z-x)) dz = t^{-n} ∫_{B(x,tr)} f` 的
+  `MeasureTheory.Measure.map` 形式（`volume.map (t⁻¹ • · + x)` 的计算），
+  也缺少球上的 `L^p`–`L^1` Hölder 估计（`∫_B |f| ≤ ‖f‖_{L^p(B)} |B|^{1-1/p}`）
+  的 `lintegral` 版本。有了这两条，第 2 步与 Morrey 定理即可按上面的推导完成。
+-/
+
+/-- **Morrey 不等式**（`theorem:Morrey不等式`，`eq::chapter05jipde`，Evans 5.6.2）。
+
+设 `n < p`（有限），`γ = 1 - n/p`。则存在只依赖 `p` 与 `n` 的常数 `C`，使对一切
+试验函数 `φ ∈ C_c^∞(Ω)`（`n ≥ 1`）：
+
+* `φ` 是 `γ` 阶 Hölder 连续的（`HolderOn Set.univ γ φ`）；
+* Hölder 半范数满足 `[φ]_{C^{0,γ}} ≤ C ‖Dφ‖_{L^p(ℝⁿ)}`；
+* 一致范数满足 `‖φ‖_{L^∞} ≤ C (‖φ‖_{L^p} + ‖Dφ‖_{L^p})`。
+
+`‖Dφ(x)‖` 是 Fréchet 导数的算子范数。
+
+TODO(proof): 见本节开头的说明。形式化缺口恰为两条：
+
+1. `gns.map_smul_translate_ball`：`∫⁻ z in ball x r, f (x + t • (z - x))` 的变量替换
+   （等价于 `volume` 在仿射映射 `z ↦ x + t • (z - x)` 下的 `Measure.map` 计算，
+   即 `MeasureTheory.Measure.addHaar_smul` + 平移不变性）；
+2. `gns.lintegral_le_eLpNorm_mul_rpow_volume`：
+   `∫⁻ z in s, ‖f z‖ₑ ≤ eLpNorm f (ofReal p) (volume.restrict s) * (volume s) ^ (1 - 1/p)`
+   （球上的 Hölder 估计）。
+
+补上这两条后，按 Evans 5.6.2 Step 2 的推导（`|u(x)-⨍_{B(x,r)}u| ≤ C r^{1-n/p}‖Du‖_p`
+再取 `r = ‖x-y‖` 与 `2‖x-y‖`）即可完成证明。`HolderOn` 与 `holderSeminorm` 的
+`eLpNorm` 有限性由 `ContDiff.memLp_of_hasCompactSupport` 保证。 -/
+theorem gns.morrey_testFunction {n : ℕ} {p : ℝ} (hn : 0 < n) (hnp : (n : ℝ) < p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (Ω : Set (EuclideanSpace ℝ (Fin n)))
+      (φ : EuclideanSpace ℝ (Fin n) → ℝ), TestFunction Ω φ →
+      HolderOn Set.univ (sobolevIneq.morreyExponent n p) φ ∧
+      holderSeminorm Set.univ (sobolevIneq.morreyExponent n p) φ
+        ≤ ENNReal.ofReal C *
+            eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume ∧
+      supNormOn Set.univ φ
+        ≤ ENNReal.ofReal C * (eLpNorm φ (ENNReal.ofReal p) volume
+            + eLpNorm (fun x => ‖fderiv ℝ φ x‖) (ENNReal.ofReal p) volume) := by
+  sorry
+
+
+/-! ## 4. 状态汇总
+
+### 已证明（8 条，0 个 `sorry`，仅依赖 `propext` / `Classical.choice` / `Quot.sound`）
+
+`gns.ofLp_sliceAt`、`gns.measurable_lintegral_sliceAt`、`gns.gridLines`、
+`gns.gagliardo`、`gns.gagliardo_testFunction`、`gns.gagliardo_eLpNorm`、
+`gns.testFunction`、`gns.gns_shadow`。
+
+### 仅陈述（1 条，`sorry` + `TODO(proof)`）
+
+`gns.morrey_testFunction`（`theorem:Morrey不等式`）。
+
+### 与 `SobolevInequality.lean` 的接线（已完成）
+
+本文件**不** import `SobolevInequality.lean`；两者共同 import 定义层
+`SobolevExp.lean`（`sobolevIneq.conjugateExponent`、`sobolevIneq.gradNorm` 等），
+`SobolevInequality.lean` 再 import 本文件，从而
+
+```lean
+theorem sobolevIneq.gns ... := gns.gns_shadow hp hpn
+```
+
+把该文件中原先的 `sorry` 消去。依赖图无环：
+`SobolevExp.lean → GNS.lean → SobolevInequality.lean`。
+-/
+
+end LeanProject.PDE
