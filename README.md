@@ -6,28 +6,41 @@ LaTeX 记录的数学笔记，以及对应的 Lean 4 形式化代码，放在同
 
 ```text
 Math Project/
+├── .gitignore                           忽略 .lake 与 LaTeX 中间文件
+├── .vscode/
+│   ├── settings.json                    全仓库唯一配置：隐藏 .lake、LaTeX 中间文件与 PDF，排除搜索与监视
+│   └── tasks.json                       批量清理与编译任务
+├── AGENTS.md                             AI 数学对话环境契约
+├── AI Tools/                           工具与可安装插件
+│   ├── DSH Task Notifier/                             任务完成提醒插件（提示音 + 提醒卡片）
+│   ├── Lean-LaTeX Note Sync Plugin/                   Lean ↔ LaTeX 笔记同步插件：环境台账、真实构建、公理检查、步骤回写
+│   └── PDF-LaTeX Reconfiguration Plugin/              PDF → 中文 LaTeX 重构插件（可安装）
 ├── Code/                                论文配套代码
 │   └── Python/
 │       └── Undergraduate Thesis Code/   本科毕业论文的代码、data/ 数据与 figures/ 插图
 ├── ElegantBook/                         ElegantBook 模板官方文档（中英文说明 PDF 与示例源码）
 ├── LaTeX Project/                       LaTeX 笔记工程
 │   ├── MathNote/                        全部笔记，一个学科一个目录
-│   ├── Paper/                           论文
-│   ├── PPT/                             演示文稿
 │   ├── Others/                          其他材料
-│   ├── Template/                        ElegantBook 模板，笔记以 ../../Template/elegantbook 引用
-│   ├── Styles/                          自定义宏与样式（hyperref + cleveref 的交叉引用设置在此）
+│   ├── PPT/                             演示文稿
+│   ├── Paper/                           论文
 │   ├── Sample Files/                    subfiles 拆分示例，新建笔记照此结构
-│   ├── VScode Configuration Files/      latexmk 配方，调用 XeLaTeX + Biber
-│   └── Scratch/                         临时试验，不影响正式文档
+│   ├── Scratch/                         临时试验，不影响正式文档
+│   ├── Styles/                          自定义宏与样式（hyperref + cleveref 的交叉引用设置在此）
+│   ├── Template/                        ElegantBook 模板，笔记以 ../../Template/elegantbook 引用
+│   └── VScode Configuration Files/      latexmk 配方，调用 XeLaTeX + Biber
 ├── Lean Project/                        Lean 4 形式化工程（依赖 mathlib v4.36.0）
 │   ├── AGENTS.md                         形式化与笔记撰写的执行契约（§2.5 一一对应、禁前向引用、书写格式、目录卫生）
 │   ├── MathNote/                        笔记形式化，目录结构即模块名
 │   │   └── PDE/                          偏微分方程（Evans 第 5 章）
-│   │       ├── Chapter5.lean             第 5 章 import 中枢（构建根）
-│   │       ├── Status.lean               文档索引：指向 ENV_AUDIT.md 与 NOTES_ISSUES.md，不维护手写计数
-│   │       ├── Ch05/                     第 5 章正文的 Lean 源，按节前缀命名 —— S01* → 5.1、S02* → 5.2、…、S09* → 5.9
-│   │       │   ├── S00_Carrier.lean        载体重心：extMemWkpOnLoc 与全空间载体之间的桥
+│   │       ├── AdditionalTopics/         习题与本册附加课题
+│   │       ├── Approximation/            磨光、逼近与单位分解
+│   │       ├── Archive/                  归档与构建脚本
+│   │       ├── Ch05/                     第 5 章正文的 Lean 源，按节前缀命名：S01* → 5.1、S02* → 5.2、…、S09* → 5.9
+│   │       │   ├── ENV_AUDIT.md            环境 ↔ Lean 声明的一一对应表（逐 label、行号、六条标准）
+│   │       │   ├── FIDELITY.md             保真协议：载体策略、允许引用的白名单、偏离登记规则
+│   │       │   ├── NOTES_ISSUES.md         笔记侧问题台账（陈述为假、证明跳步等）
+│   │       │   ├── S00_Carrier.lean        载体枢纽：extMemWkpOnLoc 与全空间载体之间的桥
 │   │       │   ├── S01*_*.lean             Hölder 空间（§5.1）
 │   │       │   ├── S02*_*.lean             Sobolev 空间与弱导数（§5.2）
 │   │       │   ├── S03*_*.lean             磨光与逼近（§5.3）
@@ -36,40 +49,27 @@ Math Project/
 │   │       │   ├── S06*_*.lean             Sobolev / Poincaré / Morrey 不等式（§5.6）
 │   │       │   ├── S07*_*.lean             Rellich--Kondrachov 紧性（§5.7）
 │   │       │   ├── S08*_*.lean             Fourier 刻画 H^k 与 H^s、Hardy、BMO（§5.8）
-│   │       │   ├── S09*_*.lean             H^{-1}、含时间空间、Evans 定理 4（§5.9）
-│   │       │   ├── ENV_AUDIT.md            环境 ↔ Lean 声明的一一对应表（逐 label、行号、六条标准）
-│   │       │   ├── NOTES_ISSUES.md         笔记侧问题台账（陈述为假、证明跳步等）
-│   │       │   └── FIDELITY.md             保真协议：载体策略、允许引用的白名单、偏离登记规则
-│   │       ├── WeakDeriv/                弱导数与 Sobolev 空间（跨章复用）
-│   │       ├── Approximation/            磨光、逼近与单位分解
-│   │       ├── DifferenceQuotient/       差商
-│   │       ├── Trace/                    迹与零迹刻画
-│   │       ├── Inequalities/             GNS、Morrey、Hardy
+│   │       │   └── S09*_*.lean             H^{-1}、含时间空间、Evans 定理 4（§5.9）
+│   │       ├── Chapter5.lean             第 5 章 import 中枢（构建根）
 │   │       ├── Compactness/              Rellich--Kondrachov
+│   │       ├── DifferenceQuotient/       差商
 │   │       ├── Extension/                边界拉直与扩张定理
 │   │       ├── Fourier/                  Fourier 刻画 H^k 与 H^s
-│   │       ├── TimeCalculus/             时间正则性与抽象微积分
 │   │       ├── Holder/                   Hölder 空间
-│   │       ├── AdditionalTopics/         习题与本册附加课题
+│   │       ├── Inequalities/             GNS、Morrey、Hardy
+│   │       ├── Status.lean               文档索引：指向 ENV_AUDIT.md 与 NOTES_ISSUES.md，不维护手写计数
+│   │       ├── TimeCalculus/             时间正则性与抽象微积分
 │   │       ├── Tools/                    底层工具（线段公式、ACL、磨光等）
-│   │       └── Archive/                  归档与构建脚本
+│   │       ├── Trace/                    迹与零迹刻画
+│   │       └── WeakDeriv/                弱导数与 Sobolev 空间（跨章复用）
+│   ├── MathNote.lean                    库入口：import MathNote 下全部模块
 │   ├── Paper/                           论文形式化
 │   │   └── UndergraduateThesis/Main.lean
-│   ├── MathNote.lean                    库入口：import MathNote 下全部模块
 │   ├── Paper.lean                       库入口：import Paper 下全部模块
-│   ├── lakefile.toml                    包名、构建目标与依赖
 │   ├── lake-manifest.json               依赖版本锁定，自动生成，勿手改
+│   ├── lakefile.toml                    包名、构建目标与依赖
 │   └── lean-toolchain                   固定的 Lean 版本
 ├── MIL/                                 Mathematics in Lean 教材与习题（随仓库提供）
-├── AI Tools/                           工具与可安装插件
-│   ├── PDF-LaTeX Reconfiguration Plugin/               PDF → 中文 LaTeX 重构插件（可安装）
-│   ├── Lean-LaTeX Note Sync Plugin/                    Lean ↔ LaTeX 笔记同步插件：环境台账、真实构建、公理检查、步骤回写
-│   └── DSH Task Notifier/                              任务完成提醒插件（提示音 + 提醒卡片）
-├── AGENTS.md                             AI 数学对话环境契约
-├── .vscode/
-│   ├── settings.json                    全仓库唯一配置：隐藏 .lake、LaTeX 中间文件与 PDF，排除搜索与监视
-│   └── tasks.json                       批量清理与编译任务
-├── .gitignore                           忽略 .lake 与 LaTeX 中间文件
 └── README.md
 ```
 
