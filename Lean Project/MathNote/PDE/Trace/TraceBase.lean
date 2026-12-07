@@ -35,7 +35,7 @@ def traceHalfSpaceAt (i : Fin n) : Set (traceRn n) := {x | 0 < x i}
 /-- 坐标超平面 `{x | x i = 0}`，即 `traceHalfSpaceAt i` 的平边界。 -/
 def traceHyperplaneAt (i : Fin n) : Set (traceRn n) := {x | x i = 0}
 
-/-- **`∂U` 是 `C¹` 的**（`theorem:ch05-零迹函数` 的假设 "`∂U` 为 `C^k`"（取 `k = 1`））。
+/-- **`∂U` 是 `C¹` 的**（`theorem:ch05-零迹函数-一般` 的假设 "`∂U` 为 `C^k`"（取 `k = 1`））。
 
 精确含义：对每个边界点 `x ∈ ∂U`，存在坐标方向 `i`、一个旋转（线性等距同构）
 `e : ℝⁿ ≃ₗᵢ[ℝ] ℝⁿ`、半径 `r > 0`，以及一个 `C¹` 函数 `f`（只沿切向变化，即沿 `eᵢ`
@@ -86,7 +86,7 @@ theorem traceMemCkUpTo_of_contDiff {k : ℕ} {U : Set (traceRn n)} {u : traceRn 
     (hu : ContDiff ℝ (k : ℕ∞) u) : traceMemCkUpTo k U u :=
   ⟨Set.univ, isOpen_univ, Set.subset_univ _, contDiffOn_univ.mpr hu⟩
 
-/-- 曲面测度 `σ = ℋ^{n-1}⌊∂U`（`theorem:ch05-零迹函数` 中的 `σ = ℋ^{n-1}⌊∂U`）。 -/
+/-- 曲面测度 `σ = ℋ^{n-1}⌊∂U`（`theorem:ch05-零迹函数-一般` 中的 `σ = ℋ^{n-1}⌊∂U`）。 -/
 noncomputable def traceSurfaceMeasure (U : Set (traceRn n)) : Measure (traceRn n) :=
   Measure.restrict (Measure.hausdorffMeasure ((n : ℝ) - 1)) (frontier U)
 

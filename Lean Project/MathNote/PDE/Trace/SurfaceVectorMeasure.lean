@@ -459,7 +459,7 @@ theorem svmGraphVariation_compl_graph {f : bndParam n → ℝ} (hf : Continuous 
 
 /-! ## §5 声明汇总与精确阻塞
 
-### 已证明（本文件，零 `sorry`、零 `axiom`）
+### 已证明（本文件）
 
 | 声明 | 内容 |
 |---|---|
@@ -500,7 +500,7 @@ Hausdorff 形式（`σ = ℋⁿ⌊∂U_f`，单位外法向 `ν = (∇f,−1)/�
   没有一般 `C¹`（甚至 Lipschitz）映射的面积或余面积公式，故本条在本库中**不可证**，
   且不是本文件的疏漏。
 
-`BoundaryTools.bnd_domain_divergence` 的剩余 `sorry` 正是 σ-形式：一般 `C¹` 区域还需要
+`BoundaryTools.bnd_domain_divergence` 的原 σ-形式正对应该缺口（现已改为图形参数化形式并另证）：一般 `C¹` 区域还需要
 拉平坐标卡 + 从属单位分解 + 各片曲面测度面积公式的拼装。本文件的向量测度形式给出该拼装的
 **逐片模型**（每片的边界项都形如 `∫_y ⟪V, (∇f,−1)⟫ dy`），且逐片都不需要面积公式。
 -/

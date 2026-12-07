@@ -6,7 +6,7 @@
 
 \section{变分自编码器}\label{section:ch19-变分自编码器}
 
-变分自编码器是同时含编码器分布与解码器分布的概率潜变量模型，其边缘似然含难以处理的积分。训练以证据下界为目标，编码器由单个网络以摊销方式对所有数据点给出近似后验。
+变分自编码器（Kingma and Welling, 2013; Rezende et al., 2014; Doersch, 2016; Kingma and Welling, 2019）是同时含编码器分布与解码器分布的概率潜变量模型。潜变量模型的似然函数关于潜变量的积分无法解析计算，因此训练时使用该似然的近似表示。变分自编码器的关键思想有三：(i) 用证据下界近似似然函数，从而与 EM 算法紧密联系；(ii) 借助摊销推理，即用编码器网络近似 E 步骤中潜变量上的后验分布，而不是精确计算每个数据点的后验；(iii) 用重参数化技巧实现编码器模型的可微分训练（\cref{section:ch15-证据下界}）。变分自编码器是训练非线性潜变量模型的 4 种方法中的第 3 种（\cref{subsection:ch16-四种生成模型}）。
 
 \begin{definition}[变分自编码器]\label{definition:ch19-变分自编码器}
 设 $D,M\in\mathbb{N}$，$D\geqslant1$，$M\geqslant1$，数据 $\bm{x}\in\mathbb{R}^{D}$，潜变量 $\bm{z}\in\mathbb{R}^{M}$。设先验
@@ -21,7 +21,7 @@ p(\bm{x}\mid\bm{w})=\int_{\mathbb{R}^{M}}p(\bm{x}\mid\bm{z},\bm{w})\,p(\bm{z})\,
 \end{definition}
 
 \begin{remark}
-\eqref{align:ch19-边缘似然}的积分一般没有解析表达式，故不能直接对 $\ln p(\bm{x}\mid\bm{w})$ 做梯度优化；变分自编码器改用\cref{definition:ch19-证据下界}的证据下界。变分自编码器是训练非线性潜变量模型的 4 种方法中的第 3 种（\cref{subsection:ch16-四种生成模型}）。$M=0$ 被 $M\geqslant1$ 排除；$p(\bm{z})$ 取标准 Gauss 分布是本节固定的建模假设。
+在图像等连续数据上，条件分布 $p(\bm{x}\mid\bm{z},\bm{w})$ 常取均值为 $\bm{g}(\bm{z},\bm{w})$ 的 Gauss 分布，其中 $\bm{g}$ 是解码器网络。先验 $p(\bm{z})$ 取标准 Gauss 分布是本节固定的建模假设。\eqref{align:ch19-边缘似然}的积分一般没有解析表达式，故不能直接对 $\ln p(\bm{x}\mid\bm{w})$ 做梯度优化。
 \end{remark}
 
 \begin{definition}[证据下界]\label{definition:ch19-证据下界}
@@ -33,7 +33,7 @@ p(\bm{x}\mid\bm{w})=\int_{\mathbb{R}^{M}}p(\bm{x}\mid\bm{z},\bm{w})\,p(\bm{z})\,
 \end{definition}
 
 \begin{remark}
-本定义与\cref{definition:ch16-证据下界}一致，只是把联合密度写成 $p(\bm{x}\mid\bm{z},\bm{w})p(\bm{z})$；当 $q=q(\cdot\mid\bm{x},\bm{\phi})$ 时即为变分自编码器的训练目标。
+当联合密度取 $p(\bm{x}\mid\bm{z},\bm{w})p(\bm{z})$、变分分布取 $q(\cdot\mid\bm{x},\bm{\phi})$ 时，\eqref{align:ch19-elbo} 就是变分自编码器的训练目标；ELBO 的一般定义见\cref{definition:ch16-证据下界}。对数似然难以直接计算，但下界可以用蒙特卡洛方法估计，从而近似真实对数似然的值。
 \end{remark}
 
 \begin{proposition}[证据下界分解]\label{proposition:ch19-ELBO分解}
@@ -78,8 +78,10 @@ p(\bm{x}\mid\bm{w})=\int_{\mathbb{R}^{M}}p(\bm{x}\mid\bm{z},\bm{w})\,p(\bm{z})\,
 由独立同分布，$p(\mathcal{D}\mid\bm{w})=\prod_{n=1}^{N}p(\bm{x}_n\mid\bm{w})$，取对数得 $\ln p(\mathcal{D}\mid\bm{w})=\sum_{n}\ln p(\bm{x}_n\mid\bm{w})$。对每个 $n$ 用\cref{proposition:ch19-ELBO分解}，再把 $n$ 个等式相加，即得\eqref{align:ch19-总elbo}与\eqref{align:ch19-逐点elbo}。
 \end{proof}
 
+这里为每个数据向量 $\bm{x}_n$ 引入单独的潜变量 $\bm{z}_n$，与混合模型和概率 PCA 中的做法相同。每个潜变量都有自己的独立分布 $q_n(\bm{z}_n)$，可以单独优化（\cref{section:ch15-Gauss混合分布}、\cref{section:ch16-概率潜变量}）。
+
 \begin{remark}
-由\eqref{align:ch19-总elbo}，固定 $\bm{w}$ 时最大化下界等价于最小化 $\sum_n\operatorname{KL}(q_n\,\|\,p(\bm{z}_n\mid\bm{x}_n,\bm{w}))$。取 $q_n$ 为精确后验时 KL 为零，下界等于真实对数似然，这正是 EM 算法 E 步骤的做法（\cref{section:ch15-证据下界}）。对深度生成模型，精确后验一般不属于编码器所用的分布族，故 KL 不为零，\cref{figure:ch19-后验分布}给出一个后验为双模态的例子（\cref{section:ch16-非线性潜变量模型}）。
+由\eqref{align:ch19-总elbo}，固定 $\bm{w}$ 时最大化下界等价于最小化 $\sum_n\operatorname{KL}(q_n\,\|\,p(\bm{z}_n\mid\bm{x}_n,\bm{w}))$。在简单高斯混合模型和概率 PCA 模型中，可以在 EM 算法的 E 步骤中精确计算这些后验分布，即取 $q_n$ 为精确后验；此时 KL 为零，下界等于真实对数似然（\cref{section:ch15-em算法}、\cref{subsection:ch16-PCA的EM算法}）。对深度生成模型，精确后验一般不属于编码器所用的分布族，故 KL 不为零；\cref{figure:ch19-后验分布}给出后验为双模态的例子（\cref{section:ch16-非线性潜变量模型}）。
 \end{remark}
 
 \begin{proposition}[后验与最优变分分布]\label{proposition:ch19-VAE后验}
@@ -97,14 +99,14 @@ p(\bm{z}\mid\bm{x},\bm{w})=\frac{p(\bm{x}\mid\bm{z},\bm{w})\,p(\bm{z})}{p(\bm{x}
 (i) 由 $p(\bm{x}\mid\bm{w})=\int p(\bm{x}\mid\bm{z},\bm{w})p(\bm{z})\,\mathrm{d}\bm{z}>0$ 与条件密度的定义，$p(\bm{z}\mid\bm{x},\bm{w})=p(\bm{x}\mid\bm{z},\bm{w})p(\bm{z})/p(\bm{x}\mid\bm{w})$。(ii) 由\cref{proposition:ch19-ELBO分解}，$\mathcal{L}(q,\bm{w})=\ln p(\bm{x}\mid\bm{w})$ 等价于 $\operatorname{KL}(q\,\|\,p(\cdot\mid\bm{x},\bm{w}))=0$，再由\cref{proposition:ch16-KL非负}的等号条件得 $q=p(\cdot\mid\bm{x},\bm{w})$ 几乎处处。(iii) 若某个 $\bm{\phi}$ 使等号成立，则由 (ii) 精确后验属于该参数族，与假设矛盾。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.9\textwidth]{ch19-fig516-posterior.png}
-\caption{非线性潜变量模型的后验：先验 $p(\bm{z})$ 单模态，而数据点 $\bm{x}^{*}$ 处的后验 $p(\bm{z}\mid\bm{x}^{*})$ 双模态；右图为香蕉形的边缘分布 $p(\bm{x})$（Prince, 2020）。}
+\caption{非线性潜变量模型的后验：边缘分布 $p(\bm{x})$（右图）呈香蕉形，数据点 $\bm{x}^{*}$ 更接近香蕉形的尖端；后验 $p(\bm{z}\mid\bm{x}^{*})$ 双模态，即使先验 $p(\bm{z})$ 是单模态的（Prince, 2020）。}
 \label{figure:ch19-后验分布}
 \end{figure}
 
-对深度生成模型，\eqref{align:ch19-后验}的分子可直接计算，分母由\eqref{align:ch19-边缘似然}给出，难以解析计算。为每个数据点单独参数化 $q_n$ 并数值优化，需要在每次更新 $\bm{w}$ 后重新优化全部 $q_n$，计算成本高；因此改用单个编码器网络给出全部近似后验。
+对深度生成模型，\eqref{align:ch19-后验}的分子可直接计算，分母由\eqref{align:ch19-边缘似然}给出，难以解析计算。原则上可以为每个分布 $q_n(\bm{z}_n)$ 单独建立参数化模型并进行数值优化，但参数个数随 $N$ 增长，计算成本很高，特别是对于大数据集；而且在每次更新 $\bm{w}$ 后都需要重新优化全部 $q_n$。因此改用第二个神经网络给出全部近似后验，形成更有效的近似框架。
 
 \subsection{摊销推理}\label{subsection:ch19-摊销推理}
 
@@ -129,34 +131,34 @@ q(\bm{z}\mid\bm{x},\bm{\phi})=\prod_{j=1}^{M}\mathcal{N}\bigl(z_j\mid\mu_j(\bm{x
 \end{definition}
 
 \begin{remark}
-均值 $\mu_j(\bm{x},\bm{\phi})$ 取值于 $\mathbb{R}$，相应的输出单元可取线性激活函数；方差 $\sigma_j^{2}(\bm{x},\bm{\phi})$ 非负，而为使 $q$ 为概率密度须严格为正，相应的输出单元通常取指数函数 $\exp(\cdot)$（原书 p487）。对角协方差假设使 $q$ 的分量独立，这是对近似族的限制。
+均值 $\mu_j(\bm{x},\bm{\phi})$ 取值于 $\mathbb{R}$，相应的输出单元可取线性激活函数；方差 $\sigma_j^{2}(\bm{x},\bm{\phi})$ 须非负，而为使 $q$ 为概率密度须严格为正，相应的输出单元通常取指数函数 $\exp(\cdot)$。对角协方差假设使 $q$ 的分量独立，这是对近似族的限制。
 \end{remark}
 
-变分自编码器包含参数独立但可联合训练的两个网络：编码器把数据向量映射到潜空间，解码器把潜空间向量映射回数据空间；与确定性自编码器的区别在于潜空间上定义了概率分布。
+变分自编码器包含两个参数独立但可联合训练的网络：编码器把数据向量映射到潜空间，解码器把潜空间向量映射回数据空间；与确定性自编码器的区别在于潜空间上定义了概率分布。编码器按贝叶斯定理计算解码器的近似概率逆过程，即根据观测数据推断潜变量的分布。
 
-目标函数\eqref{align:ch19-总elbo}现在同时依赖 $\bm{w}$ 与 $\bm{\phi}$，可用基于梯度的优化方法联合优化，通常采用小批量随机梯度下降；概念上也可交替优化 $\bm{\phi}$ 与 $\bm{w}$。
+证据下界 $\sum_n\mathcal{L}_n$（见\eqref{align:ch19-总elbo}）现在同时依赖 $\bm{w}$ 与 $\bm{\phi}$，可用基于梯度的优化方法联合优化，通常采用小批量随机梯度下降；概念上也可交替优化 $\bm{\phi}$ 与 $\bm{w}$（\cref{figure:ch19-elbo优化}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.82\textwidth]{ch19-fig517-elbo-opt.png}
-\caption{证据下界的优化：(a) 固定 $\bm{w}$ 优化 $\bm{\phi}$ 以提高下界；(b) 固定 $\bm{\phi}$ 优化 $\bm{w}$ 以增大下界；蓝色下界曲线始终位于红色对数似然曲线之下。}
+\caption{证据下界的优化：(a) 固定解码器参数 $\bm{w}$，优化编码器参数 $\bm{\phi}$ 以提高下界；(b) 固定 $\bm{\phi}$，优化 $\bm{w}$ 以增大下界；蓝色 ELBO 曲线始终位于红色对数似然曲线之下，因为编码器网络通常无法完全匹配真实后验分布。}
 \label{figure:ch19-elbo优化}
 \end{figure}
 
 \begin{remark}
-ELBO 优化与 EM 算法的区别是：对给定的 $\bm{w}$，优化 $\bm{\phi}$ 通常不能把 KL 散度降到零，因为编码器网络不能精确表示真实后验。原书列出三个原因：真实条件后验未必服从因子分解的 Gauss 分布；大型神经网络的灵活性仍有上限；训练过程只是近似优化。因此下界与真实对数似然之间存在残差。\cref{figure:ch19-em与elbo}总结了二者的关系。
+ELBO 优化与 EM 算法的区别是：对给定的 $\bm{w}$，优化 $\bm{\phi}$ 通常不能把 KL 散度降到零，因为编码器网络不能精确表示真实后验。尽管深度神经网络编码器非常灵活，它仍不能精确模拟真实后验，原因有三：真实条件后验未必服从因子分解的 Gauss 分布；即使大型神经网络也存在灵活性限制；训练过程只是近似优化。因此下界与真实对数似然之间存在残差。\cref{figure:ch19-em与elbo}总结了二者的关系。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{ch19-fig518-em-elbo.png}
-\caption{EM 算法与 ELBO 优化的对比：(a) EM 的 E 步骤精确，每步后下界与对数似然的差降为零；(b) ELBO 优化联合更新编码器参数 $\bm{\phi}$（类似 E 步骤）与解码器参数 $\bm{w}$（类似 M 步骤）。}
+\caption{EM 算法与 ELBO 优化的关系：(a) EM 在 E 步骤更新变分后验分布、在 M 步骤更新模型参数，E 步骤精确，每步之后下界与对数似然的差距降为零；(b) ELBO 优化联合更新编码器参数 $\bm{\phi}$（类似 E 步骤）与解码器参数 $\bm{w}$（类似 M 步骤）。}
 \label{figure:ch19-em与elbo}
 \end{figure}
 
 \subsection{重参数化技巧}\label{subsection:ch19-重参数化}
 
-下界\eqref{align:ch19-逐点elbo}仍难以直接计算，因为对 $\bm{z}_n$ 的积分中被积函数含解码器网络。数据点 $\bm{x}_n$ 对下界的贡献可写成如下形式。
+下界\eqref{align:ch19-逐点elbo}仍难以直接计算：在关于 $\bm{z}_n$ 的积分中，解码器网络使被积函数对潜变量产生复杂的依赖关系。对数据点 $\bm{x}_n$，其对下界的贡献可写成如下形式。
 
 \begin{proposition}[逐点 ELBO 的 KL 形式]\label{proposition:ch19-逐点ELBO分解}
 设 $q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})$ 为概率密度，$p(\bm{z}_n)$ 为先验，$p(\bm{x}_n\mid\bm{z}_n,\bm{w})$ 为解码器密度，且当 $q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})>0$ 时 $p(\bm{x}_n\mid\bm{z}_n,\bm{w})p(\bm{z}_n)>0$。则
@@ -196,7 +198,7 @@ p(\bm{z})=\prod_{j=1}^{M}\mathcal{N}\bigl(z_j\mid0,1\bigr).
 \end{proof}
 
 \begin{remark}
-原书 (19.15) 的右端印为 $\frac{1}{2}\sum_j\{1+\ln\sigma_j^{2}-\mu_j^{2}-\sigma_j^{2}\}$，该式等于 $-\operatorname{KL}$，由 $\ln x\leqslant x-1$ 知其非正，与 KL 散度的非负性矛盾；原书 (19.19) 与算法 19.1 正是把该项作为 $-\operatorname{KL}$ 使用。本节按 KL 散度的定义写出\eqref{align:ch19-klGauss}。
+\eqref{align:ch19-klGauss} 的右端非负，因为它是 KL 散度。在\eqref{align:ch19-逐点elbo拆分}中该项以 $-\operatorname{KL}$ 的形式出现；在\eqref{align:ch19-完整损失}中，每个 $j$ 的括号项 $\frac{1}{2}\{1+\ln\sigma_{nj}^{2}-\mu_{nj}^{2}-\sigma_{nj}^{2}\}$ 等于 $-\operatorname{KL}(\mathcal{N}(\mu_{nj},\sigma_{nj}^{2})\,\|\,\mathcal{N}(0,1))$。
 \end{remark}
 
 对\eqref{align:ch19-逐点elbo拆分}的第一项，用蒙特卡洛方法近似 $\bm{z}_n$ 上的积分：
@@ -204,14 +206,16 @@ p(\bm{z})=\prod_{j=1}^{M}\mathcal{N}\bigl(z_j\mid0,1\bigr).
 \int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln p(\bm{x}_n\mid\bm{z}_n,\bm{w})\,\mathrm{d}\bm{z}_n
 \approx\frac{1}{L}\sum_{l=1}^{L}\ln p\bigl(\bm{x}_n\mid\bm{z}_n^{(l)},\bm{w}\bigr),\label{align:ch19-蒙特卡洛}
 \end{align}
-其中 $\bm{z}_n^{(l)}$ 从 $q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})$ 中抽取。关于 $\bm{w}$ 求梯度可直接进行；关于 $\bm{\phi}$ 的梯度不能由固定样本直接得到，因为 $\bm{\phi}$ 同时决定采样分布 $q$。
+其中 $\bm{z}_n^{(l)}$ 从 $q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})$ 中抽取。关于 $\bm{w}$ 求梯度可直接进行；关于 $\bm{\phi}$ 的梯度不能由固定样本直接得到，因为 $\bm{\phi}$ 同时决定采样分布 $q$。样本是固定值，无法对 $\bm{\phi}$ 求导。从概念上说，把潜变量 $\bm{z}_n$ 固定到特定样本值的过程阻止了误差信号向编码器网络反向传播（\cref{figure:ch19-重参数化阻断}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.78\textwidth]{ch19-fig519-reparam-block.png}
 \caption{将潜变量 $\bm{z}$ 固定到采样值阻止误差信号反向传播到编码器网络。}
 \label{figure:ch19-重参数化阻断}
 \end{figure}
+
+重参数化技巧通过重新设计蒙特卡洛采样过程，使关于 $\bm{\phi}$ 的导数可以显式计算。
 
 \begin{definition}[重参数化]\label{definition:ch19-重参数化}
 设 $q(\bm{z}\mid\bm{x},\bm{\phi})$ 为编码器分布，$r$ 为 $\mathbb{R}^{K}$ 上的概率分布，$T_{\bm{x},\bm{\phi}}\colon\mathbb{R}^{K}\to\mathbb{R}^{M}$ 为可测映射。若取 $\bm{\varepsilon}\sim r$ 与 $\bm{z}=T_{\bm{x},\bm{\phi}}(\bm{\varepsilon})$ 时 $\bm{z}$ 的分布等于 $q(\cdot\mid\bm{x},\bm{\phi})$，则称 $\bm{z}=T_{\bm{x},\bm{\phi}}(\bm{\varepsilon})$ 为 $q(\cdot\mid\bm{x},\bm{\phi})$ 的\textbf{重参数化}（reparameterization）；称用该表示把关于 $\bm{\phi}$ 的梯度写成对固定分布 $r$ 的期望的方法为\textbf{重参数化技巧}（reparameterization trick）。
@@ -243,16 +247,12 @@ f_z(t)=\frac{1}{\sigma}\varphi\Bigl(\frac{t-\mu}{\sigma}\Bigr)
 $\sigma=0$ 时 $z=\mu$ 为退化分布，密度不存在，故命题要求 $\sigma>0$。\cref{exercise:ch19-02}即本命题。对对角 Gauss 编码器，各分量独立，逐分量应用本命题即得 $\bm{z}\sim\prod_j\mathcal{N}(\mu_j,\sigma_j^{2})$。
 \end{remark}
 
-对\eqref{align:ch19-编码器}的对角 Gauss 编码器，取 $\varepsilon_{nj}^{(l)}\sim\mathcal{N}(0,1)$ 相互独立，并令 $\sigma_j(\bm{x},\bm{\phi})=\sqrt{\sigma_j^{2}(\bm{x},\bm{\phi})}$。样本由
+对\eqref{align:ch19-编码器}的对角 Gauss 编码器，取 $\varepsilon_{nj}^{(l)}\sim\mathcal{N}(0,1)$ 相互独立，并令 $\sigma_j(\bm{x},\bm{\phi})=\sqrt{\sigma_j^{2}(\bm{x},\bm{\phi})}$。不直接对 $\bm{z}$ 采样，而是对 $\bm{\varepsilon}$ 采样，再由
 \begin{align}
 z_{nj}^{(l)}=\mu_j(\bm{x}_n,\bm{\phi})+\sigma_j(\bm{x}_n,\bm{\phi})\,\varepsilon_{nj}^{(l)},\qquad
 j=1,\cdots,M,\quad l=1,\cdots,L\label{align:ch19-重参数化样本}
 \end{align}
-给出，其中 $\sigma_j$ 为标准差。
-
-\begin{remark}
-原书 (19.18) 印为 $z_{nj}^{(l)}=\mu_j(\bm{x}_n,\bm{\phi})\varepsilon_{nj}^{(l)}+\sigma_j^{2}(\bm{x}_n,\bm{\phi})$，与本节\eqref{align:ch19-重参数化采样}（$z=\sigma\varepsilon+\mu$）及本节\eqref{align:ch19-完整损失}中 $z_{nj}^{(l)}=\sigma_{nj}\varepsilon_{nj}^{(l)}+\mu_{nj}$ 的定义不符；正确形式为\eqref{align:ch19-重参数化样本}，其中 $\sigma_j$ 为标准差。算法 19.1 的对应行同此。
-\end{remark}
+计算对应的样本，其中 $\sigma_j$ 为标准差。该式显式建立了 $\bm{\phi}$ 与采样值之间的依赖关系，使梯度计算可行。
 
 \begin{proposition}[重参数化梯度]\label{proposition:ch19-重参数化梯度}
 设 $\Phi\subseteq\mathbb{R}^{p}$ 为开集，$\mu\colon\Phi\to\mathbb{R}$ 与 $\sigma\colon\Phi\to(0,\infty)$ 连续可微，$F\colon\mathbb{R}\to\mathbb{R}$ 连续可微，$\varepsilon\sim\mathcal{N}(0,1)$，$z(\bm{\phi})=\mu(\bm{\phi})+\sigma(\bm{\phi})\varepsilon$，$L(\bm{\phi})=\mathbb{E}[F(z(\bm{\phi}))]$。若存在可积函数 $h$ 使
@@ -288,10 +288,10 @@ L(\bm{\phi})=\int_{\mathbb{R}}F\bigl(\mu(\bm{\phi})+\sigma(\bm{\phi})\varepsilon
 取 $F(z)=\ln p(\bm{x}_n\mid z,\bm{w})$ 并逐分量应用\cref{proposition:ch19-重参数化梯度}，得到\eqref{align:ch19-逐点elbo拆分}第一项关于 $\bm{\phi}$ 的梯度。另一种估计器由得分函数恒等式（\cref{exercise:ch19-01}）给出，它无须重参数化，但方差很大（Williams, 1992）；重参数化技巧因此也可看作一种方差降低技术。重参数化可推广到其他连续分布，但不适用于离散分布。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{ch19-fig519-reparam-flow.png}
-\caption{重参数化技巧对独立随机变量 $\bm{\varepsilon}$ 的样本做计算，使误差信号可反向传播到编码器网络。}
+\caption{重参数化技巧对独立随机变量 $\bm{\varepsilon}$ 的样本做计算，而不是直接采样 $\bm{z}$，从而使误差信号可反向传播到编码器网络；得到的模型可用基于梯度的优化学习编码器与解码器的参数。}
 \label{figure:ch19-重参数化流}
 \end{figure}
 
@@ -301,7 +301,7 @@ L(\bm{\phi})=\int_{\mathbb{R}}F\bigl(\mu(\bm{\phi})+\sigma(\bm{\phi})\varepsilon
 \wideparen{\mathcal{L}}=\sum_{n=1}^{N}\Bigl\{\frac{1}{2}\sum_{j=1}^{M}\bigl\{1+\ln\sigma_{nj}^{2}-\mu_{nj}^{2}-\sigma_{nj}^{2}\bigr\}
 +\frac{1}{L}\sum_{l=1}^{L}\ln p\bigl(\bm{x}_n\mid\bm{z}_n^{(l)},\bm{w}\bigr)\Bigr\},\label{align:ch19-完整损失}
 \end{align}
-其中 $\mu_{nj}=\mu_j(\bm{x}_n,\bm{\phi})$，$\sigma_{nj}^{2}=\sigma_j^{2}(\bm{x}_n,\bm{\phi})$。则 $\mathbb{E}[\wideparen{\mathcal{L}}]=\sum_{n=1}^{N}\mathcal{L}_n(\bm{w},\bm{\phi})$，即 $\wideparen{\mathcal{L}}$ 是数据集证据下界的无偏蒙特卡洛估计；并且\eqref{align:ch19-完整损失}中的第一项等于 $-\operatorname{KL}(q(\bm{z}\mid\bm{x}_n,\bm{\phi})\,\|\,p(\bm{z}))$。
+其中 $\mu_{nj}=\mu_j(\bm{x}_n,\bm{\phi})$，$\sigma_{nj}^{2}=\sigma_j^{2}(\bm{x}_n,\bm{\phi})$。则 $\mathbb{E}[\wideparen{\mathcal{L}}]=\sum_{n=1}^{N}\mathcal{L}_n(\bm{w},\bm{\phi})$，即 $\wideparen{\mathcal{L}}$ 是数据集证据下界的无偏蒙特卡洛估计；并且\eqref{align:ch19-完整损失}中的第一个求和项等于 $-\sum_{n=1}^{N}\operatorname{KL}(q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\,\|\,p(\bm{z}_n))$。
 \end{proposition}
 \begin{proof}
 由\eqref{align:ch19-klGauss}，对每个 $j$，
@@ -309,7 +309,7 @@ L(\bm{\phi})=\int_{\mathbb{R}}F\bigl(\mu(\bm{\phi})+\sigma(\bm{\phi})\varepsilon
 \frac{1}{2}\bigl\{1+\ln\sigma_{nj}^{2}-\mu_{nj}^{2}-\sigma_{nj}^{2}\bigr\}
 =-\operatorname{KL}\bigl(\mathcal{N}(\mu_{nj},\sigma_{nj}^{2})\,\|\,\mathcal{N}(0,1)\bigr),
 \end{align*}
-故第一项对 $j$ 求和等于 $-\operatorname{KL}(q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\,\|\,p(\bm{z}_n))$。又由\cref{proposition:ch19-重参数化分布}，$\bm{z}_n^{(l)}$ 的分布为 $q(\cdot\mid\bm{x}_n,\bm{\phi})$，故
+故对每个 $n$，第一个求和项中关于 $j$ 的和等于 $-\operatorname{KL}(q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\,\|\,p(\bm{z}_n))$。又由\cref{proposition:ch19-重参数化分布}，$\bm{z}_n^{(l)}$ 的分布为 $q(\cdot\mid\bm{x}_n,\bm{\phi})$，故
 \begin{align*}
 \mathbb{E}\bigl[\ln p(\bm{x}_n\mid\bm{z}_n^{(l)},\bm{w})\bigr]
 =\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln p(\bm{x}_n\mid\bm{z}_n,\bm{w})\,\mathrm{d}\bm{z}_n.
@@ -317,7 +317,9 @@ L(\bm{\phi})=\int_{\mathbb{R}}F\bigl(\mu(\bm{\phi})+\sigma(\bm{\phi})\varepsilon
 对 $l$ 取平均不改变期望；对 $n$ 求和并用\eqref{align:ch19-逐点elbo拆分}得 $\mathbb{E}[\wideparen{\mathcal{L}}]=\sum_n\mathcal{L}_n(\bm{w},\bm{\phi})$。
 \end{proof}
 
-\eqref{align:ch19-完整损失}中每个数据点的样本数 $L$ 通常取 $1$，即用单个样本估计证据下界。该估计有噪声，但随机梯度优化本身有噪声，这种设置在整体上仍能实现更高效的参数优化。算法 19.1 总结 VAE 的训练过程，为清晰起见省略小批量数据点的细节。
+\eqref{align:ch19-完整损失}中每个数据点的样本数 $L$ 通常取 $1$，即用单个样本估计证据下界。该估计有噪声，但随机梯度优化本身有噪声，这种设置在整体上仍能实现更高效的参数优化。
+
+训练时，对小批量中的每个数据点，先通过编码器网络前向传播计算近似潜变量分布的均值与方差，用重参数化技巧从该分布采样，再把样本通过解码器网络前向传播以计算证据下界\eqref{align:ch19-完整损失}，最后用自动微分计算关于 $\bm{w}$ 与 $\bm{\phi}$ 的梯度。算法 19.1 总结变分自编码器的训练过程，为清晰起见省略小批量数据点的细节。
 
 \begin{center}
 \setlength{\fboxsep}{7pt}%
@@ -335,7 +337,7 @@ L(\bm{\phi})=\int_{\mathbb{R}}F\bigl(\mu(\bm{\phi})+\sigma(\bm{\phi})\varepsilon
 \hspace*{1.5em}$\mathcal{L}\leftarrow0$\\
 \hspace*{1.5em}\textbf{for} $j\in\{1,\cdots,M\}$ \textbf{do}\\
 \hspace*{3em}$\varepsilon_{nj}\sim\mathcal{N}(0,1)$\\
-\hspace*{3em}$z_{nj}\leftarrow\mu_j(\bm{x}_n,\bm{\phi})+\sigma_j(\bm{x}_n,\bm{\phi})\,\varepsilon_{nj}$ \quad // 重参数化采样\\
+\hspace*{3em}$z_{nj}\leftarrow\mu_j(\bm{x}_n,\bm{\phi})+\sigma_j(\bm{x}_n,\bm{\phi})\,\varepsilon_{nj}$\\
 \hspace*{3em}$\mathcal{L}\leftarrow\mathcal{L}+\frac{1}{2}\bigl\{1+\ln\sigma_{nj}^{2}-\mu_{nj}^{2}-\sigma_{nj}^{2}\bigr\}$\\
 \hspace*{1.5em}\textbf{end for}\\
 \hspace*{1.5em}$\mathcal{L}\leftarrow\mathcal{L}+\ln p(\bm{x}_n\mid\bm{z}_n,\bm{w})$\\
@@ -350,16 +352,22 @@ L(\bm{\phi})=\int_{\mathbb{R}}F\bigl(\mu(\bm{\phi})+\sigma(\bm{\phi})\varepsilon
 训练完成后舍弃编码器，从先验 $p(\bm{z})$ 采样并经解码器网络前向传播，即得数据空间中的样本。评估新测试点 $\hat{\bm{x}}$ 时对数似然不可计算，可用\eqref{align:ch19-逐点elbo}作为近似；从 $q(\bm{z}\mid\hat{\bm{x}},\bm{\phi})$ 采样比从 $p(\bm{z})$ 采样给出的估计更准确。
 
 \begin{remark}
-应用于图像数据时，编码器通常基于卷积操作，解码器基于转置卷积操作（\cref{definition:ch10-转置卷积}）。
+变分自编码器有许多变种。应用于图像数据时，编码器通常基于卷积操作，解码器基于转置卷积操作（有时也称反卷积）（\cref{definition:ch10-转置卷积}）。
 \end{remark}
 
 \begin{definition}[条件变分自编码器]\label{definition:ch19-条件变分自编码器}
-设 $L\geqslant1$，$\bm{c}\in\mathbb{R}^{L}$ 为条件变量。若编码器与解码器都把 $\bm{c}$ 作为额外输入，即
+设 $C\geqslant1$，$\bm{c}\in\mathbb{R}^{C}$ 为条件变量。若编码器与解码器都把 $\bm{c}$ 作为额外输入，即
 \begin{align*}
 q=q(\bm{z}\mid\bm{x},\bm{c},\bm{\phi}),\qquad p=p(\bm{x}\mid\bm{z},\bm{c},\bm{w}),
 \end{align*}
 且潜变量的先验取 $p(\bm{z})$ 或条件分布 $p(\bm{z}\mid\bm{c})$，则称该模型为\textbf{条件变分自编码器}（conditional variational autoencoder）；$p(\bm{z}\mid\bm{c})=p(\bm{z})$ 时退化为\cref{definition:ch19-变分自编码器}的变分自编码器。
 \end{definition}
+
+\begin{remark}
+例如，生成物体图像时，$\bm{c}$ 可以表示物体的类别；潜变量的先验既可以是简单的高斯分布，也可以是由另一个神经网络给出的条件分布 $p(\bm{z}\mid\bm{c})$，训练与测试过程与无条件情形类似。
+\end{remark}
+
+$\operatorname{KL}(q(\bm{z}\mid\bm{x},\bm{\phi})\,\|\,p(\bm{z}))$ 项鼓励编码器分布接近先验分布，从而使解码器在生成模式下从 $p(\bm{z})$ 采样时能够产生逼真的输出。训练变分自编码器时可能出现一个问题：变分分布 $q(\bm{z}\mid\bm{x},\bm{\phi})$ 收敛到先验 $p(\bm{z})$，这意味着变分分布没有从输入 $\bm{x}$ 学到有价值的信息。此时潜在编码被忽略，因为它对输入 $\bm{x}$ 没有区分能力。这称为\textbf{后验崩塌}（posterior collapse）。此时若取一个输入，先编码再解码，将得到看起来模糊不清的重建结果，KL 散度 $\operatorname{KL}(q(\bm{z}\mid\bm{x},\bm{\phi})\,\|\,p(\bm{z}))$ 接近于零。
 
 \begin{definition}[后验崩塌]\label{definition:ch19-后验崩塌}
 设 $q(\bm{z}\mid\bm{x},\bm{\phi})$ 为变分自编码器的编码器分布，$p(\bm{z})$ 为先验。若对给定的 $\bm{\phi}$ 存在概率密度 $q_0$ 使
@@ -370,10 +378,10 @@ q(\bm{z}\mid\bm{x},\bm{\phi})=q_0(\bm{z})
 \end{definition}
 
 \begin{remark}
-后验崩塌时 KL 项为零，编码器不提供关于 $\bm{x}$ 的信息；对一个输入先编码再解码，得到的是模糊的重建结果（原书 p491）。原书用“KL 散度接近于零”描述训练中的近似情形，\cref{definition:ch19-后验崩塌}给出其精确形式。
+\cref{definition:ch19-后验崩塌}给出 KL 项恰为零的精确情形；训练中更常见的是 KL 项接近于零，此时编码器保留的关于 $\bm{x}$ 的信息很少，重建结果模糊。
 \end{remark}
 
-另一种问题是潜在编码没有被压缩：重建结果高度准确，但从 $p(\bm{z})$ 采样并经解码器生成的样本质量差，此时 KL 散度相对较大，变分分布与先验差异大。这两类问题都可通过在 KL 项前引入系数 $\beta$ 控制正则化强度来处理：
+另一种问题是潜在编码没有被压缩：重建结果高度准确，但从 $p(\bm{z})$ 采样并经解码器生成的样本质量差，此时 KL 散度相对较大，变分分布与先验差异大。这两种问题都可通过在 KL 项前引入系数 $\beta$（Higgins et al., 2017）控制正则化强度来处理：
 \begin{align}
 \mathcal{L}_{\beta}(\bm{\phi},\bm{w})=\sum_{n=1}^{N}\Bigl\{\int q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\ln p(\bm{x}_n\mid\bm{z}_n,\bm{w})\,\mathrm{d}\bm{z}_n
 -\beta\operatorname{KL}\bigl(q(\bm{z}_n\mid\bm{x}_n,\bm{\phi})\,\|\,p(\bm{z}_n)\bigr)\Bigr\},\label{align:ch19-beta目标}
@@ -381,15 +389,11 @@ q(\bm{z}\mid\bm{x},\bm{\phi})=q_0(\bm{z})
 其中 $\beta>0$；$\beta=1$ 时\eqref{align:ch19-beta目标}即\eqref{align:ch19-逐点elbo拆分}的求和。
 
 \begin{remark}
-$\beta>1$ 加强编码器分布向先验的压缩，$\beta<1$ 减弱该压缩；$\beta$ 也可按退火调度设置，即从较小值开始并在训练期间逐渐增大。原书建议重建结果差时增大 $\beta$、生成样本差时减小 $\beta$；在\eqref{align:ch19-beta目标}中 $\beta$ 乘在 KL 项上，增大 $\beta$ 会加强压缩、倾向于使重建变差，故该调节方向与目标函数的符号相反。
+这里采用 $\beta$ 乘在 KL 项上的约定。$\beta>1$ 加强编码器分布向先验的压缩，$\beta<1$ 减弱该压缩；$\beta$ 也可按退火调度设置，即从较小值开始并在训练期间逐渐增大。在该约定下，加强正则化会改善从先验采样生成的样本、但倾向于使重建变差，减弱正则化则相反；因此重建结果差时应减小 $\beta$，生成样本差时应增大 $\beta$。
 \end{remark}
 
 \begin{remark}
-原书在讨论后验崩塌与 $\beta$ 时把 KL 项称为式 (19.14) 的“第一项”，而习题 19.1 把重构项称为“第二项”；按该式的书写，KL 项是第二项、重构项是第一项。\eqref{align:ch19-beta目标}与习题 19.1 按此写出。
-\end{remark}
-
-\begin{remark}
-原书的建模只让解码器网络表示 Gauss 输出分布的均值；可扩展为同时输出方差，或输出其他更复杂分布的参数（\cref{definition:ch06-混合密度网络}），以描述更广泛的数据特征。
+解码器网络 $\bm{g}(\bm{z},\bm{w})$ 只表示 Gauss 输出分布的均值；可以把变分自编码器扩展为同时输出方差，或输出其他更复杂分布的参数（\cref{definition:ch06-混合密度网络}），以描述更广泛的数据特征。
 \end{remark}
 
 \end{document}

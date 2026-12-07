@@ -6,10 +6,10 @@
 
 \section{自回归流}\label{section:ch18-自回归流}
 
-固定变量 $x_1,\cdots,x_D$ 的一个顺序。
+一组变量的联合分布总可以写成条件分布的乘积，每个变量对应一个因子。由此可以构造另一类标准化流，即自回归流。首先固定向量 $\bm{x}=(x_1,\cdots,x_D)$ 中变量的顺序；顺序的选取不影响结论。记 $x_{1:i}:=(x_1,\cdots,x_i)$，并约定 $x_{1:0}$ 为空组。
 
 \begin{proposition}[链式分解]\label{proposition:ch18-链式分解}
-设 $D\in\mathbb{N}$，$p$ 为 $\mathbb{R}^{D}$ 上的概率密度，且对 $i=1,\cdots,D$ 有 $p(x_{1:i-1})>0$，其中 $x_{1:i}:=(x_1,\cdots,x_i)$，并约定 $p(x_{1:0}):=1$。定义条件密度
+设 $D\in\mathbb{N}$，$p$ 为 $\mathbb{R}^{D}$ 上的概率密度，$p(x_{1:i})$ 表示 $(x_1,\cdots,x_i)$ 的边缘密度，且对 $i=1,\cdots,D$ 有 $p(x_{1:i-1})>0$，其中约定 $p(x_{1:0}):=1$。定义条件密度
 \begin{align}
 p(x_i\mid x_{1:i-1}):=\frac{p(x_{1:i})}{p(x_{1:i-1})},\qquad i=1,\cdots,D. \label{align:ch18-条件密度}
 \end{align}
@@ -27,19 +27,21 @@ p(x_1,\cdots,x_D)=\prod_{i=1}^{D}p(x_i\mid x_{1:i-1}). \label{align:ch18-链式�
 \end{proof}
 
 \begin{remark}
-变量顺序可任意固定；原书称顺序的选取不改变结论。条件 $p(x_{1:i-1})>0$ 是条件密度有定义的必要条件。
+变量顺序可以任意固定；对任意顺序，链式分解\eqref{align:ch18-链式分解}都成立。条件 $p(x_{1:i-1})>0$ 是条件密度\eqref{align:ch18-条件密度}有定义的必要条件；在此条件下，每个条件密度都是非负且积分为 $1$ 的概率密度。
 \end{remark}
 
+这种因式分解可用于构造掩码自回归流。
+
 \begin{definition}[掩码自回归流]\label{definition:ch18-掩码自回归流}
-设 $D\in\mathbb{N}$，$W=W_1\times\cdots\times W_D$，$B$ 为参数集，$p_z$ 为 $\mathbb{R}^{D}$ 上的概率密度。设 $h:\mathbb{R}\times B\to\mathbb{R}$ 为 $C^{1}$ 映射，且对每个 $\beta\in B$，$h(\cdot,\beta)$ 为双射；设 $\bm{g}_i:\mathbb{R}^{i-1}\times W_i\to B$ 为 $C^{1}$ 映射（$i=1,\cdots,D$，约定 $\mathbb{R}^{0}$ 为单点集）。对 $\bm{w}=(\bm{w}_1,\cdots,\bm{w}_D)\in W$，定义 $\bm{F}_{\bm{w}}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为
+设 $D\in\mathbb{N}$，$W=W_1\times\cdots\times W_D$，$B$ 为参数集，$p_z$ 为 $\mathbb{R}^{D}$ 上的概率密度。设 $h:\mathbb{R}\times B\to\mathbb{R}$ 为 $C^{1}$ 映射，且对每个 $\beta\in B$，$h(\cdot,\beta)$ 为双射、$\partial_1h(\cdot,\beta)$ 处处非零；设 $\bm{g}_i:\mathbb{R}^{i-1}\times W_i\to B$ 为 $C^{1}$ 映射（$i=1,\cdots,D$，约定 $\mathbb{R}^{0}$ 为单点集）。对 $\bm{w}=(\bm{w}_1,\cdots,\bm{w}_D)\in W$，定义 $\bm{F}_{\bm{w}}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为
 \begin{align}
 x_i:=h\big(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big),\qquad i=1,\cdots,D. \label{align:ch18-maf}
 \end{align}
-称 $\bm{F}_{\bm{w}}$ 为\textbf{掩码自回归流}（Masked Autoregressive Flow, MAF）的变换；称以 $p_z$ 为基础分布、以 $\bm{F}_{\bm{w}}$ 为变换的标准化流为\textbf{掩码自回归流}。
+称 $\bm{F}_{\bm{w}}$ 为\textbf{掩码自回归流}（Masked Autoregressive Flow, MAF）的变换（Papamakarios, Pavlakou, and Murray, 2017）；称以 $p_z$ 为基础分布、以 $\bm{F}_{\bm{w}}$ 为变换的标准化流为\textbf{掩码自回归流}。
 \end{definition}
 
 \begin{remark}
-术语“掩码”指用一个神经网络实现全部 $\bm{g}_i$，并以二值掩码把一部分权重置零，使第 $i$ 个输出只依赖 $\bm{x}_{1:i-1}$；这不改变\eqref{align:ch18-maf}的数学形式。
+式\eqref{align:ch18-maf}中 $h(\cdot,\beta)$ 是耦合函数：对每个给定的 $\beta$，它可以高效地对 $z_i$ 求逆。$\bm{g}_i$ 是条件函数，通常用深度神经网络表示。术语“掩码”指用一个神经网络实现全部 $\bm{g}_i$，并借助二值掩码（Germain et al., 2015）把一部分网络权重置零，使第 $i$ 个输出只依赖于 $\bm{x}_{1:i-1}$，从而满足自回归结构；这不改变\eqref{align:ch18-maf}的数学形式。
 \end{remark}
 
 \begin{proposition}[MAF 的逆]\label{proposition:ch18-MAF逆}
@@ -53,21 +55,15 @@ z_i=h^{-1}\big(x_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big),\qquad i=1,\cdots,D. \
 \end{proof}
 
 \begin{proposition}[MAF 的 Jacobian 行列式]\label{proposition:ch18-MAF行列式}
-在\cref{definition:ch18-掩码自回归流}的记号下，设 $h$ 与各 $\bm{g}_i$ 为 $C^{1}$，并记 $\partial_1h$ 为 $h$ 关于第一个变量的偏导数。则逆映射 $\bm{G}_{\bm{w}}$ 的 Jacobian 矩阵 $\bm{J}(\bm{x},\bm{w})$ 的元素满足
+在\cref{definition:ch18-掩码自回归流}的记号下，设 $h$ 与各 $\bm{g}_i$ 为 $C^{1}$，$\partial_1h$ 为 $h$ 关于第一个变量的偏导数。则 $\bm{J}(\bm{x},\bm{w})$ 为下三角矩阵，其元素与行列式满足
 \begin{align}
-J_{ij}=\frac{\partial z_i}{\partial x_j}=0,\qquad j>i, \label{align:ch18-maf三角}
-\end{align}
-即为下三角矩阵；其对角元为
-\begin{align}
-J_{ii}=\frac{1}{\partial_1h\big(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big)}, \label{align:ch18-maf对角}
-\end{align}
-从而
-\begin{align}
-\det\bm{J}(\bm{x},\bm{w})=\prod_{i=1}^{D}\frac{1}{\partial_1h\big(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big)}. \label{align:ch18-maf行列式}
+J_{ij}&=\frac{\partial z_i}{\partial x_j}=0,\qquad j>i, \label{align:ch18-maf三角}\\
+J_{ii}&=\frac{1}{\partial_1h\big(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big)}, \label{align:ch18-maf对角}\\
+\det\bm{J}(\bm{x},\bm{w})&=\prod_{i=1}^{D}\frac{1}{\partial_1h\big(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big)}. \label{align:ch18-maf行列式}
 \end{align}
 \end{proposition}
 \begin{proof}
-由\eqref{align:ch18-maf逆}，$z_i$ 只依赖于 $x_i$ 与 $\bm{x}_{1:i-1}$，故 $j>i$ 时 $J_{ij}=0$，即\eqref{align:ch18-maf三角}。由 $h(\cdot,\beta)$ 为 $C^{1}$ 双射，$\partial_1h$ 处处非零。对角元由 $x_i=h(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i))$ 对 $x_i$ 求导得到：$\bm{g}_i$ 不依赖于 $x_i$，故
+由\eqref{align:ch18-maf逆}，$z_i$ 只依赖于 $x_i$ 与 $\bm{x}_{1:i-1}$，故 $j>i$ 时 $J_{ij}=0$，即\eqref{align:ch18-maf三角}。由定义中 $\partial_1h(\cdot,\beta)$ 处处非零，$\partial_1h$ 在所需点处非零。对角元由 $x_i=h(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i))$ 对 $x_i$ 求导得到：$\bm{g}_i$ 不依赖于 $x_i$，故
 \begin{align*}
 1=\partial_1h\big(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big)J_{ii},
 \end{align*}
@@ -75,19 +71,19 @@ J_{ii}=\frac{1}{\partial_1h\big(z_i,\bm{g}_i(\bm{x}_{1:i-1},\bm{w}_i)\big)}, \la
 \end{proof}
 
 \begin{remark}
-原书正文称\eqref{align:ch18-maf逆}的 Jacobian 为“上三角矩阵”，\cref{exercise:ch18-04}则称“下三角矩阵”。按 $J_{ij}=\partial z_i/\partial x_j$（行 $i$、列 $j$），$j>i$ 时元素为零，故为下三角；正文的“上三角”是按转置排列 $J_{ij}=\partial z_j/\partial x_i$ 而言。两种排列的行列式都等于对角元之积。
+由\eqref{align:ch18-maf逆}，给定 $\bm{x}$ 时各 $z_i$ 可以并行计算，因此似然评估在现代硬件上高效。相对地，按\eqref{align:ch18-maf}从模型采样必须顺序计算 $x_1,\cdots,x_D$，因为 $x_i$ 依赖于 $\bm{x}_{1:i-1}$；采样时间随数据空间维数 $D$ 线性增长。
+
+若把元素按转置排列 $K_{ij}=\partial z_j/\partial x_i$，则 $\bm{K}=\bm{J}^{\mathsf T}$ 为主对角线以下为零的上三角矩阵；两种排列的行列式都等于对角元之积。
 \end{remark}
 
-\begin{remark}
-按\eqref{align:ch18-maf逆}，给定 $\bm{x}$ 时各 $z_i$ 可并行计算，故似然评估高效；按\eqref{align:ch18-maf}采样需顺序计算 $x_1,\cdots,x_D$。
-\end{remark}
+为避免顺序采样带来的开销，可以交换条件变量的角色，定义逆自回归流。
 
 \begin{definition}[逆自回归流]\label{definition:ch18-逆自回归流}
-设 $D\in\mathbb{N}$，$W=W_1\times\cdots\times W_D$，$B$ 为参数集，$p_z$ 为 $\mathbb{R}^{D}$ 上的概率密度。设 $h:\mathbb{R}\times B\to\mathbb{R}$ 为 $C^{1}$ 映射，且对每个 $\beta\in B$，$h(\cdot,\beta)$ 为双射；设 $\tilde{\bm{g}}_i:\mathbb{R}^{i-1}\times W_i\to B$ 为 $C^{1}$ 映射（$i=1,\cdots,D$）。对 $\bm{w}=(\bm{w}_1,\cdots,\bm{w}_D)\in W$，定义 $\bm{F}_{\bm{w}}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为
+设 $D\in\mathbb{N}$，$W=W_1\times\cdots\times W_D$，$B$ 为参数集，$p_z$ 为 $\mathbb{R}^{D}$ 上的概率密度。设 $h:\mathbb{R}\times B\to\mathbb{R}$ 为 $C^{1}$ 映射，且对每个 $\beta\in B$，$h(\cdot,\beta)$ 为双射、$\partial_1h(\cdot,\beta)$ 处处非零；设 $\tilde{\bm{g}}_i:\mathbb{R}^{i-1}\times W_i\to B$ 为 $C^{1}$ 映射（$i=1,\cdots,D$）。对 $\bm{w}=(\bm{w}_1,\cdots,\bm{w}_D)\in W$，定义 $\bm{F}_{\bm{w}}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为
 \begin{align}
 x_i:=h\big(z_i,\tilde{\bm{g}}_i(\bm{z}_{1:i-1},\bm{w}_i)\big),\qquad i=1,\cdots,D. \label{align:ch18-iaf}
 \end{align}
-称 $\bm{F}_{\bm{w}}$ 为\textbf{逆自回归流}（Inverse Autoregressive Flow, IAF）的变换；称以 $p_z$ 为基础分布、以 $\bm{F}_{\bm{w}}$ 为变换的标准化流为\textbf{逆自回归流}。
+称 $\bm{F}_{\bm{w}}$ 为\textbf{逆自回归流}（Inverse Autoregressive Flow, IAF）的变换（Kingma et al., 2016）；称以 $p_z$ 为基础分布、以 $\bm{F}_{\bm{w}}$ 为变换的标准化流为\textbf{逆自回归流}。
 \end{definition}
 
 \begin{proposition}[IAF 的逆与 Jacobian]\label{proposition:ch18-IAF逆}
@@ -110,15 +106,19 @@ z_i=h^{-1}\big(x_i,\tilde{\bm{g}}_i(\bm{z}_{1:i-1},\bm{w}_i)\big),\qquad i=1,\cd
 下三角矩阵的行列式等于对角元之积，故\eqref{align:ch18-iaf行列式}成立。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{remark}
+对给定的 $\bm{z}$，式\eqref{align:ch18-iaf}可以并行计算 $x_1,\cdots,x_D$，因此采样高效；但似然评估需要按\eqref{align:ch18-iaf逆}顺序求逆，速度较慢。MAF 与 IAF 的选择取决于应用：需要高效评估似然时用 MAF，需要高效采样时用 IAF。
+\end{remark}
+
+\begin{remark}
+耦合流与自回归流密切相关。自回归流具有很大的灵活性，但顺序采样带来随数据空间维数 $D$ 线性增长的计算成本。把变量只分成两组时，自回归条件只依赖于前一组，这正是\cref{definition:ch18-耦合流}的耦合层；因此耦合流可以视为自回归流将 $D$ 组并为两组、以部分通用性换取效率的特例。
+\end{remark}
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.75\textwidth]{ch18-fig501-ar-flows.png}
   \caption{两种自回归标准化流的结构：(a) 掩码自回归流可高效评估似然，(b) 逆自回归流可高效采样。}
   \label{figure:ch18-自回归流结构}
 \end{figure}
-
-\begin{remark}
-MAF 的似然评估可并行而采样顺序，IAF 的采样可并行而似然评估顺序；原书据此按应用选择。把变量只分成两组时，自回归条件只依赖前一组，即\cref{definition:ch18-耦合流}的耦合层；故耦合流可视为自回归流将 $D$ 组并为两组、以部分通用性换取效率的特例。
-\end{remark}
 
 \end{document}

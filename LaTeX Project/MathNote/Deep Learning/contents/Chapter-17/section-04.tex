@@ -4,24 +4,30 @@
 
 \begin{document}
 
+GAN 能胜任生成式模型的工作，它也可用于表示学习（representation learning）：通过无监督学习揭示数据集中丰富的统计结构。
+
 \begin{definition}[表示学习]\label{definition:ch17-表示学习}
 设 $D,L\geqslant1$，$\mathcal{X}\subseteq\mathbb{R}^{D}$ 为数据空间，$\mathcal{Z}\subseteq\mathbb{R}^{L}$ 为表示空间，$p_{\mathrm{data}}$ 为 $\mathcal{X}$ 上的数据分布。若算法从 $p_{\mathrm{data}}$ 学习可测映射 $f:\mathcal{X}\to\mathcal{Z}$，并用 $f(\bm{x})$ 作为 $\bm{x}$ 的表示，则称该过程为\textbf{表示学习}（representation learning）。$f$ 为恒等映射时表示即原始数据。
 \end{definition}
 
 \begin{remark}
-原书没有给出表示学习的形式定义；此处按“从数据学习到表示空间的映射”形式化。表示空间的语义结构取决于训练数据与训练目标。
+表示空间的语义结构取决于训练数据与训练目标：同一个数据空间上的不同训练任务会给出不同的表示映射 $f$。
 \end{remark}
 
-\begin{figure}[htbp]
+当用\cref{figure:ch17-DCGAN}所示的深度卷积 GAN 在一个卧室图像数据集上进行训练，并且从潜空间中随机抽取样本、然后通过已训练的网络加以传播时，生成的图像看起来也像卧室，正如预期的那样（Radford, Metz, and Chintala, 2015）。此外，潜空间已经以具有语义意义的方式组织起来。例如，如果沿着潜空间中的平滑轨迹进行跟踪，并生成相应的一系列图像，就可以实现从一个图像到另一个图像的平滑过渡，如\cref{figure:ch17-潜空间插值}所示。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch17-fig491-latent-sweep.png}
-  \caption{在卧室图像上训练的深度卷积 GAN 生成的样本：每一行由潜空间中的平滑移动得到（Radford, Metz, and Chintala, 2015）。}
+  \caption{由在卧室图像上训练的深度卷积 GAN 生成的样本。其中的每一行都是通过在潜空间内部随机生成的位置之间进行平滑移动得到的。图像的过渡很平滑，每幅图像看起来都像是一个合理的卧室；在最下方一行，墙上的电视逐渐变成了窗户（Radford, Metz, and Chintala, 2015）。}
   \label{figure:ch17-潜空间插值}
 \end{figure}
 
 \begin{remark}
-沿潜空间中的平滑轨迹移动时，生成图像平滑过渡；这是训练后潜空间的经验性质，不是 GAN 训练目标的推论。
+沿潜空间中的平滑轨迹移动时生成图像平滑过渡，这是训练后潜空间的经验性质，不是 GAN 训练目标的推论。
 \end{remark}
+
+此外，识别潜空间中与具有语义意义的变换相对应的方向也是可能的。例如，对于人脸图像，某个方向可能对应面部朝向的变化，而其他方向可能对应光照变化或面部微笑程度的变化，这称为解耦表示。利用这些方向可以合成具有特定属性的新图像。\cref{figure:ch17-向量算术}是一个在面部图像上训练的 GAN 的例子，可以看到性别或“戴眼镜与否”等语义属性对应于潜空间中特定的方向。
 
 \begin{definition}[解耦表示]\label{definition:ch17-解耦表示}
 设 $\mathcal{Z}\subseteq\mathbb{R}^{L}$ 为潜空间，$g:\mathcal{Z}\times\mathcal{W}\to\mathcal{X}$ 为生成器，$\mathcal{A}=\{a_1,\cdots,a_K\}$ 为属性函数 $a_k:\mathcal{X}\to\mathbb{R}$，$K\geqslant1$。若存在非零向量 $\bm{v}\in\mathbb{R}^{L}$ 与指标 $k\in\{1,\cdots,K\}$，使得对每个 $\bm{z}\in\mathcal{Z}$ 与每个满足 $\bm{z}+t\bm{v}\in\mathcal{Z}$ 的 $t\in\mathbb{R}$，
@@ -34,13 +40,13 @@ a_j\bigl(g(\bm{z}+t\bm{v},\bm{w})\bigr)=a_j\bigl(g(\bm{z},\bm{w})\bigr)\quad(j\n
 \end{definition}
 
 \begin{remark}
-原书没有定义“语义属性”的数学含义；此处以属性函数族 $\mathcal{A}$ 形式化。解耦性是训练后潜空间的经验性质，不是 GAN 训练目标的推论；哪些方向对应哪些属性取决于训练好的模型与 $\mathcal{A}$ 的选取。
+解耦性是训练后潜空间的经验性质，不是 GAN 训练目标的推论。哪些方向对应哪些属性取决于训练好的模型与所考察的属性族 $\mathcal{A}$：属性函数把“某个方向只改变某个属性”写成可直接检验的单调性与不变性条件。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.8\textwidth]{ch17-fig492-vec-arith.png}
-  \caption{训练好的 GAN 潜空间中的向量运算：对左侧三列的潜向量取平均后作向量运算，得到右侧 $3\times3$ 阵列的中心图像；最下一行把同样运算直接用于数据空间，结果不对齐、模糊（Radford, Metz, and Chintala, 2015）。}
+  \caption{在训练成功的 GAN 的潜空间中进行向量运算的例子。对左侧三列中的每一列，算法先对生成这些图像的潜空间向量取平均值，再对具有中间值的结果进行向量运算，这样就创建了右侧 $3\times3$ 阵列中正中的那个新向量；然后向这个向量中添加噪声，产生周围的 $8$ 个样本图像。最下方一行的 $4$ 幅图像则展示了直接在数据空间中应用相同的运算会导致不对齐，从而产生模糊的图像（Radford, Metz, and Chintala, 2015）。}
   \label{figure:ch17-向量算术}
 \end{figure}
 

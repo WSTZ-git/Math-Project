@@ -8,19 +8,21 @@
 
 Transformer 对输入数据的假设很少，而卷积网络对等变性与局部性有很强的假设；因此 Transformer 已成为处理文本、图像、视频、点云与音频等不同模态数据的最先进技术（\cref{chapter:ch10-卷积网络}）。其核心架构在不同应用间保持稳定，故在自然语言以外使用 Transformer 的关键在于输入与输出的表示及编码。
 
+多模态指的是把两种或两种以上类型的数据结合在一起。
+
 \begin{definition}[多模态]\label{definition:ch12-多模态}
 设 $\mathcal{X}_1,\cdots,\mathcal{X}_r$（$r\geqslant2$）为不同类型的数据空间。若一个模型的输入或输出涉及至少两个 $\mathcal{X}_i$ 中的元素（或它们的 token 表示），则称该模型及其处理的数据为\textbf{多模态}（multimodal）。$r=1$ 时称单模态。
 \end{definition}
 
 \begin{remark}\label{remark:ch12-多模态}
-原书未显式定义多模态，只说明它指两种或两种以上类型的数据结合。\cref{definition:ch12-多模态}把“类型”形式化为不同的数据空间；原书未规定 $r$ 的上界。
+定义中的“类型”指不同的数据空间；$r$ 没有上界，$r=2$ 对应文本—图像、音频—文本等常见组合。
 \end{remark}
 
 单一架构能处理多种数据的优势是使多模态计算相对简单：若输入可 token 化、输出 token 可解码，就可使用 Transformer。例如按文字提示生成图像，或结合摄像头、雷达与麦克风等多个传感器的信息。
 
 \subsection{视觉 Transformer}\label{subsection:ch12-视觉Transformer}
 
-在计算机视觉的判别任务中，标准 Transformer 又称视觉 Transformer（Vision Transformer, ViT）（Dosovitskiy et al., 2020）。把每个像素作为一个 token 不可行：标准 Transformer 所需内存随 token 数二次增长。最常见的分词方法把图像分割成大小相同的小块。
+在计算机视觉的判别任务中，标准 Transformer 又称视觉 Transformer（Vision Transformer, ViT）（Dosovitskiy et al., 2020）。把每个像素作为一个 token 不可行：标准 Transformer 所需内存随 token 数二次增长。最常见的分词方法把图像分割成大小相同、互不重叠的小块，通常取小块边长 $P=16$。
 
 \begin{definition}[图像小块]\label{definition:ch12-图像小块}
 设 $H,W,C,P\in\mathbb{N}$，$P$ 整除 $H$ 与 $W$，图像 $\bm{x}\in\mathbb{R}^{H\times W\times C}$。对 $i=1,\cdots,H/P$ 与 $j=1,\cdots,W/P$，称
@@ -63,14 +65,14 @@ $\bm{A}\in\mathbb{R}^{N\times N}$，故元素数为 $N^{2}$。像素 token 数�
 \end{align*}
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ch12-fig367-vit.png}
   \caption{用于分类任务的视觉 Transformer 的架构：一个可学习的 token $\langle\mathrm{class}\rangle$ 作为额外的输入，相关的输出由一个具有 softmax 激活函数的线性层（记作 LSM）进行转换，从而得到最终的类向量输出。}
   \label{figure:ch12-ViT}
 \end{figure}
 
-另一种分词方法把图像输入一个小型卷积网络（\cref{chapter:ch10-卷积网络}），得到数量可控的 token；例如 ResNet18 编码器在高度与宽度方向作 $8$ 倍下采样，所得 token 数为像素数的 $1/64$。位置信息可用显式二维位置嵌入或习得的位置嵌入编码；视觉 Transformer 通常输入固定数量的 token，故避免了习得位置编码无法泛化到不同大小输入的问题。
+另一种分词方法把图像输入一个小型卷积网络（\cref{chapter:ch10-卷积网络}），得到数量可控的 token；例如 ResNet18 编码器在高度与宽度方向作 $8$ 倍下采样，所得 token 数为像素数的 $1/64$。位置信息可用显式二维位置嵌入编码，但显式二维嵌入一般不会提高性能，因此最常见的做法是只用习得的位置嵌入。视觉 Transformer 通常输入固定数量的 token，故避免了习得位置编码无法泛化到不同大小输入的问题。
 
 视觉 Transformer 的归纳偏置比卷积网络弱：唯一的二维归纳偏置来自用于 token 化的小块。因此它通常需要更多训练数据以从头学习图像的几何特性，但由于对输入结构假设少，通常能收敛到更高精度；这是归纳偏置与训练数据规模之间的权衡（Sutton, 2019）。
 
@@ -81,6 +83,7 @@ $\bm{A}\in\mathbb{R}^{N\times N}$，故元素数为 $N^{2}$。像素 token 数�
 p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n\mid x_1,\cdots,x_{n-1}).
 \label{align:ch12-图像自回归}
 \end{align}
+这一分解是完全通用的，对条件分布的形式没有任何限制。
 
 \begin{proposition}[任意排序下的自回归分解]\label{proposition:ch12-任意排序}
 设 $x_1,\cdots,x_N$ 为取值于有限集的随机变量，$p(x_1,\cdots,x_N)>0$，$\pi\in S_N$。则
@@ -113,14 +116,14 @@ p(y_1,\cdots,y_N)=\prod_{n=1}^{N}p(y_n\mid y_1,\cdots,y_{n-1}).
 若 $\rho(i,j)=\rho(i',j')$，则 $(i-1)W+j=(i'-1)W+j'$。两边对 $W$ 取余得 $j\equiv j'\pmod W$；因 $1\leqslant j,j'\leqslant W$，故 $j=j'$。代回得 $(i-1)W=(i'-1)W$，即 $i=i'$。故 $\rho$ 单射。象集有 $HW$ 个元素且含于 $\{1,\cdots,HW\}$，故为满射。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.3\textwidth]{ch12-fig12-23-raster-scan.png}
   \caption{定义二维图像中像素的特定线性排序的栅格扫描示意图。}
   \label{figure:ch12-栅格扫描}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ch12-fig12-24-autoregressive-image.png}
   \caption{从自回归模型中进行图像采样的示意图：按栅格扫描顺序，第一个像素从边缘分布 $p(x_1)$ 中采样，第二个像素从条件分布 $p(x_2\mid x_1)$ 中采样，以此类推，直至得到一幅完整的图像。}
@@ -202,7 +205,7 @@ ImageGPT（Chen, Radford, et al., 2020）把每个像素视为颜色空间 $k$ �
 \begin{align}
 \frac{\partial L}{\partial\bm{x}}:=\frac{\partial L}{\partial q(\bm{x})},
 \end{align}
-则称该近似为\textbf{直通梯度估计}（straight-through gradient estimator）。$q$ 为恒等映射时它与精确梯度相同。
+则称该近似为\textbf{直通梯度估计}（straight-through gradient estimator）（Bengio, Léonard, and Courville, 2013）。$q$ 为恒等映射时它与精确梯度相同。
 \end{definition}
 
 用自回归 Transformer 生成图像可扩展到视频：把视频视为向量量化 token 的长序列（Rakhimov et al., 2020; Yan et al., 2021; Hu et al., 2023）。
@@ -216,10 +219,10 @@ ImageGPT（Chen, Radford, et al., 2020）把每个像素视为颜色空间 $k$ �
 \end{definition}
 
 \begin{remark}\label{remark:ch12-梅尔频谱}
-原书只说明梅尔频谱的列代表时间步、行代表频率，频带按标准惯例（主观评估）选取；“mel”来自旋律。\cref{definition:ch12-梅尔频谱}按此描述形式化，未指定窗函数与滤波器组的具体形式。
+梅尔频谱的列代表时间步，行代表频率。频带边界按标准惯例选取，使连续频率之间的感知差异相等；这种惯例通过主观评估确定。“mel”一词来源于旋律。定义不指定窗函数与滤波器组的具体形式。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.6\textwidth]{ch12-fig12-25-mel-spectrogram.png}
   \caption{座头鲸叫声的梅尔频谱（librosa 开发团队版权所有，2013--2023）。}
@@ -244,7 +247,7 @@ Transformer 在音频中的一个应用是分类：把音频片段归入若干�
 称一种语言中能区别词义的最小语音单位为该语言的\textbf{音素}（phoneme）。一种语言的音素集合是有限集；一个音素可由多个语音特征实现。
 \end{definition}
 
-一种传统方法是收集特定说话者的录音，训练监督回归模型，由转录文本预测梅尔频谱，再把频谱解码回波形。该方法有三个不足：低层次预测（如音素）需要更大的上下文，而预测更长片段会使可能的输入空间显著增大、需要大量训练数据；不能在不同说话者之间传递知识；给定说话者与文本有多个正确语音输出，回归趋向于对目标值取平均（\cref{chapter:ch04-回归}）。
+一种传统方法是收集特定说话者的录音，训练监督回归模型，由转录文本预测梅尔频谱，再把频谱解码回波形；把梅尔频谱解码回波形是一个固定的映射。该方法有三个不足：低层次预测（如音素）需要更大的上下文，而预测更长片段会使可能的输入空间显著增大、需要大量训练数据；不能在不同说话者之间传递知识；给定说话者与文本有多个正确语音输出，回归趋向于对目标值取平均（\cref{chapter:ch04-回归}）。
 
 \begin{proposition}[平方误差回归给出条件均值]\label{proposition:ch12-回归均值}
 设 $(\bm{X},\bm{Y})$ 为随机向量，$\mathbb{E}\lVert\bm{Y}\rVert^{2}<\infty$。则对任意满足 $\mathbb{E}\lVert\bm{f}(\bm{X})\rVert^{2}<\infty$ 的可测函数 $\bm{f}$，
@@ -272,12 +275,12 @@ Transformer 在音频中的一个应用是分类：把音频片段归入若干�
 \end{proof}
 
 \begin{remark}\label{remark:ch12-回归均值}
-\cref{proposition:ch12-回归均值}说明：以平方误差训练回归模型时，最优预测是条件均值；当给定文本与说话者对应多个同样正确的语音时，条件均值会把它们平均，产生模糊或平淡的语音。这解释了原书关于回归不适用于语音合成的论断。
+\cref{proposition:ch12-回归均值}说明：以平方误差训练回归模型时，最优预测是条件均值。给定文本与说话者可能对应多个同样正确的语音，条件均值会把它们平均，产生模糊或平淡的语音，因此回归不适合作为语音合成的输出模型。
 \end{remark}
 
-把语音数据与自然语言同等对待、把文本语音合成视为条件语言建模，可以按大语言模型的方式训练。需要解决两个实现问题：如何对训练数据 token 化并对预测值解码；如何按说话者声音调节模型。Vall-E（Wang et al., 2023）用向量量化把语音转换为离散 token（\cref{subsection:ch12-图像生成Transformer}），输入由文本 token 组成、目标输出由语音 token 组成；来自同一说话者的一小段无关语音的 token 也加入输入。训练时加入许多不同说话者的语音 token，系统在模仿这些 token 所代表的声音的同时学习朗读文本。训练完成后，系统以新文本与新说话者的短语音 token 为输入，用训练时的码本解码输出 token，合成新说话者声音的语音（\cref{figure:ch12-VallE}）。
+把语音数据与自然语言同等对待、把文本语音合成视为条件语言建模，可以按大语言模型的方式训练。需要解决两个实现问题：如何对训练数据 token 化并对预测值解码；如何按说话者声音调节模型。Vall-E（Wang et al., 2023）用向量量化把语音转换为离散 token（\cref{subsection:ch12-图像生成Transformer}），只需几秒钟的参考语音，就能把新文本合成为新说话者的声音。其输入由文本 token 组成、目标输出由语音 token 组成；来自同一说话者的一小段无关语音的 token 也加入输入。训练时加入许多不同说话者的语音 token，系统在模仿这些 token 所代表的声音的同时学习朗读文本。训练完成后，系统以新文本与新说话者的短语音 token 为输入，用训练时的码本解码输出 token，合成新说话者声音的语音（\cref{figure:ch12-VallE}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ch12-fig12-26-valle.png}
   \caption{Vall-E 高级架构图：Transformer 模型的输入包括文本提示 token（提示模型合成的语音应包含哪些词）和声学提示 token（确定说话者的风格和语调信息），使用习得的解码器将采样的模型输出 token 解码为语音。}
@@ -300,7 +303,7 @@ p_\theta(\bm{z}\mid\bm{u}),\qquad \bm{z}\in\{1,\cdots,K_i\}^{M},
 
 文生图可视为序列到序列的语言建模：目标 token 是离散图像 token 而非语言 token。因此可用完整的编码器—解码器 Transformer（\cref{figure:ch12-序列到序列}），其中 $\bm{X}$ 对应输入文本 token、$\bm{Y}$ 对应输出图像 token；Parti（Yu et al., 2022）即采用该方法，其 Transformer 可扩展至 $200$ 亿参数，性能随规模增大而持续改善。
 
-也有研究在使用预训练语言模型时修改或微调它，使其接收视觉输入（Alayrac et al., 2022; Li et al., 2022）；这些工作多用定制架构与连续值图像 token，不适合同时生成视觉数据，也不能直接加入音频等新模态。最简单的统一方法把所有内容视为 token 集合，词表取语言 token 词表与图像 token 码本的并集。
+也有研究在使用预训练语言模型时修改或微调它，使其接收视觉输入（Alayrac et al., 2022; Li et al., 2022）；这些工作多用定制架构与连续值图像 token，不适合同时生成视觉数据，也不能直接加入音频等新模态。目标是让文本 token 与图像 token 同时作为输入和输出；最简单的统一方法把所有内容视为 token 集合，词表取语言 token 词表与图像 token 码本的并集。
 
 \begin{proposition}[联合词表的大小]\label{proposition:ch12-联合词表}
 设语言 token 词表 $\mathcal{V}_t$ 的大小为 $K_t$，图像码本 $\mathcal{C}$ 的大小为 $K_i$，且二者不交；设 $N\geqslant1$。则联合词表 $\mathcal{V}=\mathcal{V}_t\cup\mathcal{C}$ 的大小为 $K_t+K_i$；长度为 $N$ 的联合 token 序列共有 $(K_t+K_i)^{N}$ 个。
@@ -311,7 +314,7 @@ p_\theta(\bm{z}\mid\bm{u}),\qquad \bm{z}\in\{1,\cdots,K_i\}^{M},
 
 CM3（Aghajanyan et al., 2022）与 CM3Leon（Yu et al., 2023）用语言建模的一种变体训练包含图像与文本的 HTML 文档。大量训练数据与可扩展架构结合使模型能力很强；训练的多模态性质使其灵活：这类模型既能完成文生图、图生文、图像编辑、文本补全等需要特定架构的任务，也能完成普通语言模型的任务（\cref{figure:ch12-CM3Leon}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch12-fig12-27-cm3leon.png}
   \caption{CM3Leon 模型在文本和图像联合空间中执行各种不同任务的示例[经 Yu 等人（2023）授权使用]。}
@@ -319,7 +322,7 @@ CM3（Aghajanyan et al., 2022）与 CM3Leon（Yu et al., 2023）用语言建模�
 \end{figure}
 
 \begin{remark}\label{remark:ch12-视觉语言}
-把图像 token 与文本 token 放入同一词表要求两者都是离散的；连续值图像 token 的模型（如 Alayrac et al., 2022）不在\cref{proposition:ch12-联合词表}的范围内。原书未给出联合词表的具体大小，只说明它由两部分组成。
+把图像 token 与文本 token 放入同一词表要求两者都是离散的；使用连续值图像 token 的模型（如 Alayrac et al., 2022）不在\cref{proposition:ch12-联合词表}的范围内。联合词表的大小由语言词表与图像码本的大小相加得到，其具体数值取决于这两个组成部分。
 \end{remark}
 
 \end{document}

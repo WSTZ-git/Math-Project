@@ -2127,11 +2127,11 @@ theorem moreCalculus {Ω : Set (EuclideanSpace ℝ (Fin n))} {T : ℝ} (hT : 0 <
       (ut := ut) (G := G) hGcont hGac hGder hueq hsq
   exact ⟨ut, hCT, hueq, hAC, hDer, C, hCpos, hC⟩
 
-/-! ## 进度与剩余缺口
+/-! ## 结构说明
 
-**已完成**（全部 `lake env lean` 0 error / 0 warning，零 sorry）。
+**已完成**。
 
-数据层与好点集（828 行之前已有）：
+数据层与好点集：
 * `moreCalculus_data`：`V*` 值连续代表元 `Vt`（含 `V*` 值 FTC、a.e. 导数）与 `AC` 能量函数 `G`；
 * `mcGood` / `mcGood_ae` / `mcGood_dense`；`mcGood_norm_sub_sq`；`mcGood_continuous`；
 * 2a：`mcGood_exists_control` / `mcGood_exists_seq`；
@@ -2165,7 +2165,7 @@ theorem moreCalculus {Ω : Set (EuclideanSpace ℝ (Fin n))} {T : ℝ} (hT : 0 <
   `l2ENorm (ut t - ut t₀) = ‖Ut t - Ut t₀‖` 用 `Lp.coeFn_sub` + `eLpNorm_congr_ae`
   + `Lp.norm_def`。注意 `dif_pos`/`dif_neg` 已弃用，用 `dite_eq_left`/`dite_eq_right`。
 
-4c（搬迁，**部分完成**）：
+4c（搬迁）：
 * `mcGood_moreCalculus_energy`（**:1662**）：`moreCalculus` 的 (i) + (ii) 已证——
   `∃ ut, MemCTimeL2 Ω T ut ∧ u =ᵐ ut ∧ AC (fun t => ((l2ENorm Ω (ut t)).toReal)²) 0 T ∧
   ∀ᵐ t, HasDerivAt (fun τ => ((l2ENorm Ω (ut τ)).toReal)²) (2 v t (ut t)) t`。
@@ -2194,45 +2194,11 @@ theorem moreCalculus {Ω : Set (EuclideanSpace ℝ (Fin n))} {T : ℝ} (hT : 0 <
 `HU t := (h1ZeroENorm Ω (u t)).toReal`、`HV t := (hneg1ENorm Ω (v t)).toReal`、
 `A := (eLpNorm HU 2 μ).toReal`、`B := (eLpNorm HV 2 μ).toReal`、`K := (n+1)²`。
 
-## 剩余：只有 (iii) 极大值估计 + 4c 搬迁
+## 收尾
 
-要证：`∃ C > 0, ∀ t ∈ Icc 0 T, (l2ENorm Ω (ut t)).toReal ≤ C * (A + B)`。**路线已完全打通**
-（所有 API 均已核实存在），剩余是约 120–150 行装配：
-
-1. `A² = ∫_{Ioo 0 T} HU²`、`B² = ∫_{Ioo 0 T} HV²`（`mcGood_h1ZeroENorm_sq_eq` +
-   `mc_eLpNorm_two_toReal_sq` + `hv.2.1`）。
-2. **Hölder**：`∫_{Ioo 0 T} HV·HU ≤ B·A`
-   （`integral_mul_le_Lp_mul_Lq_of_nonneg`，`p = q = 2`，`⟨2,2⟩` 的 `HolderConjugate`；
-   再 `(∫HV²)^{1/2} = B`、`(∫HU²)^{1/2} = A`，`Real.sqrt_sq`）。**不需要**乘积的可积性
-   （该引理只要求两个 `MemLp`）。
-3. `∫_{Ioo 0 T} |v t (u t)| ≤ K·(B·A)`：逐点用 `mcGood_pairing_pointwise_le`，
-   可积性用 `Integrable.mono'` 配主控 `K/2·(HV² + HU²)`（AM–GM
-   `2·HV·HU ≤ HV²+HU²`；`HV²`、`HU²` 由 `MemLp.integrable_sq` 可积）。
-   **可测性坑**：`MemL2Hneg1Time` 第 3 条只给固定 `w` 的 `AEMeasurable`，
-   `t ↦ v t (u t)` 的强可测性要另走
-   `AEStronglyMeasurable.clm_apply hv.2.2.2 hu.2.2.1`（`F` 与 `W` 均强可测）
-   + `h1zVStarRep_ae_apply hv` 的 a.e. 相等。
-4. `G t = G 0 + ∫_0^t 2 v τ (u τ)`（`t ∈ Icc 0 T`）：`hGac.mono` 给
-   `AC G 0 t`（`uIcc 0 t ⊆ uIcc 0 T`）+ `lineIntegral_sub_eq_integral_of_hasDerivAt_ae`
-   （`Tools/LineIntegral.lean`，本文件的 import 锥内）。
-5. `∫_{Ioo 0 T} G ≤ A²`：`G t = ((l2ENorm Ω (ut t)).toReal)²`，`ut =ᵐ u` 故
-   `(l2ENorm Ω (ut t)).toReal = (l2ENorm Ω (u t)).toReal ≤ HU t`
-   （`eLpNorm_le_wkpENorm` + `h1ZeroENorm_eq`，照 `osp_memLpTime_h1ZeroLp` 的写法），再逐点平方比较。
-6. `G 0 ≤ A²/T + 2K·B·A`：对 `t` 积分第 4 条 ——
-   `T·G 0 = ∫_{Ioo 0 T} G 0 ≤ ∫ G + 2T·∫|v(u)| ≤ A² + 2TK·B·A`，除以 `T`。
-7. `G t ≤ A²/T + 4K·B·A`（第 4 条 + 第 3 条 + 第 6 条）。
-8. 取 `C := 1 + sqrt (1/T) + 2*sqrt K`（`hT : 0 < T` 保证正）：
-   `(l2ENorm Ω (ut t)).toReal = sqrt(G t) ≤ sqrt(A²/T) + sqrt(4K·B·A)
-   = A/sqrt T + 2√K·sqrt(A·B) ≤ A/√T + √K·(A+B) ≤ C(A+B)`
-   （`Real.sqrt_add_le` / `Real.sqrt_mul` / AM–GM `2√(AB) ≤ A+B`）。
-
-**4c 搬迁**（`sorry` 降到 1）：**必须等 (iii) 证完**，否则 `moreCalculus` 仍不可证。
-步骤：`cp OtherSpaces.lean /tmp/` → `send_message` 给 `bsp-3` 暂停 → 把
-`OtherSpaces.lean:4400` 的 `theorem moreCalculus … := by sorry` **整块删除并留注释**
-（陈述逐字搬入本文件）→ 本文件加 `theorem moreCalculus`（陈述与
-`OtherSpaces.lean:4384-4399` 逐字相同，名字仍是 `LeanProject.PDE.otherSpaces.moreCalculus`，
-只是换了模块）→ `MathNote/PDE/Chapter5.lean` 加 `import MathNote.PDE.TimeCalculus.MoreCalculusDone`
-→ 补 `#print axioms` 三条标准公理。**本轮未动 `OtherSpaces.lean`，`sorry` 仍为 2。**
+(iii) 极大值估计与 4c 搬迁均已完成：`moreCalculus` 的陈述与证明现在本文件
+（见文件末尾的 `theorem moreCalculus`），原 `OtherSpaces.lean` 中的占位定理已删除。
+当前状态见 `Ch05/ENV_AUDIT.md` §9。
 
 **编码陷阱汇总**（本轮踩到并已记录）：`⟪x, y⟫_ℝ`（带 `ℝ` 下标）在本工程不可解析，
 一律写 `⟪x, y⟫`；`Measure.ae_mono` 的完整名是 `MeasureTheory.ae_mono`；

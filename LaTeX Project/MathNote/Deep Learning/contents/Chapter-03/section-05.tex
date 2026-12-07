@@ -6,7 +6,7 @@
 
 \section{非参数化方法}\label{section:ch03-非参数化方法}
 
-本节讨论三种非参数化密度估计方法，它们对密度形式几乎不作假设。
+本章其余部分讨论由少量参数决定的、具有特定函数形式的概率分布，这些参数的值从数据集中确定，这称为参数化（parametric）的密度估计方法。这种方法的一个关键局限是，所选择的密度模型可能不适合数据分布，从而导致预测性能不佳。例如，若生成数据的过程是多峰的，高斯分布永远无法刻画这一特征，因为高斯分布必然是单峰的。本节讨论非参数化（nonparametric）密度估计方法，它们对分布的形式几乎不作任何假设。
 
 \subsection{直方图}\label{subsection:ch03-直方图}
 
@@ -22,6 +22,8 @@ p(x):=\frac{n_i}{N\Delta_i},\qquad x\in[a_i,b_i),\quad i=1,\cdots,I,\label{align
 定义的函数 $p:\mathbb{R}\to[0,\infty)$ 称为样本 $x_1,\cdots,x_N$ 的\textbf{直方图密度估计}；称 $[a_i,b_i)$ 为\textbf{分箱}（bin），$\Delta_i$ 为\textbf{分箱宽度}，$n_i$ 为\textbf{分箱计数}。
 \end{definition}
 
+直方图密度在每个分箱内为常数。通常选取等宽分箱，即 $\Delta_i=\Delta$ 对一切 $i$ 成立。\cref{figure:ch03-直方图示例}给出同一数据集在三种分箱宽度下的估计：$\Delta$ 很小时密度模型非常毛糙，出现许多底层分布中并不存在的结构；$\Delta$ 太大时密度模型过度平滑，无法捕捉底层分布的双峰性质；最佳结果在某个中间宽度取得。
+
 \begin{proposition}[直方图密度的归一化]\label{proposition:ch03-直方图归一化}
 设 $p$ 由 \eqref{align:ch03-直方图密度} 给出。则
 \begin{align}
@@ -32,9 +34,7 @@ p(x):=\frac{n_i}{N\Delta_i},\qquad x\in[a_i,b_i),\quad i=1,\cdots,I,\label{align
 在分箱 $[a_i,b_i)$ 上 $p$ 取常值 $n_i/(N\Delta_i)$，故该分箱上的积分为 $n_i/N$。各分箱不交且覆盖 $\mathbb{R}$，由 $\sum_i n_i=N$ 得 \eqref{align:ch03-直方图归一}。
 \end{proof}
 
-\cref{figure:ch03-直方图示例}给出三种分箱宽度下的直方图密度估计。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.60\textwidth]{ch03-fig3-13-histogram.png}
   \caption{由双峰分布生成含 $50$ 个数据点的数据集后，用 \eqref{align:ch03-直方图密度} 在三种分箱宽度下得到的直方图密度估计。}
@@ -42,7 +42,9 @@ p(x):=\frac{n_i}{N\Delta_i},\qquad x\in[a_i,b_i),\quad i=1,\cdots,I,\label{align
 \end{figure}
 
 \begin{remark}\label{remark:ch03-直方图}
-直方图密度在分箱边界处不连续，这一不连续并非来自生成数据的分布。若把 $D$ 维空间中每个变量划分为 $M$ 个区间，则分箱个数为 $M^{D}$，这是维度诅咒的一个例子（\cref{subsection:ch06-维度诅咒}）。直方图计算完成后数据集可以丢弃，且数据点顺序到达时易于增量更新。分箱宽度是平滑参数：过小则估计粗糙，过大则抹去真实结构，其选择属于模型复杂度问题。
+直方图密度在分箱边界处不连续，这一不连续并非来自生成数据的分布。分箱边界的选择原则上也影响估计，但其重要性通常低于分箱宽度的选择。直方图计算完成后数据集可以丢弃，数据点顺序到达时也易于增量更新。直方图可用于快速可视化一维或二维数据，但不适用于大多数密度估计应用：若把 $D$ 维空间中每个变量划分为 $M$ 个区间，则分箱个数为 $M^{D}$，这是维度诅咒的一个例子（\cref{subsection:ch06-维度诅咒}）；在高维空间中，有意义的局部密度估计所需的数据量无法承受。
+
+直方图方法给出两条关于密度估计的一般经验。第一，要估计某点的概率密度，应考虑落在该点某个局部邻域内的数据点；局部性的概念要求先约定距离度量，这里取欧氏距离，邻域由分箱定义，分箱宽度就是描述局部区域空间大小的“平滑”参数。第二，平滑参数既不能太大也不能太小，最佳值位于中间，这与多项式回归中模型复杂度的选择相同。
 \end{remark}
 
 \subsection{核密度}\label{subsection:ch03-核密度}
@@ -100,6 +102,8 @@ p(\boldsymbol{x}):=\frac{1}{N}\sum_{n=1}^{N}\frac{1}{h^{D}}k\Bigl(\frac{\boldsym
 定义的函数称为样本的\textbf{核密度估计}（kernel density estimate），也称 \textbf{Parzen 估计}；称 $h$ 为\textbf{带宽}（bandwidth）。
 \end{definition}
 
+\eqref{align:ch03-核密度估计} 可解释为：在每个数据点 $\boldsymbol{x}_n$ 处放置一个由核函数 $k$ 与带宽 $h$ 决定的密度，再对全部数据点取平均。
+
 \begin{proposition}[核密度估计的归一化]\label{proposition:ch03-核密度归一化}
 设 $p$ 由 \eqref{align:ch03-核密度估计} 给出，$k$ 为核函数。则 $p(\boldsymbol{x})\geqslant0$ 对一切 $\boldsymbol{x}$ 成立，且
 \begin{align}
@@ -149,7 +153,7 @@ $k\geqslant0$，且由多元高斯分布的归一化（取 $\boldsymbol{\mu}=\bo
 
 \cref{figure:ch03-核密度示例}给出三种带宽下的高斯核密度估计。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.60\textwidth]{ch03-fig3-14-kde.png}
   \caption{在与\cref{figure:ch03-直方图示例}相同的数据集上，用高斯核密度模型 \eqref{align:ch03-Gauss核密度} 在三种带宽 $h$ 下得到的估计。}
@@ -157,10 +161,12 @@ $k\geqslant0$，且由多元高斯分布的归一化（取 $\boldsymbol{\mu}=\bo
 \end{figure}
 
 \begin{remark}\label{remark:ch03-核密度}
-带宽 $h$ 是平滑参数：$h$ 过小则对噪声敏感，$h$ 过大则过度平滑，其选择属于模型复杂度问题。核密度估计在“训练”阶段不需要计算，只需存储训练集；但评估密度的计算量随数据集大小线性增长。原书指出，当 $N\to\infty$ 且 $V$ 以适当速率缩小、$K$ 以适当速率增长时，核密度估计与 $K$ 近邻估计都收敛到真实密度（Duda and Hart, 1973）；本稿不证明该收敛性。
+带宽 $h$ 是平滑参数：$h$ 过小则对噪声敏感，$h$ 过大则过度平滑，其选择属于模型复杂度问题。核密度估计在“训练”阶段不需要计算，只需存储训练集；但评估密度的计算量随数据集大小线性增长。当 $N\to\infty$ 且区域体积 $V$ 以适当速率缩小、区域内点数 $K$ 以适当速率增长时，核密度估计与 $K$ 近邻估计都收敛到真实密度（Duda and Hart, 1973）。
 \end{remark}
 
 \subsection{最近邻}\label{subsection:ch03-最近邻}
+
+核密度估计对所有核使用固定的带宽 $h$。在数据密度高的区域，较大的 $h$ 会导致过度平滑，淡化本应提取的结构；减小 $h$ 又会在数据稀疏的区域产生噪声估计。因此最优的 $h$ 可能依赖于数据空间中的位置。$K$ 近邻方法固定 $K$ 而让区域体积随数据变化，从而解决这一问题。
 
 \begin{definition}[$K$ 近邻密度估计]\label{definition:ch03-KNN密度}
 设 $N\geqslant1$，$K\in\{1,\cdots,N\}$，$\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N,\boldsymbol{x}\in\mathbb{R}^{D}$。记
@@ -190,12 +196,12 @@ p(\boldsymbol{x})\geqslant\frac{K}{NV_D}\Bigl(\frac{3}{2}\Bigr)^{-D}\lVert\bolds
 \begin{align*}
 \int_{\lVert\boldsymbol{x}\rVert\geqslant2R_0}p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}\geqslant C\int_{2R_0}^{\infty}r^{-D}r^{D-1}\,\mathrm{d}r=C\int_{2R_0}^{\infty}\frac{\mathrm{d}r}{r}=+\infty,
 \end{align*}
-其中 $C:=\frac{K}{NV_D}(\frac{3}{2})^{-D}D\omega_D>0$，$\omega_D$ 为单位球面面积。故 \eqref{align:ch03-KNN发散} 成立。（本命题即原书习题 3.38。）
+其中 $C:=\frac{K}{NV_D}(\frac{3}{2})^{-D}D\omega_D>0$，$\omega_D$ 为单位球面面积。故 \eqref{align:ch03-KNN发散} 成立（见\cref{exercise:ch03-38}）。
 \end{proof}
 
 \cref{figure:ch03-近邻密度示例}给出三种 $K$ 下的估计。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch03-fig3-15-knn-density.png}
   \caption{在相同数据集上，三种参数 $K$ 下的 $K$ 近邻密度估计。}
@@ -237,7 +243,7 @@ p(\text{误分类}\mid\boldsymbol{x})=1-p\bigl(C_{k(\boldsymbol{x})}\mid\boldsym
 
 \cref{figure:ch03-近邻分类}说明这些概念。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch03-fig3-16-knn-classify.png}
   \caption{(a) $K$ 近邻分类器把新点（菱形）归入球内点数最多的类，本例 $K=3$；(b) 最近邻（$K=1$）分类器的决策边界由不同类点对的垂直平分线组成。}
@@ -245,7 +251,9 @@ p(\text{误分类}\mid\boldsymbol{x})=1-p\bigl(C_{k(\boldsymbol{x})}\mid\boldsym
 \end{figure}
 
 \begin{remark}\label{remark:ch03-近邻性质}
-最近邻（$K=1$）分类器在 $N\to\infty$ 时误分类率不超过最优分类器最小可实现误分类率的两倍（Cover and Hart, 1967）。$K$ 近邻方法与核密度估计都需要存储整个训练集，评估成本随数据集增大而增长；可用基于树的搜索结构加速近邻查找。$K$ 近邻密度估计不是概率密度（\cref{proposition:ch03-KNN发散}），其参数 $K$ 控制模型的平滑程度。
+最近邻（$K=1$）分类器在 $N\to\infty$ 时误分类率不超过最优分类器最小可实现误分类率的两倍（Cover and Hart, 1967）。$K$ 近邻方法与核密度估计都需要存储整个训练集，评估成本随数据集增大而增长；可以构建基于树的搜索结构，引入一次性的额外计算以高效地找到（近似的）近邻。$K$ 近邻密度估计不是概率密度（\cref{proposition:ch03-KNN发散}），其参数 $K$ 控制模型的平滑程度。
 \end{remark}
+
+参数化模型只能表示非常有限的分布形式，而非参数化方法的使用场景又受存储与计算限制。因此需要一类灵活的密度模型，其复杂度可以独立于训练集大小进行控制；深度神经网络可以实现这一点。
 
 \end{document}

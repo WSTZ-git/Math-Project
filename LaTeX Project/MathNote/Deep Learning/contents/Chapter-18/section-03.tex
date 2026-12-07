@@ -6,14 +6,15 @@
 
 \section{连续流}\label{section:ch18-连续流}
 
-用常微分方程定义的深度神经网络可视为层数无限深的网络。
+第三类标准化流用常微分方程定义深度神经网络，可以看成层数无限的网络。
 
 \subsection{神经ODE}\label{subsection:ch18-神经ode}
 
-取残差网络（\cref{definition:ch09-残差连接}）的层间递推，各层使用相同函数并共享参数 $\bm{w}$：
+神经网络包含的处理层越多，其表达能力越强。考虑层数无限多时的极限。取残差网络（\cref{definition:ch09-残差连接}），其中每层的输出由输入向量加上该输入的某个参数化非线性函数给出：
 \begin{align}
 \bm{z}^{(t+1)}=\bm{z}^{(t)}+\bm{f}\big(\bm{z}^{(t)},\bm{w}\big),\qquad t=1,\cdots,T. \label{align:ch18-残差}
 \end{align}
+这里每层使用相同的函数并共享参数 $\bm{w}$，从而在参数数量有限时可以考虑任意多层。增加层数的同时让每层引入的变化相应变小，即把层间增量乘以小的步长。在极限下，隐藏单元激活向量成为连续变量 $t$ 的函数 $\bm{z}(t)$，网络中的演化由微分方程描述。
 
 \begin{proposition}[残差递推的连续极限]\label{proposition:ch18-连续极限}
 设 $T>0$，$\bm{z}:[0,T]\to\mathbb{R}^{D}$ 可微，且对每个 $t\in[0,T)$ 与充分小的 $\varepsilon>0$，
@@ -30,7 +31,7 @@
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch18-残差}是\eqref{align:ch18-增量}取 $\varepsilon=1$ 的情形；\cref{exercise:ch18-05}要求同一极限的推导。
+式\eqref{align:ch18-残差}是\eqref{align:ch18-增量}取 $\varepsilon=1$ 的情形；\cref{exercise:ch18-05}要求同一极限的推导。式\eqref{align:ch18-连续极限}中的 $t$ 通常称为时间。
 \end{remark}
 
 \begin{definition}[神经 ODE]\label{definition:ch18-神经ode}
@@ -38,11 +39,11 @@
 \begin{align}
 \frac{\mathrm{d}\bm{z}(t)}{\mathrm{d}t}=\bm{f}\big(\bm{z}(t),\bm{w}\big),\qquad \bm{z}(0)=\bm{z}_0,\quad t\in[0,T] \label{align:ch18-神经ode}
 \end{align}
-为\textbf{神经 ODE}（neural ODE）；$t$ 称为时间。若对每个 $\bm{w}\in W$，$\bm{f}(\cdot,\bm{w})$ 在 $\mathbb{R}^{D}$ 上局部 Lipschitz，且存在 $C^{1}$ 映射 $\bm{z}:[0,T]\to\mathbb{R}^{D}$ 满足\eqref{align:ch18-神经ode}，则称 $\bm{z}$ 为该神经 ODE 的解。
+为\textbf{神经 ODE}（neural ODE）；$t$ 称为时间。若 $\bm{z}:[0,T]\to\mathbb{R}^{D}$ 为 $C^{1}$ 映射且满足\eqref{align:ch18-神经ode}，则称 $\bm{z}$ 为该神经 ODE 的解。
 \end{definition}
 
 \begin{remark}
-“常”指方程只含单一变量 $t$。原书未陈述 $\bm{f}$ 的正则性；局部 Lipschitz 由 Picard--Lindelöf 定理保证局部解存在唯一，解在整个 $[0,T]$ 上的存在性是附加条件。
+“常”指方程只含单一自变量 $t$。$\bm{f}$ 连续时初值问题有局部解；若对每个 $\bm{w}\in W$，$\bm{f}(\cdot,\bm{w})$ 在 $\mathbb{R}^{D}$ 上局部 Lipschitz，则由 Picard--Lindelöf 定理，解局部存在且唯一，并可延拓到最大存在区间。解在整个 $[0,T]$ 上的存在性是附加要求。
 \end{remark}
 
 \begin{proposition}[神经 ODE 的积分形式]\label{proposition:ch18-ode积分}
@@ -56,7 +57,7 @@
 \end{proof}
 
 \begin{remark}
-原书把\eqref{align:ch18-ode积分}印作 $\bm{z}(T)=\int_{0}^{T}\bm{f}(\bm{z}(t),\bm{w})\,\mathrm{d}t$，漏掉 $\bm{z}(0)+$ 项；仅当 $\bm{z}(0)=\bm{0}$ 时与原式一致。
+积分形式\eqref{align:ch18-ode积分}表明，给定初值 $\bm{z}(0)$ 与参数 $\bm{w}$，输出 $\bm{z}(T)$ 由 $\bm{f}$ 沿轨迹的积分确定；这个积分可以用标准数值积分软件计算。
 \end{remark}
 
 \begin{definition}[Euler 前向积分]\label{definition:ch18-欧拉前向积分}
@@ -68,13 +69,13 @@
 \end{definition}
 
 \begin{remark}
-取 $h=1$、$N=T$ 时\eqref{align:ch18-euler}即\eqref{align:ch18-残差}，故残差网络是 Euler 前向积分的特例。数值积分算法可自适应选择非均匀的 $t$ 值，函数求值次数取代分层网络中“深度”的概念。
+当 $T$ 为正整数、取 $h=1$、$N=T$ 时，\eqref{align:ch18-euler}即\eqref{align:ch18-残差}，故残差网络是 Euler 前向积分的特例。实际使用的数值积分算法可以自适应选择通常为非均匀的 $t$ 值；函数求值次数取代了传统分层网络中“深度”的概念。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.78\textwidth]{ch18-fig503-ode-compare.png}
-  \caption{传统分层网络与神经 ODE 的比较：左图为 5 层残差网络，右图为连续神经 ODE 的数值积分，求值点由数值求解器自适应选择。}
+  \caption{传统分层网络与神经 ODE 的比较：左图为 5 层残差网络在单标量输入下若干起始值的轨迹，右图为连续神经 ODE 的数值积分，求值点由数值求解器自适应选择，且取决于输入值。}
   \label{figure:ch18-ODE对比}
 \end{figure}
 

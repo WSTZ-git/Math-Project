@@ -34,11 +34,17 @@ LaTeX 的证明中用到 `P(y)\ge 1+X`（`P=\sum_{|\alpha|\le k}`，`X=\sum_{|\a
 它对一切 `k\ge0` 成立（见 `one_add_norm_pow_sq_le_two_mul_factorial_mul_polySum`），
 并且在 `k\ge1` 时由上面的 `A_{n,k}` 推出（因为 `1+\sqrt{k!}+k!\le 2(1+k!)`）。
 
-## `remark:ch05-阶数分组`（已形式化，见下）
+## 按阶数分组与 `|y|^{2k}`（笔记无对应 remark，已形式化，见下）
 
-LaTeX 的 `remark:ch05-阶数分组` 指出：按阶数分组的求和
-`\sum_{s=0}^k\sum_{|\alpha|=s}` 与 `\sum_{|\alpha|\le k}` 一般**不相等**，
-故凡涉及 `H^k` 范数的等式必须按多重指标分组写。
+笔记中**没有** `remark:ch05-阶数分组` 这一环境。相关的数学内容是
+`lemma:多项式等价` 证明的 Step 2（`section-08.tex:410--448`）：那里用 `eq:齐次控制`
+（`section-08.tex:423`）
+$$
+|y|^{2k}=\sum_{|\alpha|=k}\frac{k!}{\alpha!}|y^{\alpha}|^{2}\le k!\sum_{|\alpha|=k}|y^{\alpha}|^{2}
+$$
+把 `|y|^{2k}` 与按阶数分组的和 `\sum_{|\alpha|=k}|y^\alpha|^2` 联系起来；后者的系数
+`k!/\alpha!` 并非全为 `1`，故按阶数分组的和一般**不等于** `|y|^{2k}`（数值反例见下方
+`orderGrouping_counterexample`），凡涉及 `H^k` 范数的等式必须按多重指标分组写。
 
 **已形式化的部分**：
 
@@ -66,8 +72,9 @@ LaTeX 的 `remark:ch05-阶数分组` 指出：按阶数分组的求和
 * `polyConstA_mul_sq_le_polySum` ↔ `eq:多项式等价` 下界（`k\ge1`）；
 * `fourierWeight_sq_le`、`one_add_norm_pow_sq_le_four_mul_fourierWeight_sq`
   ↔ `eq:Fourier-Hk-222`、`eq:Fourier-Hk-211`；
-* `orderGrouping_counterexample` ↔ `remark:ch05-阶数分组` 的数值反例
-  （`n=2`、`k=2`、`y=(1,1)`：`3 < 4`）。
+* `orderGrouping_counterexample`：`|y|^{2k} ≠ ∑_{|α|=k}|y^α|²` 的数值反例
+  （`n=2`、`k=2`、`y=(1,1)`：`3 < 4`；笔记无独立环境，对应 `eq:齐次控制`，
+  `section-08.tex:423`）。
 -/
 
 open Finset MeasureTheory
@@ -499,8 +506,9 @@ theorem one_add_norm_pow_sq_le_four_mul_fourierWeight_sq (k : ℕ) (ξ : fourier
   have hw : (0 : ℝ) ≤ fourierWeight (k : ℝ) ξ := fourierWeight_nonneg _ _
   nlinarith
 
-/-- **`remark:ch05-阶数分组` 的数值反例**：$|y|^{2k}=\sum_{|\alpha|=k}|y^\alpha|^2$
-一般不成立。取 $n=2$、$k=2$、$y=(1,1)\in\mathbb R^2$：左边 $|y|^4=4$，右边
+/-- **按阶数分组与 `|y|^{2k}` 的数值反例**：$|y|^{2k}=\sum_{|\alpha|=k}|y^\alpha|^2$
+一般不成立（笔记中没有 `remark:ch05-阶数分组`；对应的不等式是 `eq:齐次控制`，
+`section-08.tex:423`，`lemma:多项式等价` 证明的 Step 2）。取 $n=2$、$k=2$、$y=(1,1)\in\mathbb R^2$：左边 $|y|^4=4$，右边
 $y_1^4+y_1^2y_2^2+y_2^4=1+1+1=3$。
 
 三个合取项分别是：按阶数分组的和取值为 `3`、`‖y‖^4 = 4`（即 `|y|^4`，其中

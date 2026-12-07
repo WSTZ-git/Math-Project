@@ -6,7 +6,7 @@
 
 \section{残差连接}\label{section:ch09-残差连接}
 
-深度神经网络（简称深度网络）的表征能力（也称表示能力）在很大程度上源于模型的多层处理；增加网络层数可以显著提高泛化能力。批量归一化以及对权重和偏置的初始化可以帮助解决深度网络中的梯度消失或梯度爆炸问题（\cref{subsection:ch07-批量归一化}、\cref{subsection:ch07-参数初始化}）；然而即使使用批量归一化，训练难度仍然会随网络层数增多而增加。
+深度神经网络（简称深度网络）的表征能力（也称表示能力）在很大程度上源于模型的多层处理；增加网络层数可以显著提高泛化能力，表征能力随网络深度呈指数增长。批量归一化以及对权重和偏置的初始化可以帮助解决深度网络中的梯度消失或梯度爆炸问题（\cref{subsection:ch07-批量归一化}、\cref{subsection:ch07-参数初始化}）；然而即使使用批量归一化，训练难度仍然会随网络层数增多而增加。
 
 \begin{definition}[破碎梯度]\label{definition:ch09-破碎梯度}
 设 $\mathcal{X}\subseteq\mathbb{R}^{D}$，$\mathcal{Y}\subseteq\mathbb{R}^{K}$，网络 $\boldsymbol{y}(\cdot;\boldsymbol{w}):\mathcal{X}\to\mathcal{Y}$ 关于输入 $\boldsymbol{x}$ 可微，其 Jacobian 为
@@ -18,12 +18,12 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch09-破碎梯度}
-原书用“破碎梯度”描述误差函数梯度中的不连续现象随深度激增（Balduzzi et al.，2017），并指出网络浅层的权重参数即使发生极小变化也会产生显著的梯度变化。\cref{definition:ch09-破碎梯度}只把“存在不连续点”形式化，不度量不连续点的数量；原书未给出定量定义。若 Jacobian 关于输入连续（例如使用光滑激活函数且各层映射光滑），则不存在这样的不连续点，这是退化情形。使用 ReLU 激活函数时，网络可以表示的线性区域数量随深度指数增长，Jacobian 在区域边界处不连续，这是该现象的来源。基于梯度的迭代优化假设梯度在参数空间中平滑变化，因此破碎梯度会使训练对非常深的网络无效（\cref{chapter:ch06-深度神经网络}）。
+“破碎梯度”描述误差函数梯度中的不连续现象随深度激增（Balduzzi et al.，2017）：网络浅层的权重参数即使发生极小变化，也会产生显著的梯度变化。\cref{definition:ch09-破碎梯度}不度量不连续点的数量。若 Jacobian 关于输入连续（例如使用光滑激活函数且各层映射光滑），则不存在这样的不连续点，这是退化情形。使用 ReLU 激活函数时，网络可以表示的线性区域数量随深度指数增长，Jacobian 在区域边界处不连续，这是该现象的来源。基于梯度的迭代优化假设梯度在参数空间中平滑变化，因此破碎梯度会使训练对非常深的网络无效（\cref{chapter:ch06-深度神经网络}）。
 \end{remark}
 
 \cref{figure:ch09-破碎梯度}在单输入单输出网络上说明了这一现象：输出变量对输入变量的导数（网络的 Jacobian）是输入变量的函数，由链式法则决定误差表面的梯度。对于深度网络，浅层参数的微小变化可以产生显著的梯度变化。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{ch09-fig9-12-jacobian.png}
 \caption{单输入单输出网络的 Jacobian：(a) 两层权重网络，(b) $25$ 层权重网络，(c) 带残差连接的 $51$ 层权重网络（Balduzzi et al.，2017）。}
@@ -51,7 +51,7 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch09-残差连接}
-$\boldsymbol{F}\equiv\boldsymbol{0}$ 时\eqref{align:ch09-残差块}给出恒等映射，这是退化情形；$\boldsymbol{F}$ 为线性映射时残差块为仿射映射。\cref{definition:ch09-残差连接}要求 $\boldsymbol{F}$ 的输入与输出同维，否则加法无定义；维度不同时的处理见\cref{proposition:ch09-残差维度}。原书指出，残差连接与普通层组合的顺序会影响被加之量的符号性质（\cref{figure:ch09-残差位置}）。
+$\boldsymbol{F}\equiv\boldsymbol{0}$ 时\eqref{align:ch09-残差块}给出恒等映射，这是退化情形；$\boldsymbol{F}$ 为线性映射时残差块为仿射映射。\cref{definition:ch09-残差连接}要求 $\boldsymbol{F}$ 的输入与输出同维，否则加法无定义；维度不同时的处理见\cref{proposition:ch09-残差维度}。残差连接与普通层组合的顺序会影响被加之量的符号性质（\cref{figure:ch09-残差位置}）。
 \end{remark}
 
 \begin{proposition}[残差块的恒等性]\label{proposition:ch09-残差恒等}
@@ -76,7 +76,7 @@ $\boldsymbol{F}\equiv\boldsymbol{0}$ 时\eqref{align:ch09-残差块}给出恒等
 \end{proof}
 
 \begin{remark}\label{remark:ch09-残差恒等}
-原书说“如果非线性函数中的参数足够小，使函数输出接近于零，则残差块可以很容易地生成恒等变换”；\cref{proposition:ch09-残差恒等}(ii) 把它写成相对误差形式：$\varepsilon$ 是残差函数相对于输入的 Lipschitz 型上界，$\varepsilon$ 越小，残差块越接近恒等映射。仅“参数小”不足以保证 $\boldsymbol{F}(\boldsymbol{z})$ 小（输入可能很大），需要 $\lVert\boldsymbol{F}(\boldsymbol{z})\rVert\leqslant\varepsilon\lVert\boldsymbol{z}\rVert$ 这样的条件。
+如果非线性函数中的参数足够小，使函数输出接近于零，则残差块可以很容易地生成恒等变换。\cref{proposition:ch09-残差恒等}(ii) 把这一陈述写成相对误差形式：$\varepsilon$ 是残差函数相对于输入的 Lipschitz 型上界，$\varepsilon$ 越小，残差块越接近恒等映射。仅“参数小”不足以保证 $\boldsymbol{F}(\boldsymbol{z})$ 小（输入可能很大），需要 $\lVert\boldsymbol{F}(\boldsymbol{z})\rVert\leqslant\varepsilon\lVert\boldsymbol{z}\rVert$ 这样的条件。
 \end{remark}
 
 考虑一个包含如下三层的神经网络：
@@ -151,7 +151,7 @@ $\boldsymbol{F}\equiv\boldsymbol{0}$ 时\eqref{align:ch09-残差块}给出恒等
 \end{proof}
 
 \begin{remark}\label{remark:ch09-残差展开}
-\eqref{align:ch09-残差展开}即原书式(9.40)，也是\cref{exercise:ch09-13}的结论。\cref{proposition:ch09-残差并行}说明残差网络的输出可以看成多个并行子网络输出之和，其中深度网络的原始映射是“取残差函数为 $\boldsymbol{F}_{i}(\boldsymbol{z})-\boldsymbol{z}$”的特例；原书据此说残差网络具有深度网络的表征能力。原书还指出，误差表面被浅层与深层子网络的组合所平滑（Li et al.，2017）。
+\eqref{align:ch09-残差展开}即\cref{exercise:ch09-13}的结论。\cref{proposition:ch09-残差并行}说明残差网络的输出可以看成多个并行子网络输出之和，其中深度网络的原始映射是“取残差函数为 $\boldsymbol{F}_{i}(\boldsymbol{z})-\boldsymbol{z}$”的特例；因此残差网络具有深度网络的表征能力，且误差表面被浅层与深层子网络的组合所平滑（Li et al.，2017）。
 \end{remark}
 
 “残差”一词指的是，在每个块中函数学习恒等映射与期望输出之间的残差。整理\eqref{align:ch09-残差1}至\eqref{align:ch09-残差3}得
@@ -161,7 +161,7 @@ $\boldsymbol{F}\equiv\boldsymbol{0}$ 时\eqref{align:ch09-残差块}给出恒等
 \end{align}
 其中 $\boldsymbol{z}_{0}:=\boldsymbol{x}$。与标准的深度网络相比，具有残差连接的网络中的梯度对输入值的敏感度要低得多，如\cref{figure:ch09-破碎梯度}(c) 所示。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.9\textwidth]{ch09-fig9-13-residual-network.png}
 \caption{由三个残差块组成的残差网络，对应\eqref{align:ch09-残差1}至\eqref{align:ch09-残差3}的变换序列。}
@@ -170,7 +170,7 @@ $\boldsymbol{F}\equiv\boldsymbol{0}$ 时\eqref{align:ch09-残差块}给出恒等
 
 Li et al.（2017）开发了一种直接可视化误差表面的方法，结果表明残差连接的作用是创建更平滑的误差表面，如\cref{figure:ch09-误差曲面}所示。残差网络中通常包含批量归一化层，它们一同显著减少梯度消失和梯度爆炸问题；He et al.（2015a）证明了残差连接可以使非常深的网络（可能有数百层）得到有效训练。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.88\textwidth]{ch09-fig9-14-error-surface.png}
 \caption{(a) $56$ 层网络的误差曲面与 (b) 含残差连接的同一网络的误差曲面（Li et al.，2017）。}
@@ -184,7 +184,7 @@ Li et al.（2017）开发了一种直接可视化误差表面的方法，结果�
 \end{align}
 代入中间变量 $\boldsymbol{z}_{1}$ 与 $\boldsymbol{z}_{2}$ 即得\eqref{align:ch09-残差展开}。\cref{figure:ch09-残差展开}描述了残差网络的这种扩展形式：函数整体由多个并行的网络组成，每个网络层数较少；该网络具有深度网络的表征能力，因为深度网络是它的一个特例。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.82\textwidth]{ch09-fig9-15-expanded-network.png}
 \caption{\cref{figure:ch09-残差网络}所示残差网络的展开形式。}
@@ -206,12 +206,12 @@ $\mathbb{R}^{d_{i}}$ 中的加法只对两个 $\mathbb{R}^{d_{i}}$ 向量有定�
 \end{proof}
 
 \begin{remark}\label{remark:ch09-残差维度}
-\eqref{align:ch09-投影残差}即原书式(9.41)。原书把 $\boldsymbol{W}_{s}$ 称为非方阵；当 $d_{i}=d_{i-1}$ 时也可以取方阵 $\boldsymbol{W}_{s}$，但此时通常直接使用恒等连接。$\boldsymbol{W}_{s}$ 的作用是改变维度，不改变残差块的加性结构。
+\eqref{align:ch09-投影残差}中的 $\boldsymbol{W}_{s}$ 在 $d_{i}\neq d_{i-1}$ 时是非方阵；当 $d_{i}=d_{i-1}$ 时也可以取方阵 $\boldsymbol{W}_{s}$，但此时通常直接使用恒等连接。$\boldsymbol{W}_{s}$ 的作用是改变维度，不改变残差块的加性结构。
 \end{remark}
 
 到目前为止还没有指定可学习非线性函数 $\boldsymbol{F}_{i}(\cdot)$ 的具体形式。最简单的选择是标准前馈网络，它由可学习的线性变换层和固定的非线性激活函数（如 ReLU）层交替构成。这为残差连接的放置提供了两种可能，如\cref{figure:ch09-残差位置}所示：在版本 (a) 中，被加的量总是非负的，因为它们由 ReLU 层的输出给出；为允许被加的量可正可负，版本 (b) 更常用。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{ch09-fig9-16-residual-placement.png}
 \caption{把残差连接加入前馈网络的两种方式：(a) 线性变换后经 ReLU 再相加，(b) ReLU 后经线性变换再相加。}

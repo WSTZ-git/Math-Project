@@ -1248,7 +1248,7 @@ theorem sobolevIneq.w1p0_estimate {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (hpn : p < 
 
 /-! ## 三、Morrey 不等式（`n < p ≤ ∞`） -/
 
-/-- **Morrey 不等式**（`theorem:Morrey不等式`，`eq::chapter05jipde`）。
+/-- **Morrey 不等式**（`theorem:Morrey不等式`，`eq:ch05-Morrey不等式`）。
 
 设 `n < p`（有限）。则存在只依赖 `p` 与 `n` 的常数 `C`，使对一切
 `u ∈ C^1(ℝⁿ)`（此处取 `C^∞`）有
@@ -3434,7 +3434,7 @@ theorem general_sobolev_lt_global {n : ℕ} :
             rw [harith]
 
 /-- **一般的 Sobolev 不等式，(i) k < n/p**（	heorem:ch05-一般Sobolev不等式，
-eq::::--328393838382349892jsdjsu）。
+eq:ch05-一般Sobolev不等式k小于np的Lq估计）。
 
 设 U 有界开、∂U 为 C^1（以 sobolevIneq.HasExtension 携带），u ∈ W^{k,p}(U)，
 且 k < n/p。则 u ∈ L^q(U)，1/q = 1/p - k/n，且

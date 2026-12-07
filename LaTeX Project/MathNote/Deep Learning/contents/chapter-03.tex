@@ -4,7 +4,21 @@
 
 \begin{document}
 
+% 单章编译时章计数器为 0；置为 2 使 \chapter 递增后显示为第 3 章。
+% 全书编译时此处计数器已为 2，条件不成立，故不影响全书编号。
+\ifnum\value{chapter}=0
+  \setcounter{chapter}{2}
+\fi
+
 \chapter{标准分布}\label{chapter:ch03-标准分布}
+
+本章通过具体例子讨论一些概率分布及其性质。这些分布除了常规用途之外，还是构建更复杂模型的基石，后续章节将广泛使用。
+
+本章讨论的分布用于如下问题：给定随机变量 $\boldsymbol{x}$ 的有限个观测值 $\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N$，对其分布 $p(\boldsymbol{x})$ 建模。这就是密度估计（density estimation）问题。密度估计问题基本上是不适定的：可能存在无穷多个概率分布都能产生同一组观测值；事实上，任意在 $\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N$ 处非零的分布 $p(\boldsymbol{x})$ 都可能是真实的概率分布。选择合适分布的问题属于模型选择，这与多项式曲线拟合中的模型选择问题是同一类问题。
+
+在对连续变量的高斯分布进行考察之前，首先考虑离散变量的分布。这些分布是参数分布的典型例子：它们仅由很少的可调参数决定，例如高斯分布的均值和方差。为了把这些模型用于密度估计，需要在给定观测数据集的情况下确定合适的参数值，主要方法是最大化似然函数。本章假设观测数据是独立同分布的（independent and identically distributed，i.i.d.）；后续章节将处理不满足这一假设的结构化数据。
+
+参数化方法的一个局限在于，它把分布假设为一种特定的函数形式，而这一形式在某些应用中并不合适。另一种方法是非参数（nonparametric）密度估计：分布的形式通常取决于数据集的大小，模型仍然包含一些参数，但这些参数控制模型的复杂度而不是分布的形式。本章最后简述三种典型的非参数化方法，分别基于直方图、最近邻和核函数。这类方法的一个主要局限是需要存储全部训练数据，参数个数随数据量增大而增加，因而在大型数据集上非常低效。神经网络具有大量但数量固定的参数；基于神经网络的灵活分布同时具备参数模型的高效与非参数模型的泛化性。
 
 \begin{definition}[密度估计问题]\label{definition:ch03-密度估计}
 设 $D\geqslant1$，$N\geqslant1$，$\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\in\mathbb{R}^{D}$ 为观测值，$\mathcal{P}$ 为 $\mathbb{R}^{D}$ 上概率密度的集合。称由有限样本 $\{\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\}$ 选取 $p\in\mathcal{P}$ 作为生成该样本的分布的问题为\textbf{密度估计}（density estimation）问题，称 $\mathcal{P}$ 为\textbf{候选密度族}。若 $N\geqslant2$ 且 $\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N$ 互不相同，则称 $\{\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\}$ 为 $N$ 个\textbf{互异观测}。
@@ -19,7 +33,7 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch03-参数化}
-原书未给出这两个术语的形式定义，此处按原书用法作最小严格化：参数化方法的分布形式由少数参数确定，非参数化方法的参数个数随数据集增大而增加、参数只控制模型复杂度。原书把非参数化方法的主要代价表述为需要存储全部训练数据，其计算量随数据集增大而增长。
+参数化方法的分布由少数参数确定，参数个数不随数据集大小改变；非参数化方法的参数个数随数据集增大而增加，参数控制模型的复杂度而不决定分布的形式。非参数化方法的主要代价是需要存储全部训练数据，计算量随数据集增大而增长。
 \end{remark}
 
 \begin{definition}[独立同分布样本]\label{definition:ch03-独立同分布}
@@ -31,7 +45,7 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch03-密度估计不适定}
-由\cref{definition:ch03-密度估计}，若 $p\in\mathcal{P}$ 在一切观测点处取正值，则似然 $\prod_{n}p(\boldsymbol{x}_n)$ 为正，故有限样本不能排除任何这样的密度；密度估计问题因此是不适定的，选取 $\mathcal{P}$ 属于模型选择。原书在 3.1 节之前以这一事实说明为什么需要引入参数化模型。
+由\cref{definition:ch03-密度估计}，若 $p\in\mathcal{P}$ 在一切观测点处取正值，则似然 $\prod_{n}p(\boldsymbol{x}_n)$ 为正，故有限样本不能排除任何这样的密度。密度估计问题因此是不适定的；选取候选密度族 $\mathcal{P}$ 属于模型选择。这一事实说明为什么在有限样本下需要引入参数化模型。
 \end{remark}
 
 \subfile{Chapter-03/section-01.tex}

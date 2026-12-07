@@ -528,16 +528,20 @@ theorem fourierWeight_sq_compare_polySum_unif (n k : ℕ) (ξ : fourierEuc n) :
 \le B_{n,k}\bigl(1+|\xi|^k\bigr)^2`
 （`k\ge1`），`A_{n,k}=1/(1+\sqrt{k!}+k!)`、`B_{n,k}=2^{2k}N_{n,k}`。
 
-**LaTeX 侧 4 条子引理在本库由同一族声明覆盖**（`\label` 原位保留以便交叉引用）：
+**对应关系**：笔记里只有**一条** `lemma:多项式等价`（`section-08.tex:369--380`），
+没有 4 条独立的子引理；下面四个子项都是该引理证明中的步骤，故不属于任何
+独立 label：
 
-* `\label{lemma:多项式等价-上界}`：右半部分对**一切** `k\ge0` 成立 ——
-  `polySum_le_polyConstB_mul_sq`（无 `k\ge1` 限制）；
-* `\label{lemma:多项式等价-下界}`：左半部分对一切 `k\ge1` 成立 ——
-  本条所用的 `polyConstA_mul_sq_le_polySum`；
-* `\label{lemma:多项式等价-k0}`：`k=0` 时 `Q\equiv4`、`A` 可取 `1/4` ——
-  `polySum_zero_eq_one` 与 `hkNormUpperConst_zero`（常数恰为 `2`）；
-* `\label{lemma:多项式等价-统一}`：`A_{n,k}(1+|\xi|^k)^2\le P\le B_{n,k}(1+|\xi|^k)^2`
-  对一切 `k\ge0` 的统一形式 —— 本条（`k\ge1`）与 `k=0` 分支合并即得。 -/
+* 上界 `P\le N_{n,k}Q`（`lemma:多项式等价` 证明的 Step 1，`section-08.tex:397--409`）：
+  右半部分对**一切** `k\ge0` 成立 —— `polySum_le_polyConstB_mul_sq`（无 `k\ge1` 限制）；
+* 下界 `Q\le 2(1+k!)P`（同一证明的 Step 2，`section-08.tex:410--448`）：
+  左半部分对一切 `k\ge1` 成立 —— 本条所用的 `polyConstA_mul_sq_le_polySum`；
+* `k=0` 的情形（同一证明的 Step 3，`section-08.tex:449--454`）：
+  `k=0` 时 `Q\equiv4`、`A` 可取 `1/4` —— `polySum_zero_eq_one` 与
+  `hkNormUpperConst_zero`（常数恰为 `2`）；
+* 统一常数（`C_{n,k}=\max\{N_{n,k},2(1+k!)\}`，即 `eq:多项式等价-常数`、`eq:多项式等价`）：
+  `A_{n,k}(1+|\xi|^k)^2\le P\le B_{n,k}(1+|\xi|^k)^2` 对一切 `k\ge0` 的统一形式 ——
+  本条（`k\ge1`）与 `k=0` 分支合并即得。 -/
 theorem polyEquiv_constants {k : ℕ} (hk : 1 ≤ k) (ξ : fourierEuc n) :
     polyConstA k * (1 + ‖ξ‖ ^ k) ^ 2 ≤ polySum k ξ ∧
       polySum k ξ ≤ polyConstB n k * (1 + ‖ξ‖ ^ k) ^ 2 := by

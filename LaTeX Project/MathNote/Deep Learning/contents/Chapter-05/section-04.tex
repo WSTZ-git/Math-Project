@@ -6,9 +6,13 @@
 
 \section{判别分类器}\label{section:ch05-判别分类器}
 
-生成式方法先用最大似然确定类条件密度的参数与类的先验，再由 Bayes 定理求后验。另一种方法是直接采用广义线性模型的函数形式，由条件分布 $p(C_k\mid\boldsymbol{\phi})$ 定义似然并用最大似然确定参数，这是判别概率建模。判别法需要确定的可学习参数通常较少；当类条件密度的假定形式与真实分布差别较大时，判别法还可能提高预测性能。原书对这两点只作定性说明。
+生成式方法先用最大似然确定类条件密度的参数与类的先验，再由 Bayes 定理求后验；它还可以从边缘分布或类条件密度中采样，生成合成数据。另一种方法是直接采用广义线性模型的函数形式，由条件分布 $p(C_k\mid\boldsymbol{\phi})$ 定义似然并用最大似然确定参数，这是判别概率建模。判别法需要确定的可学习参数通常较少；当类条件密度的假定形式与真实分布差别较大时，判别法还可能提高预测性能。这两点是判别法相对于生成法的主要优势。
+
+对指数族中多种类条件密度的选择，二分类的后验可写成作用于线性函数的 logistic sigmoid 函数，多分类的后验由作用于线性函数的 softmax 变换给出。下面直接采用这种函数形式，用最大似然确定其中的参数。
 
 \subsection{激活函数}\label{subsection:ch05-激活函数}
+
+分类问题的输出是离散类标签，或更一般地是 $(0,1)$ 内的后验概率，因此需要用非线性函数把线性函数 $\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}+w_0$ 变换到所需范围；这一非线性函数称为激活函数。
 
 \begin{definition}[激活函数]\label{definition:ch05-激活函数}
 设 $I\subseteq\mathbb{R}$ 为区间，$f:I\to\mathbb{R}$ 为单射，$D\geqslant1$，$\boldsymbol{w}\in\mathbb{R}^{D}$，$w_0\in\mathbb{R}$。若模型输出由
@@ -46,7 +50,7 @@ y(\boldsymbol{x}):=f\bigl(\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymb
 \end{proof}
 
 \begin{remark}\label{remark:ch05-激活函数}
-原书说“决策面对应于 $y(\boldsymbol{x})=$ 常数，因此 $\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}=$ 常数，决策面是 $\boldsymbol{x}$ 的线性函数”。\cref{proposition:ch05-水平集}表明：即使 $f$ 非线性，水平集仍是超平面；非线性只改变水平集对应的常数。非线性函数 $f$ 使参数不再以线性方式进入模型，分析与计算比线性回归复杂。
+决策面对应于 $y(\boldsymbol{x})=$ 常数；由 $f$ 为单射，这等价于 $\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}+w_0=f^{-1}(c)=$ 常数（\cref{proposition:ch05-水平集}）。因此即使 $f$ 非线性，决策面仍是 $\boldsymbol{x}$ 的线性函数，即超平面；非线性只改变水平集对应的常数。不过，非线性函数 $f$ 使参数不再以线性方式进入模型，分析与计算比线性回归复杂；与后续章节更灵活的非线性模型相比，这些模型仍然相对简单。
 \end{remark}
 
 \subsection{固定基函数}\label{subsection:ch05-固定基函数}
@@ -61,10 +65,10 @@ y(\boldsymbol{x}):=f\bigl(\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymb
 \end{definition}
 
 \begin{remark}\label{remark:ch05-基函数}
-用 $\boldsymbol{\phi}(\boldsymbol{x})$ 替换 $\boldsymbol{x}$ 后，\cref{subsection:ch05-激活函数,subsection:ch05-logistic回归}的模型与算法同样适用。决策边界在特征空间 $\boldsymbol{\phi}$ 中是线性的，在原始观测空间 $\boldsymbol{x}$ 中对应非线性边界（\cref{figure:ch05-基函数特征}）；在 $\boldsymbol{\phi}$ 中线性可分的类在 $\boldsymbol{x}$ 中不必线性可分。在许多问题中类条件密度在 $\boldsymbol{x}$ 空间中有明显重叠，即后验概率对某些 $\boldsymbol{x}$ 不为 $0$ 或 $1$；此时精确建模后验并应用决策理论（\cref{section:ch05-决策理论}）可得最优解。非线性变换不能消除重叠，它可以增大重叠，或在本来不重叠处产生重叠；固定基函数模型的局限性与让基函数适应数据的方法留待后续章节。
+用 $\boldsymbol{\phi}(\boldsymbol{x})$ 替换 $\boldsymbol{x}$ 后，\cref{subsection:ch05-激活函数} 与 \cref{subsection:ch05-logistic回归} 的模型与算法同样适用。决策边界在特征空间 $\boldsymbol{\phi}$ 中是线性的，在原始观测空间 $\boldsymbol{x}$ 中对应非线性边界（\cref{figure:ch05-基函数特征}）；在 $\boldsymbol{\phi}$ 中线性可分的类在 $\boldsymbol{x}$ 中不必线性可分。在许多问题中类条件密度在 $\boldsymbol{x}$ 空间中有明显重叠，即后验概率对某些 $\boldsymbol{x}$ 不为 $0$ 或 $1$；此时精确建模后验并应用决策理论（\cref{section:ch05-决策理论}）可得最优解。非线性变换不能消除重叠，它可以增大重叠，或在本来不重叠处产生重叠；适当选择非线性变换可以使后验概率的建模更容易。固定基函数模型的局限性与让基函数适应数据的方法留待后续章节。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.96\textwidth]{ch05-fig5-15-basis-features.png}
   \caption{非线性基函数的作用：左图为原始输入空间中的两类数据与两个 Gauss 基函数的中心，右图为特征空间 $(\phi_1,\phi_2)$ 中的线性决策边界。}
@@ -119,7 +123,7 @@ E(\boldsymbol{w}):=-\ln p(\boldsymbol{t}\mid\boldsymbol{w})
 \end{proof}
 
 \begin{remark}\label{remark:ch05-交叉熵梯度}
-推导中 logistic sigmoid 的导数因子 $y_n(1-y_n)$ 被约去，数据点 $n$ 对梯度的贡献是“误差” $y_n-t_n$ 与 $\boldsymbol{\phi}_n$ 的乘积。这与线性回归中平方和误差梯度的形式相同，差别在于 $y_n$ 非线性地依赖 $\boldsymbol{w}$。$\nabla_{\boldsymbol{w}}E(\boldsymbol{w})=\boldsymbol{0}$ 不再对应线性方程组，故没有闭式解；可用随机梯度下降求解。误差函数 \eqref{align:ch05-交叉熵} 是 $\boldsymbol{w}$ 的凸函数，可用迭代重加权最小二乘（iteratively reweighted least squares，IRLS）最小化，但这一算法难以推广到深度神经网络。
+推导中 logistic sigmoid 的导数因子 $y_n(1-y_n)$ 被约去，数据点 $n$ 对梯度的贡献是“误差” $y_n-t_n$ 与 $\boldsymbol{\phi}_n$ 的乘积。这与线性回归中平方和误差梯度的形式相同，差别在于 $y_n$ 非线性地依赖 $\boldsymbol{w}$。$\nabla_{\boldsymbol{w}}E(\boldsymbol{w})=\boldsymbol{0}$ 不再对应线性方程组，故没有闭式解；可用随机梯度下降求解，它也是训练高度非线性神经网络的主要方法。最大似然方程只是“略微”非线性：误差函数 \eqref{align:ch05-交叉熵} 是 $\boldsymbol{w}$ 的凸函数，可用迭代重加权最小二乘（iteratively reweighted least squares，IRLS）最小化，但这一算法难以推广到深度神经网络。
 \end{remark}
 
 \begin{proposition}[线性可分时无有限最大似然解]\label{proposition:ch05-线性可分过拟合}
@@ -141,7 +145,7 @@ t_n=0&\Rightarrow 1-\sigma(\lambda a_n)=\sigma(-\lambda a_n)\to1,
 \end{proof}
 
 \begin{remark}\label{remark:ch05-线性可分}
-原书由此指出：线性可分时最大似然法会严重过拟合，使两类分开的超平面对应 $\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}=0$，$\lVert\boldsymbol{w}\rVert\to\infty$，logistic sigmoid 在特征空间中变得无限陡峭，相当于单位阶跃函数，每个训练点的后验概率都趋于 $1$。这样的解不唯一：任何分离超平面在训练点处都给出相同的后验概率，具体取哪一个取决于优化算法与参数初始化。只要训练集线性可分，该问题就会出现，即使数据点数远大于参数个数。在误差函数中加入正则化项可避免奇异解。
+线性可分时最大似然法会严重过拟合：使两类分开的超平面对应 $\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}=0$，$\lVert\boldsymbol{w}\rVert\to\infty$，logistic sigmoid 在特征空间中变得无限陡峭，相当于单位阶跃函数，每个训练点的后验概率都趋于 $1$。这样的解不唯一：任何分离超平面在训练点处都给出相同的后验概率，具体取哪一个取决于优化算法与参数初始化。只要训练集线性可分，该问题就会出现，即使数据点数远大于参数个数。在误差函数中加入正则化项可避免奇异解。
 \end{remark}
 
 \subsection{多类 logistic 回归}\label{subsection:ch05-多类logistic回归}
@@ -193,7 +197,7 @@ E(\boldsymbol{w}_1,\cdots,\boldsymbol{w}_K):=-\ln p(\boldsymbol{T}\mid\boldsymbo
 \end{proof}
 
 \begin{proposition}[多类交叉熵的梯度]\label{proposition:ch05-多类梯度}
-在\cref{definition:ch05-多类logistic,definition:ch05-多类交叉熵}的记号下，
+在\cref{definition:ch05-多类logistic} 与 \cref{definition:ch05-多类交叉熵} 的记号下，
 \begin{align}
 \nabla_{\boldsymbol{w}_j}E(\boldsymbol{w}_1,\cdots,\boldsymbol{w}_K)=\sum_{n=1}^{N}\bigl(y_{nj}-t_{nj}\bigr)\boldsymbol{\phi}_n.
 \label{align:ch05-多类梯度式}
@@ -219,7 +223,7 @@ E(\boldsymbol{w}_1,\cdots,\boldsymbol{w}_K):=-\ln p(\boldsymbol{T}\mid\boldsymbo
 梯度形式与二分类的 \eqref{align:ch05-交叉熵梯度式} 相同：误差 $y_{nj}-t_{nj}$ 与基函数激活 $\boldsymbol{\phi}_n$ 的乘积。参数同样可用随机梯度下降优化。生成式方法由类条件密度与先验经 Bayes 定理隐式地确定 $\{\boldsymbol{w}_k\}$；多类 logistic 回归则用最大似然直接确定它们。线性分类模型可表示为单层神经网络（\cref{figure:ch05-单层网络}）：设 $w_{ik}$ 把第 $i$ 个基函数 $\phi_i(\boldsymbol{x})$ 连接到第 $k$ 个输出单元，则 \eqref{align:ch05-权重梯度} 就是误差函数关于该权重的导数。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch05-fig5-16-network.png}
   \caption{线性分类模型作为单层神经网络：每个基函数对应一个节点，实心节点表示偏置基函数 $\phi_0$，每个输出 $y_1,\cdots,y_K$ 各占一个节点。}
@@ -227,6 +231,8 @@ E(\boldsymbol{w}_1,\cdots,\boldsymbol{w}_K):=-\ln p(\boldsymbol{T}\mid\boldsymbo
 \end{figure}
 
 \subsection{probit 回归}\label{subsection:ch05-probit回归}
+
+并不是类条件密度的所有选择都能为后验概率生成如此简单的形式，因此值得考虑其他类型的判别概率模型。在广义线性模型框架内，二分类情形为 $p(t=1\mid a)=f(a)$，其中 $a=\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}$，$f$ 为激活函数。选择 $f$ 的一种方法是噪声阈值模型。
 
 \begin{definition}[噪声阈值模型]\label{definition:ch05-噪声阈值}
 设 $a(\boldsymbol{x})=\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymbol{x})$，$\Theta$ 为随机变量，具有概率密度 $p(\theta)$ 且与 $\boldsymbol{x}$ 独立。称由
@@ -248,7 +254,7 @@ f(a):=P(T=1\mid a)=\int_{-\infty}^{a}p(\theta)\,\mathrm{d}\theta.
 $T=1$ 当且仅当 $\Theta\leqslant a$，故 $P(T=1\mid a)=P(\Theta\leqslant a)=\int_{-\infty}^{a}p(\theta)\,\mathrm{d}\theta$，其中用到 $\Theta$ 与 $\boldsymbol{x}$ 独立。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.48\textwidth]{ch05-fig5-17-probit-threshold.png}
   \caption{蓝色曲线为阈值 $\theta$ 的密度 $p(\theta)$（两个 Gauss 分布的混合），红色曲线为其累积分布函数 $f(a)$：$f(a)$ 是 $p(\theta)$ 在 $(-\infty,a)$ 上的面积，$p(a)$ 是 $f$ 在 $a$ 处的斜率。}
@@ -274,7 +280,7 @@ $T=1$ 当且仅当 $\Theta\leqslant a$，故 $P(T=1\mid a)=P(\Theta\leqslant a)=
 \end{definition}
 
 \begin{proposition}[probit 与 erf 的关系]\label{proposition:ch05-probit-erf}
-设 $\Phi$ 与 $\operatorname{erf}$ 如\cref{definition:ch05-probit函数,definition:ch05-erf}。则
+设 $\Phi$ 与 $\operatorname{erf}$ 如\cref{definition:ch05-probit函数} 与 \cref{definition:ch05-erf}。则
 \begin{align}
 \Phi(a)=\frac{1}{2}\Bigl\{1+\frac{1}{\sqrt{2}}\operatorname{erf}(a)\Bigr\}.
 \label{align:ch05-probit-erf}
@@ -312,7 +318,7 @@ $P(a\geqslant\Theta)=P(\Theta\leqslant a)=P\bigl(\frac{\Theta-m}{s}\leqslant\fra
 \end{proof}
 
 \begin{remark}\label{remark:ch05-probit回归}
-原书指出，使用一般均值与方差的高斯分布不改变 probit 模型，因为这只等价于重新缩放线性系数，\cref{proposition:ch05-probit尺度}给出该结论。基于 probit 函数的广义线性模型称为 probit 回归模型，其参数用最大似然确定；probit 回归的结果往往与 logistic 回归相似。
+阈值分布取一般均值与方差的高斯分布不改变 probit 模型，因为这只等价于重新缩放线性系数（\cref{proposition:ch05-probit尺度}）。基于 probit 函数的广义线性模型称为 probit 回归模型，其参数用最大似然确定；probit 回归的结果往往与 logistic 回归相似。
 \end{remark}
 
 \begin{proposition}[缩放 probit 的匹配因子]\label{proposition:ch05-缩放probit}
@@ -355,10 +361,12 @@ $P(a\geqslant\Theta)=P(\Theta\leqslant a)=P\bigl(\frac{\Theta-m}{s}\leqslant\fra
 \end{proof}
 
 \begin{remark}\label{remark:ch05-尾部}
-原书以 $\exp(-x)$ 与 $\exp(-x^{2})$ 比较两种尾部衰减，据此称 probit 模型对离群值更敏感。\cref{proposition:ch05-尾部}给出精确的指数率：logistic sigmoid 的负半轴尾部按 $e^{-a}$ 衰减，probit 的负半轴尾部按 $e^{-a^{2}/2}$ 衰减（相差一个多项式因子 $1/a$）。离群值可能来自测量 $\boldsymbol{x}$ 的误差或目标值 $t$ 的错误标记，它们可以远离理想的决策边界并严重扭曲分类器。原书的 erf 定义与常见定义 $\operatorname{erf}_{\mathrm{std}}(z)=\frac{2}{\sqrt{\pi}}\int_{0}^{z}e^{-t^{2}}\mathrm{d}t$ 相差自变量缩放：$\operatorname{erf}(a)=\sqrt{2}\operatorname{erf}_{\mathrm{std}}(a/\sqrt{2})$。
+logistic sigmoid 与 probit 函数的尾部衰减不同：\cref{proposition:ch05-尾部}给出精确的指数率，logistic sigmoid 的负半轴尾部按 $e^{-a}$ 衰减，probit 的负半轴尾部按 $e^{-a^{2}/2}$ 衰减（相差一个多项式因子 $1/a$）。因此 probit 模型对离群值更敏感。离群值可能来自测量 $\boldsymbol{x}$ 的误差或目标值 $t$ 的错误标记，它们可以远离理想的决策边界并严重扭曲分类器。这里采用\cref{definition:ch05-erf}的定义；它与常见的 $\operatorname{erf}_{\mathrm{std}}(z)=\frac{2}{\sqrt{\pi}}\int_{0}^{z}e^{-t^{2}}\mathrm{d}t$ 相差自变量缩放：$\operatorname{erf}(a)=\sqrt{2}\operatorname{erf}_{\mathrm{std}}(a/\sqrt{2})$。
 \end{remark}
 
 \subsection{规范连接函数}\label{subsection:ch05-规范连接函数}
+
+对 Gauss 噪声的线性回归模型，负对数似然关于参数 $\boldsymbol{w}$ 的梯度是“误差” $y_n-t_n$ 与基函数向量 $\boldsymbol{\phi}_n$ 的乘积。logistic 回归配交叉熵、softmax 配多类交叉熵也给出同样形式。这不是巧合：当目标的条件分布属于指数族、且连接函数取相应的规范连接函数时，梯度总化为这一简单形式。下面给出这一结论。
 
 \begin{definition}[指数族目标分布]\label{definition:ch05-指数族目标}
 设 $s>0$，$\eta\in\mathbb{R}$，$h:\mathbb{R}\to[0,\infty)$，$g:\mathbb{R}\to(0,\infty)$。若
@@ -428,7 +436,7 @@ f^{-1}(y)=\psi(y),
 \end{proof}
 
 \begin{remark}\label{remark:ch05-规范连接梯度}
-原书把 \eqref{align:ch05-规范连接梯度} 的左端印为 $\nabla\ln E(\boldsymbol{w})$。按 $E$ 为负对数似然，左端应为 $\nabla_{\boldsymbol{w}}E(\boldsymbol{w})$。规范连接下，误差函数与输出单元激活函数的配对由此确定：Gauss 噪声的线性回归给出平方和误差，logistic sigmoid 配交叉熵给出 \eqref{align:ch05-交叉熵}，softmax 配多类交叉熵给出 \eqref{align:ch05-多类交叉熵}。该结论虽在单层网络的背景下导出，对后续章节的深度神经网络同样适用。
+\eqref{align:ch05-规范连接梯度} 中的 $E$ 为负对数似然，故左端是 $\nabla_{\boldsymbol{w}}E(\boldsymbol{w})$。规范连接下，误差函数与输出单元激活函数的配对由此确定：Gauss 噪声的线性回归给出平方和误差，logistic sigmoid 配交叉熵给出 \eqref{align:ch05-交叉熵}，softmax 配多类交叉熵给出 \eqref{align:ch05-多类交叉熵}。该结论虽在单层网络的背景下导出，对后续章节的深度神经网络同样适用。
 \end{remark}
 
 \end{document}

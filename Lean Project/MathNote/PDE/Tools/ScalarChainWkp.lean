@@ -10,8 +10,9 @@ import MathNote.PDE.Tools.ScalarChain
 > 若 `u ∈ W^{1,p}(U)`，则 `v := F(u) ∈ W^{1,p}(U)`，且
 > `v_{x_i} = F'(u) u_{x_i}`（`i = 1,…,n`，在 `U` 上几乎处处成立）。
 
-`Approximation.hasWeakDeriv_comp_one` 只覆盖 `u` 与 `Φ` 都整体光滑的**复合**情形，
-不是本命题。本文件用 `Tools/ScalarChain.hasWeakDeriv_comp_scalar`
+`Approximation.hasWeakDeriv_comp_one` 是**微分同胚复合** `u∘Φ` 的整体光滑情形
+（对应 `proposition:ch05-复合Wkp` 的一阶公式），不是本命题（本命题是标量复合
+`F(u)`，与 `Φ` 无关）。本文件用 `Tools/ScalarChain.hasWeakDeriv_comp_scalar`
 （`F 0 = 0` 的 `L¹_loc` 标量链式法则）补齐：
 
 * `HasWeakDeriv.add_const`：去掉 `F 0 = 0` 的技术砖

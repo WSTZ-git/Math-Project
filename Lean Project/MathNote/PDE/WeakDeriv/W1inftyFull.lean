@@ -50,8 +50,8 @@ import MathNote.PDE.DifferenceQuotient.DifferenceQuotient
   （零延拓型间断函数不满足它，见 `Extension/Extension.lean` 记录的反例）。
 
 故本文件的**代表元存在性**结论用局部层（与 Evans 语义一致），而对 `MemWkpOn` 只做
-「降到局部层」（第 1 条）；`theorem:ch05-Wkinfty刻画` 的 `⟹` 仍以 `MemWkpOn` 为假设，
-因为该定理的 `⟸`（`Wkinfty_iff_ck_lipschitz`）正是 `MemWkpOn` 层，二者可以对接。
+「降到局部层」（第 1 条）；`corollary:ch05-Wkinfty刻画` 的 `⟹` 仍以 `MemWkpOn` 为假设，
+因为该定理的 `⟸`（`memWkpOn_of_ck_lipschitz`）正是 `MemWkpOn` 层，二者可以对接。
 
 ## 已补的一块范数不等式
 
@@ -249,9 +249,9 @@ theorem extMemWkpOnLoc_one_of_lipschitzOn_le
 已证）；后者的分析内核是「相干弱导数族 + 线段公式 + 有限维 telescoping」，
 把各阶局部 Lipschitz 代表元拼成同一函数的迭代导数。
 
-与 `⟸`（`Wkinfty_iff_ck_lipschitz`，`Extension/Extension.lean`）合起来，
+与 `⟸`（`memWkpOn_of_ck_lipschitz`，`Extension/Extension.lean`）合起来，
 `corollary:ch05-Wkinfty代表元` 的**代表元存在性**部分，两个方向各自都有已证定理：
-本文件给 `⟹`（`MemWkpOn` 层 ⟹ `U` 上局部 Lipschitz 代表元），`Wkinfty_iff_ck_lipschitz` 给 `⟸`（全空间 a.e. 相等的 `C^{k-1,1}` 函数 ⟹ `MemWkpOn`）。
+本文件给 `⟹`（`MemWkpOn` 层 ⟹ `U` 上局部 Lipschitz 代表元），`memWkpOn_of_ck_lipschitz` 给 `⟸`（全空间 a.e. 相等的 `C^{k-1,1}` 函数 ⟹ `MemWkpOn`）。
 两者的编码不完全相同（`=ᵐ[volume.restrict U]` 对 `=ᵐ[volume]`、`LocallyLipschitzOn U` 对
 全空间 `LocallyLip`），故**不能**直接合成一条 `↔`；补齐该合成需要 `U` 外的
 Whitney 型 `C^{k-1,1}` 延拓（`WeakDeriv/WkinftyNorm.lean` 文件头已记录此缺口）。 -/

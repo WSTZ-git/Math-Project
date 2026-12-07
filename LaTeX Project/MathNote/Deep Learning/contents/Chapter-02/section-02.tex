@@ -6,6 +6,8 @@
 
 \section{概率密度}\label{section:ch02-概率密度}
 
+除了关注在离散数值集合上定义的概率，还关注连续变量的概率。例如，我们可能想预测给病人服用药物的剂量。由于预测中会有不确定性，而量化这种不确定性需要再次利用概率；然而，在无限精度下，观测到连续变量为某个特定值的概率几乎为零。为此需要引入概率密度的概念。这里只做相对非正式的讨论。
+
 \begin{definition}[概率密度]\label{definition:ch02-概率密度}
 设 $p:\mathbb{R}\to\mathbb{R}$ 为可积函数，且满足
 \begin{align}
@@ -20,9 +22,7 @@ p\bigl(x\in(a,b)\bigr)=\int_a^b p(x)\,\mathrm{d}x.
 并约定：当 $\delta x\to0$ 时，$x$ 落在 $(x,x+\delta x)$ 内的概率为 $p(x)\delta x$。
 \end{definition}
 
-\begin{remark}\label{remark:ch02-概率密度}
-\eqref{align:ch02-区间概率} 中 $p(x)$ 本身不是概率：$p(x)$ 可以大于 $1$，且 $p(x)\delta x$ 才是概率。\eqref{align:ch02-密度非负} 与 \eqref{align:ch02-密度归一化} 是 $p$ 成为概率密度的充要条件，其中 \eqref{align:ch02-密度归一化} 保证 $p(x\in\mathbb{R})=1$。
-\end{remark}
+\cref{figure:ch02-密度与累积分布}画出了概率密度及其累积分布函数。概率密度 $p(x)$ 本身不是概率：$p(x)$ 可以大于 $1$，而 $p(x)\delta x$ 才是概率。\eqref{align:ch02-密度非负}与\eqref{align:ch02-密度归一化}是 $p$ 成为概率密度的两个条件，其中\eqref{align:ch02-密度归一化}保证 $p(x\in\mathbb{R})=1$。
 
 \begin{definition}[累积分布函数]\label{definition:ch02-累积分布函数}
 设 $p$ 为连续实变量 $x$ 的概率密度。称函数
@@ -32,6 +32,8 @@ P(z):=\int_{-\infty}^{z}p(x)\,\mathrm{d}x,\qquad z\in\mathbb{R},
 \end{align}
 为 $x$ 的\textbf{累积分布函数}（cumulative distribution function）。
 \end{definition}
+
+如图\cref{figure:ch02-密度与累积分布}所示，$x$ 落在区间 $(-\infty,z)$ 的概率由累积分布函数 $P(z)$ 给出，且 $P$ 的导数为 $p$。
 
 \begin{proposition}[累积分布函数的导数]\label{proposition:ch02-累积分布导数}
 设 $p$ 为概率密度，$P$ 由\cref{definition:ch02-累积分布函数}给出，且 $p$ 在 $z$ 处连续。则 $P$ 在 $z$ 处可导，且
@@ -48,12 +50,14 @@ P'(z)=p(z).
 由 $p$ 在 $z$ 处连续，对任意 $\varepsilon>0$ 存在 $\delta>0$，使得 $\lvert x-z\rvert<\delta$ 时 $\lvert p(x)-p(z)\rvert<\varepsilon$。当 $0<\lvert h\rvert<\delta$ 时，上式与 $p(z)$ 之差为 $\frac{1}{h}\int_z^{z+h}\bigl(p(x)-p(z)\bigr)\mathrm{d}x$，其绝对值不超过 $\varepsilon$。故 $h\to0$ 时差商趋于 $p(z)$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch02-fig2-6-density-cdf.png}
   \caption{概率密度 $p(x)$ 与累积分布函数 $P(x)$：$x$ 落在 $(x,x+\delta x)$ 内的概率为 $p(x)\delta x$。}
   \label{figure:ch02-密度与累积分布}
 \end{figure}
+
+假设有几个连续变量 $x_1,\cdots,x_D$，整体用向量 $\boldsymbol{x}$ 表示，则可以定义联合概率密度，使得 $\boldsymbol{x}$ 落在包含点 $\boldsymbol{x}$ 的无穷小体积 $\delta\boldsymbol{x}$ 中的概率由 $p(\boldsymbol{x})\delta\boldsymbol{x}$ 给出。
 
 \begin{definition}[联合概率密度]\label{definition:ch02-联合密度}
 设 $D\geqslant1$，$p:\mathbb{R}^{D}\to\mathbb{R}$ 可积，且满足
@@ -64,6 +68,8 @@ p(\boldsymbol{x})&\geqslant0,\qquad\boldsymbol{x}\in\mathbb{R}^{D},\label{align:
 其中积分在整个 $\mathbb{R}^{D}$ 上进行。称 $p$ 为 $D$ 维连续变量 $\boldsymbol{x}=(x_1,\cdots,x_D)^{\mathsf{T}}$ 的\textbf{联合概率密度}（joint probability density）。
 \end{definition}
 
+更一般地，还可以考虑同时包含离散变量和连续变量的联合概率分布。概率的加和法则、乘积法则及贝叶斯定理也适用于概率密度以及离散变量和连续变量的组合。
+
 \begin{definition}[条件概率密度]\label{definition:ch02-条件密度}
 设 $p(x,y)$ 为两个实变量 $x,y$ 的联合概率密度，$p(x)$ 为其边缘密度，且 $p(x)>0$。称
 \begin{align}
@@ -72,6 +78,8 @@ p(y\mid x):=\frac{p(x,y)}{p(x)}
 \end{align}
 为给定 $x$ 下 $y$ 的\textbf{条件概率密度}（conditional probability density）。
 \end{definition}
+
+如果 $x$ 和 $y$ 是两个实变量，那么加和法则和乘积法则将有如下形式。
 
 \begin{proposition}[连续情形的加和法则]\label{proposition:ch02-连续加和法则}
 设 $p(x,y)$ 为连续联合概率密度，$p(x)$ 为其边缘密度。则对一切使 $p(x,y)$ 关于 $x$ 连续的 $x$，
@@ -99,6 +107,8 @@ p(x,y)=p(y\mid x)p(x).
 由\cref{definition:ch02-条件密度}，$p(y\mid x)p(x)=\frac{p(x,y)}{p(x)}p(x)=p(x,y)$。当 $p(x)=0$ 时 $p(x,y)=0$（由 \eqref{align:ch02-连续加和法则} 与 $p(x,y)\geqslant0$），此时 $p(y\mid x)$ 无定义。
 \end{proof}
 
+类似地，贝叶斯定理可以写成以下形式，其中分母由加和法则给出。
+
 \begin{theorem}[连续情形的贝叶斯定理]\label{theorem:ch02-连续Bayes}
 设 $p(x,y)$ 为连续联合概率密度，$p(x)$、$p(y)$ 为边缘密度，$p(x)>0$。则
 \begin{align}
@@ -122,14 +132,18 @@ p(x)=\int p(x\mid y)p(y)\,\mathrm{d}y.
 \end{proof}
 
 \begin{remark}\label{remark:ch02-连续测度论}
-对连续变量加和法则与乘积法则的完全严格论证需要测度论，超出本书范围。\cref{proposition:ch02-连续加和法则}的证明只用到把实轴分成宽度 $\Delta$ 的区间、在区间上使用离散法则、再取 $\Delta\to0$ 将求和换为积分；\eqref{align:ch02-连续加和法则}与 \eqref{align:ch02-连续Bayes} 在一般情形下只对几乎一切 $x$ 成立。
+对连续变量的加和法则与乘积法则做完全严格的论证需要借助测度论（Feller, 1966），这超出了本章的讨论范围。然而，通过将每个实变量划分为宽度为 $\Delta$ 的区间，并考虑这些区间上的离散概率分布，可以得知上述法则的正确性：取极限 $\Delta\to0$，然后将求和转为积分，就得到所要的结果。在一般情形下，\eqref{align:ch02-连续加和法则}与\eqref{align:ch02-连续Bayes}只对几乎一切 $x$ 成立。
 \end{remark}
 
 \subsection{分布的示例}\label{subsection:ch02-分布的示例}
 
+很多形式的概率密度都得到了广泛应用，这些概率密度无论是它们本身还是作为更复杂概率模型的组件，都很重要。最简单的形式是 $p(x)$ 为常数，其独立于 $x$，但不能被归一化，因为\eqref{align:ch02-密度归一化}中的积分是发散的。
+
 \begin{definition}[反常分布]\label{definition:ch02-反常分布}
-设 $p:\mathbb{R}\to[0,\infty)$。若 $\int_{-\infty}^{\infty}p(x)\,\mathrm{d}x$ 发散，即 $p$ 不满足\cref{definition:ch02-概率密度}的归一化条件 \eqref{align:ch02-密度归一化}，则称 $p$ 为\textbf{反常}（improper）分布。
+设 $p:\mathbb{R}\to[0,\infty)$。若 $\int_{-\infty}^{\infty}p(x)\,\mathrm{d}x$ 发散，即 $p$ 不满足\cref{definition:ch02-概率密度}的归一化条件\eqref{align:ch02-密度归一化}，则称 $p$ 为\textbf{反常}（improper）分布。
 \end{definition}
+
+然而，有这样的均匀分布：它在有限区间（比如 $(c,d)$）内是常数，而在其他地方为零。在这种情况下，\eqref{align:ch02-密度归一化}意味着归一化常数由区间长度确定。
 
 \begin{definition}[均匀分布]\label{definition:ch02-均匀分布}
 设 $c<d$。称由
@@ -140,16 +154,7 @@ p(x)=\frac{1}{d-c},\qquad x\in(c,d),
 且 $p(x)=0$（$x\notin(c,d)$）给出的概率密度为区间 $(c,d)$ 上的\textbf{均匀分布}（uniform distribution）。
 \end{definition}
 
-\begin{proposition}[均匀分布的矩]\label{proposition:ch02-均匀分布矩}
-设 $p$ 为\cref{definition:ch02-均匀分布}给出的均匀分布。则 $p$ 归一化，且
-\begin{align}
-\mathbb{E}[x]=\frac{c+d}{2},\qquad\operatorname{var}[x]=\frac{(d-c)^2}{12}.
-\label{align:ch02-均匀分布矩}
-\end{align}
-\end{proposition}
-\begin{proof}
-归一化：$\int_c^d\frac{1}{d-c}\mathrm{d}x=1$。均值：$\int_c^d\frac{x}{d-c}\mathrm{d}x=\frac{d^2-c^2}{2(d-c)}=\frac{c+d}{2}$。二阶矩：$\int_c^d\frac{x^2}{d-c}\mathrm{d}x=\frac{d^3-c^3}{3(d-c)}=\frac{d^2+cd+c^2}{3}$，故 $\operatorname{var}[x]=\frac{d^2+cd+c^2}{3}-\frac{(c+d)^2}{4}=\frac{(d-c)^2}{12}$。
-\end{proof}
+概率密度的另一种简单形式是指数分布。指数分布有一种变体叫作拉普拉斯分布，它允许将峰值移动到位置 $\mu$。
 
 \begin{definition}[指数分布]\label{definition:ch02-指数分布}
 设 $\lambda>0$。称由
@@ -180,12 +185,16 @@ p(x\mid\mu,\gamma)=\frac{1}{2\gamma}\exp\Bigl(-\frac{\lvert x-\mu\rvert}{\gamma}
 两式中的被积函数非负，故两者满足\cref{definition:ch02-概率密度}的两个条件。
 \end{proof}
 
-\begin{figure}[htbp]
+均匀分布、指数分布和拉普拉斯分布如\cref{figure:ch02-三种密度}所示。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch02-fig2-7-uniform-exp-laplace.png}
   \caption{区间 $(-1,1)$ 内的均匀分布（红色）、$\lambda=1$ 的指数分布（蓝色）以及 $\mu=1$、$\gamma=1$ 的拉普拉斯分布（绿色）。}
   \label{figure:ch02-三种密度}
 \end{figure}
+
+另一个重要的分布是狄拉克 $\delta$ 函数。它被定义为在除了 $x=\mu$ 处的其他任意位置均为零，并具有积分为 $1$ 的特性；可以将其视为一个位于 $x=\mu$ 处的无限窄且无限高的峰，并具有单位面积的性质。
 
 \begin{definition}[狄拉克 $\delta$ 函数]\label{definition:ch02-狄拉克delta}
 设 $\mu\in\mathbb{R}$。称由
@@ -204,6 +213,8 @@ p(x\mid\mu)=\delta(x-\mu)
 狄拉克 $\delta$ 函数不是 $\mathbb{R}$ 上的普通函数（不存在满足上述三式的普通函数），而是集中在 $x=\mu$ 处的单位质量测度的密度；\eqref{align:ch02-狄拉克筛选}称为筛选性质。
 \end{remark}
 
+最后，如果有一个 $x$ 的有限观测值集合 $\mathcal{D}=\{x_1,\cdots,x_N\}$，则可以使用狄拉克 $\delta$ 函数来构造经验分布。它由以每个数据点为中心的狄拉克 $\delta$ 函数组成。
+
 \begin{definition}[经验分布]\label{definition:ch02-经验分布}
 设 $\mathcal{D}=\{x_1,\cdots,x_N\}$ 为连续变量 $x$ 的有限观测值集合，$N\geqslant1$。称由
 \begin{align}
@@ -212,6 +223,8 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 \end{align}
 给出的概率密度为 $x$ 的\textbf{经验}（empirical）分布。
 \end{definition}
+
+根据要求，由\eqref{align:ch02-经验分布}定义的概率密度积分为 $1$（见\cref{exercise:ch02-06}）。
 
 \begin{proposition}[经验分布的归一化]\label{proposition:ch02-经验归一化}
 \cref{definition:ch02-经验分布}给出的 $p(\cdot\mid\mathcal{D})$ 是概率密度。
@@ -225,14 +238,18 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 
 \subsection{期望和协方差}\label{subsection:ch02-期望和协方差}
 
+概率中最重要的操作之一是寻找函数的加权平均值。某函数 $f(x)$ 在概率分布 $p(x)$ 下的加权平均称为 $f(x)$ 的期望，用 $\mathbb{E}[f]$ 表示。
+
 \begin{definition}[期望]\label{definition:ch02-期望}
 设 $x$ 为随机变量，$p(x)$ 为其概率质量函数（离散情形）或概率密度（连续情形），$f$ 为定义在 $x$ 的取值集合上的实值函数。若下述级数或积分绝对收敛，则称
 \begin{align}
 \mathbb{E}[f]&=\sum_x p(x)f(x),\label{align:ch02-离散期望}\\
 \mathbb{E}[f]&=\int p(x)f(x)\,\mathrm{d}x\label{align:ch02-连续期望}
 \end{align}
-为 $f(x)$ 的\textbf{期望}（expectation），其中 \eqref{align:ch02-离散期望} 对应离散分布，\eqref{align:ch02-连续期望} 对应连续变量。
+为 $f(x)$ 的\textbf{期望}（expectation），其中 \eqref{align:ch02-离散期望} 对应离散分布，\eqref{align:ch02-连续期望} 对应连续变量；平均值由不同 $x$ 值的相对概率加权得到。
 \end{definition}
+
+不论在哪种情况下，如果从概率分布或概率密度中得到 $N$ 个有限数量的点，则期望可以近似为这些点的有限和（见\cref{exercise:ch02-07}）。
 
 \begin{proposition}[用有限样本近似期望]\label{proposition:ch02-样本近似}
 设 $x_1,\cdots,x_N$ 为从概率密度 $p(x)$ 中抽取的样本，$f$ 为实值函数，$\mathbb{E}[f]$ 由 \eqref{align:ch02-连续期望} 给出，$p_{\mathrm{emp}}$ 为\cref{definition:ch02-经验分布}给出的经验分布。则
@@ -249,8 +266,10 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 \end{proof}
 
 \begin{remark}\label{remark:ch02-样本近似}
-\eqref{align:ch02-样本近似}的左端是关于经验分布的期望，对每个 $N$ 精确成立；原书写作 $\mathbb{E}[f]\approx\frac{1}{N}\sum_{n=1}^{N}f(x_n)$，其中右端关于 $p$ 的收敛（$N\to\infty$ 时近似变为精确）是大数定律的内容，此处不证明。
+\eqref{align:ch02-样本近似}的左端是关于经验分布的期望，对每个 $N$ 精确成立。当 $x_1,\cdots,x_N$ 独立地从 $p$ 中抽取时，右端是 $\mathbb{E}[f]$ 的蒙特卡洛近似；由大数定律，$N\to\infty$ 时它依概率收敛到 $\mathbb{E}[f]$，即\eqref{align:ch02-样本近似}在极限下是精确的。
 \end{remark}
+
+有时会考虑多个变量的函数期望，在这种情况下，可以用下标来表示哪个变量被平均。
 
 \begin{remark}[边缘期望的记号]\label{remark:ch02-偏期望}
 对多个变量的函数，用下标表示被平均的变量：$\mathbb{E}_x[f(x,y)]$ 表示 $f(x,y)$ 关于 $x$ 的分布的平均值，
@@ -261,6 +280,8 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 它是 $y$ 的函数。
 \end{remark}
 
+也可以考虑针对条件分布而言的条件期望：$\mathbb{E}_x[f\mid y]$ 也是关于 $y$ 的函数。
+
 \begin{definition}[条件期望]\label{definition:ch02-条件期望}
 设 $x,y$ 为随机变量，$p(x\mid y)$ 为给定 $y$ 下 $x$ 的条件分布。若下述级数或积分绝对收敛，则称
 \begin{align}
@@ -269,6 +290,8 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 \end{align}
 为给定 $y$ 下 $f(x)$ 的\textbf{条件期望}（conditional expectation），其中 \eqref{align:ch02-条件期望} 对应离散变量，\eqref{align:ch02-条件期望连续} 对应连续变量。
 \end{definition}
+
+下面的两个恒等式分别称为全期望公式与全方差公式，它们在后续章节中反复使用（见\cref{exercise:ch02-11}）。
 
 \begin{proposition}[全期望公式]\label{proposition:ch02-全期望}
 设 $x,y$ 为离散随机变量，$p(x,y)$ 为联合概率质量函数，$p(x\mid y)$ 与 $p(y)$ 为相应的条件与边缘分布，且 $\mathbb{E}\bigl[\lvert x\rvert\bigr]<\infty$。则
@@ -285,14 +308,18 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 交换求和次序（绝对收敛保证其合法性）并用\cref{proposition:ch02-加和法则}的逆，得 $\sum_x x\sum_y p(x,y)=\sum_x x\,p(x)=\mathbb{E}[x]$。
 \end{proof}
 
-\begin{definition}[方差]\label{definition:ch02-方差}
-设 $x$ 为随机变量，$f$ 为实值函数，$\mathbb{E}[f(x)]$ 与 $\mathbb{E}\bigl[f(x)^2\bigr]$ 存在。称
+$f(x)$ 的方差定义为
 \begin{align}
-\operatorname{var}[f]=\mathbb{E}\Bigl[\bigl(f(x)-\mathbb{E}[f(x)]\bigr)^2\Bigr]
+\operatorname{var}[f]=\mathbb{E}\Bigl[\bigl(f(x)-\mathbb{E}[f(x)]\bigr)^2\Bigr],
 \label{align:ch02-方差}
 \end{align}
-为 $f(x)$ 的\textbf{方差}（variance）。
+它度量了 $f(x)$ 围绕其平均值 $\mathbb{E}[f(x)]$ 的变化程度。
+
+\begin{definition}[方差]\label{definition:ch02-方差}
+设 $x$ 为随机变量，$f$ 为实值函数，$\mathbb{E}[f(x)]$ 与 $\mathbb{E}\bigl[f(x)^2\bigr]$ 存在。称由\eqref{align:ch02-方差}给出的量为 $f(x)$ 的\textbf{方差}（variance）。
 \end{definition}
+
+将平方项展开后，可以看到方差也可以写成 $f(x)$ 和 $f(x)^2$ 的期望的形式（见\cref{exercise:ch02-08}）。
 
 \begin{proposition}[方差的展开式]\label{proposition:ch02-方差展开}
 在\cref{definition:ch02-方差}的条件下，
@@ -300,7 +327,7 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 \operatorname{var}[f]=\mathbb{E}[f(x)^2]-\mathbb{E}[f(x)]^2.
 \label{align:ch02-方差展开}
 \end{align}
-特别地，若 $f(x)=x$，则
+特别地，若 $f(x)=x$，则变量 $x$ 自身的方差为
 \begin{align}
 \operatorname{var}[x]=\mathbb{E}[x^2]-\mathbb{E}[x]^2.
 \label{align:ch02-变量方差}
@@ -329,6 +356,8 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 其中用了\cref{proposition:ch02-全期望}于 $x^2$。又由\cref{proposition:ch02-方差展开}，$\operatorname{var}_y\bigl[\mathbb{E}_x[x\mid y]\bigr]=\mathbb{E}_y\bigl[(\mathbb{E}_x[x\mid y])^2\bigr]-\bigl(\mathbb{E}_y[\mathbb{E}_x[x\mid y]]\bigr)^2=\mathbb{E}_y\bigl[(\mathbb{E}_x[x\mid y])^2\bigr]-\mathbb{E}[x]^2$。两式相加得 $\mathbb{E}[x^2]-\mathbb{E}[x]^2=\operatorname{var}[x]$。
 \end{proof}
 
+对于两个随机变量 $x$ 和 $y$，协方差度量了这两个变量一起变化的程度，其定义如下。
+
 \begin{definition}[协方差]\label{definition:ch02-协方差}
 设 $x,y$ 为两个随机变量，$\mathbb{E}[x],\mathbb{E}[y],\mathbb{E}[xy]$ 存在。称
 \begin{align}
@@ -339,15 +368,7 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 为 $x$ 与 $y$ 的\textbf{协方差}（covariance）。
 \end{definition}
 
-\begin{definition}[协方差矩阵]\label{definition:ch02-协方差矩阵}
-设 $\boldsymbol{x},\boldsymbol{y}$ 分别为 $D$ 维与 $E$ 维随机向量，$\mathbb{E}[\boldsymbol{x}]$、$\mathbb{E}[\boldsymbol{y}]$、$\mathbb{E}[\boldsymbol{x}\boldsymbol{y}^{\mathsf{T}}]$ 存在。称 $D\times E$ 矩阵
-\begin{align}
-\operatorname{cov}[\boldsymbol{x},\boldsymbol{y}]&=\mathbb{E}_{\boldsymbol{x},\boldsymbol{y}}\Bigl[\bigl\{\boldsymbol{x}-\mathbb{E}[\boldsymbol{x}]\bigr\}\bigl\{\boldsymbol{y}-\mathbb{E}[\boldsymbol{y}]\bigr\}^{\mathsf{T}}\Bigr]\nonumber\\
-&=\mathbb{E}_{\boldsymbol{x},\boldsymbol{y}}[\boldsymbol{x}\boldsymbol{y}^{\mathsf{T}}]-\mathbb{E}[\boldsymbol{x}]\mathbb{E}[\boldsymbol{y}]^{\mathsf{T}}
-\label{align:ch02-协方差矩阵}
-\end{align}
-为 $\boldsymbol{x}$ 与 $\boldsymbol{y}$ 的\textbf{协方差矩阵}（covariance matrix）；当 $\boldsymbol{x}=\boldsymbol{y}$ 时简记 $\operatorname{cov}[\boldsymbol{x}]=\operatorname{cov}[\boldsymbol{x},\boldsymbol{x}]$。
-\end{definition}
+如果 $x$ 和 $y$ 是独立的，那么它们的协方差为零（见\cref{exercise:ch02-09}）。
 
 \begin{proposition}[独立变量的协方差为零]\label{proposition:ch02-独立协方差}
 设 $x,y$ 为独立随机变量，$\mathbb{E}[x],\mathbb{E}[y],\mathbb{E}[xy]$ 存在。则 $\operatorname{cov}[x,y]=0$。
@@ -359,6 +380,18 @@ p(x\mid\mathcal{D})=\frac{1}{N}\sum_{n=1}^{N}\delta(x-x_n)
 \end{align*}
 代入\cref{definition:ch02-协方差}得 $\operatorname{cov}[x,y]=0$。
 \end{proof}
+
+对于两个向量 $\boldsymbol{x}$ 和 $\boldsymbol{y}$，它们的协方差是由下式给出的矩阵。
+
+\begin{definition}[协方差矩阵]\label{definition:ch02-协方差矩阵}
+设 $\boldsymbol{x},\boldsymbol{y}$ 分别为 $D$ 维与 $E$ 维随机向量，$\mathbb{E}[\boldsymbol{x}]$、$\mathbb{E}[\boldsymbol{y}]$、$\mathbb{E}[\boldsymbol{x}\boldsymbol{y}^{\mathsf{T}}]$ 存在。称 $D\times E$ 矩阵
+\begin{align}
+\operatorname{cov}[\boldsymbol{x},\boldsymbol{y}]&=\mathbb{E}_{\boldsymbol{x},\boldsymbol{y}}\Bigl[\bigl\{\boldsymbol{x}-\mathbb{E}[\boldsymbol{x}]\bigr\}\bigl\{\boldsymbol{y}-\mathbb{E}[\boldsymbol{y}]\bigr\}^{\mathsf{T}}\Bigr]\nonumber\\
+&=\mathbb{E}_{\boldsymbol{x},\boldsymbol{y}}[\boldsymbol{x}\boldsymbol{y}^{\mathsf{T}}]-\mathbb{E}[\boldsymbol{x}]\mathbb{E}[\boldsymbol{y}]^{\mathsf{T}}
+\label{align:ch02-协方差矩阵}
+\end{align}
+为 $\boldsymbol{x}$ 与 $\boldsymbol{y}$ 的\textbf{协方差矩阵}（covariance matrix）；当 $\boldsymbol{x}=\boldsymbol{y}$ 时简记 $\operatorname{cov}[\boldsymbol{x}]=\operatorname{cov}[\boldsymbol{x},\boldsymbol{x}]$。
+\end{definition}
 
 \begin{remark}\label{remark:ch02-协方差}
 \cref{proposition:ch02-独立协方差}的逆命题不成立：零协方差不蕴含独立，反例见\cref{exercise:ch02-39}。对向量情形，独立性给出 $\operatorname{cov}[\boldsymbol{x},\boldsymbol{y}]$ 为零矩阵（\cref{exercise:ch02-39}）。

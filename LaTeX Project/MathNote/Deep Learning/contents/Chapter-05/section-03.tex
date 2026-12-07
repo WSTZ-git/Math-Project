@@ -6,7 +6,7 @@
 
 \section{生成分类器}\label{section:ch05-生成分类器}
 
-本节对类条件密度与类的先验建模，再由 Bayes 定理求后验（\cref{definition:ch05-生成概率模型}），并讨论由此得到的后验形式。
+本节从概率角度分析分类问题，说明如何通过对数据分布作简单假设来建立具有线性决策边界的模型：对类条件密度 $p(\boldsymbol{x}\mid C_k)$ 与类的先验 $p(C_k)$ 建模，再由 Bayes 定理求后验（\cref{definition:ch05-生成概率模型}），并讨论由此得到的后验形式。
 
 \subsection{连续输入}\label{subsection:ch05-连续输入}
 
@@ -29,13 +29,14 @@
 \end{definition}
 
 \begin{proposition}[sigmoid 的性质]\label{proposition:ch05-sigmoid性质}
-设 $\sigma$ 与 $\operatorname{logit}$ 如\cref{definition:ch05-logistic-sigmoid,definition:ch05-logit}。则
+设 $\sigma$ 与 $\operatorname{logit}$ 如\cref{definition:ch05-logistic-sigmoid} 与 \cref{definition:ch05-logit}。则
 \begin{enumerate}[(i)]
 \item $\sigma(-a)=1-\sigma(a)$ 对一切 $a\in\mathbb{R}$ 成立；
 \item $\sigma$ 是严格递增的双射，其反函数为 $\operatorname{logit}$。
 \end{enumerate}
 \end{proposition}
 \begin{proof}
+
 (i) $\sigma(-a)=\dfrac{1}{1+\exp(a)}=\dfrac{\exp(-a)}{\exp(-a)+1}=1-\dfrac{1}{1+\exp(-a)}=1-\sigma(a)$。
 
 (ii) 由\cref{proposition:ch05-sigmoid导数}，$\sigma'(a)>0$，故 $\sigma$ 严格递增，为单射。又 $\lim_{a\to-\infty}\sigma(a)=0$、$\lim_{a\to+\infty}\sigma(a)=1$，由连续性（$\sigma$ 可导）与介值定理，$\sigma$ 的值域为 $(0,1)$，故为双射。设 $y=\sigma(a)$，则 $1/y=1+\exp(-a)$，即 $\exp(-a)=(1-y)/y$，取对数得 $a=\ln\frac{y}{1-y}=\operatorname{logit}(y)$，故 $\operatorname{logit}=\sigma^{-1}$。
@@ -77,10 +78,10 @@ p(C_1\mid\boldsymbol{x})=\frac{\pi_1p(\boldsymbol{x}\mid C_1)}{\pi_1p(\boldsymbo
 \end{proof}
 
 \begin{remark}\label{remark:ch05-sigmoid}
-\eqref{align:ch05-二类后验sigmoid} 只是把后验概率写成等价形式，sigmoid 的出现本身不含假设；后验的形式由 $a(\boldsymbol{x})$ 决定。$a(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的线性函数时，后验由广义线性模型控制（\cref{subsection:ch05-logistic回归}）。\cref{figure:ch05-sigmoid与probit} 对比了 logistic sigmoid 与缩放的 probit 函数。
+\eqref{align:ch05-二类后验sigmoid} 只是把后验概率写成等价形式，sigmoid 的出现本身不含假设；后验的形式由 $a(\boldsymbol{x})$ 决定。logistic sigmoid 也称\textbf{压缩函数}，因为它把整个实轴映射到有限区间 $(0,1)$；其反函数 $\operatorname{logit}$ 在二分类时表示两个类概率之比的对数，即 $\ln\frac{p(C_1\mid\boldsymbol{x})}{p(C_2\mid\boldsymbol{x})}$，故也称对数几率。$a(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的线性函数时，后验由广义线性模型控制（\cref{subsection:ch05-logistic回归}）。\cref{figure:ch05-sigmoid与probit} 对比了 logistic sigmoid 与缩放的 probit 函数。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.52\textwidth]{ch05-fig5-12-sigmoid-probit.png}
   \caption{红色实线为 logistic sigmoid $\sigma(a)$，蓝色虚线为缩放的 probit 函数 $\Phi(\lambda a)$，$\lambda^{2}=\pi/8$ 使两者在 $a=0$ 处的导数相等。}
@@ -90,7 +91,7 @@ p(C_1\mid\boldsymbol{x})=\frac{\pi_1p(\boldsymbol{x}\mid C_1)}{\pi_1p(\boldsymbo
 \begin{definition}[softmax 函数]\label{definition:ch05-softmax}
 设 $K\geqslant2$。称函数 $\operatorname{softmax}:\mathbb{R}^{K}\to(0,1)^{K}$，
 \begin{align}
-\operatorname{softmax}(\boldsymbol{a})_k:=\frac{\exp(a_k)}{\sum_{j=1}^{K}\exp(a_j)},\qquad k=1,\cdots,K
+\operatorname{softmax}(\boldsymbol{a})_k:=\frac{\exp(a_k)}{\sum\limits_{j=1}^{K}\exp(a_j)},\qquad k=1,\cdots,K
 \label{align:ch05-softmax定义}
 \end{align}
 为 \textbf{softmax 函数}，也称\textbf{归一化指数}。
@@ -103,15 +104,15 @@ p(C_1\mid\boldsymbol{x})=\frac{\pi_1p(\boldsymbol{x}\mid C_1)}{\pi_1p(\boldsymbo
 \item $\operatorname{softmax}(\boldsymbol{a}+c\boldsymbol{1})=\operatorname{softmax}(\boldsymbol{a})$ 对一切 $\boldsymbol{a}\in\mathbb{R}^{K}$ 与 $c\in\mathbb{R}$ 成立，其中 $\boldsymbol{1}=(1,\cdots,1)^{\mathsf{T}}$。
 \end{enumerate}
 \end{proposition}
+\begin{remark}\label{remark:ch05-softmax}
+\cref{proposition:ch05-softmax性质}(ii) 说明 softmax 只依赖 $\boldsymbol{a}$ 各分量之差。softmax 是 max 函数的平滑版本：当 $a_k\gg a_j$（$j\neq k$）时 $\operatorname{softmax}(\boldsymbol{a})_k\approx1$ 而 $\operatorname{softmax}(\boldsymbol{a})_j\approx0$。它也是 logistic sigmoid 函数的多类推广。
+\end{remark}
 \begin{proof}
+
 (i) 由定义，$\sum_k\exp(a_k)/\sum_j\exp(a_j)=1$。
 
 (ii) $\exp(a_k+c)=\exp(a_k)\exp(c)$，分子与分母同乘 $\exp(c)$ 后约去。
 \end{proof}
-
-\begin{remark}\label{remark:ch05-softmax}
-原书未显式陈述\cref{proposition:ch05-softmax性质}(ii)；它由定义直接推出，说明 softmax 只依赖 $\boldsymbol{a}$ 各分量之差。原书称 softmax 为 max 函数的平滑版本：当 $a_k\gg a_j$（$j\neq k$）时 $\operatorname{softmax}(\boldsymbol{a})_k\approx1$ 而 $\operatorname{softmax}(\boldsymbol{a})_j\approx0$。
-\end{remark}
 
 \begin{proposition}[多分类生成模型的后验]\label{proposition:ch05-多类后验}
 设 $K\geqslant2$，先验 $\pi_k:=p(C_k)>0$，类条件密度 $p(\boldsymbol{x}\mid C_k)$，$p(\boldsymbol{x})>0$。则
@@ -190,10 +191,10 @@ a(\boldsymbol{x})=\ln\frac{\pi_1}{\pi_2}+\ln p(\boldsymbol{x}\mid C_1)-\ln p(\bo
 共享协方差使二次项相消，这是后验成为线性函数的关键。先验只出现在 $w_0$ 中，其变化使决策边界以及恒定后验的轮廓平行移动；$\boldsymbol{w}$ 只由两个均值与共享协方差决定，与先验无关。\cref{figure:ch05-Gauss后验曲面}给出一例。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch05-fig5-13-gaussian-posterior.png}
-  \caption{左图为两个类的类条件密度，右图为相应的后验 $p(C_1\mid\boldsymbol{x})$，由作用于 $\boldsymbol{x}$ 的线性函数的 logistic sigmoid 给出。}
+  \caption{左图为两个类的类条件密度，右图为相应的后验概率 $p(C_1\mid\boldsymbol{x})$，由作用于 $\boldsymbol{x}$ 的线性函数的 logistic sigmoid 给出；右图中红色与蓝色的比例分别为 $p(C_1\mid\boldsymbol{x})$ 与 $p(C_2\mid\boldsymbol{x})=1-p(C_1\mid\boldsymbol{x})$。}
   \label{figure:ch05-Gauss后验曲面}
 \end{figure}
 
@@ -222,6 +223,10 @@ w_{k0}=-\frac{1}{2}\boldsymbol{\mu}_k^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\bolds
 前两项与 $k$ 无关，$-\frac{1}{2}\boldsymbol{x}^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{x}$ 也与 $k$ 无关；由\cref{proposition:ch05-softmax性质}的 (ii)，在 softmax 中可同时删去这些与 $k$ 无关的项。由 $\boldsymbol{\Sigma}^{-1}$ 对称，$\boldsymbol{\mu}_k^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{x}=(\boldsymbol{\Sigma}^{-1}\boldsymbol{\mu}_k)^{\mathsf{T}}\boldsymbol{x}=\boldsymbol{w}_k^{\mathsf{T}}\boldsymbol{x}$，其余项为 $w_{k0}$。
 \end{proof}
 
+\begin{remark}\label{remark:ch05-多类Gauss}
+$a_k(\boldsymbol{x})=\boldsymbol{w}_k^{\mathsf{T}}\boldsymbol{x}+w_{k0}$ 是 $\boldsymbol{x}$ 的线性函数，因为共享协方差消去了二次项。后验由 softmax 给出；当最大的两个后验概率相等时，得到与最小误分类率对应的决策边界，故决策边界由 $\boldsymbol{x}$ 的线性函数定义。
+\end{remark}
+
 \begin{proposition}[二次判别式]\label{proposition:ch05-二次判别式}
 设各类协方差矩阵 $\boldsymbol{\Sigma}_k$ 不必相同，$\pi_k>0$。则
 \begin{align}
@@ -243,15 +248,75 @@ a_k(\boldsymbol{x})=\ln\pi_k-\frac{1}{2}\ln\lvert\boldsymbol{\Sigma}_k\rvert
 \end{proof}
 
 \begin{remark}\label{remark:ch05-二次}
-原书称 $a_k(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的二次函数、相应的判别式为二次判别式（quadratic discriminant）。\cref{figure:ch05-二次判别边界}给出三个类的例子：协方差相同的两类之间边界是线性的，协方差不同的两类之间是二次的。
+$a_k(\boldsymbol{x})$ 是 $\boldsymbol{x}$ 的二次函数，相应的判别式称为\textbf{二次判别式}（quadratic discriminant）。\cref{figure:ch05-二次判别边界}给出三个类的例子：协方差相同的两类之间边界是线性的，协方差不同的两类之间是二次的。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch05-fig5-14-quadratic.png}
   \caption{三个类的类条件密度与后验：协方差相同的两类之间边界为直线，协方差不同的两类之间边界为二次曲线。}
   \label{figure:ch05-二次判别边界}
 \end{figure}
+
+\begin{definition}[Gauss 生成分类器]\label{definition:ch05-Gauss分类器}
+设 $K\geqslant2$，类条件密度为 Gauss 密度
+\begin{align*}
+p(\boldsymbol{x}\mid C_k)=\mathcal{N}(\boldsymbol{x}\mid\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k),
+\end{align*}
+先验 $\pi_k:=p(C_k)>0$。记
+\begin{align}
+a_k(\boldsymbol{x}):=\ln\pi_k+\ln\mathcal{N}(\boldsymbol{x}\mid\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k),
+\qquad k=1,\cdots,K.
+\label{align:ch05-Gauss判别函数}
+\end{align}
+对新的输入 $\boldsymbol{x}\in\mathbb{R}^{D}$，称分类规则
+\begin{align}
+\hat y(\boldsymbol{x})\in\arg\max_{k\in\{1,\cdots,K\}}a_k(\boldsymbol{x})
+\label{align:ch05-Gauss分类规则}
+\end{align}
+为\textbf{Gauss 生成分类器}（Gaussian generative classifier）；若最大值在多个 $k$ 处取到，任取其中一个。
+\end{definition}
+
+\begin{proposition}[Gauss 分类器的决策形式]\label{proposition:ch05-Gauss分类器形式}
+沿用\cref{definition:ch05-Gauss分类器}的记号。则：
+\begin{enumerate}[(i)]
+\item 若各类共享协方差 $\boldsymbol{\Sigma}_1=\cdots=\boldsymbol{\Sigma}_K=\boldsymbol{\Sigma}$，则
+\begin{align}
+a_k(\boldsymbol{x})
+=\ln\pi_k+\boldsymbol{\mu}_k^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{x}
+-\frac{1}{2}\boldsymbol{\mu}_k^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{\mu}_k
++\text{与 $k$ 无关的常数},
+\label{align:ch05-Gauss判别仿射}
+\end{align}
+分类器是线性的；
+\item 若 $\boldsymbol{\Sigma}_k$ 不必相同，则 $a_k$ 是 $\boldsymbol{x}$ 的二次函数，分类器是二次的。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+由 \eqref{align:ch05-Gauss判别函数} 与 \eqref{align:ch05-Gauss类条件}，
+\begin{align*}
+a_k(\boldsymbol{x})
+=\ln\pi_k-\frac{D}{2}\ln(2\pi)-\frac{1}{2}\ln\lvert\boldsymbol{\Sigma}_k\rvert
+-\frac{1}{2}(\boldsymbol{x}-\boldsymbol{\mu}_k)^{\mathsf{T}}
+\boldsymbol{\Sigma}_k^{-1}(\boldsymbol{x}-\boldsymbol{\mu}_k).
+\end{align*}
+其中 $-\frac{D}{2}\ln(2\pi)$ 与 $k$ 无关。
+
+(i) 若 $\boldsymbol{\Sigma}_k=\boldsymbol{\Sigma}$，则 $-\frac{1}{2}\ln\lvert\boldsymbol{\Sigma}\rvert$ 与 $k$ 无关；展开二次型，
+\begin{align*}
+-\frac{1}{2}(\boldsymbol{x}-\boldsymbol{\mu}_k)^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}(\boldsymbol{x}-\boldsymbol{\mu}_k)
+=-\frac{1}{2}\boldsymbol{x}^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{x}
++\boldsymbol{\mu}_k^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{x}
+-\frac{1}{2}\boldsymbol{\mu}_k^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{\mu}_k,
+\end{align*}
+其中 $-\frac{1}{2}\boldsymbol{x}^{\mathsf{T}}\boldsymbol{\Sigma}^{-1}\boldsymbol{x}$ 也与 $k$ 无关，删去后得 \eqref{align:ch05-Gauss判别仿射}。
+
+(ii) 若 $\boldsymbol{\Sigma}_k$ 随 $k$ 变化，则二次项 $-\frac{1}{2}\boldsymbol{x}^{\mathsf{T}}\boldsymbol{\Sigma}_k^{-1}\boldsymbol{x}$ 依赖于 $k$，不能删去，故 $a_k$ 是 $\boldsymbol{x}$ 的二次函数。
+\end{proof}
+
+\begin{remark}\label{remark:ch05-Gauss分类器}
+共享协方差时，\eqref{align:ch05-Gauss判别仿射} 与\cref{proposition:ch05-多类Gauss后验}的线性预激活只相差与 $k$ 无关的常数，因此分类规则相同；二分类时它就是\cref{proposition:ch05-Gauss线性后验}中的 $\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}+w_0$。协方差各不相同时，\eqref{align:ch05-Gauss判别函数}与\cref{proposition:ch05-二次判别式}的预激活相同，边界为二次曲面。
+\end{remark}
 
 \subsection{最大似然解}\label{subsection:ch05-最大似然解}
 
@@ -347,6 +412,41 @@ $\ell'(\pi)=\frac{N_1}{\pi}-\frac{N_2}{1-\pi}$。令 $\ell'(\pi)=0$ 得 $N_1(1-\
 估计量分别是：类的先验为类频率，均值为类内样本均值，协方差为类内协方差的加权平均，权重为类的先验。协方差估计的分母用 $N_1$、$N_2$ 而非 $N_1-1$、$N_2-1$，因为均值由同一批数据估计。多类情形的结论相同，见\cref{exercise:ch05-14}。将 Gauss 分布拟合到类中对离群值不鲁棒，因为 Gauss 分布的最大似然估计不鲁棒。
 \end{remark}
 
+\begin{definition}[Gauss 生成分类器的训练]\label{definition:ch05-Gauss分类器训练}
+设训练集为 $\{(\boldsymbol{x}_n,t_n)\}_{n=1}^{N}$，$t_n\in\{C_1,\cdots,C_K\}$，记
+\begin{align}
+N_k:=\bigl\lvert\{n\in\{1,\cdots,N\}:t_n=C_k\}\bigr\rvert.
+\label{align:ch05-类样本数}
+\end{align}
+设 $N_k>0$ 对一切 $k$ 成立。定义类先验与类均值的估计
+\begin{align}
+\hat\pi_k:=\frac{N_k}{N},\qquad
+\hat{\boldsymbol{\mu}}_k:=\frac{1}{N_k}\sum_{n:t_n=C_k}\boldsymbol{x}_n.
+\label{align:ch05-先验均值估计}
+\end{align}
+若采用共享协方差，定义合并协方差估计
+\begin{align}
+\hat{\boldsymbol{\Sigma}}
+:=\frac{1}{N}\sum_{k=1}^{K}\sum_{n:t_n=C_k}
+(\boldsymbol{x}_n-\hat{\boldsymbol{\mu}}_k)
+(\boldsymbol{x}_n-\hat{\boldsymbol{\mu}}_k)^{\mathsf{T}};
+\label{align:ch05-共享协方差估计}
+\end{align}
+若采用各类自己的协方差，定义
+\begin{align}
+\hat{\boldsymbol{\Sigma}}_k
+:=\frac{1}{N_k}\sum_{n:t_n=C_k}
+(\boldsymbol{x}_n-\hat{\boldsymbol{\mu}}_k)
+(\boldsymbol{x}_n-\hat{\boldsymbol{\mu}}_k)^{\mathsf{T}}.
+\label{align:ch05-类协方差估计}
+\end{align}
+把 $(\hat\pi_k,\hat{\boldsymbol{\mu}}_k,\hat{\boldsymbol{\Sigma}}_k)$（共享协方差时用 $\hat{\boldsymbol{\Sigma}}$ 代替 $\hat{\boldsymbol{\Sigma}}_k$）代入\cref{definition:ch05-Gauss分类器}，得到的分类器称为\textbf{训练后的 Gauss 生成分类器}。
+\end{definition}
+
+\begin{remark}\label{remark:ch05-Gauss训练}
+\eqref{align:ch05-先验均值估计} 中的先验与均值估计、以及 \eqref{align:ch05-共享协方差估计} 的协方差估计，分别是\cref{proposition:ch05-先验ML}、\cref{proposition:ch05-均值ML}、\cref{proposition:ch05-协方差ML}的最大似然解；多类情形由同一推导给出。协方差估计的分母为 $N_k$（共享时为 $N$），是最大似然估计；若改用无偏估计，分母换成 $N_k-1$（共享时 $N-K$），分类器形式不变。若某个 $N_k=0$，该类的先验与均值无法由数据估计，需用先验知识或正则化；若 $\hat{\boldsymbol{\Sigma}}_k$ 奇异，可改为 $\hat{\boldsymbol{\Sigma}}_k+\varepsilon\boldsymbol{I}$（$\varepsilon>0$）再做计算。
+\end{remark}
+
 \subsection{离散特征}\label{subsection:ch05-离散特征}
 
 \begin{definition}[朴素 Bayes 类条件密度]\label{definition:ch05-朴素Bayes}
@@ -414,7 +514,7 @@ a_k(\boldsymbol{x})=\ln\bigl(p(\boldsymbol{x}\mid\boldsymbol{\lambda}_k,s)\,\pi_
 \end{proof}
 
 \begin{remark}\label{remark:ch05-指数族}
-原书 \eqref{align:ch05-指数族二类} 与 \eqref{align:ch05-指数族多类} 印为不含因子 $1/s$ 的形式，相当于取 $s=1$。Gauss 输入与离散输入的后验都由带 logistic sigmoid（$K=2$）或 softmax（$K\geqslant2$）的广义线性模型给出，因为这些类条件密度都是\cref{definition:ch05-指数族类条件}的特例。
+这里保留因子 $1/s$；若取 $s=1$，则含 $1/s$ 的因子都等于 $1$，\eqref{align:ch05-指数族二类} 与 \eqref{align:ch05-指数族多类} 化为不含该因子的形式。Gauss 输入与离散输入的后验都由带 logistic sigmoid（$K=2$）或 softmax（$K\geqslant2$）的广义线性模型给出，因为这些类条件密度都是\cref{definition:ch05-指数族类条件}的特例。
 \end{remark}
 
 \end{document}

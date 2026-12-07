@@ -6,6 +6,8 @@
 
 \section{证据下界}\label{section:ch15-证据下界}
 
+本节从更一般的角度介绍 EM 算法：推导对数似然的一个下界，称为\textbf{证据下界}（Evidence Lower BOund, ELBO），有时也称\textbf{变分下界}。利用这个下界可以从第三个角度重新推导 EM 算法。ELBO 在变分自编码器与扩散模型等生成式模型中起重要作用，也提供了变分框架的样板：引入隐变量上的分布 $q(\bm{Z})$，再用变分法针对该分布优化（\cref{chapter:appB-变分法}）。
+
 \begin{definition}[证据]\label{definition:ch15-证据}
 设 $\bm{X}$ 为观测变量，$\bm{Z}$ 为隐变量，联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$ 由参数 $\theta\in\Theta$ 控制。称
 \begin{align}
@@ -16,8 +18,10 @@ p(\bm{X}\,|\,\theta)=\sum_{\bm{Z}}p(\bm{X},\bm{Z}\,|\,\theta)
 \end{definition}
 
 \begin{remark}
-原书说明“证据”指（对数）似然函数，在贝叶斯设置中有时称“模型证据”，因为它允许在不使用验证集的情况下比较不同的模型（Bishop, 2006）。原书还指出 ELBO 在变分自编码器与扩散模型等生成式模型中起重要作用，并把它作为变分框架的样板：引入隐变量上的分布 $q(\bm{Z})$，再用变分法针对该分布优化（\cref{chapter:appB-变分法}）。
+“证据”与“边缘似然”是同义词；对数证据即对数边缘似然。在贝叶斯设置中，模型证据 $p(\bm{X}\,|\,\mathcal{M})$ 可用于在不使用验证集的情况下比较模型 $\mathcal{M}$（Bishop, 2006）。
 \end{remark}
+
+直接优化 $p(\bm{X}\,|\,\theta)$ 可能很困难，而完整数据似然 $p(\bm{X},\bm{Z}\,|\,\theta)$ 通常更容易处理。引入定义在隐变量上的分布 $q(\bm{Z})$，可以把对数证据分解为一个下界与一个 KL 散度之和；当 $q$ 取后验分布时，下界达到对数证据。
 
 \begin{definition}[变分分布]\label{definition:ch15-变分分布}
 设 $\mathcal{Z}$ 为隐变量 $\bm{Z}$ 的取值空间。若 $q:\mathcal{Z}\to[0,1]$ 满足
@@ -25,7 +29,7 @@ p(\bm{X}\,|\,\theta)=\sum_{\bm{Z}}p(\bm{X},\bm{Z}\,|\,\theta)
 q(\bm{Z})\geqslant0,\qquad\sum_{\bm{Z}}q(\bm{Z})=1,
 \label{align:ch15-q-constraint}
 \end{align}
-则称 $q$ 为定义在隐变量上的\textbf{变分分布}（variational distribution）；当 $\bm{Z}$ 取连续值时，求和换为积分。若 $q(\bm{Z})>0$ 对一切使 $p(\bm{X},\bm{Z}\,|\,\theta)>0$ 的 $\bm{Z}$ 成立，则称 $q$ 关于 $\theta$ 是\textbf{绝对连续的}。
+则称 $q$ 为定义在隐变量上的\textbf{变分分布}（variational distribution）；当 $\bm{Z}$ 取连续值时，求和换为积分。
 \end{definition}
 
 \begin{definition}[证据下界]\label{definition:ch15-证据下界}
@@ -86,7 +90,7 @@ $\mathcal{L}(q,\theta)$ 既是 $q$ 的泛函，又是 $\theta$ 的函数。\eqre
 \eqref{align:ch15-kl}的右端是 $q$ 与后验分布 $p(\cdot\,|\,\bm{X},\theta)$ 之间的 Kullback-Leibler 散度（\cref{definition:ch02-kl散度}）。由\cref{proposition:ch02-kl非负}，$\operatorname{KL}(q\Vert p)\geqslant0$，且等号成立当且仅当 $q=p(\cdot\,|\,\bm{X},\theta)$。代入\eqref{align:ch15-elbo-decomp}得\eqref{align:ch15-elbo-bound}与等号条件。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.42\textwidth]{ch15-fig15.13-elbo-decomp.png}
 \caption{\eqref{align:ch15-elbo-decomp}所示分解：对任意变分分布 $q$，$\operatorname{KL}(q\Vert p)\geqslant0$，故 $\mathcal{L}(q,\theta)$ 是 $\ln p(\bm{X}\,|\,\theta)$ 的下界。}
@@ -94,10 +98,12 @@ $\mathcal{L}(q,\theta)$ 既是 $q$ 的泛函，又是 $\theta$ 的函数。\eqre
 \end{figure}
 
 \begin{remark}
-原书式 (15.54) 后的正文把 $\operatorname{KL}(q\Vert p)$ 说成 $q(\bm{Z})$ 与“后验分布 $p(\bm{X},\bm{Z}\,|\,\theta)$”之间的散度，第 405 页也称隐变量的状态信息“仅由后验分布 $p(\bm{X},\bm{Z}\,|\,\theta)$ 给出”；按\eqref{align:ch15-kl}与上下文，后验分布应为 $p(\bm{Z}\,|\,\bm{X},\theta)$。本稿两处均按后者表述。
+\eqref{align:ch15-kl}中的 $p$ 指给定 $\bm{X}$ 时 $\bm{Z}$ 的后验分布 $p(\bm{Z}\,|\,\bm{X},\theta)$，而不是联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$。因此 $\operatorname{KL}(q\Vert p)$ 度量变分分布与后验分布的差异；当 $q$ 等于后验分布时它为零，下界达到对数似然。
 \end{remark}
 
 \subsection{EM算法回顾}\label{subsection:ch15-em回顾}
+
+利用\eqref{align:ch15-elbo-decomp}可以从下界重新推导 EM 算法，并证明它确实最大化对数似然。假设当前参数值为 $\theta^{\text{old}}$。
 
 \begin{proposition}[E 步的最优性]\label{proposition:ch15-e步最优}
 设 $\theta\in\Theta$ 固定，$p(\bm{X}\,|\,\theta)>0$。则 $\mathcal{L}(\cdot,\theta)$ 在一切变分分布上的最大值在 $q^{*}(\bm{Z}):=p(\bm{Z}\,|\,\bm{X},\theta)$ 处取到，且最大值为 $\ln p(\bm{X}\,|\,\theta)$；该最大值点唯一。
@@ -106,7 +112,7 @@ $\mathcal{L}(q,\theta)$ 既是 $q$ 的泛函，又是 $\theta$ 的函数。\eqre
 由\eqref{align:ch15-elbo-decomp}，$\mathcal{L}(q,\theta)=\ln p(\bm{X}\,|\,\theta)-\operatorname{KL}(q\Vert p)$。$\ln p(\bm{X}\,|\,\theta)$ 与 $q$ 无关，故 $\mathcal{L}$ 关于 $q$ 的最大化等价于 $\operatorname{KL}(q\Vert p)$ 的最小化；由\cref{proposition:ch02-kl非负}，最小值为 $0$，在且仅在 $q=p(\cdot\,|\,\bm{X},\theta)$ 处取到，此时 $\mathcal{L}=\ln p(\bm{X}\,|\,\theta)$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.5\textwidth]{ch15-fig15.14-estep.png}
 \caption{EM 算法的 E 步骤：把 $q(\bm{Z})$ 取为当前参数值 $\theta^{\text{old}}$ 下的后验分布，下界上移至与对数似然相同的值，同时 KL 散度消失。}
@@ -127,7 +133,7 @@ $\mathcal{L}(q,\theta)=\sum_{\bm{Z}}q(\bm{Z})\ln p(\bm{X},\bm{Z}\,|\,\theta)-\su
 \end{proof}
 
 \begin{remark}
-原书称\eqref{align:ch15-elbo-after-e}中的常数项为 $q(\bm{Z})$ 的“负熵”；按定义它等于 $H(q)=-\sum_{\bm{Z}}q(\bm{Z})\ln q(\bm{Z})$，即 $q$ 的熵。原书还指出：被优化的 $\theta$ 只出现在对数内部；若联合分布属于指数族或其乘积，对数运算简化指数计算，M 步通常比直接最大化不完整数据对数似然简单得多。
+\eqref{align:ch15-elbo-after-e}中的常数项是 $q(\bm{Z})$ 的熵 $H(q)=-\sum_{\bm{Z}}q(\bm{Z})\ln q(\bm{Z})$，它与 $\theta$ 无关。被优化的 $\theta$ 只出现在对数内部；若联合分布属于指数族或指数族的乘积，对数运算简化指数计算，M 步通常比直接最大化不完整数据对数似然简单得多。
 \end{remark}
 
 \begin{proposition}[EM 算法的单调性]\label{proposition:ch15-EM单调}
@@ -149,7 +155,7 @@ $\mathcal{L}(q,\theta)=\sum_{\bm{Z}}q(\bm{Z})\ln p(\bm{X},\bm{Z}\,|\,\theta)-\su
 当 $\theta^{\text{new}}\in\arg\max_{\theta}\mathcal{Q}(\theta,\theta^{\text{old}})$ 时，由\eqref{align:ch15-elbo-after-e}，$\mathcal{L}(q,\theta)=\mathcal{Q}(\theta,\theta^{\text{old}})+H(q)$，$H(q)$ 与 $\theta$ 无关，故最大化 $\mathcal{Q}$ 等价于最大化 $\mathcal{L}(q,\cdot)$，从而\eqref{align:ch15-mstep-improve}成立。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.5\textwidth]{ch15-fig15.15-mstep.png}
 \caption{EM 算法的 M 步骤：保持 $q(\bm{Z})$ 固定，关于 $\theta$ 最大化下界 $\mathcal{L}(q,\theta)$ 得 $\theta^{\text{new}}$；KL 散度非负，使对数似然的增量不少于下界的增量。}
@@ -157,20 +163,14 @@ $\mathcal{L}(q,\theta)=\sum_{\bm{Z}}q(\bm{Z})\ln p(\bm{X},\bm{Z}\,|\,\theta)-\su
 \end{figure}
 
 \begin{remark}
-由\cref{proposition:ch15-elbo分解}，$\ln p(\bm{X}\,|\,\theta^{\text{new}})-\ln p(\bm{X}\,|\,\theta^{\text{old}})=\left[\mathcal{L}(q,\theta^{\text{new}})-\mathcal{L}(q,\theta^{\text{old}})\right]+\operatorname{KL}\left(q\Vert p(\cdot\,|\,\bm{X},\theta^{\text{new}})\right)$，故对数似然的增量不少于下界的增量，等号成立当且仅当 $q$ 在 $\theta^{\text{new}}$ 处仍为后验分布。原书正文作“对数似然函数的增量将大于下界的增量”，\cref{figure:ch15-mstep}的说明作“不少于”。
-
-若 $\theta^{\text{old}}$ 已使 $\ln p(\bm{X}\,|\,\cdot)$ 取局部最大值，且 M 步的最大值点唯一，则 $\theta^{\text{new}}=\theta^{\text{old}}$，参数不变；一般情形只能断定对数似然不再增大（\cref{exercise:ch15-22}）。
+由\cref{proposition:ch15-elbo分解}，$\ln p(\bm{X}\,|\,\theta^{\text{new}})-\ln p(\bm{X}\,|\,\theta^{\text{old}})=\left[\mathcal{L}(q,\theta^{\text{new}})-\mathcal{L}(q,\theta^{\text{old}})\right]+\operatorname{KL}\left(q\Vert p(\cdot\,|\,\bm{X},\theta^{\text{new}})\right)$，故对数似然的增量不少于下界的增量（\cref{figure:ch15-mstep}），等号成立当且仅当 $q$ 在 $\theta^{\text{new}}$ 处仍为后验分布。若 EM 迭代收敛到 $\theta^{*}$，且 $\mathcal{Q}(\cdot,\theta^{*})$ 关于 $\theta$ 可微，则 $\theta^{*}$ 是 $\ln p(\bm{X}\,|\,\cdot)$ 的驻点；在 $\mathcal{Q}(\cdot,\theta^{*})$ 的唯一最大值点就是 $\theta^{*}$ 的情形下，参数不再变化。
 \end{remark}
 
 \begin{remark}
-\cref{figure:ch15-param-space}给出 EM 算法的参数空间解释：红色曲线为 $\ln p(\bm{X}\,|\,\theta)$；在 $\theta^{\text{old}}$ 处的 E 步构造下界 $\mathcal{L}(q,\theta)$，它在 $\theta^{\text{old}}$ 处与对数似然相切（两者在该点的梯度相同，\cref{exercise:ch15-22}）；M 步最大化下界得 $\theta^{\text{new}}$；下一次 E 步构造在 $\theta^{\text{new}}$ 处相切的新下界。
+\cref{figure:ch15-param-space}给出 EM 算法的参数空间解释：红色曲线为 $\ln p(\bm{X}\,|\,\theta)$；在 $\theta^{\text{old}}$ 处的 E 步构造下界 $\mathcal{L}(q,\theta)$，它在 $\theta^{\text{old}}$ 处与对数似然相切（两者在该点的梯度相同，\cref{exercise:ch15-22}）；M 步最大化下界得 $\theta^{\text{new}}$；下一次 E 步构造在 $\theta^{\text{new}}$ 处相切的新下界。下界关于 $\theta$ 的凸性与唯一最大值需要额外的凸性假设，不能由 E 步最优性推出。
 \end{remark}
 
-\begin{remark}
-原书称该下界为凸函数并具有唯一最大值，同时注明“用于来自指数族分布的混合分量”。这一断言需要关于 $\theta$ 的凸性与可识别性的额外假设，原书未给出，本稿不将其列为命题；由\cref{proposition:ch15-e步最优}与\cref{proposition:ch15-EM单调}只能得到下界在每次 E 步后与对数似然相等、在 M 步后不减小（\cref{exercise:ch15-22}）。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.48\textwidth]{ch15-fig15.16-param-space.png}
 \caption{EM 算法的参数空间视图：交替计算当前参数值的对数似然下界，再最大化该下界以得到新的参数值。}
@@ -178,6 +178,8 @@ $\mathcal{L}(q,\theta)=\sum_{\bm{Z}}q(\bm{Z})\ln p(\bm{X},\bm{Z}\,|\,\theta)-\su
 \end{figure}
 
 \subsection{独立同分布数据}\label{subsection:ch15-独立同分布}
+
+对独立同分布数据，联合分布按数据点分解，后验分布也按数据点分解。
 
 \begin{proposition}[后验的分解]\label{proposition:ch15-iid后验}
 设 $\bm{X}=(\bm{x}_1,\cdots,\bm{x}_N)$、$\bm{Z}=(\bm{z}_1,\cdots,\bm{z}_N)$，且
@@ -207,13 +209,15 @@ p(\bm{Z}\,|\,\bm{X},\theta)=\frac{\prod_n p(\bm{x}_n,\bm{z}_n\,|\,\theta)}{\prod
 \end{proof}
 
 \begin{remark}
-对高斯混合模型，\eqref{align:ch15-iid-posterior}表明分量对 $\bm{x}_n$ 的责任只依赖 $\bm{x}_n$ 与参数 $\theta$，不依赖其他数据点；这与\cref{proposition:ch15-后验分解}一致。原书把该分解的图模型论证列为\cref{exercise:ch15-06}。
+对高斯混合模型，\eqref{align:ch15-iid-posterior}表明分量对 $\bm{x}_n$ 的责任只依赖 $\bm{x}_n$ 与参数 $\theta$，不依赖其他数据点；这与\cref{proposition:ch15-后验分解}一致。该分解也可由\cref{figure:ch15-gmm-plate}的图模型与 d 分离准则证明（\cref{exercise:ch15-06}）。
 \end{remark}
 
 \subsection{参数先验}\label{subsection:ch15-参数先验}
 
+EM 算法也可用于最大化引入参数先验 $p(\theta)$ 的模型中的后验 $p(\theta\,|\,\bm{X})$。
+
 \begin{proposition}[参数后验的下界]\label{proposition:ch15-map下界}
-设 $p(\theta)$ 为参数的先验密度，$p(\theta\,|\,\bm{X})$ 为后验密度，且 $q$ 为\cref{proposition:ch15-elbo分解}意义下的变分分布。则
+设 $p(\theta)$ 为参数的先验密度，$p(\theta\,|\,\bm{X})$ 为后验密度，且 $q$ 为满足\cref{proposition:ch15-elbo分解}条件的变分分布。则
 \begin{align}
 \ln p(\theta\,|\,\bm{X})=\ln p(\theta,\bm{X})-\ln p(\bm{X}),
 \label{align:ch15-map}
@@ -223,7 +227,7 @@ p(\bm{Z}\,|\,\bm{X},\theta)=\frac{\prod_n p(\bm{x}_n,\bm{z}_n\,|\,\theta)}{\prod
 \ln p(\theta\,|\,\bm{X})=\mathcal{L}(q,\theta)+\operatorname{KL}(q\Vert p)+\ln p(\theta)-\ln p(\bm{X})\geqslant\mathcal{L}(q,\theta)+\ln p(\theta)-\ln p(\bm{X}),
 \label{align:ch15-map-elbo}
 \end{align}
-其中 $\ln p(\bm{X})$ 与 $\theta$ 无关。因此关于 $q$ 的最大化给出与\cref{definition:ch15-EM算法}相同的 E 步；当 $q$ 取为该后验分布时，关于 $\theta$ 的最大化等价于最大化 $\mathcal{Q}(\theta,\theta^{\text{old}})+\ln p(\theta)$。
+其中 $\ln p(\bm{X})$ 与 $\theta$ 无关。因此关于 $q$ 的最大化给出与\cref{definition:ch15-EM算法}相同的 E 步；当 $q(\bm{Z})=p(\bm{Z}\,|\,\bm{X},\theta^{\text{old}})$ 时，关于 $\theta$ 的最大化等价于最大化 $\mathcal{Q}(\theta,\theta^{\text{old}})+\ln p(\theta)$。
 \end{proposition}
 \begin{proof}
 由 $p(\theta\,|\,\bm{X})=p(\theta,\bm{X})/p(\bm{X})$ 得\eqref{align:ch15-map}。由 $p(\theta,\bm{X})=p(\bm{X}\,|\,\theta)p(\theta)$ 与\eqref{align:ch15-elbo-decomp}，
@@ -238,6 +242,8 @@ p(\bm{Z}\,|\,\bm{X},\theta)=\frac{\prod_n p(\bm{x}_n,\bm{z}_n\,|\,\theta)}{\prod
 \end{remark}
 
 \subsection{广义EM算法}\label{subsection:ch15-广义em}
+
+EM 算法把最大化似然这个潜在困难的问题分解为 E 步与 M 步，每一步通常更容易实现。但对复杂模型，E 步或 M 步，或两者都可能难以处理。因此有如下几种扩展。
 
 \begin{definition}[广义 EM 与期望条件最大化]\label{definition:ch15-广义EM}
 设 $\mathcal{L}$ 为\cref{definition:ch15-证据下界}的证据下界。
@@ -261,7 +267,7 @@ p(\bm{Z}\,|\,\bm{X},\theta)=\frac{\prod_n p(\bm{x}_n,\bm{z}_n\,|\,\theta)}{\prod
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch15-GEM单调}说明 GEM 的每个完整循环都不减小对数似然（除非参数已在局部最大值）。原书给出 GEM 的两种用法：在 M 步使用基于梯度的迭代优化；ECM 把 M 步拆成多个约束优化（Meng and Rubin, 1993）。
+\cref{proposition:ch15-GEM单调}说明 GEM 的每个完整循环都不减小对数似然（除非参数已在局部最大值）。GEM 的两种常见用法是：在 M 步使用基于梯度的迭代优化；ECM 把 M 步拆成多个约束优化（Meng and Rubin, 1993），例如把参数分成若干组，依次优化一组并固定其他组。
 \end{remark}
 
 \begin{proposition}[局部最大值的一致性]\label{proposition:ch15-局部最大}
@@ -279,10 +285,12 @@ $\ln p(\bm{X}\,|\,\theta_k)>\ln p(\bm{X}\,|\,\theta^{*})$。由 $p(\bm{X},\bm{Z}
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch15-局部最大}是原书“任何收敛到 $\mathcal{L}$ 全局最大值的算法都能找到 $\ln p$ 的全局最大值的 $\theta$；局部最大值亦然”的形式化，条件为 $\mathcal{Z}$ 有限、$p(\bm{X},\bm{Z}\,|\,\theta)$ 对 $\theta$ 连续且边缘似然为正。原书未讨论这些条件。
+\cref{proposition:ch15-局部最大}的条件是 $\mathcal{Z}$ 有限、$p(\bm{X},\bm{Z}\,|\,\theta)$ 对 $\theta$ 连续且边缘似然为正。在这些条件下，任何收敛到 $\mathcal{L}$ 全局最大值的算法都能找到 $\ln p$ 的全局最大值的 $\theta$；局部最大值亦然。
 \end{remark}
 
 \subsection{顺序EM算法}\label{subsection:ch15-顺序em}
+
+对独立数据点，联合分布在数据点上分解；这一结构可用于增量形式的 EM：每个 EM 循环只处理一个数据点。E 步不重新计算所有数据点的责任，只重新计算一个数据点的责任。若混合分量来自指数族，责任只通过简单的充分统计量进入 M 步，故这些统计量可以高效地增量更新。
 
 \begin{definition}[顺序 EM 算法]\label{definition:ch15-顺序EM}
 设数据点独立，$p(\bm{X},\bm{Z}\,|\,\theta)=\prod_{n}p(\bm{x}_n,\bm{z}_n\,|\,\theta)$。若在每个 EM 循环中只对一个数据点 $\bm{x}_m$ 重新计算责任，并据此更新参数，则称该变体为\textbf{顺序 EM 算法}（sequential EM algorithm），也称\textbf{增量 EM 算法}。
@@ -313,7 +321,7 @@ $S_k^{\text{new}}=S_k^{\text{old}}+\left(\gamma^{\text{new}}(z_{mk})-\gamma^{\te
 \end{proof}
 
 \begin{remark}
-协方差与混合系数的增量更新由同样的增量方式得到（\cref{exercise:ch15-23}、\cref{exercise:ch15-24}）：维护 $N_k$ 与一阶、二阶充分统计量，只需按改变的责任修正这些统计量，故 E 步与 M 步的时间与数据点数无关。因为参数在每个数据点之后修正，增量版本比批处理版本收敛更快；其每个 E 步或 M 步都不减小 $\mathcal{L}$，收敛到 $\mathcal{L}$ 的局部（或全局）最大值时对应 $\ln p(\bm{X}\,|\,\theta)$ 的局部（或全局）最大值（\cref{proposition:ch15-局部最大}）。
+协方差与混合系数的增量更新由同样的方式得到（\cref{exercise:ch15-23}、\cref{exercise:ch15-24}）：维护 $N_k$ 与一阶、二阶充分统计量，只需按改变的责任修正这些统计量，故 E 步与 M 步的时间与数据点数无关。因为参数在每个数据点之后修正，增量版本比批处理版本收敛更快；其每个 E 步或 M 步都不减小 $\mathcal{L}$，收敛到 $\mathcal{L}$ 的局部（或全局）最大值时对应 $\ln p(\bm{X}\,|\,\theta)$ 的局部（或全局）最大值（\cref{proposition:ch15-局部最大}）。
 \end{remark}
 
 \end{document}

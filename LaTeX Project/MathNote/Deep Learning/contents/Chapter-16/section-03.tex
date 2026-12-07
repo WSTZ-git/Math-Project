@@ -119,10 +119,12 @@ q^{t+1}&=\arg\max_{q}\mathcal{L}(q,\bm{w}^{t}),\label{align:ch16-EM-E步}\\
 \end{proof}
 
 \begin{remark}\label{remark:ch16-VAE}
-若 E 步骤的精确后验不可计算，可用以 $\bm{\phi}$ 为参数的神经网络 $q(\bm{z}\mid\bm{x},\bm{\phi})$ 近似后验，并用 ELBO 学习生成模型与编码器的参数；这种模型称为变分自编码器。原书在本章只作此说明，其定义、摊销推理与重参数化技巧见\cref{definition:ch19-变分自编码器}、\cref{definition:ch19-摊销推理}与\cref{subsection:ch19-重参数化}。
+若 E 步骤的精确后验不可计算，可用以 $\bm{\phi}$ 为参数的神经网络 $q(\bm{z}\mid\bm{x},\bm{\phi})$ 近似后验，并用 ELBO 同时学习生成模型与编码器的参数；这种模型称为变分自编码器（\cref{chapter:ch19-自编码器}）。其定义、摊销推理与重参数化技巧见\cref{definition:ch19-变分自编码器}、\cref{definition:ch19-摊销推理}与\cref{subsection:ch19-重参数化}。
 \end{remark}
 
 \subsection{EM 算法}\label{subsection:ch16-EM算法}
+
+概率 PCA 的最大似然参数已有闭式解，但在高维空间中，用 EM 算法迭代最大化证据下界仍有计算优势：它不显式计算协方差矩阵，可以扩展到没有闭式解的因子分析模型，并能以自然的方式处理随机缺失的数据。EM 算法交替计算潜变量后验的充分统计量，并最大化完整数据对数似然在这些统计量下的期望。
 
 \begin{proposition}[完整数据对数似然]\label{proposition:ch16-完整数据似然}
 设概率 PCA 模型由\cref{definition:ch16-概率PCA}给出，数据点独立，$\bm{Z}$ 为以 $\bm{z}_n^{\mathsf T}$ 为第 $n$ 行的 $N\times M$ 矩阵。则
@@ -195,10 +197,12 @@ q^{t+1}&=\arg\max_{q}\mathcal{L}(q,\bm{w}^{t}),\label{align:ch16-EM-E步}\\
 \end{proof}
 
 \begin{remark}\label{remark:ch16-EM算法}
-概率 PCA 的 EM 算法先初始化参数，再交替用\eqref{align:ch16-E步z}、\eqref{align:ch16-E步zz}计算后验充分统计量，用\eqref{align:ch16-M步W}、\eqref{align:ch16-M步sigma}修正参数。最密集的步骤是对数据集的求和，复杂度为 $\mathcal{O}(NDM)$；不显式计算协方差矩阵，$M\ll D$ 时相对 $\mathcal{O}(ND^{2})$ 显著节省计算量。算法可在线实现：E 步骤的量（一个 $M$ 维向量与一个 $M\times M$ 矩阵）对每个数据点单独计算，M 步骤对数据点累加。随机缺失的数据可通过边缘化未观测变量并用 EM 最大化似然处理（\cref{exercise:ch16-22}）。
+概率 PCA 的 EM 算法先初始化参数，再交替用\eqref{align:ch16-E步z}、\eqref{align:ch16-E步zz}计算后验充分统计量，用\eqref{align:ch16-M步W}、\eqref{align:ch16-M步sigma}修正参数。最密集的步骤是对数据集的求和，复杂度为 $\mathcal{O}(NDM)$；它不显式计算协方差矩阵。作为对比，计算协方差矩阵需要 $\mathcal{O}(ND^{2})$，$D\times D$ 矩阵的完整特征分解需要 $\mathcal{O}(D^{3})$，只求前 $M$ 个特征对可用成本 $\mathcal{O}(MD^{2})$ 的算法；$M\ll D$ 时 EM 的每次循环相对 $\mathcal{O}(ND^{2})$ 显著节省计算量，并可抵消迭代成本。快照方法（Sirovich, 1987）假设特征向量是数据向量的线性组合，避免了显式计算协方差矩阵，但需要 $\mathcal{O}(N^{3})$，不适用于大数据集。算法可在线实现：E 步骤的量（一个 $M$ 维向量与一个 $M\times M$ 矩阵）对每个数据点单独计算，M 步骤对数据点累加，处理完即可丢弃该数据点。随机缺失的数据可通过边缘化未观测变量并用 EM 最大化似然处理（\cref{exercise:ch16-22}）。
 \end{remark}
 
 \subsection{PCA 的 EM 算法}\label{subsection:ch16-PCA的EM算法}
+
+在概率 PCA 的 EM 迭代中取极限 $\sigma^{2}\to0$，得到的迭代仍是一个有效的类 EM 算法，它对应传统 PCA（Roweis, 1998）。此时 E 步骤只需计算 $\mathbb{E}[\bm{z}_n]$，M 步骤也因 $\bm{M}=\bm{W}^{\mathsf T}\bm{W}$ 而简化。
 
 \begin{proposition}[零噪声极限下的 EM 步骤]\label{proposition:ch16-PCA-EM}
 在\cref{proposition:ch16-E步统计量}与\cref{proposition:ch16-M步}中取极限 $\sigma^{2}\to0$。设 $\widetilde{\bm{X}}$ 为 $N\times D$ 矩阵，其第 $n$ 行为 $(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}$；$\bm{\Omega}$ 为 $M\times N$ 矩阵，其第 $n$ 列为 $\mathbb{E}[\bm{z}_n]$。若 $\bm{W}^{\mathsf T}\bm{W}$ 可逆，则 E 步骤为
@@ -234,7 +238,7 @@ $\sigma^{2}\to0$ 时 $\bm{M}=\bm{W}^{\mathsf T}\bm{W}+\sigma^{2}\bm{I}\to\bm{W}^
 即\eqref{align:ch16-PCA-M步}。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.86\textwidth]{ch16-fig16.10-em-spring.png}
   \caption{PCA 的 EM 算法：E 步把数据正交投影到当前主子空间，M 步在固定投影下重新估计主子空间。}
@@ -242,10 +246,12 @@ $\sigma^{2}\to0$ 时 $\bm{M}=\bm{W}^{\mathsf T}\bm{W}+\sigma^{2}\bm{I}\to\bm{W}^
 \end{figure}
 
 \begin{remark}\label{remark:ch16-PCAEM}
-\cref{proposition:ch16-PCA投影}说明 E 步骤与 M 步骤分别对应“固定主子空间、投影数据”与“固定投影、重新拟合主子空间”。原书用连接数据点与刚性杆的弹簧能量类比这两步；该类比不是数学模型，此处只保留\cref{proposition:ch16-PCA投影}的精确表述。
+\cref{proposition:ch16-PCA投影}说明 E 步骤与 M 步骤分别对应“固定主子空间、投影数据”与“固定投影、重新拟合主子空间”。$D=2$、$M=1$ 时可用一个力学模型解释这两步：把一维主子空间看作一根刚性杆，每个数据点通过服从 Hooke 定律的弹簧连接到杆上（弹簧的储能与伸长量的平方成正比）。E 步骤固定杆，连接点沿杆滑动到弹性能最小处，即数据点到杆的正交投影；M 步骤固定连接点、释放杆，使杆移动到能量最小的位置。交替执行直至满足收敛准则（\cref{figure:ch16-EM弹簧}）。
 \end{remark}
 
 \subsection{因子分析的 EM 算法}\label{subsection:ch16-因子分析的EM算法}
+
+因子分析的 $\bm{W}$ 没有闭式最大似然解，只能迭代求解；它仍是潜变量模型，可用与概率 PCA 类似的 EM 算法（Rubin and Thayer, 1982）。$\bm{\mu}$ 的解仍由样本均值给出。
 
 \begin{proposition}[因子分析的 E 步骤]\label{proposition:ch16-FA-E步}
 设因子分析模型由\cref{definition:ch16-因子分析}给出，$\bm{\mu}=\bar{\bm{x}}$，且

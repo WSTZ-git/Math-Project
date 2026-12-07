@@ -6,12 +6,16 @@
 
 \section{目标检测}\label{section:ch10-目标检测}
 
-在大型图像数据集上训练的卷积层可作为通用内部表示，并针对特定任务微调（\cref{subsection:ch06-迁移学习}）。目标检测在图像分类之外还要求给出每个对象的位置。
+前面主要以图像分类问题为例介绍 CNN 的设计动机，其中整幅图像被分类为单一类别，例如“猫”或“自行车”。这在 ImageNet 等每幅图像都设计为主要包含单一对象的数据集上是合理的。然而，还有许多其他应用可以利用 CNN 内建的归纳偏置。更一般地说，如果 CNN 中的卷积层已经在大型图像数据集的特定任务上训练好，那么 CNN 就可以学习具有广泛适用性的内部表示。因此，可以针对大量的特定任务对 CNN 进行微调（\cref{subsection:ch06-迁移学习}）。例如，在 ImageNet 数据上训练好的卷积网络可以通过迁移学习在皮肤病变图像的分类上达到人类水平（\cref{subsection:ch01-医疗诊断}）。
 
 \subsection{边界框}\label{subsection:ch10-边界框}
 
+图像中有多个对象属于一个或多个类别的情况很常见，可能希望检测其中每个对象的存在及其所属类别。此外，在许多计算机视觉应用中，还需要确定图像中检测到的任何对象的位置。例如，使用 RGB 摄像头的自动驾驶车辆可能需要检测行人的存在和位置，并识别道路标志、其他车辆等。
+
+一种广泛使用的方法是定义边界框，它是一个紧密贴合对象边界的矩形，如图\cref{figure:ch10-边界框}所示。边界框可以由其中心坐标以及宽度和高度定义。
+
 \begin{definition}[边界框]\label{definition:ch10-边界框}
-设图像平面采用归一化坐标，左上角为 $(0,0)$，右下角为 $(1,1)$。称
+采用归一化图像坐标，左上角为 $(0,0)$，右下角为 $(1,1)$。称
 \begin{align}
 B=[x_1,x_2]\times[y_1,y_2],\qquad 0\leqslant x_1<x_2\leqslant1,\quad 0\leqslant y_1<y_2\leqslant1
 \label{align:ch10-边界框}
@@ -21,8 +25,12 @@ B=[x_1,x_2]\times[y_1,y_2],\qquad 0\leqslant x_1<x_2\leqslant1,\quad 0\leqslant 
 \bm{b}=(b_x,b_y,b_w,b_h):=\left(\frac{x_1+x_2}{2},\frac{y_1+y_2}{2},x_2-x_1,y_2-y_1\right),
 \label{align:ch10-边界框参数}
 \end{align}
-$(b_x,b_y)$ 称中心，$b_w,b_h$ 称宽度与高度。$x_2=x_1$ 或 $y_2=y_1$ 的退化矩形不是边界框。
+$(b_x,b_y)$ 称为中心，$b_w,b_h$ 称为宽度与高度。
 \end{definition}
+
+\begin{remark}\label{remark:ch10-边界框}
+“紧密贴合对象边界”是对标注的语义要求，不属于\eqref{align:ch10-边界框}的几何定义；同一个对象的不同标注框由不同的 $B$ 表示。边界框参数可以用像素为单位指定，也可以用连续数字表示；这里采用归一化坐标 $[0,1]^{2}$，像素坐标只需按比例映射。
+\end{remark}
 
 \begin{proposition}[边界框参数化的双射]\label{proposition:ch10-边界框双射}
 记 $\mathcal{B}$ 为\eqref{align:ch10-边界框}的全部边界框，$\mathcal{D}$ 为全部 $\bm{b}\in\mathbb{R}^{4}$ 满足 $b_w>0$、$b_h>0$、$0\leqslant b_x-\frac{b_w}{2}$、$b_x+\frac{b_w}{2}\leqslant1$、$0\leqslant b_y-\frac{b_h}{2}$、$b_y+\frac{b_h}{2}\leqslant1$。则\eqref{align:ch10-边界框参数}定义的映射 $\mathcal{B}\to\mathcal{D}$ 是双射，其逆为
@@ -36,60 +44,18 @@ y_1=b_y-\frac{b_h}{2},\quad y_2=b_y+\frac{b_h}{2}.
 由\eqref{align:ch10-边界框参数}，$b_x-\frac{b_w}{2}=x_1$，$b_x+\frac{b_w}{2}=x_2$，$b_y-\frac{b_h}{2}=y_1$，$b_y+\frac{b_h}{2}=y_2$，故\eqref{align:ch10-边界框逆}给出逆映射。$x_1<x_2$、$y_1<y_2$ 等价于 $b_w>0$、$b_h>0$；$0\leqslant x_1,x_2\leqslant1$ 等价于 $0\leqslant b_x-\frac{b_w}{2}$、$b_x+\frac{b_w}{2}\leqslant1$；$y$ 方向同理。故两个方向都保持约束，映射为双射。
 \end{proof}
 
-\begin{remark}\label{remark:ch10-边界框}
-“紧密贴合对象边界”是对标注的语义要求，不属于\eqref{align:ch10-边界框}的几何定义；同一对象的不同标注框由不同的 $B$ 表示。原书允许参数以像素或连续数字给出，\cref{definition:ch10-边界框}采用归一化坐标 $[0,1]^{2}$，像素坐标只需按比例映射。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.72\textwidth]{ch10-fig10-19-边界框.png}
   \caption{多个类别的对象及各自的边界框。}
   \label{figure:ch10-边界框}
 \end{figure}
 
-\begin{definition}[目标检测器]\label{definition:ch10-目标检测器}
-设 $\mathcal{X}$ 为图像空间，$\mathcal{C}=\{1,\cdots,C\}$ 为类别集，$\mathcal{B}$ 为边界框空间。\textbf{目标检测器}是映射
-\begin{align}
-D:\mathcal{X}\to 2^{\mathcal{C}\times\mathcal{B}},
-\label{align:ch10-目标检测器}
-\end{align}
-且对每个 $I\in\mathcal{X}$，$D(I)$ 为有限集；$(c,B)\in D(I)$ 表示 $I$ 中类别 $c$ 的一个对象位于边界框 $B$。$D(I)=\varnothing$ 表示未检测到对象。
-\end{definition}
-
-\begin{definition}[单目标检测头]\label{definition:ch10-单目标检测头}
-设每幅图像恰含一个来自 $\mathcal{C}=\{1,\cdots,C\}$ 的对象。\textbf{单目标检测头}是映射
-\begin{align}
-h:\mathcal{X}\to\Delta^{C-1}\times\mathcal{B},\qquad h(I)=(\bm{p},\bm{b}),
-\label{align:ch10-单目标检测头}
-\end{align}
-其中 $\Delta^{C-1}:=\{\bm{p}\in[0,1]^{C}:\sum_{c=1}^{C}p_c=1\}$ 为概率单纯形，$p_c$ 解释为对象属于类别 $c$ 的概率，$\bm{b}$ 为预测边界框的参数向量；实现上 $p$ 由 $C$ 个 softmax 输出给出，$\bm{b}$ 由 $4$ 个线性输出给出，训练时对 $\bm{b}$ 使用平方和误差。$C=1$ 时 $\Delta^{0}=\{1\}$ 退化为单点。
-\end{definition}
-
-例如 Redmon et al. (2015) 把图像划为 $7\times7$ 网格，对每个网格单元输出与该单元关联对象的类别与边界框坐标。
-
-\begin{proposition}[背景类与存在概率的关系]\label{proposition:ch10-背景概率}
-设 $\bm{q}=(q_0,q_1,\cdots,q_C)\in\Delta^{C}$ 为“$C+1$ 中之一”编码的概率向量（$q_0$ 对应背景），并设 $q_0<1$。定义
-\begin{align}
-p_{\mathrm{obj}}:=1-q_0,\qquad r_c:=\frac{q_c}{1-q_0}\quad(c=1,\cdots,C).
-\label{align:ch10-背景概率}
-\end{align}
-则 $p_{\mathrm{obj}}\in(0,1]$，$\bm{r}=(r_1,\cdots,r_C)\in\Delta^{C-1}$，且
-\begin{align}
-q_0=1-p_{\mathrm{obj}},\qquad q_c=p_{\mathrm{obj}}\,r_c\quad(c=1,\cdots,C).
-\label{align:ch10-背景概率逆}
-\end{align}
-反之，若 $p_{\mathrm{obj}}\in[0,1)$、$\bm{r}\in\Delta^{C-1}$，则由\eqref{align:ch10-背景概率逆}定义的 $\bm{q}\in\Delta^{C}$。$q_0=1$ 时 $p_{\mathrm{obj}}=0$，$\bm{r}$ 无定义。
-\end{proposition}
-\begin{proof}
-由 $\bm{q}\in\Delta^{C}$ 与 $q_0<1$，$p_{\mathrm{obj}}=1-q_0\in(0,1]$。$r_c\geqslant0$，且
-\begin{align*}
-\sum_{c=1}^{C}r_c=\frac{1}{1-q_0}\sum_{c=1}^{C}q_c=\frac{1-q_0}{1-q_0}=1,
-\end{align*}
-故 $\bm{r}\in\Delta^{C-1}$。\eqref{align:ch10-背景概率逆}的第一式由定义直接得到，第二式即 $q_c=(1-q_0)r_c$。反向：若 $p_{\mathrm{obj}}\in[0,1)$，则 $q_0=1-p_{\mathrm{obj}}\in(0,1]$，$q_c=p_{\mathrm{obj}}r_c\geqslant0$，且 $\sum_{c=0}^{C}q_c=q_0+p_{\mathrm{obj}}\sum_c r_c=(1-p_{\mathrm{obj}})+p_{\mathrm{obj}}=1$。
-\end{proof}
+当假设图像有且仅有一个对象，且该对象来自一个预定义的类别集合（其中类别数量为 $C$）时，CNN 通常会有 $C$ 个输出单元，其激活函数由 softmax 定义。对象可以由 $4$ 个额外的具有线性激活函数的输出定位，用于训练预测边界框坐标 $(b_x,b_y,b_w,b_h)$。由于这些量是连续的，可以使用对应输出的平方和误差函数。例如，Redmon et al. (2015) 使用此方法首先把图像划分成一个 $7\times7$ 的网格；然后对于每个网格单元，使用卷积网络并基于从整个图像中提取的特征，输出与网格单元关联的任意对象的类别和边界框坐标。
 
 \subsection{交并比}\label{subsection:ch10-交并比}
 
+需要一种有意义的方式来衡量训练好的网络在预测边界框方面的性能。在图像分类中，网络的输出是类别标签的概率分布，可以通过查看测试集上真实类别标签的对数似然来衡量性能。然而在对象定位中，需要衡量边界框相对于某些真值的准确性，其中真值可以通过人工标注等方式获得。预测框与目标框的重合程度可以作为这种度量的基础，但重叠区域的面积会取决于图像中对象的大小。此外，如果预测的边界框超出实际的边界框，则应该受到惩罚。一种能较好地解决这两个问题的度量是交并比，它是两个边界框的交集区域面积与并集区域面积的比值，如图\cref{figure:ch10-交并比}所示。
 \begin{definition}[交并比]\label{definition:ch10-交并比}
 设 $A,B$ 为边界框，$\operatorname{area}$ 为平面 Lebesgue 面积；对 $A=[x_1,x_2]\times[y_1,y_2]$，$\operatorname{area}(A)=(x_2-x_1)(y_2-y_1)$。定义
 \begin{align}
@@ -102,7 +68,6 @@ q_0=1-p_{\mathrm{obj}},\qquad q_c=p_{\mathrm{obj}}\,r_c\quad(c=1,\cdots,C).
 \begin{proposition}[交并比的性质]\label{proposition:ch10-IoU性质}
 设 $A=[x_1^{A},x_2^{A}]\times[y_1^{A},y_2^{A}]$，$B=[x_1^{B},x_2^{B}]\times[y_1^{B},y_2^{B}]$ 为边界框。则
 \begin{enumerate}[(i)]
-\item $\operatorname{area}(A\cap B)=\max\{0,\min(x_2^{A},x_2^{B})-\max(x_1^{A},x_1^{B})\}\cdot\max\{0,\min(y_2^{A},y_2^{B})-\max(y_1^{A},y_1^{B})\}$；
 \item $0\leqslant\mathrm{IoU}(A,B)\leqslant1$，且 $\mathrm{IoU}(A,B)=\mathrm{IoU}(B,A)$；
 \item $\mathrm{IoU}(A,B)=1$ 当且仅当 $A=B$；
 \item $\mathrm{IoU}(A,B)=0$ 当且仅当 $A$ 与 $B$ 的内部不相交；
@@ -110,22 +75,22 @@ q_0=1-p_{\mathrm{obj}},\qquad q_c=p_{\mathrm{obj}}\,r_c\quad(c=1,\cdots,C).
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-(i) 两个区间的交为 $[\max(x_1^{A},x_1^{B}),\min(x_2^{A},x_2^{B})]$，其长度为 $\min(x_2^{A},x_2^{B})-\max(x_1^{A},x_1^{B})$；长度为正时相乘，否则交集为空，故取正部。
+(i) $A\cap B\subseteq A\subseteq A\cup B$，面积单调，故 $0\leqslant\operatorname{area}(A\cap B)\leqslant\operatorname{area}(A\cup B)$，而 $\operatorname{area}(A\cup B)>0$，得 $0\leqslant\mathrm{IoU}\leqslant1$。$A\cap B=B\cap A$、$A\cup B=B\cup A$ 给出对称性。
 
-(ii) $A\cap B\subseteq A\subseteq A\cup B$，面积单调，故 $0\leqslant\operatorname{area}(A\cap B)\leqslant\operatorname{area}(A\cup B)$，而 $\operatorname{area}(A\cup B)>0$，得 $0\leqslant\mathrm{IoU}\leqslant1$。$A\cap B=B\cap A$、$A\cup B=B\cup A$ 给出对称性。
+(ii) 若 $A=B$，则 $\mathrm{IoU}=1$。反之，若 $\mathrm{IoU}=1$，则 $\operatorname{area}(A\cap B)=\operatorname{area}(A\cup B)$，故 $\operatorname{area}(A\setminus B)+\operatorname{area}(B\setminus A)=0$，两个差集面积为零。若 $A\neq B$，则至少一个边界坐标不同；由于两个矩形的边长都为正，对称差包含一个具有正面积的矩形，矛盾。故 $A=B$。
 
-(iii) 若 $A=B$，则 $\mathrm{IoU}=1$。反之，若 $\mathrm{IoU}=1$，则 $\operatorname{area}(A\cap B)=\operatorname{area}(A\cup B)$，故 $\operatorname{area}(A\setminus B)+\operatorname{area}(B\setminus A)=0$，两个差集面积为零。若 $A\neq B$，则至少一个端点坐标不同；由于区间长度为正，对称差含一个正面积的矩形，矛盾。故 $A=B$。
+(iii) $\mathrm{IoU}=0$ 当且仅当 $\operatorname{area}(A\cap B)=0$；对两个轴对齐矩形，这当且仅当内部不相交，因为边界相交的面积为零。
 
-(iv) $\mathrm{IoU}=0$ 当且仅当 $\operatorname{area}(A\cap B)=0$；对两个轴对齐矩形，这当且仅当内部不相交（边界相交的面积为零）。
-
-(v) 平移保持面积；正比例缩放 $T(\bm{x})=s\bm{x}+\bm{t}$（$s>0$）把面积乘以 $s^{2}$，分子分母同乘 $s^{2}$，比值不变。
+(iv) 平移保持面积；正比例缩放 $T(\bm{x})=s\bm{x}+\bm{t}$（$s>0$）把面积乘以 $s^{2}$，分子分母同乘 $s^{2}$，比值不变。
 \end{proof}
 
+交并比的取值范围是 $0$ 到 $1$。如果交并比超过某个阈值（通常为 $0.5$），则可以把预测标记为正确。
+
 \begin{remark}\label{remark:ch10-IoU}
-原书以阈值 $0.5$ 判定预测正确。$\mathrm{IoU}$ 在交集为空时恒为 $0$，在区域边界处不可微，直接作训练损失较困难；故训练通常用坐标的平方和误差，$\mathrm{IoU}$ 主要作评价指标。
+交并比通常不直接用作训练的损失函数，因为通过梯度下降优化它很困难；训练通常使用边界框坐标的平方和误差，而交并比分数主要用作评价指标。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.72\textwidth]{ch10-fig10-20-交并比.png}
   \caption{交并比：预测框（蓝）与实际框（红）的交集面积与并集面积之比。}
@@ -134,15 +99,15 @@ q_0=1-p_{\mathrm{obj}},\qquad q_c=p_{\mathrm{obj}}\,r_c\quad(c=1,\cdots,C).
 
 \subsection{滑动窗口}\label{subsection:ch10-滑动窗口}
 
-训练集由目标对象的紧密裁剪样本与不含任何对象的背景裁剪样本组成，分类器输出输入窗口中存在各类对象的概率。
+一种进行目标检测和目标定位的方法是：首先创建一个训练集，其中既包括所检测对象的紧密裁剪样本，也包括不包含任何对象（“背景”类别）的图像类似裁剪区域的样本。这个训练集用于训练分类器，例如一个深度 CNN，其输出表示输入窗口中存在特定对象类别的概率。然后，训练好的模型通过在图像上“扫描”输入窗口来检测新图像中的对象，并针对每个位置把窗口内的图像送入分类器。这称为滑动窗口。当以较高概率检测到对象时，窗口位置就是相应的边界框。为了适应图像中不同大小的对象，可能需要使用不同尺度的窗口重复该过程。
 
 \begin{definition}[滑动窗口]\label{definition:ch10-滑动窗口}
-设图像 $I\in\mathbb{R}^{J\times K\times C}$，窗口尺寸 $M\times N$（$M\leqslant J$，$N\leqslant K$），步幅 $S\in\mathbb{N}$，分类器 $f:\mathbb{R}^{M\times N\times C}\to\Delta^{C-1}$，阈值 $\tau\in(0,1)$。对 $u=0,S,2S,\cdots$ 且 $u\leqslant J-M$、$v=0,S,2S,\cdots$ 且 $v\leqslant K-N$，令
+设图像 $I\in\mathbb{R}^{J\times K\times3}$，窗口尺寸 $M\times N$（$M\leqslant J$，$N\leqslant K$），步幅 $S\in\mathbb{N}$，分类器 $f:\mathbb{R}^{M\times N\times3}\to\Delta^{C-1}$，阈值 $\tau\in(0,1)$。对 $u=0,S,2S,\cdots$ 且 $u\leqslant J-M$、$v=0,S,2S,\cdots$ 且 $v\leqslant K-N$，令 $I_{uv}\in\mathbb{R}^{M\times N\times3}$ 为 $I_{uv}(p,q,c):=I(u+p,v+q,c)$，并令
 \begin{align}
-\bm{p}_{uv}:=f\bigl(I[u:u+M-1,\ v:v+N-1,\ :]\bigr),
+\bm{p}_{uv}:=f(I_{uv}),
 \label{align:ch10-滑动窗口}
 \end{align}
-并定义检测集
+其中 $\Delta^{C-1}$ 为概率单纯形。定义检测集
 \begin{align}
 D_{\tau}(I):=\Bigl\{\bigl(\arg\max_{c}p_{uv,c},\ B_{uv}\bigr):\max_{c}p_{uv,c}\geqslant\tau\Bigr\},
 \label{align:ch10-滑动窗口检测}
@@ -163,69 +128,64 @@ $u$ 可取 $0,S,2S,\cdots$ 且 $u\leqslant J-M$，故 $u/S$ 取遍 $0,1,\cdots,\
 \end{proof}
 
 \begin{remark}\label{remark:ch10-滑动窗口成本}
-窗口位置数由\eqref{align:ch10-窗口数}给出；减小步幅 $S$ 提高定位精度但增加位置数与计算成本，增大 $S$ 则相反。原书指出，对简单分类器该成本可能可接受，对含数百万参数的深度网络则难以承受；把不同窗口的前向传播合并为一次卷积计算可消除重叠部分的重复（\cref{proposition:ch10-滑动窗口卷积实现}）。
+窗口位置数由\eqref{align:ch10-窗口数}给出。减小步幅 $S$ 提高定位精度，但增加位置数与计算成本；增大 $S$ 则相反。滑动窗口方法的计算成本对于简单分类器而言可能是合理的，但对于潜在包含数百万参数的深度神经网络来说，计算成本难以承受。神经网络的卷积结构可以大大提高效率：卷积层本身就涉及在输入图像中以跨步方式滑动共享权重的特征检测器，因此当使用滑动窗口通过卷积网络进行多次前向传播时，计算中存在大量冗余，如图\cref{figure:ch10-滑动窗口冗余}所示。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch10-fig10-21-滑动窗口冗余.png}
   \caption{两个重叠输入窗口（红、蓝）在第一卷积层共享部分感受野。}
   \label{figure:ch10-滑动窗口冗余}
 \end{figure}
 
-\begin{figure}[htbp]
+由于滑动窗口的计算结构与卷积的计算结构相似，因此在卷积网络中高效地实现滑动窗口非常简单。考虑图\cref{figure:ch10-简单卷积网络}中一个简化的卷积网络，它包括卷积层，后跟最大池化层，然后是全连接层。为简便起见，每层只显示一个通道，扩展到多个通道也很容易。网络的输入图像大小为 $6\times6$，卷积层中的滤波器大小为 $3\times3$，步幅为 $1$，最大池化层具有大小为 $2\times2$、步幅为 $2$ 的非重叠感受野，然后是一个具有单个输出单元的全连接层。也可以把最终层视为另一个滤波器大小为 $2\times2$ 的卷积层，使滤波器只有一个位置，从而只产生一个输出。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.6\textwidth]{ch10-fig10-22-简单卷积网络.png}
   \caption{每层单通道的简单卷积网络：$6\times6$ 输入、$3\times3$ 卷积、$2\times2$ 最大池化、全连接。}
   \label{figure:ch10-简单卷积网络}
 \end{figure}
 
-\begin{proposition}[滑动窗口的卷积实现]\label{proposition:ch10-滑动窗口卷积实现}
-设网络 $\mathcal{N}_6$ 由三层组成：$3\times3$、步幅 $1$、无填充的单通道卷积（线性激活），接 $2\times2$、步幅 $2$ 的最大池化，再接把 $4$ 个池化单元映为一个标量的全连接层。对 $6\times6$ 输入，$\mathcal{N}_6$ 输出一个标量。把同一网络的卷积层与池化层作用于 $8\times8$ 输入（卷积得 $6\times6$，池化得 $3\times3$），并把全连接层视为 $2\times2$、步幅 $1$ 的卷积，得到 $2\times2$ 个输出。则对 $p,q\in\{0,1\}$，
-\begin{align}
-\mathcal{N}_8(J)(p,q)=\mathcal{N}_6\bigl(J[2p:2p+5,\ 2q:2q+5]\bigr),
-\label{align:ch10-滑动窗口等价}
-\end{align}
-其中右端是 $6\times6$ 子图像上的原网络输出。
-\end{proposition}
-\begin{proof}
-记 $8\times8$ 输入为 $J$。卷积层第 $(i,j)$ 个单元只依赖 $J[i:i+2,j:j+2]$；池化层第 $(r,s)$ 个单元取卷积层 $(2r,2s),(2r,2s+1),(2r+1,2s),(2r+1,2s+1)$ 四个单元的最大值，故只依赖 $J[2r:2r+5,2s:2s+5]$。全连接层（视为 $2\times2$ 卷积）第 $(p,q)$ 个输出取池化层 $(p,q),(p,q+1),(p+1,q),(p+1,q+1)$ 四个单元，故只依赖 $J[2p:2p+5,2q:2q+5]$，即一个 $6\times6$ 窗口。该窗口上的 $\mathcal{N}_6$ 与扩展网络使用相同的卷积核、池化窗口与全连接权重，且复合顺序相同，故二者输出相等。
-\end{proof}
+假设该网络是在对象的中心图像上训练的，然后应用于 $8\times8$ 大小的更大图像，如图\cref{figure:ch10-扩展网络}所示。这里只是通过增大卷积层和最大池化层来扩大网络。卷积层的大小为 $6\times6$，池化层的大小为 $3\times3$，有 $4$ 个输出单元，每个输出单元都有自己的 softmax 函数。输入其中一个输出单元的权重在这 $4$ 个输出单元之间共享。处理位于输入图像左上角的窗口位置所需的计算与处理训练阶段原始 $6\times6$ 输入的计算相同；对于其余的窗口位置，则只需要少量的额外计算，如图\cref{figure:ch10-扩展网络}中蓝色方块所示。
 
-\begin{remark}\label{remark:ch10-滑动窗口计数}
-原书此处将最大池化的步幅写作 $1$，但“非重叠感受野”与紧接着的“池化层大小为 $3\times3$、有 $4$ 个输出单元”要求步幅为 $2$；本笔记取步幅 $2$。又，原书习题 10.12 比较在 $8\times8$ 图像上重复应用 $\mathcal{N}_6$ 九次与应用扩展网络一次。由于池化步幅为 $2$，\eqref{align:ch10-滑动窗口等价}只覆盖窗口左上角为偶数坐标的四个位置（$p,q\in\{0,1\}$）；其余五个位置需要把池化网格平移一个像素后另算。原书这两处的计数口径不一致。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.6\textwidth]{ch10-fig10-23-扩展网络.png}
   \caption{把简单卷积网络应用于 $8\times8$ 图像，额外计算对应蓝色区域。}
   \label{figure:ch10-扩展网络}
 \end{figure}
 
-\subsection{跨尺度检测}\label{subsection:ch10-跨尺度检测}
-
-\begin{definition}[尺度变换]\label{definition:ch10-尺度变换}
-设 $s_x,s_y>0$。对框参数 $\bm{b}=(b_x,b_y,b_w,b_h)\in\mathbb{R}^{4}$（$b_w,b_h>0$，允许坐标越出单位正方形），定义
+\begin{proposition}[滑动窗口的卷积实现]\label{proposition:ch10-滑动窗口卷积实现}
+设网络 $\mathcal{N}_6$ 由三层组成：$3\times3$、步幅 $1$、无填充的单通道卷积（线性激活），接 $2\times2$、步幅 $2$ 的最大池化，再接把 $4$ 个池化单元映为一个标量的全连接层。对 $6\times6$ 输入，$\mathcal{N}_6$ 输出一个标量。把同一网络的卷积层与池化层作用于 $8\times8$ 输入（卷积得 $6\times6$，池化得 $3\times3$），并把全连接层视为 $2\times2$、步幅 $1$ 的卷积，得到 $2\times2$ 个输出。对 $8\times8$ 输入 $I_8$，记 $I_8[a:a+5,b:b+5]$ 为子矩阵 $(I_8(a+i,b+j))_{0\leqslant i,j\leqslant5}$。则对 $p,q\in\{0,1\}$，
 \begin{align}
-T_{s_x,s_y}(\bm{b}):=(s_xb_x,\ s_yb_y,\ s_xb_w,\ s_yb_h).
-\label{align:ch10-尺度变换}
+\mathcal{N}_8(I_8)(p,q)=\mathcal{N}_6\bigl(I_8[2p:2p+5,\ 2q:2q+5]\bigr),
+\label{align:ch10-滑动窗口等价}
 \end{align}
-称 $T_{s_x,s_y}$ 为水平与垂直缩放因子 $(s_x,s_y)$ 的\textbf{尺度变换}。
-\end{definition}
-
-\begin{proposition}[尺度变换可逆]\label{proposition:ch10-尺度变换可逆}
-设 $s_x,s_y>0$。则 $T_{s_x,s_y}$ 是 $\{\bm{b}:b_w,b_h>0\}$ 到自身的双射，其逆为 $T_{1/s_x,1/s_y}$；且 $T_{s_x,s_y}$ 保持框的宽高为正。
+其中右端是 $6\times6$ 子图像上的原网络输出。
 \end{proposition}
 \begin{proof}
-直接计算 $T_{1/s_x,1/s_y}(T_{s_x,s_y}(\bm{b}))=(b_x,b_y,b_w,b_h)$，反向复合同样为恒等。$s_x,s_y>0$ 时 $s_xb_w>0$、$s_yb_h>0$，故像仍在定义域内。
+记 $8\times8$ 输入为 $I_8$。卷积层第 $(i,j)$ 个单元只依赖 $I_8[i:i+2,j:j+2]$；池化层第 $(r,s)$ 个单元取卷积层 $(2r,2s),(2r,2s+1),(2r+1,2s),(2r+1,2s+1)$ 四个单元的最大值，故只依赖 $I_8[2r:2r+5,2s:2s+5]$。全连接层（视为 $2\times2$ 卷积）第 $(p,q)$ 个输出取池化层 $(p,q),(p,q+1),(p+1,q),(p+1,q+1)$ 四个单元，故只依赖 $I_8[2p:2p+5,2q:2q+5]$，即一个 $6\times6$ 窗口。该窗口上的 $\mathcal{N}_6$ 与扩展网络使用相同的卷积核、池化窗口与全连接权重，且复合顺序相同，故二者输出相等。
 \end{proof}
 
-\begin{remark}\label{remark:ch10-跨尺度检测}
-在缩放后的图像副本上用固定窗口扫描，得到检测框 $\bm{b}$ 后，用 $T_{1/s_x,1/s_y}$ 把其参数变换回原图坐标（\cref{proposition:ch10-尺度变换可逆}）。这与在原图上用相应缩放的窗口扫描在连续坐标的理想化下等价；如图像重采样引入离散化，则只在像素网格精度内等价。
+\begin{remark}\label{remark:ch10-滑动窗口计数}
+由于池化步幅为 $2$，\eqref{align:ch10-滑动窗口等价}只覆盖窗口左上角为偶数坐标的 $4$ 个位置（$p,q\in\{0,1\}$）；其余 $5$ 个位置需要把池化网格平移一个像素后另算。若把池化步幅取为 $1$，则池化输出为 $5\times5$，全连接层（视为 $2\times2$ 卷积）将给出 $4\times4$ 个输出，与图\cref{figure:ch10-扩展网络}中的 $4$ 个输出单元不符。
 \end{remark}
 
-\begin{figure}[htbp]
+\subsection{跨尺度检测}\label{subsection:ch10-跨尺度检测}
+
+除了在图像中寻找不同位置的对象，还需要在不同尺度和不同的宽高比下寻找对象。例如，猫直立时为其绘制的边界框，与其躺下时为其绘制的边界框具有不同的宽高比。与使用输入窗口具有不同大小和形状的多个检测器相比，使用固定输入窗口并制作多个具有不同水平和垂直缩放因子的输入图像副本的方式更加简单，但是效果相同。后者在每个图像副本上扫描输入窗口以检测对象，并使用关联的缩放因子把边界框坐标转换回原始图像空间，如图\cref{figure:ch10-多尺度检测}所示。
+
+\begin{remark}\label{remark:ch10-跨尺度检测}
+若副本由原图按水平缩放因子 $s_x$、垂直缩放因子 $s_y$ 得到，则在副本上检测到的框参数 $\bm{b}=(b_x,b_y,b_w,b_h)$ 对应原图中的
+\begin{align}
+T_{1/s_x,1/s_y}(\bm{b})=\left(\frac{b_x}{s_x},\frac{b_y}{s_y},\frac{b_w}{s_x},\frac{b_h}{s_y}\right).
+\label{align:ch10-尺度变换}
+\end{align}
+在连续坐标的理想化下，这与在原图上用相应缩放的窗口扫描等价；若图像重采样引入离散化，则只在像素网格精度内等价。
+\end{remark}
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.8\textwidth]{ch10-fig10-24-多尺度检测.png}
   \caption{在缩放副本上用固定窗口扫描，再把框坐标投影回原图。}
@@ -234,38 +194,25 @@ T_{s_x,s_y}(\bm{b}):=(s_xb_x,\ s_yb_y,\ s_xb_w,\ s_yb_h).
 
 \subsection{非最大抑制}\label{subsection:ch10-非最大抑制}
 
+通过在图像上扫描训练好的卷积网络，可以检测图像中同一类别对象的多个实例，以及来自其他类别对象的实例。然而，这也倾向于在相似位置产生同一对象的多个检测结果，如图\cref{figure:ch10-非最大抑制}所示。可以使用非最大抑制来解决这个问题，对于每个对象类别，非最大抑制的工作方式如下。
+
 \begin{definition}[非最大抑制]\label{definition:ch10-非最大抑制}
 设 $n\in\mathbb{N}$，候选集 $\{(\bm{b}_i,s_i)\}_{i=1}^{n}$，其中 $\bm{b}_i$ 为边界框、$s_i\in\mathbb{R}$ 为得分，阈值 $\tau\in[0,1]$。按下述贪心过程定义\textbf{非最大抑制}（non-max suppression）：
 \begin{enumerate}
-\item 置 $K:=\varnothing$，$D:=\{1,\cdots,n\}$，输出列表 $L:=()$；
+\item 置已选集 $S:=\varnothing$，未处理集 $D:=\{1,\cdots,n\}$，输出列表 $L:=()$；
 \item 当 $D\neq\varnothing$ 时，取 $i^{*}:=\min\{i\in D:s_i=\max_{j\in D}s_j\}$（并列时取最小下标），置 $D:=D\setminus\{i^{*}\}$；
-\item 若对一切 $j\in K$ 有 $\mathrm{IoU}(\bm{b}_{i^{*}},\bm{b}_j)\leqslant\tau$，则置 $K:=K\cup\{i^{*}\}$ 并把 $i^{*}$ 追加到 $L$；否则丢弃 $i^{*}$；
+\item 若对一切 $j\in S$ 有 $\mathrm{IoU}(\bm{b}_{i^{*}},\bm{b}_j)\leqslant\tau$，则置 $S:=S\cup\{i^{*}\}$ 并把 $i^{*}$ 追加到 $L$；否则丢弃 $i^{*}$；
 \item 重复第 2、3 步直至 $D=\varnothing$，输出 $L$。
 \end{enumerate}
-$\tau=1$ 时全部候选都被保留；$\tau=0$ 时只保留内部互不相交的候选。
 \end{definition}
 
-\begin{proposition}[非最大抑制的性质]\label{proposition:ch10-NMS性质}
-在\cref{definition:ch10-非最大抑制}的记号下：
-\begin{enumerate}[(i)]
-\item 过程在至多 $n$ 次循环后终止；
-\item 输出列表 $L$ 中的边界框两两满足 $\mathrm{IoU}\leqslant\tau$；
-\item $L$ 中得分按输出次序非增。
-\end{enumerate}
-\end{proposition}
-\begin{proof}
-(i) 每次循环从 $D$ 删去一个元素，$D$ 的基数减一，初始为 $n$，故至多 $n$ 次后 $D=\varnothing$。
-
-(ii) 一个框只有在与当前 $K$ 中所有框的 $\mathrm{IoU}$ 都不超过 $\tau$ 时才加入 $K$，而 $L$ 与 $K$ 同步增长，故任意两个被保留的框在后者加入时已满足条件；$\mathrm{IoU}$ 对称，结论对 $L$ 中任意一对成立。
-
-(iii) 每次选的是 $D$ 中得分最大者，而 $D$ 只删除元素，故被选中框的得分随循环次数非增；$L$ 按选择次序排列。
-\end{proof}
+首先在整个图像上运行滑动窗口，并计算每个位置存在该对象类别的概率；然后消除所有概率低于某个阈值（例如 $0.7$）的边界框。具有最高概率的框被认为是有效检测，相应的边界框记录为预测结果；接下来，把任何与有效检测的边界框的交并比超过某个阈值（例如 $0.5$）的其他框丢弃，从而消除针对同一对象的多个邻近检测结果；最后在剩余的框中，把具有最高概率的框选为另一个有效检测，并重复上述消除步骤。将这个过程持续下去，直至所有边界框要么被丢弃，要么被选为有效检测。
 
 \begin{remark}\label{remark:ch10-NMS}
-原书对每个对象类别分别执行非最大抑制，概率阈值取 $0.7$、$\mathrm{IoU}$ 阈值取 $0.5$。并列得分的处理在原书中未指定；\cref{definition:ch10-非最大抑制}用最小下标作确定性选择，不影响(ii)(iii)。
+非最大抑制对每个对象类别分别执行，概率阈值通常取 $0.7$，交并比阈值通常取 $0.5$。得分并列时按最小下标作确定性选择，这不影响被保留框的两两交并比条件。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.6\textwidth]{ch10-fig10-25-非最大抑制.png}
   \caption{同一对象的多个邻近检测：红色为最高得分框，蓝色被抑制，绿色为另一实例。}
@@ -274,17 +221,8 @@ $\tau=1$ 时全部候选都被保留；$\tau=0$ 时只保留内部互不相交�
 
 \subsection{快速区域卷积神经网络}\label{subsection:ch10-快速区域卷积神经网络}
 
-\begin{definition}[区域提议]\label{definition:ch10-区域提议}
-设 $\mathcal{X}$ 为图像空间，$\mathcal{B}$ 为边界框空间。\textbf{区域提议器}是映射
-\begin{align}
-R:\mathcal{X}\to 2^{\mathcal{B}},
-\label{align:ch10-区域提议}
-\end{align}
-且对每个 $I\in\mathcal{X}$，$R(I)$ 为有限集；$B\in R(I)$ 称一个\textbf{区域提议}（region proposal）。$R(I)=\varnothing$ 表示无提议。
-\end{definition}
+扫描窗口方法把深度卷积网络的全部力量应用于图像的所有区域，即使一些区域不太可能包含对象。另一种方法是应用一些计算成本较低的技术，例如分割算法，来识别图像中存在对象可能性较高的区域，然后仅对这些区域应用完整的卷积网络。这种方法称为带有 CNN 的快速区域提议（fast Region proposals with CNN，fast R-CNN）（Girshick, 2015）。也可以使用区域提议卷积网络来识别最有可能的区域，这种方法称为 faster R-CNN（Ren et al., 2015），它允许对区域提议网络和检测定位网络进行端到端训练。
 
-\begin{remark}\label{remark:ch10-区域提议}
-fast R-CNN 先用分割等低成本方法产生区域提议，再只对提议区域应用完整卷积网络；faster R-CNN 用可学习的区域提议网络产生提议，使提议与检测定位可端到端训练。滑动窗口与直接边界框回归结合时，网络在连续坐标上输出框相对窗口位置的偏移，从而微调定位；这些是架构描述，不引入新的数学结论。
-\end{remark}
+滑动窗口方法的一个缺点是，如果想要非常精确地定位对象，则需要考虑大量只有细微间隔的窗口位置，这使计算成本变得很高。一种更高效的方法是把滑动窗口与直接边界框预测结合起来（Sermanet et al., 2013）。在这种情况下，可以连续输出预测边界框相对于窗口位置的位置，以便对预测位置进行一些微调。
 
 \end{document}

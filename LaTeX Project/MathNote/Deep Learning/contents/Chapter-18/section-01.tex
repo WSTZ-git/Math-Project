@@ -6,7 +6,7 @@
 
 \section{耦合流}\label{section:ch18-耦合流}
 
-设 $a\in\mathbb{R}\setminus\{0\}$，$\bm{b}\in\mathbb{R}^{D}$，考虑变换
+设计标准化流的核心，是构造单个可逆函数层，使许多这样的层可以复合，从而得到高度灵活的可逆函数。先考虑线性变换
 \begin{align}
 \bm{x}=a\bm{z}+\bm{b}. \label{align:ch18-线性变换}
 \end{align}
@@ -23,7 +23,7 @@
 \end{proof}
 
 \begin{remark}
-原书称\eqref{align:ch18-线性变换}为线性变换；$\bm{b}\neq\bm{0}$ 时它是仿射变换，$a\neq0$ 保证可逆。
+当 $\bm{b}\neq\bm{0}$ 时，\eqref{align:ch18-线性变换}是仿射变换；$a\neq0$ 保证其可逆。线性变换的复合仍是线性变换。
 \end{remark}
 
 \begin{proposition}[线性变换的复合]\label{proposition:ch18-线性复合}
@@ -36,6 +36,8 @@
 \begin{proof}
 代入得 $\bm{f}_2(\bm{f}_1(\bm{z}))=a_2(a_1\bm{z}+\bm{b}_1)+\bm{b}_2=(a_2a_1)\bm{z}+(a_2\bm{b}_1+\bm{b}_2)$；由 $a_1,a_2\neq0$ 得 $a_2a_1\neq0$。
 \end{proof}
+
+线性变换在复合下封闭：任意多个线性变换的复合仍是一个线性变换（\cref{proposition:ch18-线性复合}）。而 Gauss 分布在线性变换下仍为 Gauss 分布（\cref{proposition:ch18-线性Gauss}）。因此，无论有多少个线性层，复合的结果只能是 Gauss 分布，无法表示复杂的数据分布。问题由此变为：能否在保持可逆性的同时引入非线性，使最终分布可以是非 Gauss 分布。
 
 \begin{proposition}[线性变换保持 Gauss 性]\label{proposition:ch18-线性Gauss}
 设 $\bm{z}\sim\mathcal{N}(\bm{\mu},\bm{\Sigma})$，其中 $\bm{\mu}\in\mathbb{R}^{D}$，$\bm{\Sigma}\in\mathbb{R}^{D\times D}$ 对称正定。设 $a\in\mathbb{R}\setminus\{0\}$，$\bm{b}\in\mathbb{R}^{D}$，$\bm{x}=a\bm{z}+\bm{b}$。则
@@ -66,8 +68,10 @@ p_x(\bm{x})=\lvert a\rvert^{-D}p_z\big(a^{-1}(\bm{x}-\bm{b})\big).
 \end{proof}
 
 \begin{remark}
-由\cref{corollary:ch18-线性层Gauss}，任意多层线性变换的复合仍为 Gauss 分布；要得到非 Gauss 分布，变换必须是非线性的。
+由\cref{corollary:ch18-线性层Gauss}，任意多层线性变换的复合仍为 Gauss 分布。要得到非 Gauss 分布，变换必须是非线性的；同时它仍需可逆，以保持标准化流的密度公式可用。
 \end{remark}
+
+解决这一问题的一种方法是实值 NVP 标准化流（Dinh, Krueger, and Bengio, 2014; Dinh, Sohl-Dickstein, and Bengio, 2016）。这里的 NVP 表示非体积保持（non-volume-preserving）。其思想是把潜变量向量 $\bm{z}$ 划分为两部分，$\bm{z}=(\bm{z}_{A},\bm{z}_{B})$：若 $\bm{z}$ 的维数为 $D$、$\bm{z}_{A}$ 的维数为 $d$，则 $\bm{z}_{B}$ 的维数为 $D-d$。输出向量也类似地划分，$\bm{x}=(\bm{x}_{A},\bm{x}_{B})$，其中 $\bm{x}_{A}$ 的维数为 $d$，$\bm{x}_{B}$ 的维数为 $D-d$。输出向量的第一部分直接复制输入，第二部分则经历一个系数由第一部分决定的仿射变换。
 
 设 $D\geqslant2$，$d\in\{1,\cdots,D-1\}$，$\bm{z}=(\bm{z}_{A},\bm{z}_{B})\in\mathbb{R}^{d}\times\mathbb{R}^{D-d}$，$\bm{x}=(\bm{x}_{A},\bm{x}_{B})\in\mathbb{R}^{d}\times\mathbb{R}^{D-d}$。
 
@@ -76,7 +80,7 @@ p_x(\bm{x})=\lvert a\rvert^{-D}p_z\big(a^{-1}(\bm{x}-\bm{b})\big).
 \begin{align}
 \bm{u}\odot\bm{v}:=(u_1v_1,\cdots,u_nv_n)^{\mathsf T} \label{align:ch18-哈达玛积}
 \end{align}
-为 $\bm{u}$ 与 $\bm{v}$ 的\textbf{哈达玛积}（Hadamard product）。对 $\bm{s}=(s_1,\cdots,s_n)^{\mathsf T}\in\mathbb{R}^{n}$，记 $\exp(\bm{s}):=(\exp s_1,\cdots,\exp s_n)^{\mathsf T}$，$\exp(-\bm{s}):=(\exp(-s_1),\cdots,\exp(-s_n))^{\mathsf T}$。
+为 $\bm{u}$ 与 $\bm{v}$ 的\textbf{哈达玛积}（Hadamard product）。对 $\bm{s}=(s_1,\cdots,s_n)^{\mathsf T}\in\mathbb{R}^{n}$，$\exp(\bm{s})$ 表示逐元素取指数所得的向量，$\exp(-\bm{s})$ 表示逐元素取 $\exp(-s_i)$ 所得的向量。
 \end{definition}
 
 \begin{definition}[仿射耦合层]\label{definition:ch18-仿射耦合层}
@@ -89,7 +93,7 @@ p_x(\bm{x})=\lvert a\rvert^{-D}p_z\big(a^{-1}(\bm{x}-\bm{b})\big).
 \end{definition}
 
 \begin{remark}
-原书把\eqref{align:ch18-耦合恒等}--\eqref{align:ch18-耦合层}称为实值 NVP 标准化流的层，未使用“仿射耦合”这一名称；此处按该层的形式命名。$\exp(\bm{s})$ 逐元素为正，使 $\bm{F}_{\bm{w}}$ 关于 $\bm{z}_{B}$ 可逆；$\bm{s}$ 与 $\bm{b}$ 本身不必可逆。
+$\exp(\bm{s})$ 逐元素为正，保证 $\bm{F}_{\bm{w}}$ 关于 $\bm{z}_{B}$ 可逆；$\bm{s}$ 与 $\bm{b}$ 本身不必可逆。由于使用了神经网络函数，$\bm{x}_{B}$ 可以是 $\bm{z}_{A}$ 的非常灵活的函数。$\bm{s}$ 与 $\bm{b}$ 可以由两个具有不同参数的独立网络实现，也可以由一个具有两套输出的网络实现。该层是\cref{definition:ch18-耦合流}中的耦合层取 $\bm{\beta}=(\bm{s},\bm{b})$、$\bm{h}(\bm{z}_{B},(\bm{s},\bm{b}))=\exp(\bm{s})\odot\bm{z}_{B}+\bm{b}$ 的特例。
 \end{remark}
 
 \begin{definition}[实值 NVP 标准化流]\label{definition:ch18-实值NVP}
@@ -97,7 +101,7 @@ p_x(\bm{x})=\lvert a\rvert^{-D}p_z\big(a^{-1}(\bm{x}-\bm{b})\big).
 \end{definition}
 
 \begin{remark}
-原书把单层\eqref{align:ch18-耦合恒等}--\eqref{align:ch18-耦合层}与若干层的复合统称为实值 NVP；这里把模型定义为复合，单层是只含一个因子的特例。NVP 指变换的 Jacobian 行列式一般不等于 $1$。
+NVP 指非体积保持：对单个仿射耦合层，正向 Jacobian $\partial\bm{x}/\partial\bm{z}$ 的行列式为 $\exp\big(\sum_{i}s_i\big)$，一般不等于 $1$，因此变换改变体积。多个这样的层复合时，总体积变化由各层行列式之积给出。
 \end{remark}
 
 \begin{proposition}[仿射耦合层的逆]\label{proposition:ch18-耦合逆}
@@ -141,22 +145,22 @@ p_x(\bm{x})=\lvert a\rvert^{-D}p_z\big(a^{-1}(\bm{x}-\bm{b})\big).
 \end{proof}
 
 \begin{remark}
-原书在\eqref{align:ch18-耦合Jacobian}下方把对角元写成 $s_i$，并称行列式由 $\exp(\bm{s})$ 中元素的乘积给出；按 $\bm{J}=\partial\bm{z}/\partial\bm{x}$，对角元应为 $\exp(-s_i)$，行列式为 $\exp(-\sum_i s_i)$。正向 Jacobian $\partial\bm{x}/\partial\bm{z}$ 的行列式才是 $\prod_i\exp(s_i)=\exp(\sum_i s_i)$。
+这里采用逆映射的 Jacobian $\bm{J}=\partial\bm{z}/\partial\bm{x}$，其右下块为 $\operatorname{diag}(\exp(-\bm{s}))$，故\eqref{align:ch18-耦合行列式}给出 $\det\bm{J}$。若改用正向 Jacobian $\bm{K}=\partial\bm{x}/\partial\bm{z}$，则其右下块为 $\operatorname{diag}(\exp(\bm{s}))$，$\det\bm{K}=\prod_{i}\exp(s_i)=\exp(\sum_i s_i)$。两者互为倒数。分块下三角矩阵的行列式只依赖于对角块，与左下块的复杂表达式无关，这正是仿射耦合层易于计算密度的原因。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.72\textwidth]{ch18-fig498-nvp-layer.png}
   \caption{实值 NVP 标准化流的单层结构：网络 NN1 计算 $\exp(\bm{s}(\bm{z}_A,\bm{w}))$，网络 NN2 计算 $\bm{b}(\bm{z}_A,\bm{w})$，输出由\eqref{align:ch18-耦合恒等}与\eqref{align:ch18-耦合层}给出。}
   \label{figure:ch18-NVP单层}
 \end{figure}
 
-单层中 $\bm{z}_A$ 不变。取第二层并把它的两个坐标块取为第一层输出中的 $(\bm{x}_B,\bm{x}_A)$，则两个坐标块都参与变换；由\cref{proposition:ch18-复合Jacobian}，双层复合仍为 $C^{1}$ 双射，其对数 Jacobian 行列式为两层之和。
+单层中 $\bm{z}_A$ 在变换下不变，这是该方法的一个明显局限。增加一层并把第二层的两个坐标块取为第一层输出中的 $(\bm{x}_B,\bm{x}_A)$，即可让两个坐标块都参与变换。由\cref{proposition:ch18-复合Jacobian}，双层复合仍为 $C^{1}$ 双射，其对数 Jacobian 行列式为两层对数 Jacobian 行列式之和。这样的双层结构可以重复多次，从而得到非常灵活的生成式模型，如\cref{figure:ch18-双层结构}所示。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.86\textwidth]{ch18-fig499-two-layer.png}
-  \caption{两个\cref{figure:ch18-NVP单层}所示层的复合：每层可逆且 Jacobian 行列式易算，故复合也具有同样性质。}
+  \caption{两个\cref{figure:ch18-NVP单层}所示层的复合：每个子块可逆且 Jacobian 易算，故复合也具有同样性质。}
   \label{figure:ch18-双层结构}
 \end{figure}
 
@@ -171,10 +175,12 @@ p_x(\bm{x})=\lvert a\rvert^{-D}p_z\big(a^{-1}(\bm{x}-\bm{b})\big).
 \end{proof}
 
 \begin{remark}
-原书称对数密度为 $-\lVert\bm{z}\rVert^{2}/2$ 加一个加法常数；该常数为 $-\frac{D}{2}\ln(2\pi)$。
+标准 Gauss 分布的对数密度由二次项 $-\lVert\bm{z}\rVert^{2}/2$ 与常数 $-\frac{D}{2}\ln(2\pi)$ 组成；常数不随 $\bm{z}$ 变化，在比较不同样本的对数似然时可以略去。
 \end{remark}
 
-设小批量中的每个数据点对对数似然的贡献由\eqref{align:ch18-对数似然展开}给出；逆变换 $\bm{z}=\bm{g}(\bm{x})$ 通过逐层应用\eqref{align:ch18-耦合逆}计算；对数 Jacobian 行列式由\cref{proposition:ch18-复合Jacobian}与\cref{proposition:ch18-耦合行列式}逐层求和得到。对数似然的梯度由自动微分计算，参数由随机梯度下降更新。
+训练时取数据点的小批量，每个数据点对对数似然的贡献由\eqref{align:ch18-对数似然展开}给出。对于标准 Gauss 基础分布，其对数密度由\eqref{align:ch18-标准Gauss对数密度}给出；逆变换 $\bm{z}=\bm{g}(\bm{x})$ 通过逐层应用\eqref{align:ch18-耦合逆}计算；对数 Jacobian 行列式由各层对数行列式之和给出，其中每一项具有 $-\sum_{i}s_i(\bm{x}_{A},\bm{w})$ 的形式。对数似然的梯度可由自动微分计算，网络参数由随机梯度下降更新。
+
+实值 NVP 标准化流属于一类使用广泛的标准化流，称为耦合流。把仿射耦合层中的线性变换换成更一般的耦合函数，即得耦合层。
 
 \begin{definition}[耦合流]\label{definition:ch18-耦合流}
 设 $D\geqslant2$，$d\in\{1,\cdots,D-1\}$，$W\subseteq\mathbb{R}^{m}$，$B$ 为参数集，$p_z$ 为 $\mathbb{R}^{D}$ 上的概率密度。设 $\bm{h}:\mathbb{R}^{D-d}\times B\to\mathbb{R}^{D-d}$ 与 $\bm{c}:\mathbb{R}^{d}\times W\to B$ 为 $C^{1}$ 映射，且对每个 $\bm{\beta}\in B$，$\bm{h}(\cdot,\bm{\beta})$ 为 $C^{1}$ 双射，其关于第一个变量的 Jacobian 行列式处处非零。对 $\bm{w}\in W$，定义 $\bm{F}_{\bm{w}}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为
@@ -185,7 +191,7 @@ p_x(\bm{x})=\lvert a\rvert^{-D}p_z\big(a^{-1}(\bm{x}-\bm{b})\big).
 \end{definition}
 
 \begin{remark}
-原书把条件函数的输出记作 $\bm{g}(\bm{z}_A,\bm{w})$，与逆变换 $\bm{g}$ 使用同一符号；此处记作 $\bm{c}$，其输出记作 $\bm{\beta}$。实值 NVP 是取 $\bm{\beta}=(\bm{s},\bm{b})$、$\bm{h}(\bm{z}_B,(\bm{s},\bm{b}))=\exp(\bm{s})\odot\bm{z}_B+\bm{b}$ 的特例。原书只要求 $\bm{h}(\cdot,\bm{\beta})$ 可高效逆推；这里为按\eqref{align:ch18-change-var}计算密度而要求 $C^{1}$ 与非零 Jacobian 行列式。$\bm{s}$ 与 $\bm{b}$ 可由共享或分开的网络实现，这不改变\eqref{align:ch18-耦合层}。
+耦合函数 $\bm{h}$ 需对每个给定的 $\bm{\beta}$ 可高效求逆；为按\eqref{align:ch18-change-var}计算密度，还要求 $\bm{h}(\cdot,\bm{\beta})$ 为 $C^{1}$ 双射且 Jacobian 行列式非零。条件函数 $\bm{c}$ 通常用神经网络表示，其输出 $\bm{\beta}$ 编码 $\bm{z}_{A}$ 的信息。为避免与逆变换 $\bm{g}$ 混淆，条件函数记作 $\bm{c}$，其输出记作 $\bm{\beta}$。实值 NVP 标准化流是耦合流取 $\bm{\beta}=(\bm{s},\bm{b})$、$\bm{h}(\bm{z}_{B},(\bm{s},\bm{b}))=\exp(\bm{s})\odot\bm{z}_{B}+\bm{b}$ 的特例。
 \end{remark}
 
 \begin{proposition}[耦合层的逆]\label{proposition:ch18-一般耦合逆}
@@ -203,12 +209,12 @@ $\bm{h}(\bm{z}_B,\bm{c}(\bm{x}_A,\bm{w}))=\bm{h}(\bm{h}^{-1}(\bm{x}_B,\bm{c}(\bm
 若 $\bm{h}(\cdot,\bm{\beta})$ 的 Jacobian 行列式非零，则 $\bm{J}=\partial\bm{z}/\partial\bm{x}$ 为分块下三角矩阵，$\det\bm{J}$ 等于 $\bm{h}^{-1}(\cdot,\bm{c}(\bm{x}_A,\bm{w}))$ 关于 $\bm{x}_B$ 的 Jacobian 行列式，与 $\bm{x}_A$ 方向的左下块无关；\cref{proposition:ch18-耦合行列式}是取 $\bm{h}(\bm{z}_B,(\bm{s},\bm{b}))=\exp(\bm{s})\odot\bm{z}_B+\bm{b}$ 的特例。
 \end{remark}
 
-二维 Gauss 分布经两个交替的耦合层变换后逼近双月数据分布，如\cref{figure:ch18-双月数据集}所示。
+实值 NVP 标准化流可以用一个简单的数据集说明，该数据集称为“双月”数据集。二维 Gauss 分布经过两个连续的耦合层，每层对输入数据的两个维度交替进行耦合与交换，逐步变换为复杂分布，如\cref{figure:ch18-双月数据集}所示。继续交替增加层数，可以得到越来越复杂的数据分布。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch18-fig500-two-moons.png}
-  \caption{实值 NVP 标准化流交替变换两个坐标轴，把基础 Gauss 分布逐步转换为双月数据分布：(a) 基础分布，(b)--(e) 交替变换后的分布，(f) 训练集。}
+  \caption{实值 NVP 标准化流交替变换两个坐标轴，把基础 Gauss 分布逐步转换为双月数据分布：(a) 基础 Gauss 分布；(b) 第一层只变换垂直轴后的分布；(c) 第二层只变换水平轴后的分布；(d)、(e) 再次交替变换垂直轴与水平轴后的分布；(f) 训练集。}
   \label{figure:ch18-双月数据集}
 \end{figure}
 

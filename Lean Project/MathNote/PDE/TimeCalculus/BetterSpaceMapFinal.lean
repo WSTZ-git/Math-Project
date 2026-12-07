@@ -24,7 +24,8 @@ import MathNote.PDE.TimeCalculus.BetterSpaceMapVStarMeas
     （`TimeCalculus/MoreCalculusDone.lean`）是**零迹**版——它的 `MemL2H1ZeroTime`
     与 `HasWeakDerivTimeHneg1` 都只检验 `MemWkp0On`（试验函数取遍 `C_c^∞`）。
     非零迹需要对 `H^{m+2}(Ω)` 的成员另造一个 `moreCalculus`，或建立 `∂U` 上的迹空间
-    理论；本库两者皆无。
+    理论；本文件因此只覆盖零迹版。非零迹的完整形式后来由
+    `Ch05/S09an_VFinal.betterSpaceMap_jet_unconditional` 用 Evans 延拓算子的射流编码给出。
 
 (c) **carrier**：`hmzSub Ω m` / `hmzImgFun Ω m` 的 carrier 就是 `MemWkp0On 2 m Ω`
     ——`HmSubmodule Ω m = {u | MemWkp0On 2 m Ω u}`（`TimeCalculus/HmSpace.lean`），
@@ -34,7 +35,7 @@ import MathNote.PDE.TimeCalculus.BetterSpaceMapVStarMeas
     不在这个 carrier 中，该假设根本无从取得。
 
 零迹版正是 Evans 定理 3（`H^1_0 ⊂ L² ⊂ H^{-1}`，`moreCalculus`）在 `m` 阶的直接推广；
-非零迹需要 `∂U` 上的迹空间理论，本库未建。
+非零迹的完整形式见 `Ch05/S09an_VFinal.betterSpaceMap_jet_unconditional`。
 
 **`TODO(statement fixed)`（2026-12-01）：假设从 `MemL2HmZeroTime` 加强为
 `MemL2HmZeroTimeMeas`。**
@@ -46,8 +47,7 @@ import MathNote.PDE.TimeCalculus.BetterSpaceMapVStarMeas
 
 （另注：库内原记的「零测集重排」论证有误 —— A、B 均为 a.e. 陈述，乘积零测集改动
 不影响；见 `BetterSpaceMapMeasurable.lean` 文件头的勘误块。A 的真实困难是闭算子
-定理（可证，约 500–800 行），B 的真实困难是 `Classical.choose` 代表选取的联合
-可测性（很可能不可证）。）
+定理（可证），B 的真实困难是 `Classical.choose` 代表选取的联合可测性。）
 
 本缺口已在 `README.md` 第 80 条记录。
 
@@ -64,9 +64,9 @@ import MathNote.PDE.TimeCalculus.BetterSpaceMapVStarMeas
   的假设里**不再有** `hVcompat'`（这是本文件相对 `betterSpaceMap_assembly` 的实质
   增益：相容性从「每点相容」的强假设降为「a.e. 弱导数 + 连续」）。
 * `betterSpaceMap_zeroTrace`：Evans 定理 4 的零迹版结论（假设用可测性加强版
-  `MemL2HmZeroTimeMeas`；见第一节末的 `TODO(statement fixed)` 块）。**现已无 `sorry`**：
-  解析内核由下述 `betterSpaceMap_LMInput` 证明。
-* `betterSpaceMap_LMInput`：**已证**（`sorrycount = 0`）。证明路线：逐
+  `MemL2HmZeroTimeMeas`；见第一节末的 `TODO(statement fixed)` 块）。解析内核由下述
+  `betterSpaceMap_LMInput` 证明。
+* `betterSpaceMap_LMInput`：**已证**。证明路线：逐
   `α : ↥(listsUpTo (m+1))` 对 `D^αu := hmzDerivRep Ω (m+2) u (lmSucc α)` 套
   `moreCalculus`（空间/时间弱导数可交换由
   `BetterSpaceMapCommute.hasWeakDerivTimeHneg1_hmzHneg1Rep_all` 给出），再取
@@ -85,7 +85,7 @@ import MathNote.PDE.TimeCalculus.BetterSpaceMapVStarMeas
   `MemL2HmZeroTimeMeas` 推出**（`BetterSpaceMapVStarMeas.lean`），故
   `betterSpaceMap_LMInput` 与 `betterSpaceMap_zeroTrace` 的签名各少两条假设（增强）。
 
-## 三、仍然缺口（诚实声明）
+## 三、解析内核的构造（已证）
 
 `BetterSpaceMapLMInput` 需要构造 `V : ↥(listsUpTo (m+1)) → ℝ → L2 Ω` 使
 
@@ -93,12 +93,12 @@ import MathNote.PDE.TimeCalculus.BetterSpaceMapVStarMeas
 2. `∀ᵐ t, ∀ α, HasWeakDerivMulti (u t) α.1 (V α t)`：它与 `u t` 的弱导数一致；
 3. `∃ C > 0, ∀ α t, ‖V α t‖ ≤ C(‖u‖_{L²H^{m+2}} + ‖v‖_{L²H^m})`：一致极大值估计。
 
-这是 Evans 定理 4 的解析内核（Lions–Magenes 论证 + 零测集时刻的相容性补丁），
-`Status.lean` §9 记为仍未完成。本文件把剩余缺口**精确压到这三条**：装配、类层相容性、
-半范数连续性与极大值估计的求和部分都已无条件证明；这三条本身由具名 `sorry`
-`betterSpaceMap_LMInput` 断言。
+这是 Evans 定理 4 的解析内核（Lions–Magenes 论证 + 零测集时刻的相容性补丁）。
+装配、类层相容性、半范数连续性与极大值估计的求和部分都已无条件证明；这三条本身由
+`betterSpaceMap_LMInput` 断言，该定理已在 `BetterSpaceMapLM.lean` 的五块砖之上证明。
+逐条核验见 `Ch05/ENV_AUDIT.md` §9。
 
-**为何尚未证（两条路线各自的阻塞）**：
+**历史：两条早期路线各自的阻塞（均已绕开）**：
 
 1. **Lions–Magenes 三元组（Gelfand）**：对每个 `α` 在
    `H^{m+2}_0 ⊂ H^{m+1}_0 ⊂ (H^{m+2}_0)*` 上套抽象微积分，得到 `D^α u` 的连续代表元。
@@ -116,8 +116,8 @@ import MathNote.PDE.TimeCalculus.BetterSpaceMapVStarMeas
    `MemL2H1ZeroTime` 载体不匹配 —— 缺一个「`H^m` 尺度的三元组」把两者接起来。
 -/
 
--- 两个定理的 `hΩ`、`hb`、`hv`、`hderiv` 是「陈述与 Evans 定理 4 同形」的占位：
--- 它们的真正消费者是仍未证明的 `BetterSpaceMapLMInput`（Lions–Magenes 解析内核）。
+-- 两个定理的 `hv`、`hderiv` 是「陈述与 Evans 定理 4 同形」的占位：
+-- 它们的消费者是 `BetterSpaceMapLMInput`（Lions–Magenes 解析内核，已证）。
 -- 故在本文件就地关闭未使用变量 linter，避免 4 条噪音 warning。
 set_option linter.unusedVariables false
 
@@ -158,9 +158,10 @@ def BetterSpaceMapLMInput {n : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin n))) (T :
 
 证明它需要对 `D^α u` 用 Lions–Magenes 三元组
 （`H^{m+2}_0 ⊂ H^{m+1}_0 ⊂ (H^{m+2}_0)*`），或用 `moreCalculus` + 逐 `α` 归约；
-两条路线都尚未在本库完成，各自的阻塞见模块 docstring 第三节。
+两条早期路线后来都由路线 B（逐 `α` 套 `moreCalculus`）绕开；各自的阻塞见模块
+docstring 第三节。
 
-**已无 `sorry`**（`sorrycount.sh` 计数为 0）。证明见函数体：逐 `α` 套 `moreCalculus`，
+**已证**。证明见函数体：逐 `α` 套 `moreCalculus`，
 再装配一致常数（`Finset.sup'`）与 a.e. 弱导数性（`Finset.eventually_all`）。
 
 **`TODO(statement fixed)` 一（2026-12-01）：假设从 `MemL2HmZeroTime` 加强为
@@ -185,7 +186,7 @@ Pettis 定理 + `V*` 可分」。该诊断**不成立**：`hmzHneg1Rep` 是**显
 `hneg1ENorm_hmzHneg1Rep_le` 得到（`hN`）。实现见 `BetterSpaceMapVStar.lean`、
 `BetterSpaceMapVStarCont.lean`、`BetterSpaceMapVStarMeas.lean`。 -/
 theorem betterSpaceMap_LMInput {Ω : Set (EuclideanSpace ℝ (Fin n))}
-    (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω) {T : ℝ} (hT : 0 < T) {m : ℕ}
+    {T : ℝ} (hT : 0 < T) {m : ℕ}
     {u v : ℝ → EuclideanSpace ℝ (Fin n) → ℝ}
     (hu : MemL2HmZeroTimeMeas Ω T (m + 2) u) (hv : MemL2HmZeroTimeMeas Ω T m v)
     (hderiv : HasWeakDerivTimeAgainst Ω T u v) :
@@ -331,10 +332,12 @@ theorem betterSpaceMap_LMInput {Ω : Set (EuclideanSpace ℝ (Fin n))}
 （`mem_hmzSub_of_continuous_of_ae` 用 `HmHilb` 值的连续性把 a.e. 相容性沿
 `[0,T]` 传播到**每一点**）。
 
-`hΩ`、`hb` 当前未被本定理使用，保留是为了与 Evans 定理 4 的陈述同形（
-`∂Ω` 的正则性在 `BetterSpaceMapLMInput` 的解析论证里会用到）。 -/
+**`hΩ`、`hb` 已从签名中删除（2026-12-07）**：本定理的证明从未使用它们
+（`∂Ω` 的正则性只经 `D.op` 的显式公式进入 `BetterSpaceMapLMInput`，不需要迹空间理论）。
+删去后本定理可用于 `Ω = Set.univ`——这正是 `Ch05/S09ag_Transport.lean`
+把定理 4 搬到 §5.9 射流编码时需要的实例。 -/
 theorem betterSpaceMap_zeroTrace_of_V {Ω : Set (EuclideanSpace ℝ (Fin n))}
-    (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω) {T : ℝ} (hT : 0 < T) {m : ℕ}
+    {T : ℝ} (hT : 0 < T) {m : ℕ}
     {u v : ℝ → EuclideanSpace ℝ (Fin n) → ℝ}
     (hu : MemL2HmZeroTime Ω T (m + 2) u) (hv : MemL2HmZeroTime Ω T m v)
     (V : ↥(listsUpTo (n := n) (m + 1)) → ℝ → L2 Ω)
@@ -370,13 +373,13 @@ theorem betterSpaceMap_zeroTrace_of_V {Ω : Set (EuclideanSpace ℝ (Fin n))}
 /-- **`betterSpaceMap` 的零迹版**（Evans §5.9 定理 4；假设用**可测性加强版**
 `MemL2HmZeroTimeMeas`，理由见模块 docstring 第一节末的 `TODO(statement fixed)` 块）。
 
-本定理的证明**已无 `sorry`**：解析内核 `betterSpaceMap_LMInput` 已证，且两条 v-槽
+本定理的证明已完整：解析内核 `betterSpaceMap_LMInput` 已证，且两条 v-槽
 可测性假设已由 `MemL2HmZeroTimeMeas` 推出（2026-12-03），签名中不再有 `hN`/`hVstar`；
 装配与类层相容性部分由
 `betterSpaceMap_zeroTrace_of_V` 无条件完成（它仍吃较弱的 `MemL2HmZeroTime`，
 由 `hu.toMemL2HmZeroTime` 转交）。 -/
 theorem betterSpaceMap_zeroTrace {Ω : Set (EuclideanSpace ℝ (Fin n))}
-    (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω) {T : ℝ} (hT : 0 < T) {m : ℕ}
+    {T : ℝ} (hT : 0 < T) {m : ℕ}
     {u v : ℝ → EuclideanSpace ℝ (Fin n) → ℝ}
     (hu : MemL2HmZeroTimeMeas Ω T (m + 2) u) (hv : MemL2HmZeroTimeMeas Ω T m v)
     (hderiv : HasWeakDerivTimeAgainst Ω T u v) :
@@ -390,8 +393,8 @@ theorem betterSpaceMap_zeroTrace {Ω : Set (EuclideanSpace ℝ (Fin n))}
                 (eLpNorm (fun τ => (hmENorm Ω m (v τ)).toReal) 2
                   (volume.restrict (Set.Ioo 0 T))).toReal) := by
   obtain ⟨V, hVcont, hVderiv, hVbound⟩ :=
-    betterSpaceMap_LMInput hΩ hb hT hu hv hderiv
-  exact betterSpaceMap_zeroTrace_of_V hΩ hb hT hu.toMemL2HmZeroTime
+    betterSpaceMap_LMInput hT hu hv hderiv
+  exact betterSpaceMap_zeroTrace_of_V hT hu.toMemL2HmZeroTime
     hv.toMemL2HmZeroTime V hVcont hVderiv hVbound
 
 end otherSpaces

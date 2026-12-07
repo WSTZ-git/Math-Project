@@ -6,23 +6,23 @@
 
 \section{注意力}\label{section:ch12-注意力}
 
-注意力（attention）把每个输出 token 写成输入 token 的加权和，权重由输入数据本身确定。Vaswani et al. (2017) 表明，去掉递归结构而只保留注意力可以显著提高性能；此后基于注意力的 Transformer 在机器翻译等任务上取代了递归神经网络。
+注意力（attention）把每个输出 token 写成输入 token 的加权和，权重由输入数据本身确定。注意力最初作为机器翻译中递归神经网络的增强版本提出（Bahdanau, Cho, and Bengio, 2014）；Vaswani et al. (2017) 表明，去掉递归结构而只保留注意力可以显著提高性能。如今在几乎所有应用中，基于注意力的 Transformer 已取代递归神经网络。
 
 以自然语言为例。句子
 \begin{quote}
 I swam across the river to get to the other bank.\\
 I walked across the road to get cash from the bank.
 \end{quote}
-中 “bank” 的含义不同，这只能由句中其他词提供的上下文确定：“swam” 与 “river” 表明它指河岸，“cash” 表明它指金融机构。因此处理句子的网络应更依赖句中特定的词（\cref{figure:ch12-注意力示意图}）。哪些位置获得更大权重取决于输入序列本身；标准神经网络中不同输入对输出的影响由固定权重决定，训练完成后不再随输入改变，而注意力的权重取决于具体的输入数据（\cref{figure:ch12-注意力权重示例}）。
+中 “bank” 的含义不同，这只能由句中其他词提供的上下文确定：“swam” 与 “river” 表明它指河岸，“cash” 表明它指金融机构。在第 1 个句子中起决定作用的是第 2 个词与第 5 个词，在第 2 个句子中起决定作用的是第 8 个词。因此处理句子的网络应更依赖句中特定的词（\cref{figure:ch12-注意力示意图}）。哪些位置获得更大权重取决于输入序列本身；标准神经网络中不同输入对输出的影响由固定权重决定，训练完成后不再随输入改变，而注意力的权重取决于具体的输入数据（\cref{figure:ch12-注意力权重示例}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch12-fig12-1-attention-bank.png}
   \caption{“bank”一词的解释受“river”和“swam”影响的注意力示意图，线条的粗细表示受影响的程度。}
   \label{figure:ch12-注意力示意图}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch12-fig12-2-attention-weights.png}
   \caption{在自然语言上训练所得的注意力权重示例[经 Vaswani 等人授权使用]。}
@@ -35,15 +35,15 @@ I walked across the road to get cash from the bank.
 
 \subsection{Transformer 处理}\label{subsection:ch12-Transformer处理}
 
-Transformer 的输入是 $N$ 个 $D$ 维向量；以下把向量按行堆叠为矩阵。
+Transformer 的输入是 $N$ 个 $D$ 维向量；以下把向量按行堆叠为矩阵。一个 token 可以对应句子中的一个词、图像中的一个小块或蛋白质中的一个氨基酸。
 
 \begin{definition}[token 与数据矩阵]\label{definition:ch12-token}
 设 $N,D\in\mathbb{N}$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$。称每个 $\bm{x}_n$ 为一个 \textbf{token}，称其分量 $x_{ni}$（$i=1,\cdots,D$）为\textbf{特征}。称以 $\bm{x}_n^{\mathsf{T}}$ 为第 $n$ 行的矩阵 $\bm{X}\in\mathbb{R}^{N\times D}$ 为这组 token 的\textbf{数据矩阵}。$N=1$ 时数据矩阵只有一行；$D=1$ 时每个 token 只有一个特征。
 \end{definition}
 
-矩阵 $\bm{X}$ 的行数为 token 数 $N$，列数为特征数 $D$（\cref{figure:ch12-数据矩阵}）。一个数据集由若干组 token 组成，每组对应一个数据矩阵；例如每段文本是一个独立样本，由 $N$ 个 token 表示。
+矩阵 $\bm{X}$ 的行数为 token 数 $N$，列数为特征数 $D$（\cref{figure:ch12-数据矩阵}）。一个数据集由若干组 token 组成，每组对应一个数据矩阵；例如每段文本是一个独立样本，由 $N$ 个 token 表示。处理不同类型的数据时，只需把数据变量组织成一组联合 token，而不必为每种数据类型设计新的网络架构。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.3\textwidth]{ch12-fig12-3-data-matrix.png}
   \caption{$N\times D$ 数据矩阵 $\bm{X}$ 的结构，其第 $n$ 行是转置后的数据向量 $\bm{x}_n^{\mathsf{T}}$。}
@@ -97,11 +97,11 @@ a_{nm}\leqslant\sum_{m'=1}^{N}a_{nm'}=1.
 (iii) 将 $a_{nn}=1$ 与 $a_{nm}=0$（$m\neq n$）代入\eqref{align:ch12-注意力加权}，得 $\bm{y}_n=\bm{x}_n$。
 \end{proof}
 
-每个输出向量 $\bm{y}_n$ 有各自的一组系数，两条约束分别适用于每个 $n$；这些系数取决于输入数据。$a_{nn}=1$ 且其余为零时输入在变换后保持不变；一般地 $\bm{y}_n$ 是输入向量的混合体，不同输入的权重不同。
+每个输出向量 $\bm{y}_n$ 有各自的一组系数，两条约束分别适用于每个 $n$；非负且和为 $1$ 的系数构成一组单位分解（partition of unity）。这些系数取决于输入数据，其计算方式由\cref{subsection:ch12-自注意力}给出。$a_{nn}=1$ 且其余为零时输入在变换后保持不变；一般地 $\bm{y}_n$ 是输入向量的混合体，不同输入的权重不同。
 
 \subsection{自注意力}\label{subsection:ch12-自注意力}
 
-信息检索提供如下术语：查询向量与所有键向量比较以找出最佳匹配，并返回值向量。
+注意力借用了信息检索的术语。以在线电影流媒体服务为例：每部电影关联一组描述其类型、主演、片长等属性的信息，把属性编码为\textbf{键}（key）向量，电影文件本身称为\textbf{值}（value）。用户提供所需属性的\textbf{查询}（query）向量，服务把查询与所有键比较以找出最佳匹配，并把相应的值发送给用户。用户“关注”的电影正是键与查询最匹配的那一部；这返回单个值向量，称为硬注意力。Transformer 使用其连续版本：用连续变量度量查询与键的匹配程度，再以这些变量权衡各值向量对输出的影响，称为软注意力。软注意力使整个变换可微，从而可以用梯度下降法训练。
 
 \begin{definition}[查询、键与值向量]\label{definition:ch12-查询键值}
 设 $N\geqslant1$，$D_q=D_k\geqslant1$，$D_v\geqslant1$。对每个 $n=1,\cdots,N$，给定 $\bm{q}_n\in\mathbb{R}^{D_q}$、$\bm{k}_n\in\mathbb{R}^{D_k}$、$\bm{v}_n\in\mathbb{R}^{D_v}$。分别称 $\bm{q}_n$、$\bm{k}_n$、$\bm{v}_n$ 为第 $n$ 个 token 的\textbf{查询向量}（query）、\textbf{键向量}（key）、\textbf{值向量}（value）。$N=1$ 时只有一个查询、一个键与一个值。
@@ -124,7 +124,7 @@ a_{nm}\leqslant\sum_{m'=1}^{N}a_{nm'}=1.
 称该映射为\textbf{软注意力}（soft attention），$a_{nm}$ 为相应的注意力权重。$N=1$ 时 $\bm{y}_1=\bm{v}_1$。
 \end{definition}
 
-软注意力的权重是查询与键的连续函数，故输出对查询、键、值连续，从而可用梯度下降法训练。参照信息检索，取 $\bm{v}_n=\bm{k}_n=\bm{q}_n=\bm{x}_n$，并用点积度量相似度；为使权重非负且归一，用 softmax 变换点积：
+软注意力的权重是查询与键的连续函数，故输出对查询、键、值连续，从而可用梯度下降法训练。参照信息检索，取 $\bm{v}_n=\bm{k}_n=\bm{q}_n=\bm{x}_n$，即用 token 自身同时充当查询、键与值，相当于用电影本身概括它的特点；再用点积度量相似度。为使权重非负且归一，用 softmax 变换点积：
 \begin{align}
 a_{nm}=\frac{\exp\left(\bm{x}_n^{\mathsf{T}}\bm{x}_m\right)}{\sum_{m'=1}^{N}\exp\left(\bm{x}_n^{\mathsf{T}}\bm{x}_{m'}\right)}.
 \label{align:ch12-点积注意力系数}
@@ -183,12 +183,12 @@ $\bm{X}\bm{X}^{\mathsf{T}}\in\mathbb{R}^{N\times N}$ 的 $(n,m)$ 元为 $\bm{x}_
 \end{proof}
 
 \begin{remark}\label{remark:ch12-正交输入}
-原书称若所有输入向量两两正交，则每个输出向量等于相应的输入向量，即 $\bm{y}_m=\bm{x}_m$（$m=1,\cdots,N$）（\cref{exercise:ch12-03}）。该断言不成立：正交只使非对角点积为零，对角点积仍为 $\lVert\bm{x}_n\rVert^{2}$，故
+两两正交的输入使非对角点积为零，对角点积为 $\lVert\bm{x}_n\rVert^{2}$，故
 \begin{align*}
 a_{nn}=\frac{e^{\lVert\bm{x}_n\rVert^{2}}}{e^{\lVert\bm{x}_n\rVert^{2}}+N-1},\qquad
-a_{nm}=\frac{1}{e^{\lVert\bm{x}_n\rVert^{2}}+N-1}\quad(m\neq n),
+a_{nm}=\frac{1}{e^{\lVert\bm{x}_n\rVert^{2}}+N-1}\quad(m\neq n).
 \end{align*}
-$\bm{y}_n$ 是 $\bm{x}_n$ 与其余向量的凸组合，仅当 $\lVert\bm{x}_n\rVert^{2}\to\infty$ 时趋于 $\bm{x}_n$。反例：$N=2$，$\bm{x}_1=(1,0)^{\mathsf{T}}$，$\bm{x}_2=(0,1)^{\mathsf{T}}$，则 $a_{11}=e/(e+1)$，$\bm{y}_1=(e/(e+1),1/(e+1))^{\mathsf{T}}\neq\bm{x}_1$。\cref{exercise:ch12-03}中的条件 $n=m$ 应为 $n\neq m$；$N=1$ 时断言成立。
+于是 $\bm{y}_n$ 是 $\bm{x}_n$ 与其余输入向量的凸组合，一般不等于 $\bm{x}_n$；仅当 $\lVert\bm{x}_n\rVert^{2}\to\infty$ 时趋于 $\bm{x}_n$。例如 $N=2$、$\bm{x}_1=(1,0)^{\mathsf{T}}$、$\bm{x}_2=(0,1)^{\mathsf{T}}$，则 $a_{11}=e/(e+1)$，$\bm{y}_1=(e/(e+1),1/(e+1))^{\mathsf{T}}\neq\bm{x}_1$。$N=1$ 时 $\bm{y}_1=\bm{x}_1$ 成立。\cref{exercise:ch12-03}要求导出这一权重公式。
 \end{remark}
 
 \subsection{网络参数}\label{subsection:ch12-网络参数}
@@ -268,14 +268,14 @@ $\bm{Q}$ 为 $N\times D_q$，$\bm{K}^{\mathsf{T}}$ 为 $D_k\times N$；当 $D_q=
 \end{align}
 其中 $\bm{Q}\bm{K}^{\mathsf{T}}$ 的维数为 $N\times N$，$\bm{Y}$ 的维数为 $N\times D_v$（\cref{figure:ch12-查询键矩阵乘积}、\cref{figure:ch12-注意力输出计算}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ch12-fig12-4-qk.png}
   \caption{决定 Transformer 中注意力系数的矩阵 $\bm{Q}\bm{K}^{\mathsf{T}}$ 的计算：由\eqref{align:ch12-查询矩阵}与\eqref{align:ch12-键矩阵}对输入 $\bm{X}$ 作变换得到 $\bm{Q}$ 与 $\bm{K}$，然后相乘。}
   \label{figure:ch12-查询键矩阵乘积}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.68\textwidth]{ch12-fig12-5-y.png}
   \caption{给定查询矩阵 $\bm{Q}$、键矩阵 $\bm{K}$ 和值矩阵 $\bm{V}$ 时注意力层输出 $\bm{Y}$ 的计算。}
@@ -286,7 +286,7 @@ $\bm{Q}$ 为 $N\times D_q$，$\bm{K}^{\mathsf{T}}$ 为 $D_k\times N$；当 $D_q=
 
 \subsection{缩放自注意力}\label{subsection:ch12-缩放自注意力}
 
-当输入量较大时，softmax 的梯度趋于零（\cref{proposition:ch05-softmax导数}）。为避免这种情况，在应用 softmax 之前重新缩放查询向量与键向量的乘积。若查询向量与键向量的分量都是均值为 $0$、方差为 $1$ 的独立随机数，则点积的方差为 $D_k$（\cref{proposition:ch12-点积方差}）；用 $D_k$ 的平方根（即标准差）归一化 softmax 的参数。
+当输入量较大时，softmax 的梯度会像 tanh 或逻辑斯谛 sigmoid 的梯度一样呈指数减小（\cref{proposition:ch05-softmax导数}）。为避免这种情况，在应用 softmax 之前重新缩放查询向量与键向量的乘积。若查询向量与键向量的分量都是均值为 $0$、方差为 $1$ 的独立随机数，则点积的方差为 $D_k$（\cref{proposition:ch12-点积方差}）；用 $D_k$ 的平方根（即标准差）归一化 softmax 的参数。
 
 \begin{proposition}[点积的方差]\label{proposition:ch12-点积方差}
 设 $D\geqslant1$，$\bm{a},\bm{b}\in\mathbb{R}^{D}$ 为独立随机向量，分量 $a_i,b_i$（$i=1,\cdots,D$）相互独立，$\mathbb{E}[a_i]=\mathbb{E}[b_i]=0$，$\operatorname{Var}(a_i)=\operatorname{Var}(b_i)=1$。则
@@ -327,7 +327,7 @@ $\bm{a}^{\mathsf{T}}\bm{b}=\sum_{i=1}^{D}a_ib_i$，故
 除以 $\sqrt{D_k}$ 等价于把 softmax 的温度取为 $\sqrt{D_k}$（\cref{definition:ch12-温度}）：$\mathrm{Softmax}[\bm{Q}\bm{K}^{\mathsf{T}}/\sqrt{D_k}]$ 的各元素为 $\exp(s_{nm}/\sqrt{D_k})/\sum_{m'}\exp(s_{nm'}/\sqrt{D_k})$。缩放只改变 softmax 的自变量尺度，不改变注意力权重的归一性；若分量方差不为 $1$，应按点积的标准差缩放。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch12-fig12-6-attention-layer.png}
   \caption{缩放点积自注意力神经网络层中的信息流：此处“mat mul”表示矩阵乘法，而“scale”指的是使用 $\sqrt{D_k}$ 对 softmax 的参数进行归一化处理。}
@@ -340,7 +340,7 @@ $\bm{a}^{\mathsf{T}}\bm{b}=\sum_{i=1}^{D}a_ib_i$，故
 设 $N,D,D_q,D_k,D_v\in\mathbb{N}$，$D_q=D_k$；设 $\bm{W}^{(q)}\in\mathbb{R}^{D\times D_q}$、$\bm{W}^{(k)}\in\mathbb{R}^{D\times D_k}$、$\bm{W}^{(v)}\in\mathbb{R}^{D\times D_v}$。由\eqref{align:ch12-缩放点积注意力}给出的单个缩放点积自注意力层，连同其自身的参数矩阵，称为一个\textbf{注意力头}（attention head）。$N=1$ 时该头的输出为 $\bm{V}$ 的唯一一行。
 \end{definition}
 
-单一注意力头会把多种相关的注意力模式平均化；例如自然语言中有些模式与时态有关，另一些与词汇有关。并行使用 $H$ 个结构相同、参数独立的注意力头可以保留这些模式，这类似于卷积网络在每一层使用多个不同的滤波器。以 $h=1,\cdots,H$ 编号，令
+注意力头刻画输出向量对输入向量的依赖模式。单一注意力头会把多种相关的注意力模式平均化；例如自然语言中有些模式与时态有关，另一些与词汇有关。并行使用 $H$ 个结构相同、参数独立的注意力头可以保留这些模式，这类似于卷积网络在每一层使用多个不同的滤波器。以 $h=1,\cdots,H$ 编号，令
 \begin{align}
 \bm{H}_h=\mathrm{Attention}\left(\bm{Q}_h,\bm{K}_h,\bm{V}_h\right),
 \label{align:ch12-单头注意力}
@@ -363,7 +363,7 @@ $\bm{a}^{\mathsf{T}}\bm{b}=\sum_{i=1}^{D}a_ib_i$，故
 
 $H$ 个注意力头的结构如\cref{figure:ch12-多头注意力结构}所示。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch12-fig12-7-multihead.png}
   \caption{多头注意力网络的结构：每个注意力头都包含\cref{figure:ch12-缩放点积注意力层}所示的结构，并有自己的键、查询和值参数；各个头的输出合并后线性投射回输入数据维度。}
@@ -394,10 +394,10 @@ $H$ 个注意力头的结构如\cref{figure:ch12-多头注意力结构}所示。
 \end{proof}
 
 \begin{remark}\label{remark:ch12-多头}
-通常取 $D_v=D/H$，此时 $\bm{H}_h\in\mathbb{R}^{N\times D/H}$，合并矩阵与输出 $\bm{Y}(\bm{X})$ 的维数均为 $N\times D$。由于 $\bm{W}_h^{(v)}\bm{W}_h^{(o)}$ 的秩不超过 $D_v$，当 $D_v<D$ 时该乘积秩亏；原书指出把它替换为完全灵活的参数矩阵并不等价于原来的多头公式（\cref{exercise:ch12-05}）。
+通常取 $D_v=D/H$，此时 $\bm{H}_h\in\mathbb{R}^{N\times D/H}$，合并矩阵与输出 $\bm{Y}(\bm{X})$ 的维数均为 $N\times D$。多头注意力的上述表述与研究文献中的表述一致；每个头的 $\bm{W}_h^{(v)}$ 与输出矩阵 $\bm{W}^{(o)}$ 的连续乘积含有冗余，消去冗余后即得\cref{proposition:ch12-多头维度}(ii)中按头求和的写法（\cref{exercise:ch12-05}）。由于 $\bm{W}_h^{(v)}\bm{W}_h^{(o)}$ 的秩不超过 $D_v$，当 $D_v<D$ 时该乘积秩亏；把它替换为完全灵活的参数矩阵会扩大模型类，与多头注意力公式不等价。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.68\textwidth]{ch12-fig12-8-multihead-flow.png}
   \caption{多头注意力层的信息流。}
@@ -406,18 +406,18 @@ $H$ 个注意力头的结构如\cref{figure:ch12-多头注意力结构}所示。
 
 \subsection{Transformer 层}\label{subsection:ch12-Transformer层}
 
-多头自注意力构成 Transformer 的核心。为把多个注意力层堆叠，需要残差连接（\cref{section:ch09-残差连接}），为此要求输出维数与输入维数相同，即 $D_v=D$；随后作层归一化（\cref{definition:ch07-层归一化}）。由此得到
+多头自注意力构成 Transformer 的核心。把多个自注意力层堆叠可以加深网络，而残差连接（\cref{section:ch09-残差连接}）能提高训练效率并绕过多头结构；为此要求输出维数与输入维数相同，即 $D_v=D$。随后作层归一化（\cref{definition:ch07-层归一化}），同样是为了提高训练效率。由此得到
 \begin{align}
 \bm{Z}=\mathrm{LayerNorm}\left[\bm{Y}(\bm{X})+\bm{X}\right],
 \label{align:ch12-注意力残差LN}
 \end{align}
-其中 $\bm{Y}$ 由\eqref{align:ch12-多头注意力合并}定义。预归一化把层归一化放在多头注意力之前：
+其中 $\bm{Y}$ 由\eqref{align:ch12-多头注意力合并}定义。预归一化把层归一化放在多头注意力之前，通常能带来更有效的优化：
 \begin{align}
 \bm{Z}=\bm{Y}(\bm{X}')+\bm{X},\qquad \text{其中}\quad \bm{X}'=\mathrm{LayerNorm}[\bm{X}].
 \label{align:ch12-预归一化注意力}
 \end{align}
 
-注意力机制产生值向量的线性组合，而值向量是输入向量的线性函数，故注意力输出受限于输入的线性组合：非线性由注意力权重引入，输出通过 softmax 非线性地依赖输入，但输出向量仍位于输入向量张成的子空间。用逐 token 共享的多层感知机（MLP）对每一行作后处理可提高灵活性。该层同样使用残差连接与层归一化，最终输出为
+注意力机制产生值向量的线性组合，而值向量是输入向量的线性函数，故注意力输出受限于输入的线性组合：非线性由注意力权重引入，输出通过 softmax 非线性地依赖输入，但输出向量仍位于输入向量张成的子空间。用逐 token 共享的多层感知机（MLP）对每一行作后处理可提高灵活性，例如使用具有 ReLU 隐藏单元的两层全连接网络；共享保证模型仍能处理不同长度的序列。该层同样使用残差连接与层归一化，最终输出为
 \begin{align}
 \tilde{\bm{X}}=\mathrm{LayerNorm}\left[\mathrm{MLP}[\bm{Z}]+\bm{Z}\right].
 \label{align:ch12-FFN残差LN}
@@ -490,7 +490,7 @@ f(\bm{P}_\pi\bm{X})=\bm{P}_\pi f(\bm{X}).
 \cref{proposition:ch12-注意力行空间}说明仅有注意力时输出被限制在输入行空间内；\eqref{align:ch12-FFN残差LN}中的逐行 MLP 是非线性的，其输出一般不再属于该行空间，因此 Transformer 层比单个注意力层表达力更强。若把位置编码加到输入上，\cref{proposition:ch12-置换等变}一般不再成立，因为位置编码矩阵不随输入行置换而置换。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.4\textwidth]{ch12-fig346-transformer-layer.png}
   \caption{Transformer 层的整体架构：此处“MLP”代表多层感知机，“add \& norm”则代表残差连接和随后的层归一化。}
@@ -518,12 +518,12 @@ f(\bm{P}_\pi\bm{X})=\bm{P}_\pi f(\bm{X}).
 \end{proof}
 
 \begin{remark}\label{remark:ch12-复杂度}
-与把 $ND$ 维输入映到 $ND$ 维输出的全连接层相比，注意力层的参数从 $O(N^{2}D^{2})$ 降到 $O(D^{2})$，前向计算从 $O(N^{2}D^{2})$ 降到 $O(N^{2}D+ND^{2})$；其代价是 $\bm{Q}\bm{K}^{\mathsf{T}}$ 的 $N^{2}D$ 项随 token 数二次增长。逐 token 的 MLP 成本为 $O(ND^{2})$，与 $N$ 成线性关系。根据 $N$ 与 $D$ 的相对大小，注意力项或 MLP 项可能支配总成本。原书把自注意力层视为参数在特定块间共享的稀疏矩阵，并列出了若干提高效率的变体（Lin et al., 2021; Phuong and Hutter, 2022; Tay et al., 2020）。
+与把 $ND$ 维输入映到 $ND$ 维输出的全连接层相比，注意力层的参数从 $O(N^{2}D^{2})$ 降到 $O(D^{2})$，前向计算从 $O(N^{2}D^{2})$ 降到 $O(N^{2}D+ND^{2})$；其代价是 $\bm{Q}\bm{K}^{\mathsf{T}}$ 的 $N^{2}D$ 项随 token 数二次增长。逐 token 的 MLP 成本为 $O(ND^{2})$，与 $N$ 成线性关系。根据 $N$ 与 $D$ 的相对大小，注意力项或 MLP 项可能支配总成本。自注意力层可以看作一个稀疏矩阵，其参数在矩阵的特定块之间共享；与全连接网络相比，这种结构计算效率更高。Transformer 架构已有许多变体（Lin et al., 2021; Phuong and Hutter, 2022），其中包括旨在提高效率的修正（Tay et al., 2020）。
 \end{remark}
 
 \subsection{位置编码}\label{subsection:ch12-位置编码}
 
-$\bm{W}^{(q)}$、$\bm{W}^{(k)}$、$\bm{W}^{(v)}$ 与随后的前馈网络都由所有 token 共用，故 Transformer 对输入排列等变：对 $\bm{X}$ 的行作置换会使 $\tilde{\bm{X}}$ 的行作同样的置换（\cref{proposition:ch12-置换等变}）。参数共享有利于大规模并行处理，也使远距离依赖与短距离依赖同样容易学习；但对序列数据，不依赖 token 顺序是主要限制。句子 “The food was bad, not good at all” 与 “The food was good, not bad at all” 含相同 token，排序不同则含义不同。因此需要把顺序信息注入数据，而不是改动网络架构。
+$\bm{W}^{(q)}$、$\bm{W}^{(k)}$、$\bm{W}^{(v)}$ 与随后的前馈网络都由所有 token 共用，故 Transformer 对输入排列等变：对 $\bm{X}$ 的行作置换会使 $\tilde{\bm{X}}$ 的行作同样的置换（\cref{proposition:ch12-置换等变}）。参数共享有利于大规模并行处理，也使远距离依赖与短距离依赖同样容易学习；但对序列数据，不依赖 token 顺序是主要限制。句子 “The food was bad, not good at all” 与 “The food was good, not bad at all” 含相同 token，排序不同则含义不同。因此需要把顺序信息注入数据，而不是改动网络架构。一种做法是把位置向量与 token 向量拼接，但这会增加输入空间的维数，进而增加所有后续注意力空间的维数，显著提高计算成本；因此通常直接把位置向量加到 token 向量上。
 
 \begin{definition}[位置编码]\label{definition:ch12-位置编码}
 设 $N,D\in\mathbb{N}$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$。若对每个位置 $n=1,\cdots,N$ 给定 $\bm{r}_n\in\mathbb{R}^{D}$，令
@@ -535,11 +535,11 @@ $\bm{W}^{(q)}$、$\bm{W}^{(k)}$、$\bm{W}^{(v)}$ 与随后的前馈网络都由�
 \end{definition}
 
 \begin{remark}\label{remark:ch12-位置编码相加}
-把位置信息加到 token 向量上会改变 token 向量；原书以高维随机向量近似正交（\cref{exercise:ch12-08}）说明网络可分别处理 token 的身份信息与位置信息，并指出残差连接使位置信息逐层保留，线性层使拼接表示与相加表示具有相似性质（\cref{proposition:ch12-位置编码线性分解}）。
+把位置信息加到 token 向量上确实改动了输入向量，但高维空间中随机选取的两个不相关向量近似正交（\cref{exercise:ch12-08}），因此网络能够相对独立地处理 token 的身份信息与位置信息。Transformer 层间的残差连接使位置信息逐层传递而不丢失；线性层则使拼接表示与相加表示具有相似的性质（\cref{proposition:ch12-位置编码线性分解}）。
 \end{remark}
 
 \begin{remark}\label{remark:ch12-位置编码要求}
-原书给出理想位置编码的四条要求：每个位置有唯一表示；表示有界；能泛化到更长的序列；任意两个位置之间的步数有一致表示，且不依赖绝对位置。这四条是设计准则而非定理；\cref{proposition:ch12-位置编码平移}说明正弦编码满足第四条。
+一种简单的做法是为每个位置关联一个整数。但整数值无界增长，会严重破坏嵌入向量，而且对长度超过训练序列的新输入无法泛化，因为其编码值超出训练时见过的范围。也可以把位置映射到 $[0,1]$ 内的数，使表示有界；但这样的表示对特定位置不唯一，因为它取决于整个序列的长度。理想的位置编码应满足四条要求：每个位置有唯一的表示；表示有界；能泛化到更长的序列；任意两个位置之间的步数有一致的表示，且不依赖绝对位置。第一条使不同位置可以区分，第二条避免编码值随位置无界增长，第三条使模型能处理比训练时更长的序列，第四条反映 token 的相对位置往往比绝对位置更重要。\cref{proposition:ch12-位置编码平移}说明正弦编码在成对分量上满足第四条。
 \end{remark}
 
 \begin{definition}[正弦位置编码]\label{definition:ch12-正弦位置编码}
@@ -555,12 +555,14 @@ r_{ni}=
 称 $\bm{r}_n=(r_{n1},\cdots,r_{nD})^{\mathsf{T}}$ 为位置 $n$ 的\textbf{正弦位置编码}。$N,D\geqslant1$，$L>0$，$n$ 取遍 $1,\cdots,N$。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch12-fig12-10-positional-encoding.png}
-  \caption{由\eqref{align:ch12-正弦位置编码}定义并用于构建位置编码向量的函数示意图：(a) 各分量随位置变化的正弦、余弦曲线；(b) 前 $N=200$ 个位置、$L=30$、$D=100$ 的位置编码向量热图。}
+  \caption{由\eqref{align:ch12-正弦位置编码}定义并用于构建位置编码向量的函数示意图：(a) 各分量随位置变化的正弦、余弦曲线，位置 $n$ 与 $m$ 的编码值由曲线与水平灰线的交点给出；(b) 前 $N=200$ 个位置、$L=30$、$D=100$ 的位置编码向量热图。}
   \label{figure:ch12-位置编码}
 \end{figure}
+
+\eqref{align:ch12-正弦位置编码}的各个分量由波长逐渐增大的正弦与余弦函数给出，因此对每个位置 $n$，向量 $\bm{r}_n$ 的分量都落在 $[-1,1]$ 内（\cref{proposition:ch12-位置编码有界}）。这种编码与二进制表示有相似之处：最低位以最高频率在 $0$ 与 $1$ 之间交替，随后的位以递减的频率交替；区别在于正弦编码的分量是连续变量而非二进制变量。
 
 \begin{proposition}[正弦位置编码的有界性]\label{proposition:ch12-位置编码有界}
 在\cref{definition:ch12-正弦位置编码}的记号下，对一切 $n=1,\cdots,N$ 与 $i=1,\cdots,D$ 有 $|r_{ni}|\leqslant1$；从而 $\bm{r}_n\in[-1,1]^{D}$。
@@ -589,6 +591,8 @@ r_{ni}=
 这正是\eqref{align:ch12-位置编码旋转}的两个分量；右端矩阵的元素只含 $k\theta_j$。
 \end{proof}
 
+\cref{proposition:ch12-位置编码平移}的结论依赖于正弦与余弦的配对：只有两者同时出现，才能把位置 $n+k$ 的编码写成位置 $n$ 的编码的线性组合（\cref{exercise:ch12-10}）。
+
 \begin{remark}\label{remark:ch12-正弦编码编号}
 按\eqref{align:ch12-正弦位置编码}，分量 $2j$ 与 $2j+1$ 配对，二者频率均为 $L^{-2j/D}$。若把 $i$ 按 $1,\cdots,D$ 编号，则 $i=1$（$\cos n$）不参与配对，$D$ 为偶数时 $i=D$（$\sin(n/L)$）也不参与配对，\cref{proposition:ch12-位置编码平移}对它们不成立。若把 $i$ 解释为 $0,\cdots,D-1$ 且 $D$ 为偶数，配对为 $(2j+1,2j+2)$，全部 $D$ 个分量成对；\cref{exercise:ch12-10}要求对全部分量成立，故应采用这种编号。
 \end{remark}
@@ -610,7 +614,7 @@ r_{ni}=
 \end{proof}
 
 \begin{remark}\label{remark:ch12-习得位置编码}
-\cref{proposition:ch12-位置编码线性分解}说明：把位置向量与 token 向量拼接后作线性变换，等价于分别变换二者再相加；故相加表示与拼接表示在线性层下具有相同形式。习得的位置编码不满足\cref{remark:ch12-位置编码要求}中的外推要求：训练中未出现的位置没有训练过的编码，故它适用于训练与推理长度都固定的情形。
+\cref{proposition:ch12-位置编码线性分解}说明：把位置向量与 token 向量拼接后作线性变换，等价于分别变换二者再相加；故相加表示与拼接表示在线性层下具有相同形式。习得的位置编码避免使用人工设计的表示，且位置之间不共享参数，因此打乱 token 顺序会改变输出，这正是位置编码的目的。它不满足\cref{remark:ch12-位置编码要求}中的外推要求：训练中未出现的位置没有训练过的编码，故适用于训练与推理长度都固定的情形。
 \end{remark}
 
 \end{document}

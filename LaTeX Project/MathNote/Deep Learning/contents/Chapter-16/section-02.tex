@@ -6,10 +6,20 @@
 
 \section{概率潜变量}\label{section:ch16-概率潜变量}
 
-在\cref{section:ch16-主成分分析}中，PCA 把数据投影到低维子空间，每个数据点对应由\eqref{align:ch16-z最优}给出的确定性系数 $z_{nj}$。本节把 PCA 表示为线性-Gauss 潜变量模型的最大似然解，并讨论因子分析、独立成分分析与 Kalman 滤波器。
+在\cref{section:ch16-主成分分析}中，PCA 把数据投影到低维子空间，每个数据点对应由\eqref{align:ch16-z最优}给出的确定性系数 $z_{nj}$，可把这些系数视为确定性的潜变量。本节把 PCA 表示为线性-Gauss 潜变量模型的最大似然解；这种表述称为概率 PCA，由 Tipping and Bishop (1997, 1999) 与 Roweis (1998) 独立提出。本节还讨论与概率 PCA 密切相关的因子分析（Basilevsky, 1994）、独立成分分析与 Kalman 滤波器。
 
-\begin{remark}\label{remark:ch16-概率PCA优点}
-原书列出概率 PCA 相对于传统 PCA 的优点：模型表示 Gauss 分布的一种受约束形式，在捕捉主要相关性的同时限制自由参数数目；可推导只需少数主特征向量的 EM 算法（\cref{subsection:ch16-EM算法}），避免显式计算数据协方差矩阵；可处理随机缺失的数据（\cref{exercise:ch16-22}）；可构造混合模型；似然函数使模型可与其他概率密度模型直接比较；可建模类条件密度；可从模型生成样本；可构成 Bayes 处理 PCA 的基础。
+\begin{remark}[概率 PCA 的优点]\label{remark:ch16-概率PCA优点}
+与传统的非概率 PCA 相比，概率 PCA 有以下优点。
+\begin{enumerate}[(i)]
+\item 模型表示 Gauss 分布的一种受约束形式，在捕捉数据主要相关性的同时限制自由参数的数目。
+\item 可导出只需少数主特征向量的 EM 算法（\cref{subsection:ch16-EM算法}），避免显式计算数据协方差矩阵。
+\item 可处理随机缺失的数据（\cref{exercise:ch16-22}）。
+\item 可以规范地构造概率 PCA 的混合模型，并用 EM 算法训练。
+\item 似然函数的存在使模型可与其他概率密度模型直接比较；传统 PCA 对靠近主子空间、但离训练数据任意远的点仍给出较低的重建成本。
+\item 可建模类条件密度，从而用于分类问题。
+\item 可从模型生成样本。
+\item 构成 Bayes 处理 PCA 的基础，可从数据自动确定主子空间的维数（Bishop, 2006）。
+\end{enumerate}
 \end{remark}
 
 \subsection{生成式模型}\label{subsection:ch16-生成式模型}
@@ -32,7 +42,7 @@ p(\bm{x}\mid\bm{z})=\mathcal{N}(\bm{x}\mid\bm{W}\bm{z}+\bm{\mu},\sigma^{2}\bm{I}
 \end{definition}
 
 \begin{remark}\label{remark:ch16-概率PCA}
-\cref{definition:ch16-概率PCA}中 $\bm{W}$ 的列张成数据空间内对应于主子空间的线性子空间，$\sigma^{2}$ 为噪声方差。$M<D$ 是主子空间与降维的情形；$M=D$ 时没有降维，\cref{proposition:ch16-满秩}单独讨论该情形。取 $M=0$ 时模型退化为各向同性协方差 $\sigma^{2}\bm{I}$。原书指出潜分布取零均值、单位协方差不失一般性：更一般的 Gauss 先验 $\mathcal{N}(\bm{m},\bm{\Lambda})$ 可通过重新定义 $\bm{W}$ 与 $\bm{\mu}$ 吸收（\cref{exercise:ch16-04}）。
+\cref{definition:ch16-概率PCA}中 $\bm{W}$ 的列张成数据空间内对应于主子空间的线性子空间，$\sigma^{2}$ 为噪声方差。$M<D$ 是主子空间与降维的情形；$M=D$ 时没有降维，\cref{proposition:ch16-满秩}单独讨论该情形。取 $M=0$ 时模型退化为各向同性协方差 $\sigma^{2}\bm{I}$。潜分布取零均值、单位协方差不失一般性：更一般的 Gauss 先验 $\mathcal{N}(\bm{m},\bm{\Lambda})$ 可通过重新定义 $\bm{W}$ 与 $\bm{\mu}$ 吸收（\cref{exercise:ch16-04}）。该定义基于从潜空间到数据空间的映射；从数据空间到潜空间的反向映射由 Bayes 定理给出（\cref{proposition:ch16-后验}）。
 \end{remark}
 
 \begin{proposition}[生成过程]\label{proposition:ch16-生成过程}
@@ -46,7 +56,7 @@ p(\bm{x}\mid\bm{z})=\mathcal{N}(\bm{x}\mid\bm{W}\bm{z}+\bm{\mu},\sigma^{2}\bm{I}
 取 $\bm{z}$ 与 $\bm{\varepsilon}$ 独立并服从所述分布，按\eqref{align:ch16-生成过程}定义 $\bm{x}$。则在给定 $\bm{z}$ 时 $\bm{x}=\bm{W}\bm{z}+\bm{\mu}+\bm{\varepsilon}$ 是常数向量 $\bm{W}\bm{z}+\bm{\mu}$ 与独立 Gauss 向量 $\bm{\varepsilon}$ 之和，其条件分布为 $\mathcal{N}(\bm{W}\bm{z}+\bm{\mu},\sigma^{2}\bm{I}_D)$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch16-fig16.7-ppca-generative.png}
   \caption{二维数据空间、一维潜空间的概率 PCA 生成过程：先由 $p(z)$ 抽取 $\hat z$，再由 $p(x\mid z)$ 抽取 $x$；绿色等高线为边缘密度 $p(x)$。}
@@ -99,6 +109,10 @@ p(\bm{x})&=\mathcal{N}(\bm{x}\mid\bm{\mu},\bm{C}),\label{align:ch16-边缘分布
 均值与协方差：$\mathbb{E}[\bm{x}]=\bm{W}\mathbb{E}[\bm{z}]+\bm{\mu}+\mathbb{E}[\bm{\varepsilon}]=\bm{\mu}$。协方差部分用 $\mathbb{E}[\bm{z}\bm{z}^{\mathsf T}]=\bm{I}$、$\mathbb{E}[\bm{\varepsilon}\bm{\varepsilon}^{\mathsf T}]=\sigma^{2}\bm{I}$ 与 $\mathbb{E}[\bm{z}]=\bm{0}$、$\mathbb{E}[\bm{\varepsilon}]=\bm{0}$ 得 $\bm{W}\bm{W}^{\mathsf T}+\sigma^{2}\bm{I}$。
 \end{proof}
 
+\begin{remark}\label{remark:ch16-边缘密度直观}
+边缘密度 $p(\bm{x})$ 可看作把各向同性 Gauss 密度沿主子空间平移、再按先验 $p(\bm{z})$ 加权叠加的结果：$\bm{W}\bm{z}+\bm{\mu}$ 给出主子空间中的位置，噪声项 $\sigma^{2}\bm{I}_D$ 给出各方向的等方差扩散，叠加后的密度集中于主子空间附近，并在正交补方向上具有方差 $\sigma^{2}$。
+\end{remark}
+
 \begin{proposition}[潜空间旋转不变性]\label{proposition:ch16-旋转不变}
 设概率 PCA 模型的参数为 $(\bm{W},\bm{\mu},\sigma^{2})$，$\bm{R}\in\mathbb{R}^{M\times M}$ 为正交矩阵。则以 $\widetilde{\bm{W}}=\bm{W}\bm{R}$ 代替 $\bm{W}$、保持 $\bm{\mu}$ 与 $\sigma^{2}$ 不变的模型与原型有相同的边缘分布，因为
 \begin{align}
@@ -133,6 +147,10 @@ $\bm{C}$ 是正定矩阵 $\sigma^{2}\bm{I}_D$ 与半正定矩阵 $\bm{W}\bm{W}^{
 \end{align*}
 \end{proof}
 
+\begin{remark}\label{remark:ch16-协方差逆计算}
+\eqref{align:ch16-协方差逆}把 $\bm{C}^{-1}$ 的计算归结为 $M\times M$ 矩阵 $\bm{M}$ 的求逆，计算成本从 $\mathcal{O}(D^{3})$ 降为 $\mathcal{O}(M^{3})$；$M\ll D$ 时这一节省显著。
+\end{remark}
+
 \begin{proposition}[后验分布]\label{proposition:ch16-后验}
 设概率 PCA 模型由\cref{definition:ch16-概率PCA}给出，$\bm{M}$ 如\eqref{align:ch16-矩阵M}。则
 \begin{align}
@@ -154,7 +172,7 @@ p(\bm{z}\mid\bm{x})=\mathcal{N}\bigl(\bm{z}\mid\bm{M}^{-1}\bm{W}^{\mathsf T}(\bm
 后验均值 $\bm{M}^{-1}\bm{W}^{\mathsf T}(\bm{x}-\bm{\mu})$ 依赖于 $\bm{x}$，后验协方差 $\sigma^{2}\bm{M}^{-1}$ 与 $\bm{x}$ 无关。\cref{figure:ch16-PPCA图模型}给出模型的有向图：每个观测 $\bm{x}_n$ 与一个潜变量 $\bm{z}_n$ 关联。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.34\textwidth]{ch16-fig16.8-ppca-graphical-model.png}
   \caption{概率 PCA 模型的有向图，每个观测 $\bm{x}_n$ 与一个潜变量 $\bm{z}_n$ 关联。}
@@ -225,7 +243,7 @@ p(\bm{z}\mid\bm{x})=\mathcal{N}\bigl(\bm{z}\mid\bm{M}^{-1}\bm{W}^{\mathsf T}(\bm
 \end{align}
 \end{theorem}
 \begin{remark}\label{remark:ch16-最大似然依据}
-\cref{theorem:ch16-PPCA最大似然}的驻点形式与全局最大性是 Tipping and Bishop (1999) 的结果，原书只引该文而未给证明，并指出 Roweis (1998) 独立提出类似猜想但未证明；本稿照录该定理，依据为原文。原书式(16.46)未写明 $\sigma^{2}\leqslant\lambda_{i_k}$ 这一使平方根为实的条件，\cref{theorem:ch16-PPCA最大似然}补上。\cref{proposition:ch16-最大似然sigma}与\cref{proposition:ch16-满秩}给出可独立验证的部分。
+\cref{theorem:ch16-PPCA最大似然}的驻点形式与全局最大性由 Tipping and Bishop (1999) 证明；Roweis (1998) 独立提出了类似猜想，但未给出证明。条件 $\sigma^{2}\leqslant\lambda_{i_k}$（$k=1,\cdots,M$）保证 $(\bm{L}_M-\sigma^{2}\bm{I}_M)^{1/2}$ 为实矩阵。\cref{proposition:ch16-最大似然sigma}与\cref{proposition:ch16-满秩}给出可独立验证的部分。
 \end{remark}
 
 \begin{proposition}[最大似然噪声方差]\label{proposition:ch16-最大似然sigma}
@@ -262,7 +280,7 @@ f(\sigma^{2})=(D-M)\ln\sigma^{2}+\frac{1}{\sigma^{2}}\sum_{i=M+1}^{D}\lambda_i
 \end{proof}
 
 \begin{remark}\label{remark:ch16-方向方差}
-沿 $\bm{u}_i$ 方向的方差 $\lambda_i$ 可分解为 $\lambda_i=(\lambda_i-\sigma^{2})+\sigma^{2}$：第一部分是单位方差潜分布经 $\bm{W}$ 的第 $i$ 列投影到数据空间的贡献，第二部分是噪声在各方向上的各向同性方差。模型用单一平均值 $\sigma^{2}$ 近似被丢弃方向的方差，而 $\sigma^{2}$ 正是被丢弃特征值的平均。
+沿 $\bm{u}_i$ 方向的方差 $\lambda_i$ 可分解为 $\lambda_i=(\lambda_i-\sigma^{2})+\sigma^{2}$：第一部分是单位方差潜分布经 $\bm{W}$ 的第 $i$ 列投影到数据空间的贡献，第二部分是噪声在各方向上的各向同性方差。模型用单一平均值 $\sigma^{2}$ 近似被丢弃方向的方差，而 $\sigma^{2}$ 正是被丢弃特征值的平均。取 $\bm{R}=\bm{I}_M$ 时，$\bm{W}$ 的列是主成分特征向量，按 $(\lambda_i-\sigma^{2})^{1/2}$ 缩放；\eqref{align:ch16-最大似然W}中的 $\bm{R}$ 是潜空间中的旋转，$\bm{C}$ 与 $\bm{R}$ 无关，故预测密度不受潜空间旋转影响。
 \end{remark}
 
 \begin{proposition}[满秩情形]\label{proposition:ch16-满秩}
@@ -270,7 +288,7 @@ f(\sigma^{2})=(D-M)\ln\sigma^{2}+\frac{1}{\sigma^{2}}\sum_{i=M+1}^{D}\lambda_i
 \begin{align}
 \bm{C}=\bm{U}(\bm{L}-\sigma^{2}\bm{I}_D)^{\frac12}\bm{R}\bm{R}^{\mathsf T}(\bm{L}-\sigma^{2}\bm{I}_D)^{\frac12}\bm{U}^{\mathsf T}+\sigma^{2}\bm{I}_D=\bm{U}\bm{L}\bm{U}^{\mathsf T}=\bm{S}.\label{align:ch16-满秩协方差}
 \end{align}
-因此边缘分布为 $\mathcal{N}(\bm{\mu},\bm{S})$，即无约束 Gauss 分布的标准最大似然解，其中数据协方差矩阵由样本协方差给出；$\sigma^{2}$ 在该情形不可识别。
+因此边缘分布为 $\mathcal{N}(\bm{\mu},\bm{S})$，即无约束 Gauss 分布的标准最大似然解，其中数据协方差矩阵由样本协方差给出。
 \end{proposition}
 \begin{proof}
 由 $\bm{R}\bm{R}^{\mathsf T}=\bm{I}_D$，
@@ -298,6 +316,10 @@ f(\sigma^{2})=(D-M)\ln\sigma^{2}+\frac{1}{\sigma^{2}}\sum_{i=M+1}^{D}\lambda_i
 \begin{proof}
 在\eqref{align:ch16-后验}中取 $\bm{\mu}=\bar{\bm{x}}$ 并读取均值即得\eqref{align:ch16-后验均值}；\eqref{align:ch16-重建映射}是其后验均值在数据空间的像。\eqref{align:ch16-正则化目标}的目标函数对 $\bm{z}$ 的梯度为 $-2\bm{W}_{\mathrm{ML}}^{\mathsf T}(\bm{x}-\bm{\mu}-\bm{W}_{\mathrm{ML}}\bm{z})+2\sigma^{2}\bm{z}$，置零得 $(\bm{W}_{\mathrm{ML}}^{\mathsf T}\bm{W}_{\mathrm{ML}}+\sigma^{2}\bm{I}_M)\bm{z}=\bm{W}_{\mathrm{ML}}^{\mathsf T}(\bm{x}-\bm{\mu})$，即 $\bm{z}=\bm{M}^{-1}\bm{W}_{\mathrm{ML}}^{\mathsf T}(\bm{x}-\bm{\mu})=\mathbb{E}[\bm{z}\mid\bm{x}]$；目标函数严格凸，故解唯一。
 \end{proof}
+
+\begin{remark}\label{remark:ch16-正则化回归}
+\eqref{align:ch16-后验均值}与正则化线性回归的解具有相同形式：\eqref{align:ch16-正则化目标}在平方重建项之外加上 $\sigma^{2}\lVert\bm{z}\rVert^{2}$ 的二次惩罚，惩罚系数由噪声方差确定。这给出后验均值的一个优化解释：它是线性-Gauss 模型下数据与先验的折中。
+\end{remark}
 
 \begin{proposition}[零噪声极限]\label{proposition:ch16-投影极限}
 设 $\bm{W}\in\mathbb{R}^{D\times M}$ 列满秩，$\bm{M}=\bm{W}^{\mathsf T}\bm{W}+\sigma^{2}\bm{I}_M$。则当 $\sigma^{2}\to0$ 时
@@ -330,6 +352,10 @@ $\bm{W}$ 列满秩时 $\bm{W}^{\mathsf T}\bm{W}$ 正定可逆；由逆映射的�
 只要某个 $c_i\neq0$，即 $\bm{z}^{\star}\neq\bm{0}$。
 \end{proof}
 
+\begin{remark}\label{remark:ch16-零噪声}
+当 $\sigma^{2}\to0$ 时后验协方差 $\sigma^{2}\bm{M}^{-1}\to\bm{O}$，条件密度 $p(\bm{z}\mid\bm{x})$ 趋于奇异，后验均值趋于正交投影系数\eqref{align:ch16-投影极限}，从而恢复标准 PCA 的投影。当 $\sigma^{2}>0$ 时后验均值按\eqref{align:ch16-收缩}相对于正交投影向原点移动，这是先验 $\mathcal{N}(\bm{0},\bm{I}_M)$ 的作用。
+\end{remark}
+
 \begin{proposition}[独立参数数]\label{proposition:ch16-参数计数}
 设 $1\leqslant M<D$，$\bm{W}$ 列满秩。则协方差矩阵 $\bm{C}$ 的独立参数数（模去潜空间正交旋转的冗余）为
 \begin{align}
@@ -345,7 +371,7 @@ D(D-1)+1-\frac{(D-1)(D-2)}{2}=\frac{D(D+1)}{2}.
 \end{proof}
 
 \begin{remark}\label{remark:ch16-参数计数}
-一般 Gauss 分布在协方差矩阵中有 $D(D+1)/2$ 个独立参数，另有 $D$ 个均值参数；对角协方差只有 $D$ 个独立参数，但无法表达变量之间的相关性。概率 PCA 在固定 $M$ 时独立参数数随 $D$ 线性增长。$M=0$ 时模型等价于各向同性协方差，独立参数数为 $1$。若通过数值优化求最大似然解，所得 $\bm{R}$ 本质上是任意的，$\bm{W}$ 的列不必正交；需要正交基时可对 $\bm{W}$ 作后处理。潜空间旋转不变性是一种统计不可识别性：参数的连续性使任何旋转都给出相同的预测密度，这与离散混合模型中组件重标记的不可识别性不同。
+一般 Gauss 分布在协方差矩阵中有 $D(D+1)/2$ 个独立参数，另有 $D$ 个均值参数（见第 3 章）；参数个数随 $D$ 平方增长，高维时可能过多。若把协方差限制为对角矩阵，则只有 $D$ 个独立参数，但变量被当作独立变量，无法表达它们之间的相关性。概率 PCA 提供了折中：$M$ 个最重要的相关性被捕获，独立参数数只随 $D$ 线性增长。$M=D-1$ 时得到全协方差 Gauss 的标准结果：沿 $D-1$ 个线性无关方向的方差由 $\bm{W}$ 的列控制，沿剩余方向的方差由 $\sigma^{2}$ 给出。$M=0$ 时模型等价于各向同性协方差，独立参数数为 $1$。\eqref{align:ch16-参数计数}中减去的是正交矩阵 $\bm{R}$ 的自由度：第 $1$ 列有 $M-1$ 个独立参数，第 $2$ 列有 $M-2$ 个，依此类推，共 $M(M-1)/2$ 个。若通过数值优化求最大似然解，所得 $\bm{R}$ 本质上是任意的，$\bm{W}$ 的列不必正交；需要正交基时可对 $\bm{W}$ 作后处理，也可修改 EM 算法以直接产生按特征值排序的正交主成分方向（Ahn and Oh, 2003）。潜空间旋转不变性是一种统计不可识别性：参数的连续性使任何旋转都给出相同的预测密度，这与离散混合模型中组件重标记的不可识别性不同。
 \end{remark}
 
 \subsection{因子分析}\label{subsection:ch16-因子分析}
@@ -357,6 +383,10 @@ p(\bm{x}\mid\bm{z})=\mathcal{N}(\bm{x}\mid\bm{W}\bm{z}+\bm{\mu},\bm{\Psi}),\labe
 \end{align}
 则称由 $p(\bm{x},\bm{z})=p(\bm{x}\mid\bm{z})p(\bm{z})$ 定义的模型为\textbf{因子分析}（factor analysis）；称 $\bm{W}$ 的列为\textbf{因子载荷}（factor loading），称 $\psi_i$ 为\textbf{唯一性}（uniqueness）。
 \end{definition}
+
+\begin{remark}\label{remark:ch16-因子模型}
+因子分析与概率 PCA 的唯一区别是给定 $\bm{z}$ 时观测变量的条件协方差为对角矩阵 $\bm{\Psi}$，而不是各向同性的 $\sigma^{2}\bm{I}_D$。与概率 PCA 一样，因子分析假设给定潜变量时观测分量 $x_1,\cdots,x_D$ 相互独立。模型用 $\bm{\Psi}$ 的对角元表示每个坐标的独立噪声方差，用 $\bm{W}$ 捕获变量之间的协方差，从而解释观测到的协方差结构。因子分析文献把 $\bm{W}$ 的列称为因子载荷，把 $\bm{\Psi}$ 的对角元称为唯一性。
+\end{remark}
 
 \begin{proposition}[因子分析的边缘分布]\label{proposition:ch16-因子边缘}
 设因子分析模型由\cref{definition:ch16-因子分析}给出。则 $p(\bm{x})=\mathcal{N}(\bm{x}\mid\bm{\mu},\bm{C})$，其中
@@ -390,7 +420,7 @@ $\bm{y}=\bm{A}\bm{x}=\bm{A}\bm{W}\bm{z}+\bm{A}\bm{\mu}+\bm{A}\bm{\varepsilon}$�
 \end{proof}
 
 \begin{remark}\label{remark:ch16-因子分析}
-因子分析中 $\bm{W}$ 没有闭式最大似然解，只能迭代求解；作为潜变量模型，可用类似于概率 PCA 的 EM 算法（\cref{subsection:ch16-因子分析的EM算法}）。当 $\bm{\Psi}=\sigma^{2}\bm{I}$ 时因子分析就是概率 PCA，故\cref{theorem:ch16-PPCA最大似然}的驻点形式与最大性对该特殊情形成立（Lawley, 1953; Anderson, 1963; Tipping and Bishop, 1999）。概率 PCA 与因子分析的另一个区别是数据集变换下的行为不同：概率 PCA 在数据空间坐标旋转下协变，因子分析在逐分量缩放下协变（\cref{proposition:ch16-因子缩放}、\cref{exercise:ch16-17}）。原书提到用因子分析方法解释各个因子曾引发争议，其原因是\cref{proposition:ch16-因子不可识别}的旋转不确定性。
+因子分析中 $\bm{W}$ 没有闭式最大似然解，只能迭代求解；作为潜变量模型，可用类似于概率 PCA 的 EM 算法（\cref{subsection:ch16-因子分析的EM算法}）。当 $\bm{\Psi}=\sigma^{2}\bm{I}$ 时因子分析就是概率 PCA，故\cref{theorem:ch16-PPCA最大似然}的驻点形式与最大性对该特殊情形成立（Lawley, 1953; Anderson, 1963; Tipping and Bishop, 1999）。概率 PCA 与因子分析的另一个区别是数据集变换下的行为不同：概率 PCA 在数据空间坐标旋转下协变，因子分析在逐分量缩放下协变（\cref{proposition:ch16-因子缩放}、\cref{exercise:ch16-17}）。历史上，用因子分析方法解释各个因子（即 $\bm{z}$ 空间的坐标）曾引发争议：因子分析与潜空间旋转相联系，导致不可识别性，因而这种解释是有问题的。从潜变量密度模型的角度看，重要的是潜空间的结构形式，而不是描述该空间的具体坐标；若希望消除潜空间旋转带来的不确定性，必须考虑非 Gauss 潜变量分布，即独立成分分析（\cref{subsection:ch16-独立成分分析}）。
 \end{remark}
 
 \subsection{独立成分分析}\label{subsection:ch16-独立成分分析}
@@ -415,7 +445,7 @@ p(\bm{z})=\prod_{j=1}^{M}p_j(z_j),\label{align:ch16-独立先验}
 \end{proof}
 
 \begin{remark}\label{remark:ch16-ICA背景}
-原书用两个说话人、两个麦克风的例子说明盲源分离：忽略时间延迟与回声，每个麦克风接收的信号是两个声音振幅的固定线性组合；若能由样本推断组合系数，就可反转混合（设混合非奇异），得到两个只含各自说话人声音的信号。原书指出主成分代表数据空间中使协方差矩阵对角化的坐标旋转，零相关是独立性的必要条件而非充分条件；若潜变量为 Gauss 分布，线性模型无法区分仅通过潜空间旋转互相转换的潜变量，故 ICA 要求非 Gauss 潜变量。
+盲源分离的典型场景是两人同时说话、用两个麦克风录音。忽略时间延迟与回声等效应，任一时刻每个麦克风接收的信号由两个声音振幅的固定线性组合给出；若能从样本数据推断组合系数，就可反转混合过程（设混合矩阵非奇异），得到两个干净的信号，每个只含一个人的声音。求解时可忽略信号的时间特性，把连续样本视为独立同分布，对潜变量具有可分解联合分布、观测变量由潜变量线性组合给出的生成模型，用基于梯度的优化最大化对数似然；潜变量数目等于观测变量数目时无须显式引入噪声，因为观测变量的边缘分布通常非奇异。该方法成功依赖于潜变量非 Gauss：概率 PCA 与因子分析中潜分布为零均值各向同性 Gauss 分布，模型无法区分仅通过潜空间旋转互相转换的两个潜变量，$\bm{W}\to\bm{W}\bm{R}$ 不改变边缘密度；即使允许更一般的 Gauss 潜分布，模型也等价于零均值各向同性 Gauss 情形。主成分代表数据空间中使协方差矩阵对角化的坐标旋转，使新坐标下的数据不再相关；零相关是独立性的必要条件，但不是充分条件。因此 ICA 要求非 Gauss 潜变量分布。
 \end{remark}
 
 \begin{definition}[ICA 的潜变量分布]\label{definition:ch16-ICA密度}
@@ -440,10 +470,12 @@ $\cosh z>0$，故 $p(z)>0$。作变量替换 $u=\sinh z$，则 $\mathrm{d}u=\cos
 \end{proof}
 
 \begin{remark}\label{remark:ch16-ICA密度}
-与 Gauss 分布相比，\eqref{align:ch16-ICA密度}的密度尾部按 $e^{-\lvert z\rvert}$ 衰减，而 Gauss 密度尾部按 $e^{-z^{2}/2}$ 衰减，故前者为重尾。原书指出最初的 ICA 模型（Bell and Sejnowski, 1995）采用信息最大化定义的目标函数；独立因子分析（Attias, 1999）允许潜变量与观测变量数目不同、观测有噪声、潜变量取 Gauss 混合分布，并用 EM 算法与变分法处理。
+与 Gauss 分布相比，\eqref{align:ch16-ICA密度}的密度尾部按 $e^{-\lvert z\rvert}$ 衰减，而 Gauss 密度尾部按 $e^{-z^{2}/2}$ 衰减，故前者为重尾；许多真实数据的分布也具有重尾特征。最初的 ICA 模型（Bell and Sejnowski, 1995）用信息最大化定义目标函数。独立因子分析（Attias, 1999）允许潜变量与观测变量数目不同、观测有噪声、潜变量取 Gauss 混合分布，并用 EM 算法与变分法近似恢复潜变量。
 \end{remark}
 
 \subsection{Kalman 滤波器}\label{subsection:ch16-Kalman滤波器}
+
+此前的模型假设数据独立同分布。数据点形成有序序列时，可把潜变量连接成 Markov 链来扩展连续潜变量模型，得到线性动态系统（linear dynamical system），也称 Kalman 滤波器。其图结构与隐 Markov 模型相同，但潜变量取连续值。最简单的模型中，给定 $\bm{z}_n$ 时观测 $\bm{x}_n$ 的分布仍是线性-Gauss 模型，而 $\bm{z}_n$ 不再独立，其分布依赖于前一个潜变量 $\bm{z}_{n-1}$。
 
 \begin{definition}[线性动态系统与 Kalman 滤波器]\label{definition:ch16-线性动态系统}
 设 $N\geqslant1$，$M\geqslant1$，$D\geqslant1$，$\bm{z}_n\in\mathbb{R}^{M}$，$\bm{x}_n\in\mathbb{R}^{D}$；设 $\bm{A}\in\mathbb{R}^{M\times M}$，$\bm{b}\in\mathbb{R}^{M}$，$\bm{\Gamma}\in\mathbb{R}^{M\times M}$ 对称半正定，$\bm{C}\in\mathbb{R}^{D\times M}$，$\bm{d}\in\mathbb{R}^{D}$，$\bm{\Sigma}\in\mathbb{R}^{D\times D}$ 对称正定，$\bm{m}_1\in\mathbb{R}^{M}$，$\bm{P}_1\in\mathbb{R}^{M\times M}$ 对称半正定。定义
@@ -461,10 +493,10 @@ p(\bm{x}_1,\cdots,\bm{x}_N\mid\bm{z}_1,\cdots,\bm{z}_N)&=\prod_{n=1}^{N}p(\bm{x}
 \end{definition}
 
 \begin{remark}\label{remark:ch16-Kalman定义}
-原书只说明“潜变量形成 Markov 链”“条件分布为线性-Gauss、参数在所有时间步共享”，未给出具体参数矩阵；\cref{definition:ch16-线性动态系统}按此描述取 $\bm{A},\bm{b},\bm{\Gamma},\bm{C},\bm{d},\bm{\Sigma},\bm{m}_1,\bm{P}_1$ 为与 $n$ 无关的参数。这与隐 Markov 模型的图结构相同，但潜变量取连续值。参数总数为 $M^{2}+M+\frac{M(M+1)}{2}+DM+D+\frac{D(D+1)}{2}$（加上初始分布的 $M+\frac{M(M+1)}{2}$），与序列长度 $N$ 无关；参数可由最大似然从数据学习，需要在图模型上作消息传递。
+潜变量形成 Markov 链，条件分布为线性-Gauss，且参数在所有时间步共享，故\cref{definition:ch16-线性动态系统}中的 $\bm{A},\bm{b},\bm{\Gamma},\bm{C},\bm{d},\bm{\Sigma},\bm{m}_1,\bm{P}_1$ 与 $n$ 无关。参数总数为 $M^{2}+M+\frac{M(M+1)}{2}+DM+D+\frac{D(D+1)}{2}$（初始分布另含 $M+\frac{M(M+1)}{2}$ 个参数），与序列长度 $N$ 无关；这些参数可由最大似然从数据学习，需要在图模型上作消息传递（Bishop, 2006）。隐 Markov 模型与线性动态系统是独立发展的，但都把序列数据表示为图模型后，二者的关系变得清楚。Kalman 滤波器广泛用于实时跟踪，例如用雷达信号跟踪飞机。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch16-fig16.9-kalman-graphical-model.png}
   \caption{序列数据的概率图模型：潜变量构成 Markov 链，称为线性动态系统或 Kalman 滤波器。}

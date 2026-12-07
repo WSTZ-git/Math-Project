@@ -6,11 +6,9 @@
 
 \section{主成分分析}\label{section:ch16-主成分分析}
 
-主成分分析（principal component analysis，PCA）把数据正交投影到低维线性子空间（主子空间），使投影数据的总方差最大。本节证明这一投影由数据协方差矩阵的前 $M$ 个特征向量给出，并给出数据压缩、白化与高维数据的算法。
+主成分分析（principal component analysis，PCA）已广泛应用于降维、有损数据压缩、特征提取和数据可视化等领域（Jolliffe, 2002），也称为 Kosambi--Karhunen--Loève 变换。它把数据正交投影到一个低维的线性空间，即主子空间（principal subspace），如图\cref{figure:ch16-主子空间}所示。PCA 有两种等价的表述：一是最大化投影数据方差的线性投影（Hotelling, 1933）；二是最小化平均投影代价的线性投影，平均投影代价定义为数据点与其投影之间的均方距离（Pearson, 1901）。本节依次给出这两种表述以及数据压缩、白化与高维数据的算法。主子空间的维数 $M<D$ 在本节先视为给定。
 
-\cref{figure:ch16-主子空间}给出主子空间与投影误差的几何关系。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch16-fig16.2-principal-subspace.png}
   \caption{PCA 将数据正交投影到主子空间（洋红色），使投影点（绿色）的方差最大；蓝色线段为投影误差。}
@@ -115,7 +113,7 @@ V(\bm{U})=\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i=\operatorname{tr}\big
 \end{proof}
 
 \begin{remark}\label{remark:ch16-特征值方差}
-原书由 Lagrange 函数\eqref{align:ch16-Lagrange}得到特征方程\eqref{align:ch16-特征方程}与驻点方差\eqref{align:ch16-特征值方差}，再断言取最大特征值对应特征向量时方差最大；\cref{proposition:ch16-一维最优投影}(i) 用谱分解补足了该全局最大性，因为 Lagrange 条件只给出驻点，不排除极小值或鞍点。
+Lagrange 乘子条件只给出驻点：\eqref{align:ch16-特征方程}与\eqref{align:ch16-特征值方差}说明每个驻点都是单位特征向量，且驻点处的目标值等于对应的特征值，但不排除极小值或鞍点。\cref{proposition:ch16-一维最优投影}(i) 用谱分解证明全局最大值等于最大特征值 $\lambda_1$，且最大值点恰为 $\lambda_1$ 的特征子空间中的单位向量。
 \end{remark}
 
 \begin{definition}[主成分与主子空间]\label{definition:ch16-主成分}
@@ -151,7 +149,7 @@ V(\bm{U})=\sum_{i=1}^{D}\lambda_i\lVert\bm{U}^{\mathsf T}\bm{u}_i\rVert^{2}=\sum
 \end{proof}
 
 \begin{remark}\label{remark:ch16-主子空间}
-若 $\lambda_M=\lambda_{M+1}$，取等号的 $\bm{U}$ 可以不张成 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$：此时主子空间不唯一，但只要 $\lambda_M>\lambda_{M+1}$，主子空间由 $\bm{S}$ 唯一确定。原书用数学归纳法证明 $M$ 维最优性（\cref{exercise:ch16-01}），\cref{proposition:ch16-主子空间最大方差}改用迹的展开，结论相同。
+若 $\lambda_M=\lambda_{M+1}$，取等号的 $\bm{U}$ 可以不张成 $\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$：此时主子空间不唯一；只要 $\lambda_M>\lambda_{M+1}$，主子空间由 $\bm{S}$ 唯一确定。$M$ 维最优性也可由数学归纳法证明（\cref{exercise:ch16-01}）；\cref{proposition:ch16-主子空间最大方差}用迹的展开给出同一结论。
 \end{remark}
 
 \begin{remark}\label{remark:ch16-计算成本}
@@ -177,6 +175,8 @@ PCA 的计算归结为求 $\bar{\bm{x}}$ 与 $\bm{S}$，再求 $\bm{S}$ 的前 $
 \begin{proof}
 若 $\sum_{i}c_i\bm{u}_i=\bm{0}$，与 $\bm{u}_j$ 作内积得 $c_j=0$，故 $\bm{u}_1,\cdots,\bm{u}_D$ 线性无关；$\mathbb{R}^{D}$ 中 $D$ 个线性无关向量构成基，故展开存在且唯一。设 $\bm{x}=\sum_{i}\alpha_i\bm{u}_i$，与 $\bm{u}_j$ 作内积并用\eqref{align:ch16-正交基}得 $\alpha_j=\bm{x}^{\mathsf T}\bm{u}_j$。代入即得\eqref{align:ch16-完全展开}。
 \end{proof}
+
+这组展开相当于把坐标系旋转到 $\{\bm{u}_i\}$ 定义的新系统：原来的 $D$ 个分量被等价的一组分量 $\alpha_i=\bm{x}^{\mathsf T}\bm{u}_i$ 替代。
 
 \begin{definition}[最小误差表述与重建误差]\label{definition:ch16-最小误差表述}
 设 $N\geqslant1$，$D\geqslant1$，$1\leqslant M<D$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\{\bm{u}_1,\cdots,\bm{u}_D\}$ 满足\eqref{align:ch16-正交基}。对每个 $n\in\{1,\cdots,N\}$ 取 $\bm{z}_n=(z_{n1},\cdots,z_{nM})^{\mathsf T}\in\mathbb{R}^{M}$，取 $\bm{b}=(b_{M+1},\cdots,b_D)^{\mathsf T}\in\mathbb{R}^{D-M}$，定义
@@ -221,6 +221,10 @@ J=\sum_{i=M+1}^{D}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i.\label{align:ch16-误差函
 \end{align*}
 即\eqref{align:ch16-残差}。由正交性，$\lVert\bm{x}_n-\tilde{\bm{x}}_n\rVert^{2}=\sum_{i=M+1}^{D}((\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i)^{2}$。对 $n$ 取平均并用\eqref{align:ch16-投影方差}得\eqref{align:ch16-误差函数}。
 \end{proof}
+
+\begin{remark}\label{remark:ch16-正交投影}
+\eqref{align:ch16-残差}说明从 $\bm{x}_n$ 到 $\tilde{\bm{x}}_n$ 的位移向量是 $i=M+1,\cdots,D$ 的 $\bm{u}_i$ 的线性组合，故位于主子空间的正交补中。这是预期的：近似点 $\tilde{\bm{x}}_n$ 必须落在主子空间内，而它在子空间内的位置可以自由选择，故最小误差由正交投影给出。
+\end{remark}
 
 \begin{proposition}[二维情形的最小误差表述]\label{proposition:ch16-二维最小误差}
 设 $D=2$，$M=1$，$\{\bm{u}_1,\bm{u}_2\}$ 为 $\mathbb{R}^{2}$ 的正交规范基。则由\eqref{align:ch16-误差函数}，$J=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2$。在约束 $\bm{u}_2^{\mathsf T}\bm{u}_2=1$ 下，$J$ 的驻点满足 $\bm{S}\bm{u}_2=\lambda_2\bm{u}_2$，且驻点处 $J=\lambda_2$。取 $\bm{u}_2$ 为 $\bm{S}$ 的较小特征值对应的单位特征向量时 $J$ 取全局最小值 $\min\{\lambda_1,\lambda_2\}$；若 $\lambda_1=\lambda_2$，则任意单位方向给出相同的 $J$。
@@ -268,18 +272,18 @@ J=\operatorname{tr}\bm{S}-\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\geqsl
 \end{proof}
 
 \begin{remark}\label{remark:ch16-最小误差}
-原书先讨论 $D=2$、$M=1$ 的情形：此时 $J=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2$，两个特征值相等时任意单位方向给出相同的 $J$。这是\cref{proposition:ch16-最小误差特征值解}在 $\lambda_1=\lambda_2$ 时等号不唯一的情形。$M=D$ 时没有降维：对任意正交规范基有 $J=0$，$\max V=\operatorname{tr}\bm{S}$ 与基无关，PCA 只把坐标轴旋转到与主成分对齐。
+在 $D=2$、$M=1$ 的情形，$J=\bm{u}_2^{\mathsf T}\bm{S}\bm{u}_2$，使 $J$ 最小的方向 $\bm{u}_2$ 对应较小特征值，主子空间与具有较大特征值的方向对齐。当两个特征值相等时，任意单位方向给出相同的 $J$，这与\cref{proposition:ch16-最小误差特征值解}中 $\lambda_M=\lambda_{M+1}$ 时等号不唯一的情形一致。$M=D$ 时没有降维：对任意正交规范基有 $J=0$，$\max V=\operatorname{tr}\bm{S}$ 与基无关，PCA 只把坐标轴旋转到与主成分对齐。
 \end{remark}
 
 \begin{remark}\label{remark:ch16-典型相关}
-原书还提到另一种线性降维技术：典型相关分析（canonical correlation analysis，CCA）考虑多个随机变量，寻找具有高度互相关性的对应线性子空间对，其解可表示为广义特征值问题。本章不使用该模型。
+另一种线性降维技术是典型相关分析（canonical correlation analysis，CCA）（Hotelling, 1936; Bach and Jordan, 2002）。PCA 只处理单个随机变量；CCA 考虑多个随机变量，寻找具有高度互相关性的对应线性子空间对，使一个子空间内的分量与另一个子空间内的分量具有相关性。CCA 的解可表示为广义特征值问题。本章不展开该模型。
 \end{remark}
 
 \subsection{数据压缩}\label{subsection:ch16-数据压缩}
 
-协方差矩阵的每个特征向量都是 $\mathbb{R}^{D}$ 中的向量，可表示成与数据点同尺寸的图像。\cref{figure:ch16-PCA特征向量}给出一个手写数字数据集的均值与前 $4$ 个 PCA 特征向量及对应特征值。
+PCA 的另一个应用是数据压缩。协方差矩阵的每个特征向量都是 $\mathbb{R}^{D}$ 中的向量，可表示成与数据点同尺寸的图像。\cref{figure:ch16-PCA特征向量}给出一个手写数字数据集的均值与前 $4$ 个 PCA 特征向量及对应特征值。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch16-fig16.3-pca-eigenvectors.png}
   \caption{手写数字“3”数据集（$6000$ 幅 $28\times28$ 图像）的均值与前 $4$ 个 PCA 特征向量及对应特征值。}
@@ -288,14 +292,14 @@ J=\operatorname{tr}\bm{S}-\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\geqsl
 
 完整特征值谱的降序图见\cref{figure:ch16-特征值谱}(a)。与选择特定 $M$ 相关联的重建误差 $J$ 由第 $M+1$ 到第 $D$ 个特征值之和给出，不同 $M$ 下的 $J$ 见\cref{figure:ch16-特征值谱}(b)。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.86\textwidth]{ch16-fig16.4-eigenvalue-spectrum.png}
   \caption{手写数字数据集的特征值谱 (a) 与被丢弃特征值之和给出的重建误差 $J$ (b)。}
   \label{figure:ch16-特征值谱}
 \end{figure}
 
-\begin{definition}[PCA 数据压缩与重构]\label{definition:ch16-数据压缩}
+\begin{definition}[PCA 数据压缩与重建]\label{definition:ch16-数据压缩}
 设 $N\geqslant1$，$D\geqslant1$，$1\leqslant M<D$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bar{\bm{x}}$ 如\eqref{align:ch16-均值}，$\{\bm{u}_1,\cdots,\bm{u}_M\}$ 为主子空间的单位正交基。定义编码映射
 \begin{align}
 \mathcal{E}:\mathbb{R}^{D}\to\mathbb{R}^{M},\qquad
@@ -306,10 +310,10 @@ J=\operatorname{tr}\bm{S}-\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\geqsl
 \mathcal{D}:\mathbb{R}^{M}\to\mathbb{R}^{D},\qquad
 \mathcal{D}(\bm{z})=\bar{\bm{x}}+\sum_{i=1}^{M}z_i\bm{u}_i.\label{align:ch16-解码}
 \end{align}
-称 $\mathcal{E}(\bm{x})$ 为 $\bm{x}$ 的 $M$ 维\textbf{PCA 编码}，称 $\mathcal{D}(\mathcal{E}(\bm{x}))$ 为 $\bm{x}$ 的\textbf{PCA 重构}，称用 $\mathcal{E}(\bm{x}_n)$ 代替 $\bm{x}_n$ 为\textbf{数据压缩}。
+称 $\mathcal{E}(\bm{x})$ 为 $\bm{x}$ 的 $M$ 维\textbf{PCA 编码}，称 $\mathcal{D}(\mathcal{E}(\bm{x}))$ 为 $\bm{x}$ 的\textbf{PCA 重建}，称用 $\mathcal{E}(\bm{x}_n)$ 代替 $\bm{x}_n$ 为\textbf{数据压缩}。
 \end{definition}
 
-\begin{proposition}[PCA 重构与残差]\label{proposition:ch16-重构}
+\begin{proposition}[PCA 重建与残差]\label{proposition:ch16-重建}
 设 $\mathcal{E},\mathcal{D}$ 如\cref{definition:ch16-数据压缩}。则对每个 $n$，
 \begin{align}
 \mathcal{D}(\mathcal{E}(\bm{x}_n))
@@ -322,26 +326,28 @@ J=\operatorname{tr}\bm{S}-\sum_{i=1}^{M}\bm{u}_i^{\mathsf T}\bm{S}\bm{u}_i\geqsl
 \end{align}
 并且 $\mathcal{D}(\mathcal{E}(\bm{x}_n))=\tilde{\bm{x}}_n$，其中 $\tilde{\bm{x}}_n$ 由\eqref{align:ch16-近似}与\eqref{align:ch16-z最优}、\eqref{align:ch16-b最优}给出；残差为
 \begin{align}
-\bm{x}_n-\mathcal{D}(\mathcal{E}(\bm{x}_n))=\sum_{i=M+1}^{D}\bigl((\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i\bigr)\bm{u}_i.\label{align:ch16-重构残差}
+\bm{x}_n-\mathcal{D}(\mathcal{E}(\bm{x}_n))=\sum_{i=M+1}^{D}\bigl((\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i\bigr)\bm{u}_i.\label{align:ch16-重建残差}
 \end{align}
-重构精确（残差为零）当且仅当 $\bm{x}_n-\bar{\bm{x}}\in\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$。
+重建精确（残差为零）当且仅当 $\bm{x}_n-\bar{\bm{x}}\in\operatorname{span}\{\bm{u}_1,\cdots,\bm{u}_M\}$。
 \end{proposition}
 \begin{proof}
 将\eqref{align:ch16-z最优}、\eqref{align:ch16-b最优}代入\eqref{align:ch16-近似}即得\eqref{align:ch16-重建}。由\eqref{align:ch16-均值完备}把 $\bar{\bm{x}}$ 写成 $\sum_{i\leqslant M}(\bar{\bm{x}}^{\mathsf T}\bm{u}_i)\bm{u}_i+\sum_{i>M}(\bar{\bm{x}}^{\mathsf T}\bm{u}_i)\bm{u}_i$，与\eqref{align:ch16-重建}合并即得\eqref{align:ch16-均值展开}。残差式即\eqref{align:ch16-残差}。由正交性，残差为零当且仅当 $(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}\bm{u}_i=0$ 对一切 $i>M$ 成立，即 $\bm{x}_n-\bar{\bm{x}}$ 正交于主子空间的正交补，等价于 $\bm{x}_n-\bar{\bm{x}}$ 属于主子空间。
 \end{proof}
 
 \begin{remark}\label{remark:ch16-数据压缩}
-编码把 $D$ 维向量 $\bm{x}_n$ 换成 $M$ 维向量 $\mathcal{E}(\bm{x}_n)$，$M$ 越小压缩程度越大；由\eqref{align:ch16-误差最小值}，平均重构误差为 $\sum_{i=M+1}^{D}\lambda_i$。\cref{figure:ch16-PCA重建}给出不同 $M$ 下的重构；$M=D$ 时重构精确。
+编码把 $D$ 维向量 $\bm{x}_n$ 换成 $M$ 维向量 $\mathcal{E}(\bm{x}_n)$，$M$ 越小压缩程度越大；由\eqref{align:ch16-误差最小值}，平均重建误差为 $\sum_{i=M+1}^{D}\lambda_i$。\cref{figure:ch16-PCA重建}给出不同 $M$ 下的重建；$M=D$ 时重建精确。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch16-fig16.5-pca-reconstruction.png}
-  \caption{手写数字及其保留 $M$ 个主成分的 PCA 重构；$M=784$ 时重构精确。}
+  \caption{手写数字及其保留 $M$ 个主成分的 PCA 重建；$M=784$ 时重建精确。}
   \label{figure:ch16-PCA重建}
 \end{figure}
 
 \subsection{数据白化}\label{subsection:ch16-数据白化}
+
+PCA 还可用于数据预处理：目标不是降维，而是变换数据集以标准化某些属性，使变换后的数据更便于后续的机器学习算法使用。当原始变量以不同的单位测量，或具有显著不同的变异性时，这种处理尤其必要。例如在老忠实喷泉数据集中，两次喷发之间的间隔时间通常比一次喷发的持续时间长一个数量级；对此类数据应用 K 均值算法之前，先对各个变量作线性重缩放，使每个变量具有零均值和单位方差。
 
 \begin{definition}[标准化数据与相关系数]\label{definition:ch16-标准化}
 设 $N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bar{\bm{x}}$ 如\eqref{align:ch16-均值}，$x_{ni}$ 与 $\bar{x}_i$ 分别为 $\bm{x}_n$ 与 $\bar{\bm{x}}$ 的第 $i$ 个分量。设对每个 $i$ 有
@@ -376,10 +382,10 @@ $\rho_{ij}=1$ 当且仅当对一切 $n$ 有 $\tilde{x}_{ni}=\tilde{x}_{nj}$；$\
 \end{proof}
 
 \begin{remark}\label{remark:ch16-相关系数}
-原书称 $\rho_{ij}$ 为“相关系数”，并指出两个分量完全相关时 $\rho_{ij}=1$、不相关时 $\rho_{ij}=0$；\cref{proposition:ch16-相关系数}给出 $\lvert\rho_{ij}\rvert\leqslant1$ 与等号条件。标准化只把每个变量的方差变为 $1$，不消除变量之间的相关性。
+\eqref{align:ch16-相关系数}定义的 $\rho_{ij}$ 是分量 $i$ 与 $j$ 的相关系数。两个分量完全相关时 $\rho_{ij}=1$，完全负相关时 $\rho_{ij}=-1$，不相关时 $\rho_{ij}=0$。逐变量标准化只把每个变量的方差变为 $1$，不消除变量之间的相关性。
 \end{remark}
 
-利用 PCA 可以对数据作更强的标准化，使数据具有零均值与单位协方差矩阵。
+利用 PCA 可以对数据作更强的标准化，使数据具有零均值与单位协方差矩阵，从而使不同的变量不相关。
 
 \begin{definition}[白化]\label{definition:ch16-白化}
 设 $N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$\bm{S}$ 由\eqref{align:ch16-协方差}定义且正定。设 $\bm{S}=\bm{U}\bm{L}\bm{U}^{\mathsf T}$ 为\cref{proposition:ch16-协方差谱分解}给出的谱分解，其中 $\bm{U}$ 为 $D\times D$ 正交矩阵，$\bm{L}=\operatorname{diag}\{\lambda_1,\cdots,\lambda_D\}$ 满足 $\lambda_i>0$。记
@@ -415,7 +421,7 @@ $\rho_{ij}=1$ 当且仅当对一切 $n$ 有 $\tilde{x}_{ni}=\tilde{x}_{nj}$；$\
 白化要求 $\bm{S}$ 正定，$\bm{L}^{-1/2}$ 才有定义；若 $\bm{S}$ 奇异，数据落在低维子空间内，须先降维再白化（\cref{subsection:ch16-高维数据}）。逐坐标标准化只令各分量方差为 $1$，不消除相关性；白化同时做到零均值与单位协方差。\cref{figure:ch16-白化}给出对老忠实喷泉数据集作线性预处理的效果。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch16-fig16.6-whitening.png}
   \caption{老忠实喷泉数据集的原始数据、逐变量标准化数据与白化数据。}
@@ -423,6 +429,8 @@ $\rho_{ij}=1$ 当且仅当对一切 $n$ 有 $\tilde{x}_{ni}=\tilde{x}_{nj}$；$\
 \end{figure}
 
 \subsection{高维数据}\label{subsection:ch16-高维数据}
+
+在 PCA 的某些应用中，数据点的数目小于数据空间的维数。例如，对一个有几百幅图像的数据集应用 PCA，每幅图像对应潜在几百万维空间中的一个向量（每个像素有三个颜色值）。$D$ 维空间中的 $N$ 个点（$N<D$）张成的线性子空间维数至多 $N-1$，故 $M>N-1$ 时应用 PCA 没有意义；实际上 $\bm{S}$ 至少有 $D-N+1$ 个零特征值，在这些特征值对应的特征向量方向上数据的方差为零。此外，求 $D\times D$ 矩阵特征向量的典型算法计算成本达到 $\mathcal{O}(D^{3})$，直接对图像应用 PCA 在计算上不可行。下面的对偶构造把特征问题化为 $N\times N$ 矩阵的特征问题。
 
 \begin{proposition}[高维数据的秩]\label{proposition:ch16-高维秩}
 设 $N<D$，$\bm{X}$ 为 $N\times D$ 矩阵，其第 $n$ 行为 $(\bm{x}_n-\bar{\bm{x}})^{\mathsf T}$。则

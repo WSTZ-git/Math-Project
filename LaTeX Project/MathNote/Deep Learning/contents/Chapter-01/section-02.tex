@@ -6,11 +6,11 @@
 
 \section{一个教学示例}\label{section:ch01-一个教学示例}
 
-本节用多项式拟合一个小型合成数据集。
+对机器学习领域的新人来说，许多基本概念和术语可以通过一个简单的例子引入：用多项式拟合一个小型合成数据集（Bishop, 2006）。这是一个监督学习问题，我们希望根据输入的变量值对目标变量进行预测。
 
 \subsection{合成数据}\label{subsection:ch01-合成数据}
 
-用 $x$ 表示输入变量，用 $t$ 表示目标变量，二者在实数轴上连续取值。给定训练集 $\{(x_n,t_n)\}_{n=1}^{N}$，目标是根据 $x$ 的新值预测相应的 $t$ 值；对以前未见过的输入作出准确预测的能力称为泛化能力。
+用 $x$ 表示输入变量，用 $t$ 表示目标变量，并假设这两个变量在实数轴上连续取值。给定一个训练集，其中包含 $N$ 个 $x$ 的观测值 $x_1,\cdots,x_N$，还包含相应 $t$ 的观测值 $t_1,\cdots,t_N$。目标是根据 $x$ 的某个新值预测相应的 $t$ 值。机器学习的一个关键目标是对以前未见过的输入进行准确预测，这种能力称为\textbf{泛化能力}。
 
 \begin{definition}[泛化误差]\label{definition:ch01-泛化}
 设 $\mathcal{X},\mathcal{Y}$ 为非空集合，$p$ 为 $\mathcal{X}\times\mathcal{Y}$ 上的概率分布，$L:\mathcal{Y}\times\mathcal{Y}\to[0,\infty)$ 为损失函数，$f,g:\mathcal{X}\to\mathcal{Y}$ 满足
@@ -26,12 +26,12 @@ R(f):=\mathbb{E}_{(x,t)\sim p}\bigl[L(t,f(x))\bigr]
 \end{definition}
 
 \begin{remark}\label{remark:ch01-泛化}
-原书把泛化能力描述为对以前未见过的输入作出准确预测的能力，未给形式定义；\cref{definition:ch01-泛化}用泛化误差将其形式化。泛化误差依赖数据分布 $p$ 与损失函数 $L$，二者在实际问题中未知，只能由独立测试集估计。
+泛化误差依赖数据分布 $p$ 与损失函数 $L$，二者在实际问题中未知，只能由独立测试集估计。对同一分布与同一损失函数，泛化误差越小的模型泛化能力越强。
 \end{remark}
 
-合成数据集通过从正弦函数采样生成：输入值 $x_n$ 在区间 $[0,1]$ 上均匀采样，目标值先取 $\sin(2\pi x_n)$，再向每个数据点添加少量随机噪声。这样生成的数据具有现实数据集的特性：存在待了解的潜在规律，但个别观测值被随机噪声干扰；噪声可能源于固有随机过程，也可能源于未被观测到的变异源。
+可以通过从正弦函数采样生成的合成数据集来说明泛化。\cref{figure:ch01-正弦拟合训练集}展示了由 $N=10$ 个数据点组成的训练集，其中输入值 $x_n$（$n=1,\cdots,N$）通过在区间 $[0,1]$ 上均匀采样生成；对应的目标值 $t_n$ 先取 $\sin(2\pi x_n)$，再向每个数据点添加少量随机噪声（由 Gauss 分布控制，参见\cref{section:ch02-Gauss分布}）得到。这样生成的数据捕获了许多现实世界数据集的一个重要特性：它们具有我们希望了解的潜在规律，但个别观测值会被随机噪声干扰。这种噪声可能源于固有的随机过程（例如放射性衰变），但更常见的原因是存在未被观测到的变异源。
 
-\begin{definition}[合成数据]\label{definition:ch01-合成数据}
+\begin{definition}[合成数据集]\label{definition:ch01-合成数据}
 设 $N\geqslant1$，$f_0:\mathcal{X}\to\mathbb{R}$，$\varepsilon_1,\cdots,\varepsilon_N$ 为独立同分布实随机变量且 $\mathbb{E}[\varepsilon_n]=0$，$x_1,\cdots,x_N\in\mathcal{X}$。称
 \begin{align*}
 t_n:=f_0(x_n)+\varepsilon_n,\qquad n=1,\cdots,N
@@ -39,20 +39,24 @@ t_n:=f_0(x_n)+\varepsilon_n,\qquad n=1,\cdots,N
 生成的训练集 $\{(x_n,t_n)\}_{n=1}^{N}$ 为\textbf{合成数据集}，称 $f_0$ 为\textbf{生成函数}，称 $\varepsilon_n$ 为\textbf{噪声}。$\varepsilon_n\equiv0$ 时数据无噪声。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{remark}\label{remark:ch01-合成数据}
+本例取 $\varepsilon_n\sim\mathcal{N}(0,\sigma^{2})$，噪声独立同分布（参见\cref{section:ch02-Gauss分布}）。本例的生成函数 $f_0(x)=\sin(2\pi x)$ 已知，这是教学示例的特殊之处；实际应用中生成函数未知，只能由训练集推断。
+\end{remark}
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch01-fig1-5-sin-training.png}
-  \caption{由 $N=10$ 个数据点组成的训练集与生成数据的函数 $\sin(2\pi x)$。}
+  \caption{由 $N=10$ 个数据点组成的训练集（蓝色圆点），每个数据点包含输入变量 $x$ 及其目标变量 $t$ 的观测值；绿色曲线为生成数据的函数 $\sin(2\pi x)$，目标是在不知道绿色曲线的情况下预测新输入 $x$ 对应的目标值。}
   \label{figure:ch01-正弦拟合训练集}
 \end{figure}
 
-\begin{remark}\label{remark:ch01-合成数据}
-原书取 $\varepsilon_n\sim\mathcal{N}(0,\sigma^{2})$（参见\cref{section:ch02-Gauss分布}）。本例中生成函数 $f_0(x)=\sin(2\pi x)$ 已知；实际应用中 $f_0$ 未知，只能由训练集推断。
-\end{remark}
+在这个示例中，我们事先知道真正生成数据的是正弦函数。在机器学习的实际应用中，目标是在有限的训练集中发现隐藏的规律；不过，了解数据的生成过程有助于阐明机器学习中的一些重要概念。
 
 \subsection{线性模型}\label{subsection:ch01-线性模型}
 
-用训练集预测新输入对应的目标值，隐式地是发现潜在函数 $\sin(2\pi x)$；这需要从有限数据集推广到整个函数，而观测数据受到噪声干扰，给定 $x$ 时 $t$ 的取值存在不确定性。概率论为这种不确定性提供定量描述（参见\cref{chapter:ch02-概率}），决策论利用概率表示按给定标准作出最优预测（参见\cref{section:ch05-决策理论}）。
+我们的目标是利用训练集预测输入变量新值 $x$ 所对应的目标变量 $t$ 的值，这涉及隐式地尝试发现潜在函数 $\sin(2\pi x)$。这本质上是一个十分困难的问题，因为必须从有限的数据集推广到整个函数。此外，观测数据受到噪声干扰，因此对于给定的 $x$，$t$ 的适当取值存在不确定性。概率论提供了一个以精确和定量的方式表达这种不确定性的框架（参见\cref{chapter:ch02-概率}），而决策论允许利用这种概率表示，根据适当的标准作出最优预测（参见\cref{section:ch05-决策理论}）。从数据中学习概率是机器学习的核心。
+
+现在先从一种相对非正式的方式出发，考虑一种基于曲线拟合的简单方法。使用多项式函数拟合数据，其形式如下：
 
 \begin{definition}[多项式模型]\label{definition:ch01-多项式模型}
 设 $M\geqslant0$ 为整数，$\boldsymbol{w}=(w_0,\cdots,w_M)^{\mathsf{T}}\in\mathbb{R}^{M+1}$，并约定 $x^{0}:=1$。对 $x\in\mathbb{R}$ 定义
@@ -62,6 +66,8 @@ y(x,\boldsymbol{w}):=\sum_{j=0}^{M}w_jx^{j}.
 \end{align}
 称 $y(\cdot,\boldsymbol{w}):\mathbb{R}\to\mathbb{R}$ 为 $M$ 阶\textbf{多项式模型}，$M$ 为\textbf{阶数}，$w_0,\cdots,w_M$ 为\textbf{系数}，$\boldsymbol{w}$ 为\textbf{系数向量}。$M=0$ 时 $y$ 为常数函数。
 \end{definition}
+
+其中 $x^{j}$ 表示 $x$ 的 $j$ 次幂，多项式系数 $w_0,\cdots,w_M$ 统称为向量 $\boldsymbol{w}$。注意，尽管多项式函数 $y(x,\boldsymbol{w})$ 是 $x$ 的非线性函数，它也是系数 $\boldsymbol{w}$ 的线性函数。像这个多项式一样，关于未知参数呈线性的函数具有重要的特性，同时也存在明显的局限性，它们被称为\textbf{线性模型}。
 
 \begin{definition}[线性模型]\label{definition:ch01-线性模型}
 设 $\mathcal{X}$ 为非空集合，$M\geqslant0$，$\phi_0,\cdots,\phi_M:\mathcal{X}\to\mathbb{R}$ 为给定函数，$\boldsymbol{w}\in\mathbb{R}^{M+1}$。定义
@@ -89,12 +95,12 @@ $\mathcal{P}_M$ 是函数 $1,x,\cdots,x^{M}$ 的线性张成，故为线性子�
 \end{proof}
 
 \begin{remark}\label{remark:ch01-多项式模型}
-原书指出 $y(x,\boldsymbol{w})$ 是 $x$ 的非线性函数、是系数 $\boldsymbol{w}$ 的线性函数；\cref{definition:ch01-线性模型}中的“线性”指关于参数线性，不指关于输入 $x$ 线性。$M$ 阶多项式模型是取 $\phi_j(x)=x^{j}$ 的线性模型。
+$M$ 阶多项式模型是取 $\phi_j(x)=x^{j}$ 的线性模型。\cref{definition:ch01-线性模型}中的“线性”指关于参数 $\boldsymbol{w}$ 线性，不指关于输入 $x$ 线性；多项式 $y(x,\boldsymbol{w})$ 关于 $x$ 是非线性的。
 \end{remark}
 
 \subsection{误差函数}\label{subsection:ch01-误差函数}
 
-多项式系数的值通过拟合训练数据确定，即最小化误差函数。
+多项式系数的值将通过拟合训练数据来确定，这可以通过最小化误差函数来实现：误差函数度量对于任意给定的 $\boldsymbol{w}$，函数 $y(x,\boldsymbol{w})$ 与训练集中数据点之间的拟合误差。
 
 \begin{definition}[误差函数]\label{definition:ch01-误差函数}
 设 $\mathcal{X}$ 为非空集合，$\mathcal{F}\subseteq\mathbb{R}^{\mathcal{X}}$ 为非空模型族，$\mathcal{D}_N=\{(x_n,t_n)\}_{n=1}^{N}$ 为训练集。称映射 $E:\mathcal{F}\to[0,\infty)$ 为\textbf{误差函数}，若存在映射 $G:\mathbb{R}^{N}\times\mathbb{R}^{N}\to[0,\infty)$ 使
@@ -104,6 +110,8 @@ E(f)=G\bigl(f(x_1),\cdots,f(x_N),t_1,\cdots,t_N\bigr)
 对一切 $f\in\mathcal{F}$ 成立。
 \end{definition}
 
+一个使用广泛的简单误差函数，是每个数据点 $x_n$ 的预测值 $y(x_n,\boldsymbol{w})$ 与相应目标值 $t_n$ 之间的差的平方和的二分之一：
+
 \begin{definition}[平方和误差与最小二乘解]\label{definition:ch01-平方和误差}
 设 $N\geqslant1$，$\mathcal{D}_N=\{(x_n,t_n)\}_{n=1}^{N}\subseteq\mathbb{R}\times\mathbb{R}$，$M\geqslant0$，$y(\cdot,\boldsymbol{w})$ 为 $M$ 阶多项式模型。定义
 \begin{align}
@@ -112,6 +120,17 @@ E(\boldsymbol{w}):=\frac{1}{2}\sum_{n=1}^{N}\bigl\{y(x_n,\boldsymbol{w})-t_n\big
 \end{align}
 称 $E$ 为\textbf{平方和误差函数}。若 $\boldsymbol{w}^{*}\in\mathbb{R}^{M+1}$ 满足 $E(\boldsymbol{w}^{*})=\min_{\boldsymbol{w}\in\mathbb{R}^{M+1}}E(\boldsymbol{w})$，则称 $\boldsymbol{w}^{*}$ 为\textbf{最小二乘解}，称 $y(\cdot,\boldsymbol{w}^{*})$ 为\textbf{最小二乘拟合}。
 \end{definition}
+
+其中引入系数 $1/2$ 是为了后续计算方便。稍后将从概率论出发推导此误差函数（参见\cref{subsection:ch02-线性回归}）。注意，这个误差函数是非负的，当且仅当函数 $y(\cdot,\boldsymbol{w})$ 正好通过每个训练数据点时其值等于零。平方和误差函数的几何解释如\cref{figure:ch01-误差函数几何}所示。
+
+可以通过选择使 $E(\boldsymbol{w})$ 尽可能小的 $\boldsymbol{w}$ 值来解决曲线拟合问题。因为平方和误差函数是系数 $\boldsymbol{w}$ 的二次函数，其对系数的导数是系数 $\boldsymbol{w}$ 的线性函数，所以当设计矩阵列满秩时，该误差函数的最小化有唯一解，记为 $\boldsymbol{w}^{*}$，并可由解析形式求得封闭解（参见\cref{section:ch04-线性回归}）。最终的多项式由函数 $y(\cdot,\boldsymbol{w}^{*})$ 给出。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\textwidth]{ch01-fig1-6-sse-geometry.png}
+  \caption{平方和误差函数的几何解释：每个数据点的预测值与目标值之差（垂直位移，绿色箭头）的平方和的一半。}
+  \label{figure:ch01-误差函数几何}
+\end{figure}
 
 \begin{definition}[设计矩阵]\label{definition:ch01-设计矩阵}
 设 $N\geqslant1$，$M\geqslant0$，$x_1,\cdots,x_N\in\mathbb{R}$，$\boldsymbol{t}:=(t_1,\cdots,t_N)^{\mathsf{T}}\in\mathbb{R}^{N}$。称矩阵 $\boldsymbol{\Phi}\in\mathbb{R}^{N\times(M+1)}$ 为\textbf{设计矩阵}，若其 $(n,j)$ 元素为
@@ -192,32 +211,35 @@ E(\boldsymbol{w})
 \end{proof}
 
 \begin{remark}\label{remark:ch01-最小二乘}
-原书称平方和误差的最小化有唯一解，但未列出条件。\cref{proposition:ch01-最小二乘解}要求 $\operatorname{rank}\boldsymbol{\Phi}=M+1$，等价于 $N\geqslant M+1$ 且 $x_1,\cdots,x_N$ 中至少有 $M+1$ 个互不相同的值；若不满足，极小点构成仿射集 $\boldsymbol{w}^{*}+\ker\boldsymbol{\Phi}$，不唯一。系数 $1/2$ 是为求导方便；原书指出该误差函数稍后可由概率论推导（参见\cref{subsection:ch02-线性回归}）。几何上，$\boldsymbol{\Phi}\boldsymbol{w}^{*}$ 是 $\boldsymbol{t}$ 在 $\boldsymbol{\Phi}$ 列空间上的正交投影，$E$ 是残差范数平方的一半；\cref{figure:ch01-误差函数几何}给出每个数据点到曲线的垂直位移。
+平方和误差的极小点不一定唯一：\cref{proposition:ch01-最小二乘解}要求 $\operatorname{rank}\boldsymbol{\Phi}=M+1$，这等价于 $N\geqslant M+1$ 且 $x_1,\cdots,x_N$ 中至少有 $M+1$ 个互不相同的值。若不满足，极小点构成仿射集 $\boldsymbol{w}^{*}+\ker\boldsymbol{\Phi}$，其中 $\boldsymbol{w}^{*}$ 为任一极小点。系数 $1/2$ 使导数形式简洁；该误差函数可由概率论中的 Gauss 噪声模型推出（参见\cref{subsection:ch02-线性回归}）。几何上，$\boldsymbol{\Phi}\boldsymbol{w}^{*}$ 是 $\boldsymbol{t}$ 在 $\boldsymbol{\Phi}$ 列空间上的正交投影，$E$ 是残差范数平方的一半；\cref{figure:ch01-误差函数几何}中的绿色箭头给出每个数据点到曲线的垂直位移。
 \end{remark}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.5\textwidth]{ch01-fig1-6-sse-geometry.png}
-  \caption{平方和误差的几何解释：每个数据点到曲线的垂直位移的平方和的一半。}
-  \label{figure:ch01-误差函数几何}
-\end{figure}
 
 \subsection{模型复杂度}\label{subsection:ch01-模型复杂度}
 
-多项式的阶数 $M$ 需要选择，这引出模型比较或模型选择。
+接下来面临选择多项式阶数 $M$ 的问题，这引出模型比较或模型选择这一重要概念。
 
 \begin{definition}[模型比较与模型选择]\label{definition:ch01-模型选择}
 设 $\mathcal{I}$ 为非空指标集，$\{\mathcal{F}_\alpha:\alpha\in\mathcal{I}\}$ 为一族非空模型，$\mathcal{D}_N$ 为训练集，$E$ 为误差函数。若以训练集上的最小误差 $\inf_{f\in\mathcal{F}_\alpha}E(f)$ 或独立数据集上的误差为准则，从 $\mathcal{I}$ 中选取一个 $\alpha$，则称该过程为\textbf{模型比较}或\textbf{模型选择}。
 \end{definition}
 
-\cref{figure:ch01-不同阶数拟合}展示了用阶数 $M=0,1,3,9$ 的多项式拟合\cref{figure:ch01-正弦拟合训练集}中数据集的结果。
+\cref{figure:ch01-不同阶数拟合}展示了 4 个拟合实例，它们分别使用阶数 $M=0,1,3,9$ 的多项式拟合\cref{figure:ch01-正弦拟合训练集}中的数据集。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch01-fig1-7-poly-fits.png}
-  \caption{用 $M=0,1,3,9$ 的多项式拟合训练集所得的结果。}
+  \caption{具有不同阶数 $M=0,1,3,9$ 的多项式（红色曲线）对\cref{figure:ch01-正弦拟合训练集}所示数据集的拟合，通过最小化平方和误差函数\eqref{align:ch01-平方和误差}得到。}
   \label{figure:ch01-不同阶数拟合}
 \end{figure}
+
+可以发现，常数（$M=0$）和一阶（$M=1$）多项式对数据的拟合较差，因此对函数 $\sin(2\pi x)$ 的表示较差。三阶（$M=3$）多项式似乎对函数 $\sin(2\pi x)$ 给出了最佳拟合。高阶（$M=9$）多项式得到一个对训练数据的完美拟合：曲线精确地穿过每一个数据点，使误差 $E(\boldsymbol{w}^{*})=0$；然而拟合曲线出现剧烈波动，完全不能反映 $\sin(2\pi x)$ 的真实形态。
+
+为了定量探究泛化性能与模型复杂度 $M$ 之间的依赖关系，需要引入独立于训练集的测试集。测试集包含 100 个数据点，其生成方式与训练集相同。
+
+\begin{definition}[测试集]\label{definition:ch01-测试集}
+设 $p$ 为数据分布，$\mathcal{D}$ 为训练集。若数据集 $\mathcal{D}_{\mathrm{test}}$ 由 $p$ 独立同分布抽取，且不用于确定模型参数或选择模型，则称 $\mathcal{D}_{\mathrm{test}}$ 为\textbf{测试集}。
+\end{definition}
+
+当模型在训练集上的误差很小、在独立测试集上的误差却很大时，称模型对训练集\textbf{过拟合}。更精确地：
 
 \begin{definition}[过拟合]\label{definition:ch01-过拟合}
 设 $\mathcal{D}$ 为训练集，$\mathcal{D}_{\mathrm{test}}$ 为与 $\mathcal{D}$ 独立同分布的测试集，$E_{\mathcal{D}}$ 与 $E_{\mathcal{D}_{\mathrm{test}}}$ 分别为这两个数据集上的误差函数。设 $f,g$ 为两个模型。若
@@ -229,12 +251,10 @@ E_{\mathcal{D}_{\mathrm{test}}}(f)>E_{\mathcal{D}_{\mathrm{test}}}(g),
 \end{definition}
 
 \begin{remark}\label{remark:ch01-过拟合}
-原书以高阶多项式精确拟合训练数据、测试误差却增大的现象描述过拟合，未给形式定义；\cref{definition:ch01-过拟合}采用比较式定义，要求训练误差不增而测试误差增大。该定义是相对的：同一模型相对较简单模型可能过拟合，相对更复杂模型则未必。
+过拟合是相对概念：同一模型相对较简单的模型可能过拟合，相对更复杂的模型则未必。\cref{definition:ch01-过拟合}以训练误差与测试误差的比较刻画这一现象，因此必须先确定比较的两个模型。
 \end{remark}
 
-\begin{definition}[测试集]\label{definition:ch01-测试集}
-设 $p$ 为数据分布，$\mathcal{D}$ 为训练集。若数据集 $\mathcal{D}_{\mathrm{test}}$ 由 $p$ 独立同分布抽取，且不用于确定模型参数或选择模型，则称 $\mathcal{D}_{\mathrm{test}}$ 为\textbf{测试集}。
-\end{definition}
+针对每个 $M$ 值，不仅可以计算模型在训练集上的残差 $E(\boldsymbol{w}^{*})$［\eqref{align:ch01-平方和误差}］，还可以计算其在测试集上的残差。与直接比较误差函数 $E(\boldsymbol{w})$ 相比，有时使用均方根误差更为方便：
 
 \begin{definition}[均方根误差]\label{definition:ch01-均方根误差}
 设 $N\geqslant1$，$\{(x_n,t_n)\}_{n=1}^{N}$ 为数据集，$y(\cdot,\boldsymbol{w})$ 为模型。由
@@ -260,15 +280,33 @@ E_{\mathrm{RMS}}=\sqrt{\frac{2E(\boldsymbol{w})}{N}}.
 \end{proof}
 
 \begin{remark}\label{remark:ch01-RMS}
-因子 $1/N$ 使不同规模的数据集可以在同一基准上比较，平方根使 $E_{\mathrm{RMS}}$ 与目标变量 $t$ 具有相同量纲。原书在 $[0,1]$ 上采样、取 $N=10$ 与测试集 $100$ 个点，并比较 $M=0,\cdots,9$ 的训练与测试均方根误差（\cref{figure:ch01-均方根误差曲线}）。
+均方根误差与平方和误差只相差一个由 $N$ 决定的因子；因此对固定的数据集，最小化 $E$ 与最小化 $E_{\mathrm{RMS}}$ 等价。因子 $1/N$ 使不同规模的数据集可以在同一基准上比较，平方根使 $E_{\mathrm{RMS}}$ 与目标变量 $t$ 具有相同的量纲。
 \end{remark}
 
-\begin{figure}[htbp]
+\cref{figure:ch01-均方根误差曲线}展示了不同 $M$ 值的训练集和测试集的 RMS 误差图。测试集上的 RMS 误差反映了根据新观测数据 $x$ 预测其对应 $t$ 值的能力。从图中可以看出，当 $M$ 值较小时测试集误差较大，这是因为此时的多项式模型灵活性不足，无法捕捉函数 $\sin(2\pi x)$ 中的振荡。当 $M$ 取值在 $[3,8]$ 时，测试集误差较小，同时这些模型也能合理地表示出数据的生成函数 $\sin(2\pi x)$，如\cref{figure:ch01-不同阶数拟合}中 $M=3$ 时所示。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch01-fig1-8-rms-vs-m.png}
-  \caption{训练集与测试集的均方根误差随多项式阶数 $M$ 的变化。}
+  \caption{由\eqref{align:ch01-RMS误差}定义的均方根误差在训练集与独立测试集上随多项式阶数 $M$ 的变化。}
   \label{figure:ch01-均方根误差曲线}
 \end{figure}
+
+当 $M=9$ 时，训练集误差变为零。这是符合预期的，因为该多项式包含 10 个自由度（对应 10 个系数 $w_0,\cdots,w_9$），所以可以精确地调整到训练集中的 10 个数据点。然而，如\cref{figure:ch01-不同阶数拟合}和\cref{figure:ch01-均方根误差曲线}所示，测试集误差变得极大，函数 $y(\cdot,\boldsymbol{w}^{*})$ 表现出剧烈振荡。
+
+\begin{definition}[自由度]\label{definition:ch01-自由度}
+设 $P\geqslant1$，模型族由参数 $\boldsymbol{\theta}\in\Theta\subseteq\mathbb{R}^{P}$ 参数化，且 $\Theta$ 包含 $\mathbb{R}^{P}$ 的非空开集。称 $P$ 为该模型族的\textbf{参数个数}或\textbf{自由度}。$M$ 阶多项式模型的自由度为 $M+1$。
+\end{definition}
+
+\begin{proposition}[方阵设计矩阵的插值]\label{proposition:ch01-插值}
+设 $N=M+1$，$x_1,\cdots,x_N$ 两两互不相同。则设计矩阵 $\boldsymbol{\Phi}\in\mathbb{R}^{N\times N}$ 可逆，平方和误差有唯一极小点 $\boldsymbol{w}^{*}=\boldsymbol{\Phi}^{-1}\boldsymbol{t}$，且
+\begin{align*}
+E(\boldsymbol{w}^{*})=0,\qquad y(x_n,\boldsymbol{w}^{*})=t_n,\quad n=1,\cdots,N.
+\end{align*}
+\end{proposition}
+\begin{proof}
+$\det\boldsymbol{\Phi}=\prod_{1\leqslant i<j\leqslant N}(x_j-x_i)\neq0$ 为 Vandermonde 行列式，故 $\boldsymbol{\Phi}$ 可逆。取 $\boldsymbol{w}^{*}=\boldsymbol{\Phi}^{-1}\boldsymbol{t}$，则 $\boldsymbol{\Phi}\boldsymbol{w}^{*}=\boldsymbol{t}$，由\cref{proposition:ch01-平方和误差性质}得 $E(\boldsymbol{w}^{*})=0$。由 $\operatorname{rank}\boldsymbol{\Phi}=N=M+1$ 与\cref{proposition:ch01-最小二乘解}，$\boldsymbol{w}^{*}$ 是唯一极小点。
+\end{proof}
 
 \begin{proposition}[训练误差随阶数单调不增]\label{proposition:ch01-阶数单调}
 设 $0\leqslant M<M'$，$\mathcal{D}_N$ 固定，$E_M$ 与 $E_{M'}$ 分别为 $M$ 阶与 $M'$ 阶多项式模型的平方和误差。则
@@ -290,31 +328,21 @@ E_{\mathrm{RMS}}=\sqrt{\frac{2E(\boldsymbol{w})}{N}}.
 对一切 $\boldsymbol{w}\in\mathbb{R}^{M+1}$ 成立；对 $\boldsymbol{w}$ 取下确界即得结论。
 \end{proof}
 
-\begin{proposition}[方阵设计矩阵的插值]\label{proposition:ch01-插值}
-设 $N=M+1$，$x_1,\cdots,x_N$ 两两互不相同。则设计矩阵 $\boldsymbol{\Phi}\in\mathbb{R}^{N\times N}$ 可逆，平方和误差有唯一极小点 $\boldsymbol{w}^{*}=\boldsymbol{\Phi}^{-1}\boldsymbol{t}$，且
-\begin{align*}
-E(\boldsymbol{w}^{*})=0,\qquad y(x_n,\boldsymbol{w}^{*})=t_n,\quad n=1,\cdots,N.
-\end{align*}
-\end{proposition}
-\begin{proof}
-$\det\boldsymbol{\Phi}=\prod_{1\leqslant i<j\leqslant N}(x_j-x_i)\neq0$ 为 Vandermonde 行列式，故 $\boldsymbol{\Phi}$ 可逆。取 $\boldsymbol{w}^{*}=\boldsymbol{\Phi}^{-1}\boldsymbol{t}$，则 $\boldsymbol{\Phi}\boldsymbol{w}^{*}=\boldsymbol{t}$，由\cref{proposition:ch01-平方和误差性质}得 $E(\boldsymbol{w}^{*})=0$。由 $\operatorname{rank}\boldsymbol{\Phi}=N=M+1$ 与\cref{proposition:ch01-最小二乘解}，$\boldsymbol{w}^{*}$ 是唯一极小点。
-\end{proof}
-
-\begin{definition}[自由度]\label{definition:ch01-自由度}
-设 $P\geqslant1$，模型族由参数 $\boldsymbol{\theta}\in\Theta\subseteq\mathbb{R}^{P}$ 参数化，且 $\Theta$ 包含 $\mathbb{R}^{P}$ 的非空开集。称 $P$ 为该模型族的\textbf{参数个数}或\textbf{自由度}。$M$ 阶多项式模型的自由度为 $M+1$。
-\end{definition}
+这似乎矛盾，因为一个给定阶数的多项式包含了所有更低阶的多项式作为特例，因此 $M=9$ 的多项式理应能够产生至少与 $M=3$ 的多项式一样好的结果。此外，预测新数据的最佳模型本应是生成这些数据的真实函数 $\sin(2\pi x)$ 本身；而 $\sin(2\pi x)$ 的幂级数展开式中包含了所有阶数的项，所以会自然地推断，随着模型复杂度 $M$ 的增加，预测效果应该持续提升。
 
 \begin{remark}\label{remark:ch01-模型复杂度}
-\cref{figure:ch01-不同阶数拟合}中 $M=0,1$ 的拟合对 $\sin(2\pi x)$ 的表示较差，$M=3$ 接近生成函数，$M=9$ 精确穿过 10 个数据点但在区间两端剧烈振荡。$M=9$ 的多项式有 $10$ 个系数，与 $N=10$ 个数据点个数相同，这是\cref{proposition:ch01-插值}的插值情形；$M\in[3,8]$ 时测试误差较小。后者是\cref{definition:ch01-过拟合}意义下相对低阶模型的过拟合：训练误差更小，测试误差更大。
+\cref{figure:ch01-不同阶数拟合}中 $M=0,1$ 的拟合对 $\sin(2\pi x)$ 的表示较差，$M=3$ 接近生成函数，$M=9$ 精确穿过 10 个数据点但在区间两端剧烈振荡。$M=9$ 的多项式有 10 个系数，与 $N=10$ 个数据点个数相同，这是\cref{proposition:ch01-插值}的插值情形；$M\in[3,8]$ 时测试误差较小。
 \end{remark}
 
 \begin{remark}\label{remark:ch01-阶数选择}
-由\cref{proposition:ch01-阶数单调}，以训练误差为准则会在候选范围内选择最大的 $M$，因此 $M$ 必须由独立数据选择。原书还指出 $\sin(2\pi x)$ 的幂级数含所有阶数项，故更大的 $M$ 在理论上可更好地逼近生成函数；有限含噪数据上的测试误差并非如此。原书关于测试误差随 $M$ 变化的描述来自\cref{figure:ch01-均方根误差曲线}的实验观察，不是对所有数据集成立的定理。
+由\cref{proposition:ch01-阶数单调}，以训练误差为准则会在候选范围内选择最大的 $M$，因此 $M$ 必须由独立数据选择。$\sin(2\pi x)$ 的幂级数含所有阶数项，故更大的 $M$ 在理论上可更好地逼近生成函数；但有限含噪数据上的测试误差并非随 $M$ 单调下降。\cref{figure:ch01-均方根误差曲线}中的测试误差曲线是该数据集上的实验观察，不是对所有数据集成立的定理。
 \end{remark}
+
+通过观察\cref{table:ch01-多项式系数}中不同阶数多项式拟合得到的系数 $\boldsymbol{w}^{*}$，可以更深入地了解这个问题。随着 $M$ 的增加，系数的幅度越来越大；特别是当 $M=9$ 时，为了让对应的多项式曲线能精准地穿过每一个数据点，这些系数被精细地调整到了很大的正值或负值。但在数据点之间，尤其是在数据范围的两端附近，曲线却出现了大幅度的摆动，如\cref{figure:ch01-不同阶数拟合}所示。直观地看，当多项式模型具有较大的 $M$ 值时，它变得更加灵活，从而更容易受到目标值上随机噪声的影响，并过度拟合了这些噪声。
 
 \begin{table}[htbp]
   \centering
-  \caption{不同阶数多项式拟合所得的系数 $\boldsymbol{w}^{*}$。}
+  \caption{不同阶数多项式拟合所得的系数 $\boldsymbol{w}^{*}$；注意随着多项式阶数的增加，系数的变化幅度急剧增大。}
   \label{table:ch01-多项式系数}
   \begin{tabular}{c *{4}{r}}
     \toprule
@@ -335,23 +363,25 @@ $\det\boldsymbol{\Phi}=\prod_{1\leqslant i<j\leqslant N}(x_j-x_i)\neq0$ 为 Vand
 \end{table}
 
 \begin{remark}\label{remark:ch01-系数幅度}
-\cref{table:ch01-多项式系数}显示，随 $M$ 增大，系数的绝对值急剧增大；这是该数据集上最小二乘解的数值观察，不是一般定理。原书的经验法则“训练样本数至少为可学习参数数的 5 倍或 10 倍”是启发式陈述；深度学习中参数数超过样本数仍可泛化（参见\cref{subsection:ch09-双重下降}）。
+\cref{table:ch01-多项式系数}显示，随 $M$ 增大系数的绝对值急剧增大；这是该数据集上最小二乘解的数值观察，不是对所有数据集成立的一般规律。系数幅度大是多项式为穿过所有数据点而在数据点之间剧烈振荡的表现。
 \end{remark}
 
-\begin{figure}[htbp]
+为进一步探究该现象，观察随着数据集大小的变化，模型学习效果的相应变化，如\cref{figure:ch01-数据集大小}所示。可以看出，当模型复杂度固定时，数据集越大，过拟合现象就越不明显。换言之，数据量越大，就能用越复杂（即更灵活）的模型去拟合数据。经典统计学中有一条常用的启发式经验：训练数据点的数量应至少是模型中可学习参数数量的若干倍（比如 5 倍或 10 倍）。然而，深度学习中即使模型参数的数量远远超过训练数据点的数量，也一样可以获得非常出色的结果（参见\cref{subsection:ch09-双重下降}）。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch01-fig1-9-dataset-size.png}
-  \caption{$M=9$ 的多项式在 $N=15$（左）与 $N=100$（右）个数据点上的最小平方和误差解。}
+  \caption{使用 $M=9$ 的多项式最小化平方和误差函数所得的解：左图为对 $N=15$ 个数据点的拟合，右图为对 $N=100$ 个数据点的拟合；数据集越大，过拟合现象越不明显。}
   \label{figure:ch01-数据集大小}
 \end{figure}
 
 \begin{remark}\label{remark:ch01-数据量}
-\cref{figure:ch01-数据集大小}比较 $M=9$ 时 $N=15$ 与 $N=100$ 的最小二乘拟合：前者仍在数据点之间剧烈振荡，后者接近生成函数。原书据此指出，模型复杂度固定时数据量越大过拟合越不明显；这是该数据集上的实验观察。
+\cref{figure:ch01-数据集大小}比较 $M=9$ 时 $N=15$ 与 $N=100$ 的最小二乘拟合：前者仍在数据点之间剧烈振荡，后者接近生成函数。模型复杂度固定时，数据量越大过拟合越不明显；反之，数据量越大，越能用更复杂的模型去拟合数据。
 \end{remark}
 
 \subsection{正则化}\label{subsection:ch01-正则化}
 
-按训练集大小限制参数数量并不理想；正则化通过向误差函数添加惩罚项来控制过拟合，抑制系数取值过大。
+根据可用训练集的大小来限制模型中参数的数量，其结果有些不尽如人意；而根据待解决问题的复杂性来选择模型的复杂性似乎更合理。作为限制参数数量的替代方案，正则化技术经常被用于控制过拟合现象：它通过向误差函数添加一个惩罚项来抑制系数取值过大。
 
 \begin{definition}[正则化]\label{definition:ch01-正则化}
 设 $\mathcal{F}$ 为模型族，$E:\mathcal{F}\to[0,\infty)$ 为误差函数，$\Omega:\mathcal{F}\to[0,\infty)$，$\lambda\geqslant0$。定义
@@ -360,6 +390,8 @@ $\det\boldsymbol{\Phi}=\prod_{1\leqslant i<j\leqslant N}(x_j-x_i)\neq0$ 为 Vand
 \end{align*}
 若以最小化 $\tilde{E}$ 代替最小化 $E$ 确定模型，则称该过程为\textbf{正则化}；称 $\Omega$ 为\textbf{正则化项}或\textbf{惩罚项}，称 $\lambda$ 为\textbf{正则化系数}。$\lambda=0$ 时 $\tilde{E}=E$。
 \end{definition}
+
+最简单的惩罚项采用所有系数的平方和的形式，误差函数变为：
 
 \begin{definition}[权重衰减]\label{definition:ch01-权重衰减}
 设 $N\geqslant1$，$M\geqslant0$，$\mathcal{D}_N=\{(x_n,t_n)\}_{n=1}^{N}\subseteq\mathbb{R}\times\mathbb{R}$，$y(\cdot,\boldsymbol{w})$ 为 $M$ 阶多项式模型，$\lambda\geqslant0$。定义
@@ -371,8 +403,10 @@ $\det\boldsymbol{\Phi}=\prod_{1\leqslant i<j\leqslant N}(x_j-x_i)\neq0$ 为 Vand
 称 $\tilde{E}$ 为\textbf{权重衰减误差函数}，称以 $\tilde{E}$ 代替 $E$ 的方法为\textbf{权重衰减}；统计学文献中称使系数向零收缩的同类方法为\textbf{收缩方法}。
 \end{definition}
 
+其中 $\lVert\boldsymbol{w}\rVert^{2}=\boldsymbol{w}^{\mathsf{T}}\boldsymbol{w}=w_0^{2}+w_1^{2}+\cdots+w_M^{2}$，系数 $\lambda$ 控制正则化项与平方和误差项之间的相对重要性。注意，正则化项中通常不包含系数 $w_0$，因为如果包含 $w_0$，就会导致最终结果受到目标变量所选原点的影响（Hastie, Tibshirani, and Friedman, 2009）。当然也可以包含 $w_0$，但需要单独为其配置一个正则化系数（参见\cref{chapter:ch09-正则化}）。在统计学文献中，这类方法被称为收缩方法，因为它们会使系数的值缩小；在神经网络领域，这种方法称为权重衰减，因为神经网络中的参数通常称为权重，而这种正则化手段会促使这些权重向零衰减。正则化误差函数有精确的闭式解，由\cref{proposition:ch01-正则化最小二乘解}给出，也见于\cref{exercise:ch04-02}。
+
 \begin{remark}\label{remark:ch01-正则化项}
-原书式\eqref{align:ch01-正则化误差}的惩罚项含 $w_0$；原书随即指出，通常不惩罚 $w_0$，否则结果依赖于目标变量原点的选取。若惩罚项改为 $\sum_{j=1}^{M}w_j^{2}$，闭式解中的 $\lambda\boldsymbol{I}_{M+1}$ 应改为 $\lambda\operatorname{diag}(0,1,\cdots,1)$。原书把式\eqref{align:ch01-正则化误差}的精确闭式解留作\cref{exercise:ch04-02}；\cref{proposition:ch01-正则化最小二乘解}给出该解。原书未给正则化的形式定义，此处按原书“向误差函数添加惩罚项以抑制系数取值过大”的描述形式化。
+\eqref{align:ch01-正则化误差}的惩罚项含 $w_0$；通常不惩罚 $w_0$，否则结果依赖目标变量原点的选取。若惩罚项改为 $\sum_{j=1}^{M}w_j^{2}$，则闭式解中的 $\lambda\boldsymbol{I}_{M+1}$ 应改为 $\lambda\operatorname{diag}(0,1,\cdots,1)$。
 \end{remark}
 
 \begin{proposition}[正则化最小二乘解]\label{proposition:ch01-正则化最小二乘解}
@@ -428,18 +462,18 @@ $\boldsymbol{A}$ 半正定，故 $\boldsymbol{A}+\lambda\boldsymbol{I}_{M+1}$ �
 由 $\lambda_2-\lambda_1>0$ 得 $\Omega(\boldsymbol{w}^{*}(\lambda_2))\leqslant\Omega(\boldsymbol{w}^{*}(\lambda_1))$，即结论。
 \end{proof}
 
-\cref{figure:ch01-正则化拟合}展示 $M=9$ 的正则化拟合；\cref{table:ch01-正则化系数}给出不同 $\lambda$ 下的系数。
+\cref{figure:ch01-正则化拟合}展示了采用正则化误差函数［\eqref{align:ch01-正则化误差}］对 9 阶（$M=9$）多项式进行拟合的结果，所用数据集与之前相同。观察发现，当取 $\ln\lambda=-18$ 时，过拟合现象被有效抑制，此时的拟合曲线与目标函数 $\sin(2\pi x)$ 相当接近；反之，若 $\lambda$ 取值过大，则会导致欠拟合，如\cref{figure:ch01-正则化拟合}中 $\ln\lambda=0$ 的情形。\cref{table:ch01-正则化系数}给出了不同 $\lambda$ 值下拟合得到的多项式系数，这些数值表明，正则化确实发挥了预期作用，有效减小了系数的幅度。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch01-fig1-10-regularized-fits.png}
-  \caption{$M=9$ 的正则化拟合：$\ln\lambda=-18$（左）与 $\ln\lambda=0$（右）。}
+  \caption{使用正则化误差函数\eqref{align:ch01-正则化误差}对\cref{figure:ch01-正弦拟合训练集}中数据集进行拟合所得的 $M=9$ 阶多项式曲线；正则化参数取 $\ln\lambda=-18$（左）与 $\ln\lambda=0$（右）两个值，无正则化项的情形（$\lambda=0$，即 $\ln\lambda=-\infty$）见\cref{figure:ch01-不同阶数拟合}的右下拟合。}
   \label{figure:ch01-正则化拟合}
 \end{figure}
 
 \begin{table}[htbp]
   \centering
-  \caption{不同 $\ln\lambda$ 下 $M=9$ 的多项式拟合所得的系数 $\boldsymbol{w}^{*}$。}
+  \caption{正则化参数 $\lambda$ 取不同值时 $M=9$ 的多项式模型的系数 $\boldsymbol{w}^{*}$；$\ln\lambda=-\infty$ 对应未采用正则化的模型（即\cref{figure:ch01-不同阶数拟合}的右下拟合结果），随着 $\lambda$ 增大系数的量级减小。}
   \label{table:ch01-正则化系数}
   \begin{tabular}{c *{3}{r}}
     \toprule
@@ -459,7 +493,9 @@ $\boldsymbol{A}$ 半正定，故 $\boldsymbol{A}+\lambda\boldsymbol{I}_{M+1}$ �
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+通过绘制训练集和测试集的 RMS 误差［\eqref{align:ch01-RMS误差}］与 $\ln\lambda$ 的关系，可以看出正则化项对泛化误差的影响，如\cref{figure:ch01-正则化参数影响}所示。可以看到，$\lambda$ 控制了模型的有效复杂性，从而决定了过拟合的程度。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch01-fig1-11-rms-vs-lambda.png}
   \caption{$M=9$ 的多项式在训练集与测试集上的 RMS 误差随 $\ln\lambda$ 的变化。}
@@ -467,16 +503,18 @@ $\boldsymbol{A}$ 半正定，故 $\boldsymbol{A}+\lambda\boldsymbol{I}_{M+1}$ �
 \end{figure}
 
 \begin{remark}\label{remark:ch01-正则化作用}
-原书用 $\ln\lambda$ 标度展示正则化的效果：$\ln\lambda=-18$ 时 $M=9$ 的过拟合被有效抑制，拟合曲线接近 $\sin(2\pi x)$；$\ln\lambda=0$ 时出现欠拟合。$\lambda$ 控制模型的有效复杂度；\cref{table:ch01-正则化系数}中系数绝对值随 $\lambda$ 增大而减小，与\cref{proposition:ch01-收缩}一致。由\cref{proposition:ch01-正则化最小二乘解}，$\lambda\to\infty$ 时 $\boldsymbol{w}^{*}(\lambda)\to\boldsymbol{0}$，模型趋于零函数，这解释了 $\lambda$ 过大导致的欠拟合。
+$\ln\lambda=-18$ 时 $M=9$ 的过拟合被有效抑制，拟合曲线接近 $\sin(2\pi x)$；$\ln\lambda=0$ 时出现欠拟合。\cref{table:ch01-正则化系数}中系数绝对值随 $\lambda$ 增大而减小，与\cref{proposition:ch01-收缩}一致。由\cref{proposition:ch01-正则化最小二乘解}，$\lambda\to\infty$ 时 $\boldsymbol{w}^{*}(\lambda)\to\boldsymbol{0}$，模型趋于零函数，这解释了 $\lambda$ 过大导致的欠拟合。
 \end{remark}
 
 \subsection{模型选择}\label{subsection:ch01-模型选择}
 
-本例中 $\lambda$ 是一个超参数，其值在基于误差函数最小化确定模型参数 $\boldsymbol{w}$ 的过程中保持不变；多项式的阶数 $M$ 也是超参数。
+在本例中，$\lambda$ 是一个\textbf{超参数}：它的值在基于误差函数最小化确定模型参数 $\boldsymbol{w}$ 的过程中始终保持不变；多项式的阶数 $M$ 也是模型的超参数。
 
 \begin{definition}[超参数]\label{definition:ch01-超参数}
 设 $\Theta$ 与 $\Lambda$ 为非空集合，模型族为 $\{f_{\boldsymbol{\theta},\boldsymbol{\lambda}}:\boldsymbol{\theta}\in\Theta,\ \boldsymbol{\lambda}\in\Lambda\}$，其中 $\boldsymbol{\theta}$ 由最小化训练集上的误差函数确定。若 $\boldsymbol{\lambda}$ 不通过最小化该训练误差确定，而由独立数据或预先给定的规则选定，则称 $\boldsymbol{\lambda}$ 为\textbf{超参数}。
 \end{definition}
+
+需要注意的是，不能通过同时对 $\boldsymbol{w}$ 和 $\lambda$ 最小化误差函数的方式来确定 $\lambda$ 的取值，因为这样会导致 $\lambda$ 趋近于 $0$，从而产生一个在训练集上误差极小甚至为零的过拟合模型。类似地，多项式的阶数 $M$ 也是模型的一个超参数，单纯地优化训练集误差关于 $M$ 的取值会导致 $M$ 过大，同样会引发过拟合问题。
 
 \begin{proposition}[联合最小化不能确定正则化系数]\label{proposition:ch01-联合最小化}
 设 $\tilde{E}(\boldsymbol{w},\lambda)$ 由\eqref{align:ch01-正则化误差}定义，$\lambda\geqslant0$。则对一切 $\boldsymbol{w}\in\mathbb{R}^{M+1}$ 与 $\lambda\geqslant0$，
@@ -499,11 +537,13 @@ $\boldsymbol{A}$ 半正定，故 $\boldsymbol{A}+\lambda\boldsymbol{I}_{M+1}$ �
 两侧对 $\boldsymbol{w}$ 取下确界即得所证等式；对每个 $\boldsymbol{w}$，$\tilde{E}(\boldsymbol{w},\lambda)$ 在 $\lambda=0$ 处取得下确界 $E(\boldsymbol{w})$。
 \end{proof}
 
-超参数需由独立数据确定。把已有数据集划分为训练集与验证集：训练集用于确定模型参数，最终选择在验证集上误差最小的模型。
+因此需要找到有效的方法来确定这些超参数的合理取值。一种简单的思路是将已有的数据集划分为训练集与验证集［也称为保留集或开发集］：训练集用于确定模型系数 $\boldsymbol{w}$，最终选择在验证集上误差最小的模型。如果使用有限规模的数据集多次迭代模型设计，也可能出现对验证集的过拟合现象；为此通常需要预留出测试集，用于对最终选定模型的性能进行评估。
 
 \begin{definition}[验证集]\label{definition:ch01-验证集}
 设 $p$ 为数据分布，$\mathcal{D}_{\mathrm{train}}$ 与 $\mathcal{D}_{\mathrm{val}}$ 为两个不相交的数据集，均由 $p$ 独立同分布抽取。若 $\mathcal{D}_{\mathrm{train}}$ 用于确定模型参数，$\mathcal{D}_{\mathrm{val}}$ 用于比较由不同超参数确定的模型并从中选取一个，则称 $\mathcal{D}_{\mathrm{val}}$ 为\textbf{验证集}，也称\textbf{保留集}或\textbf{开发集}。
 \end{definition}
+
+在某些实际应用场景中，可用于模型训练和测试的数据量往往较为有限。为了构建性能良好的模型，希望尽量充分地利用一切可获取的数据进行训练；然而，如果验证集的规模过小，则会导致对模型预测性能的评估存在较大偏差。交叉验证技术为解决这一困境提供了一种有效途径，如\cref{figure:ch01-交叉验证}所示。
 
 \begin{definition}[交叉验证]\label{definition:ch01-交叉验证}
 设 $S\geqslant2$，$N\geqslant S$，$\mathcal{D}_N$ 为数据集，$\{\mathcal{D}_1,\cdots,\mathcal{D}_S\}$ 为 $\mathcal{D}_N$ 的一个划分：$\mathcal{D}_s\neq\varnothing$，$\mathcal{D}_s\cap\mathcal{D}_{s'}=\varnothing$（$s\neq s'$），$\bigcup_{s=1}^{S}\mathcal{D}_s=\mathcal{D}_N$。对每个 $s\in\{1,\cdots,S\}$，以 $\mathcal{D}_N\setminus\mathcal{D}_s$ 为训练集训练模型，以 $\mathcal{D}_s$ 为评估集计算误差 $E_s$。称
@@ -528,12 +568,18 @@ N-\frac{N}{S}=\frac{(S-1)N}{S}
 在\cref{definition:ch01-交叉验证}中取 $S=N\geqslant2$、$\lvert\mathcal{D}_s\rvert=1$（$s=1,\cdots,N$）的情形，称为\textbf{留一法}。
 \end{definition}
 
-\begin{figure}[htbp]
+该方法允许将 $(S-1)/S$ 的数据用于模型训练，同时利用全部数据来评估模型的性能。当数据资源极度匮乏时，还可以考虑 $S=N$ 的极端情况，其中 $N$ 表示数据点的总数；这时的交叉验证就演变成了留一法。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch01-fig1-12-cross-validation.png}
-  \caption{$S=4$ 折交叉验证：依次用 $S-1$ 个子集训练、用剩余子集评估，最后取 $S$ 次评分的平均值。}
+  \caption{$S=4$ 折交叉验证：将可用数据分成 $S$ 个等大小的子集，依次用 $S-1$ 个子集训练、剩余子集评估，最后对 $S$ 次运行的性能评分取平均值。}
   \label{figure:ch01-交叉验证}
 \end{figure}
+
+\begin{remark}\label{remark:ch01-模型选择}
+交叉验证的主要缺点在于所需的训练次数增加了 $S$ 倍，这对于训练过程本身计算成本较高的模型来说是一个大问题。对于单个模型可能存在多个复杂度超参数（例如多个正则化超参数）；在最坏的情况下，探索这些超参数设置的最佳组合可能需要指数级数量的训练次数。现代机器学习的前沿领域需要非常大的模型和大规模训练数据集，因此超参数设置的探索空间有限，很大程度上依赖于从小模型获得的经验和启发式方法。
+\end{remark}
 
 \begin{proposition}[网格搜索的训练次数]\label{proposition:ch01-网格搜索}
 设模型有 $K\geqslant1$ 个超参数，第 $k$ 个超参数取 $m_k\geqslant1$ 个候选值，采用 $S$ 折交叉验证评估全部候选组合。则总共需要训练
@@ -546,8 +592,6 @@ S\prod_{k=1}^{K}m_k
 候选组合数为 $\prod_{k=1}^{K}m_k$，因为各超参数的取值独立选取。对每个组合，$S$ 折交叉验证训练 $S$ 次，故总训练次数为 $S\prod_{k=1}^{K}m_k$。当 $m_k=m$ 时即 $Sm^{K}$。
 \end{proof}
 
-\begin{remark}\label{remark:ch01-模型选择}
-原书指出：验证集规模过小会使性能评估存在较大偏差；使用有限规模的数据集多次迭代模型设计，也可能出现对验证集的过拟合。交叉验证允许将 $(S-1)/S$ 的数据用于训练并利用全部数据评估；$S=N$ 时退化为留一法。原书关于大规模模型下超参数探索空间受限的论述是经验性的。原书末尾关于真实应用中数据规模、输入维数与参数数量可达千亿量级、误差函数为复杂非线性函数因而需迭代优化的描述，属于定性说明。
-\end{remark}
+这个将多项式模型拟合到基于正弦函数生成的合成数据集的简单示例，阐释了机器学习领域的一些核心概念，后续章节将进一步用这个示例进行讨论。然而，现实中的机器学习应用往往要复杂得多：首先，用于模型训练的数据集规模可能会非常庞大，数据量通常会高出几个数量级；其次，模型的输入变量的数量通常也会显著增加，例如在图像分析领域，输入变量的规模可达百万量级，并且还可能伴随着多个输出变量。在这些应用中，将输出映射到输入的可学习函数通常由一类被称为神经网络的模型来表征，这些模型往往具有海量的参数，其数量甚至可以达到千亿的规模。此时，误差函数将表现为这些模型参数的复杂非线性函数，无法再通过闭式解的方式进行最小化，而必须借助迭代优化的方法，利用误差函数关于模型参数的导数信息来逐步逼近最优解。这对计算机硬件提出了更高的要求，并且不可避免地会引入相当高的计算成本。
 
 \end{document}

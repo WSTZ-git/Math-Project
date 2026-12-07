@@ -1,4 +1,5 @@
 \documentclass[../../main.tex]{subfiles}
+\ifSubfilesClassLoaded{\setcounter{chapter}{5}}{}
 \graphicspath{{\subfix{../../image/}}}
 
 \begin{document}
@@ -8,7 +9,7 @@
 在\cref{section:ch05-延拓}中，我们用反射与单位分解把 $W^{k,p}(U)$ 中的函数延拓到 $\mathbb{R}^{n}$。现在讨论对偶的问题：$u\in W^{k,p}(U)$ 在边界 $\partial U$ 上留下什么？若 $u\in C(\overline{U})$，则 $u$ 在 $\partial U$ 上有通常意义的边值；但 $W^{k,p}(U)$ 的元素只是 $\mathcal{L}^{n}$ 意义下的等价类，而 $\mathcal{L}^{n}(\partial U)=0$，所以“$u$ 限制在 $\partial U$ 上”一般没有逐点意义。迹算子把“边值”重新定义为 $u$ 的弱导数在边界上留下的 $L^{p}$ 函数。
 
 \begin{theorem}[$W^{k,p}$ 的迹与零迹刻画]\label{theorem:ch05-零迹函数-一般}
-设 $k\geqslant1$，$1\leqslant p\leqslant\infty$，$U\subseteq\mathbb{R}^{n}$ 为有界开集，$\partial U$ 为 $C^{k}$。在 $\partial U$ 上取曲面测度 $\sigma=\mathcal{H}^{n-1}\llcorner\partial U$，并在
+设 $k\geqslant1$，$1\leqslant p<\infty$，$U\subseteq\mathbb{R}^{n}$ 为有界开集，$\partial U$ 为 $C^{k}$。在 $\partial U$ 上取曲面测度 $\sigma=\mathcal{H}^{n-1}\llcorner\partial U$，并在
 \begin{align*}
 \prod_{|\alpha|\leqslant k-1}L^{p}(\partial U;\sigma)
 \end{align*}
@@ -16,10 +17,7 @@
 \begin{align*}
 \|(f_{\alpha})_{|\alpha|\leqslant k-1}\|
 :=
-\begin{cases}
-\left(\sum\limits_{|\alpha|\leqslant k-1}\|f_{\alpha}\|_{L^{p}(\partial U;\sigma)}^{p}\right)^{\frac{1}{p}}, & 1\leqslant p<\infty,\\[2mm]
-\max\limits_{|\alpha|\leqslant k-1}\|f_{\alpha}\|_{L^{\infty}(\partial U;\sigma)}, & p=\infty.
-\end{cases}
+\left(\sum\limits_{|\alpha|\leqslant k-1}\|f_{\alpha}\|_{L^{p}(\partial U;\sigma)}^{p}\right)^{\frac{1}{p}}.
 \end{align*}
 则存在有界线性算子
 \begin{align*}
@@ -39,7 +37,7 @@ T_{k}u=\bigl(D^{\alpha}u|_{\partial U}\bigr)_{|\alpha|\leqslant k-1};
 C\|u\|_{W^{k,p}(U)};
 \label{eq:ch05-一般零迹-迹估计}
 \end{align}
-\item 若 $1\leqslant p<\infty$，则
+\item
 \begin{align}
 W^{k,p}_{0}(U)
 =
@@ -51,7 +49,8 @@ u\in W^{k,p}(U):T_{k}u=0
 \end{enumerate}
 \end{theorem}
 \begin{proof}
-以下先设 $1\leqslant p<\infty$，证明 (1)(2)(3)；$p=\infty$ 时 (1)(2) 的证明放在 Step 9。
+
+以下恒设 $1\leqslant p<\infty$，证明 (1)(2)(3)。
 
 \noindent$\mathbf{Step}\mathbf{1}.${\heiti 半空间上的基本迹估计.}
 
@@ -533,17 +532,49 @@ B\left(0,\frac{R}{2}\right)\cap\mathbb{R}^{n}_{+}\subseteq\Omega\subseteq B(0,R)
 \end{align}
 其中 $\widetilde{\partial_{i}w}$ 表示 $\partial_{i}w$ 到 $\mathbb{R}^{n}$ 的零延拓。因此 $W\in W^{1,p}(\mathbb{R}^{n})$，且 $D_{i}W=\widetilde{\partial_{i}w}$。
 
-再由 $W^{m,p}_{0}$ 的定义，若 $w\in W^{m,p}_{0}(\mathbb{R}^{n}_{+})$，取 $w_{j}\in C^{\infty}_{c}(\mathbb{R}^{n}_{+})$ 使 $w_{j}\to w$ 于 $W^{m,p}(\mathbb{R}^{n}_{+})$。把 $w_{j}$ 零延拓到 $\mathbb{R}^{n}$，记其零延拓为 $\widetilde{w_{j}}$，则 $\widetilde{w_{j}}\in C^{\infty}_{c}(\mathbb{R}^{n})$，且对每个 $|\alpha|\leqslant m$，
+再由 $W^{m,p}_{0}$ 的定义，若 $w\in W^{m,p}_{0}(\mathbb{R}^{n}_{+})$，取 $w_{j}\in C^{\infty}_{c}(\mathbb{R}^{n}_{+})$ 使 $w_{j}\to w$ 于 $W^{m,p}(\mathbb{R}^{n}_{+})$。把 $w_{j}$ 零延拓到 $\mathbb{R}^{n}$，记其零延拓为 $\widetilde{w_{j}}$，则 $\widetilde{w_{j}}\in C^{\infty}_{c}(\mathbb{R}^{n})$；并且对每个 $|\alpha|\leqslant m$，由于 $w_{j}$ 光滑，$\widetilde{w_{j}}$ 的经典导数 $D^{\alpha}\widetilde{w_{j}}$ 正是 $D^{\alpha}w_{j}$ 的零延拓，而零延拓保持 $L^{p}$ 范数。于是对 $j,l\in\mathbb{N}$，
+\begin{align*}
+\|\widetilde{w_{j}}-\widetilde{w_{l}}\|_{W^{m,p}(\mathbb{R}^{n})}^{p}
+=
+\sum_{|\alpha|\leqslant m}\|D^{\alpha}\widetilde{w_{j}}-D^{\alpha}\widetilde{w_{l}}\|_{L^{p}(\mathbb{R}^{n})}^{p}
+=
+\sum_{|\alpha|\leqslant m}\|D^{\alpha}w_{j}-D^{\alpha}w_{l}\|_{L^{p}(\mathbb{R}^{n}_{+})}^{p}
+=
+\|w_{j}-w_{l}\|_{W^{m,p}(\mathbb{R}^{n}_{+})}^{p}
+\longrightarrow0.\,(j,l\to \infty).
+\end{align*}
+故 $\{\widetilde{w_{j}}\}$ 是 $W^{m,p}(\mathbb{R}^{n})$ 中的 Cauchy 列。由 $W^{m,p}(\mathbb{R}^{n})$ 的完备性，存在 $W\in W^{m,p}(\mathbb{R}^{n})$ 使
+\begin{align*}
+\widetilde{w_{j}}\longrightarrow W
+\qquad\text{于 }W^{m,p}(\mathbb{R}^{n}),
+\end{align*}
+特别地 $\widetilde{w_{j}}\to W$ 于 $L^{p}(\mathbb{R}^{n})$；另一方面，由零延拓保持 $L^{p}$ 距离得 $\widetilde{w_{j}}\to\widetilde{w}$ 于 $L^{p}(\mathbb{R}^{n})$，故 $W=\widetilde{w}$ 几乎处处于 $\mathbb{R}^{n}$。
+
+下面说明 $\widetilde{w}$ 的各阶弱导数就是 $\widetilde{D^{\alpha}w}$。设 $\phi\in C^{\infty}_{c}(\mathbb{R}^{n})$ 与 $|\alpha|\leqslant m$。由 $\widetilde{w_{j}}\in C^{\infty}_{c}(\mathbb{R}^{n})$ 与分部积分，
+\begin{align*}
+\int_{\mathbb{R}^{n}}\widetilde{w_{j}}\,D^{\alpha}\phi\,\mathrm{d}x
+=
+(-1)^{|\alpha|}\int_{\mathbb{R}^{n}}D^{\alpha}\widetilde{w_{j}}\,\phi\,\mathrm{d}x
+=
+(-1)^{|\alpha|}\int_{\mathbb{R}^{n}}\widetilde{D^{\alpha}w_{j}}\,\phi\,\mathrm{d}x.
+\end{align*}
+令 $j\to\infty$。左端由 $\widetilde{w_{j}}\to\widetilde{w}$ 于 $L^{p}(\mathbb{R}^{n})$ 与 Hölder 不等式（$D^{\alpha}\phi\in L^{p'}(\mathbb{R}^{n})$，$p=1$ 时取 $p'=\infty$）收敛到 $\displaystyle\int_{\mathbb{R}^{n}}\widetilde{w}\,D^{\alpha}\phi\,\mathrm{d}x$；右端由 $\widetilde{D^{\alpha}w_{j}}\to\widetilde{D^{\alpha}w}$ 于 $L^{p}(\mathbb{R}^{n})$ 收敛到 $(-1)^{|\alpha|}\displaystyle\int_{\mathbb{R}^{n}}\widetilde{D^{\alpha}w}\,\phi\,\mathrm{d}x$。因此
+\begin{align*}
+\int_{\mathbb{R}^{n}}\widetilde{w}\,D^{\alpha}\phi\,\mathrm{d}x
+=
+(-1)^{|\alpha|}\int_{\mathbb{R}^{n}}\widetilde{D^{\alpha}w}\,\phi\,\mathrm{d}x,
+\qquad
+\phi\in C^{\infty}_{c}(\mathbb{R}^{n}),
+\end{align*}
+即 $\widetilde{D^{\alpha}w}$ 是 $\widetilde{w}$ 的 $\alpha$ 阶弱导数。故
 \begin{align}
-\|\widetilde{w_{j}}-\widetilde{w}\|_{W^{m,p}(\mathbb{R}^{n})}^{p}
-=
-\sum_{|\alpha|\leqslant m}\|\widetilde{D^{\alpha}w_{j}}-\widetilde{D^{\alpha}w}\|_{L^{p}(\mathbb{R}^{n})}^{p}
-=
-\sum_{|\alpha|\leqslant m}\|D^{\alpha}w_{j}-D^{\alpha}w\|_{L^{p}(\mathbb{R}^{n}_{+})}^{p}
-\longrightarrow0.
+\widetilde{w}\in W^{m,p}(\mathbb{R}^{n}),
+\qquad
+D^{\alpha}\widetilde{w}=\widetilde{D^{\alpha}w}
+\quad\text{a.e. 于 }\mathbb{R}^{n},\quad |\alpha|\leqslant m.
 \label{eq:ch05-证明-零延拓高阶}
 \end{align}
-故 $w$ 的零延拓属于 $W^{m,p}(\mathbb{R}^{n})$。
+即 $w$ 的零延拓属于 $W^{m,p}(\mathbb{R}^{n})$，且它的各阶弱导数正是 $w$ 的各阶弱导数的零延拓。
 
 \noindent$\mathbf{Step}\mathbf{7}.${\heiti 半空间上的高阶零迹.}
 
@@ -646,7 +677,61 @@ D^{\alpha}W_{\delta,\varepsilon}
 D_{i}V=\widetilde{D_{i}v}.
 \label{eq:ch05-证明-DiV}
 \end{align}
-对每个 $i\in\{1,\cdots,n\}$，$D_{i}v\in X_{m-1}$（因为 $v$ 是 $C^{m}_{c}(\overline{\mathbb{R}^{n}_{+}})$ 中函数的极限，故 $D_{i}v$ 是这些函数的 $D_{i}$ 导数的极限），$\operatorname{spt}(D_{i}v)\subset\subset\overline{\mathbb{R}^{n}_{+}}$，且 $T_{m-1}^{+}(D_{i}v)=0$（因为 $T_{m-1}^{+}(D_{i}v)$ 的各分量是 $D^{\alpha+e_{i}}v$ 在边界上的迹，$|\alpha|\leqslant m-2$，都是 $T_{m}^{+}v$ 的分量）。由归纳假设，
+
+为把归纳假设用于 $D_{i}v$，先补两条事实。
+
+\noindent\textbf{事实 1（弱导数可交换）.} 设 $u\in W^{m,p}(\mathbb{R}^{n}_{+})$，$i\in\{1,\cdots,n\}$。则 $D_{i}u\in W^{m-1,p}(\mathbb{R}^{n}_{+})$，且对每个 $|\alpha|\leqslant m-1$，
+\begin{align*}
+D^{\alpha}(D_{i}u)=D^{\alpha+e_{i}}u
+\qquad\text{a.e. 于 }\mathbb{R}^{n}_{+}.
+\end{align*}
+
+\noindent\textit{事实 1 的证明.} 设 $\phi\in C^{\infty}_{c}(\mathbb{R}^{n}_{+})$。先对 $D_{i}u$ 用弱导数的定义，再对 $u$ 用一次弱导数的定义：
+\begin{align*}
+\int_{\mathbb{R}^{n}_{+}}D^{\alpha}(D_{i}u)\,\phi\,\mathrm{d}x
+&=(-1)^{|\alpha|}\int_{\mathbb{R}^{n}_{+}}D_{i}u\,D^{\alpha}\phi\,\mathrm{d}x
+=(-1)^{|\alpha|}\left(-\int_{\mathbb{R}^{n}_{+}}u\,D_{i}(D^{\alpha}\phi)\,\mathrm{d}x\right)\\
+&=(-1)^{|\alpha|+1}\int_{\mathbb{R}^{n}_{+}}u\,D^{\alpha+e_{i}}\phi\,\mathrm{d}x
+=(-1)^{|\alpha|+1}(-1)^{|\alpha|+1}\int_{\mathbb{R}^{n}_{+}}D^{\alpha+e_{i}}u\,\phi\,\mathrm{d}x\\
+&=\int_{\mathbb{R}^{n}_{+}}D^{\alpha+e_{i}}u\,\phi\,\mathrm{d}x,
+\end{align*}
+其中第三个等号用了 $\phi$ 光滑时经典导数可交换，即 $D_{i}D^{\alpha}\phi=D^{\alpha+e_{i}}\phi$；第四个等号用了 $D^{\alpha+e_{i}}u$ 的弱导数定义。上式对一切 $\phi\in C^{\infty}_{c}(\mathbb{R}^{n}_{+})$ 成立，由\hyperref[lemma:变分法基本原理]{变分法基本原理}即得 $D^{\alpha}(D_{i}u)=D^{\alpha+e_{i}}u$ 几乎处处于 $\mathbb{R}^{n}_{+}$。事实 1 证毕。
+
+\noindent\textbf{事实 2（$T_{m}^{+}$ 诸分量的相容性）.} 设 $u\in X_{m}$，$i\in\{1,\cdots,n\}$。则 $D_{i}u\in X_{m-1}$，且 $T_{m-1}^{+}(D_{i}u)$ 的第 $\alpha$ 个分量（$|\alpha|\leqslant m-2$）等于 $T_{m}^{+}u$ 的第 $\alpha+e_{i}$ 个分量。特别地，若 $T_{m}^{+}u=0$，则 $T_{m-1}^{+}(D_{i}u)=0$。
+
+\noindent\textit{事实 2 的证明.} 取 $u_{j}\in C^{m}_{c}(\overline{\mathbb{R}^{n}_{+}})$ 使 $u_{j}\to u$ 于 $W^{m,p}(\mathbb{R}^{n}_{+})$。对 $|\alpha|\leqslant m-1$，由于 $u_{j}$ 光滑，
+\begin{align*}
+D^{\alpha}(D_{i}u_{j})=D^{\alpha+e_{i}}u_{j}
+\longrightarrow D^{\alpha+e_{i}}u=D^{\alpha}(D_{i}u)
+\qquad\text{于 }L^{p}(\mathbb{R}^{n}_{+}),
+\end{align*}
+故 $D_{i}u_{j}\to D_{i}u$ 于 $W^{m-1,p}(\mathbb{R}^{n}_{+})$；又 $D_{i}u_{j}\in C^{m-1}_{c}(\overline{\mathbb{R}^{n}_{+}})$，故 $D_{i}u\in X_{m-1}$。由 $T_{m-1}^{+}$、$T_{m}^{+}$ 的定义（它们是按\eqref{eq:ch05-证明-半空间迹估计}的方式延拓得到的有界线性算子），
+\begin{align*}
+T_{m-1}^{+}(D_{i}u)
+=\lim_{j\to\infty}T_{m-1}^{+}(D_{i}u_{j}),
+\qquad
+T_{m}^{+}u
+=\lim_{j\to\infty}T_{m}^{+}u_{j},
+\end{align*}
+其中第一个极限在 $\prod\limits_{|\alpha|\leqslant m-2}L^{p}(\mathbb{R}^{n-1})$ 中取，第二个在 $\prod\limits_{|\beta|\leqslant m-1}L^{p}(\mathbb{R}^{n-1})$ 中取。而对每个 $j$，
+\begin{align*}
+T_{m-1}^{+}(D_{i}u_{j})
+=\bigl(D^{\alpha}(D_{i}u_{j})(\cdot,0)\bigr)_{|\alpha|\leqslant m-2}
+=\bigl(D^{\alpha+e_{i}}u_{j}(\cdot,0)\bigr)_{|\alpha|\leqslant m-2}
+\end{align*}
+恰好是 $T_{m}^{+}u_{j}=\bigl(D^{\beta}u_{j}(\cdot,0)\bigr)_{|\beta|\leqslant m-1}$ 中指标为 $\alpha+e_{i}$（$|\alpha|\leqslant m-2$）的那些分量。逐分量取极限，即得 $T_{m-1}^{+}(D_{i}u)$ 的第 $\alpha$ 个分量等于 $T_{m}^{+}u$ 的第 $\alpha+e_{i}$ 个分量。事实 2 证毕。
+
+现在对每个 $i\in\{1,\cdots,n\}$ 验证归纳假设的条件。由事实 2，$D_{i}v\in X_{m-1}$ 且 $T_{m-1}^{+}(D_{i}v)=0$。至于支集条件：$D_{i}v$ 作为弱导数只在几乎处处意义下确定，不能直接谈它的逐点支集。把 $D_{i}v$ 换成它在 $(\operatorname{spt}v)^{\mathsf c}$ 上为零的那个代表元：由于 $v=0$ 几乎处处于开集 $(\operatorname{spt}v)^{\mathsf c}$，对每个 $\phi\in C^{\infty}_{c}\bigl((\operatorname{spt}v)^{\mathsf c}\cap\mathbb{R}^{n}_{+}\bigr)$ 分部积分得
+\begin{align*}
+\int_{\mathbb{R}^{n}_{+}}D_{i}v\,\phi\,\mathrm{d}x
+=-\int_{\mathbb{R}^{n}_{+}}v\,D_{i}\phi\,\mathrm{d}x
+=0,
+\end{align*}
+故由\hyperref[lemma:变分法基本原理]{变分法基本原理}，$D_{i}v=0$ 几乎处处于 $(\operatorname{spt}v)^{\mathsf c}$。于是存在 $D_{i}v$ 的代表元（仍记为 $D_{i}v$），它在 $(\operatorname{spt}v)^{\mathsf c}$ 上恒为零，从而
+\begin{align*}
+\operatorname{spt}(D_{i}v)\subseteq\operatorname{spt}v\subset\subset\overline{\mathbb{R}^{n}_{+}}.
+\end{align*}
+由归纳假设，
 \begin{align}
 D_{i}v\in W^{m-1,p}_{0}(\mathbb{R}^{n}_{+}).
 \label{eq:ch05-证明-Div零迹}
@@ -671,7 +756,19 @@ v\in W^{m,p}_{0}(\mathbb{R}^{n}_{+}).
 v_{i}\in W^{k,p}_{0}(\mathbb{R}^{n}_{+}).
 \label{eq:ch05-证明-vi高阶}
 \end{align}
-由于 $v_{i}$ 的支集紧含于 $\overline{B_{i}^{+}}$ 且与球面片 $\partial B(0,r_{i})\cap\{y_{n}>0\}$ 有正距离，取 $\chi\in C^{\infty}_{c}(B_{i}^{+})$ 使 $\chi=1$ 于 $\operatorname{spt}v_{i}$ 的一个邻域。由\eqref{eq:ch05-证明-vi高阶}，存在 $w_{j}\in C^{\infty}_{c}(\mathbb{R}^{n}_{+})$ 使 $w_{j}\to v_{i}$ 于 $W^{k,p}(\mathbb{R}^{n}_{+})$。于是 $\chi w_{j}\in C^{\infty}_{c}(B_{i}^{+})$，且由 Leibniz 公式与 $\chi=1$ 于 $\operatorname{spt}v_{i}$ 的一个邻域，
+由于 $v_{i}$ 的支集紧含于 $\overline{B_{i}^{+}}$ 且与球面片 $\partial B(0,r_{i})\cap\{y_{n}>0\}$ 有正距离，而 $C^{\infty}_{c}(B_{i}^{+})$ 中的函数在 $\{y_{n}\leqslant0\}$ 上恒为零，故当 $\operatorname{spt}v_{i}$ 贴住平面片 $\{y_{n}=0\}$ 时，不存在 $\chi\in C^{\infty}_{c}(B_{i}^{+})$ 使 $\chi=1$ 于 $\operatorname{spt}v_{i}$ 的一个邻域。因此改取
+\begin{align*}
+\chi\in C^{\infty}_{c}(B(0,r_{i})),
+\qquad
+\chi=1\quad\text{于 }\operatorname{spt}v_{i}\text{ 的一个邻域};
+\end{align*}
+这样的 $\chi$ 不必落在 $B_{i}^{+}$ 内；它的存在性只用到 $\operatorname{spt}v_{i}$ 是开球 $B(0,r_{i})$ 的紧子集（事实上 $\operatorname{spt}v_{i}\subseteq\Phi_{i}(\operatorname{spt}\zeta_{i})$，而 $\operatorname{spt}\zeta_{i}\subset\subset W_{i}$）。由\eqref{eq:ch05-证明-vi高阶}，存在 $w_{j}\in C^{\infty}_{c}(\mathbb{R}^{n}_{+})$ 使 $w_{j}\to v_{i}$ 于 $W^{k,p}(\mathbb{R}^{n}_{+})$。于是 $\chi w_{j}\in C^{\infty}_{c}(B_{i}^{+})$，因为 $w_{j}$ 的支集是 $\mathbb{R}^{n}_{+}$ 内的紧集，与 $\{y_{n}=0\}$ 有正距离，故
+\begin{align*}
+\operatorname{spt}(\chi w_{j})
+\subseteq\operatorname{spt}\chi\cap\operatorname{spt}w_{j}
+\subset\subset B(0,r_{i})\cap\{y_{n}>0\}=B_{i}^{+}.
+\end{align*}
+且由 Leibniz 公式与 $\chi=1$ 于 $\operatorname{spt}v_{i}$ 的一个邻域，
 \begin{align}
 \chi w_{j}\longrightarrow\chi v_{i}=v_{i}
 \qquad\text{于 }W^{k,p}(\mathbb{R}^{n}_{+}).
@@ -692,7 +789,25 @@ v_{i,j}\longrightarrow v_{i}
 \begin{align*}
 u_{i,j}:=v_{i,j}\circ\Phi_{i}.
 \end{align*}
-则 $u_{i,j}\in C^{\infty}_{c}(U\cap W_{i})\subseteq C^{\infty}_{c}(U)$，且由\cref{proposition:ch05-复合Wkp}与\eqref{eq:ch05-证明-vij}，
+由于 $v_{i,j}\in C^{\infty}_{c}(B_{i}^{+})$ 而 $\Phi_{i}$ 只是 Step 2 中的 $C^{k}$ 微分同胚，复合 $u_{i,j}=v_{i,j}\circ\Phi_{i}$ 只有 $C^{k}$ 正则性，即
+\begin{align*}
+u_{i,j}\in C^{k}_{c}(U\cap W_{i})\subseteq C^{k}_{c}(U),
+\end{align*}
+不能直接断言 $u_{i,j}\in C^{\infty}_{c}(U)$。把它换成 $C^{\infty}_{c}$ 中的逼近元：由于 $\operatorname{spt}u_{i,j}=\Psi_{i}(\operatorname{spt}v_{i,j})$ 紧含于 $U\cap W_{i}$，
+\begin{align*}
+\rho_{i}:=\operatorname{dist}\bigl(\operatorname{spt}u_{i,j},\partial(U\cap W_{i})\bigr)>0.
+\end{align*}
+取 $0<\varepsilon<\rho_{i}$ 与\cref{definition:appC-磨光子}中的标准磨光子 $\eta$，令 $u_{i,j,\varepsilon}:=\eta_{\varepsilon}*u_{i,j}$，其中 $u_{i,j}$ 已零延拓到 $\mathbb{R}^{n}$。由\hyperref[theorem:appC-光滑算子的性质-6]{磨光子的性质\ref{theorem:appC-光滑算子的性质-6}}，
+\begin{align*}
+\operatorname{spt}u_{i,j,\varepsilon}
+\subseteq\operatorname{spt}u_{i,j}+\overline{B(0,\varepsilon)}
+\subset\subset U\cap W_{i},
+\end{align*}
+故 $u_{i,j,\varepsilon}\in C^{\infty}_{c}(U\cap W_{i})\subseteq C^{\infty}_{c}(U)$；又由\cref{theorem:ch05-光滑函数的局部逼近定理}（取 $U=\mathbb{R}^{n}$），$u_{i,j,\varepsilon}\to u_{i,j}$ 于 $W^{k,p}(\mathbb{R}^{n})$。取 $\varepsilon=\varepsilon_{j}>0$ 还使
+\begin{align*}
+\|u_{i,j,\varepsilon_{j}}-u_{i,j}\|_{W^{k,p}(U\cap W_{i})}<\frac{1}{j},
+\end{align*}
+并以 $u_{i,j,\varepsilon_{j}}$ 替代 $u_{i,j}$（仍记作 $u_{i,j}$）。原来的 $u_{i,j}=v_{i,j}\circ\Phi_{i}$ 由\cref{proposition:ch05-复合Wkp}与\eqref{eq:ch05-证明-vij}满足 $u_{i,j}\to\zeta_{i}u$ 于 $W^{k,p}(U)$，故替代后的序列同样满足
 \begin{align}
 u_{i,j}\longrightarrow\zeta_{i}u
 \qquad\text{于 }W^{k,p}(U).
@@ -717,9 +832,20 @@ u=\zeta_{0}u+\sum_{i=1}^{N}\zeta_{i}u\in W^{k,p}_{0}(U).
 \begin{align*}
 W^{k,p}_{0}(U)=\{u\in W^{k,p}(U):T_{k}u=0\}.
 \end{align*}
-这就是\eqref{eq:ch05-一般零迹-核}。这对 $1\leqslant p<\infty$ 证明了 (3)。
+这就是\eqref{eq:ch05-一般零迹-核}。定理证毕。
 
-\noindent$\mathbf{Step}\mathbf{9}.${\heiti $p=\infty$ 时 (1)(2) 的证明.}
+\end{proof}
+
+\begin{remark}\label{remark:ch05-pinfty零迹反例}
+{\heiti $p=\infty$ 的情形.}
+\cref{theorem:ch05-零迹函数-一般}把 $p$ 限制在 $1\leqslant p<\infty$。$p=\infty$ 时 (1)(2) 仍然成立，但 (3) 失效：定理的假设不能放宽为 $1\leqslant p\leqslant\infty$。下面先证 $p=\infty$ 时的 (1)(2)（第 (i) 段），再给出 (3) 的反例（第 (ii) 段）。
+
+\noindent\textbf{(i) $p=\infty$ 时 (1)(2) 仍成立.}
+
+在 $\prod\limits_{|\alpha|\leqslant k-1}L^{\infty}(\partial U;\sigma)$ 上取范数
+\begin{align*}
+\|(f_{\alpha})_{|\alpha|\leqslant k-1}\|:=\max\limits_{|\alpha|\leqslant k-1}\|f_{\alpha}\|_{L^{\infty}(\partial U;\sigma)}.
+\end{align*}
 
 设 $p=\infty$。取有界开集 $V$ 使 $U\subset\subset V$，并取 $V$ 为球（从而 $\partial V$ 为 $C^{\infty}$）。由\cref{theorem:ch05-扩张定理}，存在有界线性算子
 \begin{align*}
@@ -740,16 +866,16 @@ E_{k}u=u\quad\text{a.e. 于 }U,
 \|D^{\alpha}\widetilde{u}\|_{L^{\infty}(V)}+\operatorname{Lip}(D^{\alpha}\widetilde{u})
 \leqslant
 C_{\mathrm{rep}}\|D^{\alpha}\overline{u}\|_{W^{1,\infty}(V)}.
-\label{eq:ch05-证明-代表元估计}
+\label{eq:ch05-pinfty代表元估计}
 \end{align}
-由于 $\overline{u}$ 在 $V$ 外几乎处处为零，把 $\widetilde{u}$ 在 $V$ 外定义为 $0$，即得 $\mathbb{R}^{n}$ 上的连续代表元（仍记为 $\widetilde{u}$），且\eqref{eq:ch05-证明-代表元估计}对 $\mathbb{R}^{n}$ 上的 $L^{\infty}$ 范数与 Lipschitz 常数同样成立。定义
+由于 $\overline{u}$ 在 $V$ 外几乎处处为零，把 $\widetilde{u}$ 在 $V$ 外定义为 $0$，即得 $\mathbb{R}^{n}$ 上的连续代表元（仍记为 $\widetilde{u}$），且\eqref{eq:ch05-pinfty代表元估计}对 $\mathbb{R}^{n}$ 上的 $L^{\infty}$ 范数与 Lipschitz 常数同样成立。定义
 \begin{align}
 T_{k}u:=\bigl(D^{\alpha}\widetilde{u}|_{\partial U}\bigr)_{|\alpha|\leqslant k-1}.
 \label{eq:ch05-证明-pinfty定义}
 \end{align}
 若 $\overline{u}_{1},\overline{u}_{2}$ 都是 $u$ 的 $W^{k,\infty}$ 延拓，则对每个 $|\alpha|\leqslant k-1$，$D^{\alpha}\overline{u}_{1}=D^{\alpha}\overline{u}_{2}$ 于 $U$。二者都在 $\overline{U}$ 上连续，故它们在 $\partial U$ 上的值相同。因此 $T_{k}u$ 与延拓及代表元的选取无关。由 $E_{k}$ 与连续代表元的线性性，$T_{k}$ 线性。
 
-由\eqref{eq:ch05-证明-pinfty定义}与\eqref{eq:ch05-证明-代表元估计}，对每个 $|\alpha|\leqslant k-1$，
+由\eqref{eq:ch05-证明-pinfty定义}与\eqref{eq:ch05-pinfty代表元估计}，对每个 $|\alpha|\leqslant k-1$，
 \begin{align}
 \|D^{\alpha}\widetilde{u}\|_{L^{\infty}(\partial U;\sigma)}
 \leqslant
@@ -777,12 +903,11 @@ C_{\mathrm{rep}}C_{\mathrm{ext}}\|u\|_{W^{k,\infty}(U)}.
 \begin{align*}
 T_{k}u=\bigl(D^{\alpha}u|_{\partial U}\bigr)_{|\alpha|\leqslant k-1}.
 \end{align*}
-这就证明了 $p=\infty$ 时的 (1)(2)。定理证毕。
-\end{proof}
+这就证明了 $p=\infty$ 时的 (1)(2)。
 
-\begin{remark}
-{\heiti $p=\infty$ 时零迹刻画失效:}
-\cref{theorem:ch05-零迹函数-一般}(3) 只对 $1\leqslant p<\infty$ 成立；下面说明它不能推广到 $p=\infty$。取
+\noindent\textbf{(ii) $p=\infty$ 时 (3) 失效.}
+
+取
 \begin{align*}
 n=1,
 \qquad
@@ -804,7 +929,7 @@ u(x)=x^{k}(1-x)^{k}=x^{k}\sum_{l=0}^{k}\binom{k}{l}(-x)^{l},
 u^{(j)}(0)=u^{(j)}(1)=0,
 \qquad j=0,1,\cdots,k-1.
 \end{align*}
-由\cref{theorem:ch05-零迹函数-一般}(1)（取 $p=\infty$），$T_{k}u=\bigl(u^{(j)}(0),u^{(j)}(1)\bigr)_{j=0}^{k-1}=0$。
+由上段 (1) 在 $p=\infty$ 情形的结论，$T_{k}u=\bigl(u^{(j)}(0),u^{(j)}(1)\bigr)_{j=0}^{k-1}=0$。
 
 下面证明 $u\notin W^{k,\infty}_{0}(0,1)$。反设存在 $u_{m}\in C^{\infty}_{c}(0,1)$ 使得 $u_{m}\to u$ 于 $W^{k,\infty}(0,1)$。则
 \begin{align*}

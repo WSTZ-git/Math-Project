@@ -6,40 +6,29 @@
 
 \section{错误平面}\label{section:ch07-错误平面}
 
-设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 为\cref{definition:ch06-误差函数}意义下的误差函数；$W$ 为网络中可学习参数（权重与偏置）的总数，$\Omega$ 为权重空间。
+训练神经网络时，目标是确定权重与偏置的取值，使模型能对新的输入数据作出有效预测。把全部可学习参数（权重与偏置）统一记作向量 $\boldsymbol{w}$，训练任务就化为基于误差函数 $E(\boldsymbol{w})$ 的优化问题：在权重空间中寻找使 $E$ 达到最小的 $\boldsymbol{w}$。为直观理解这一优化过程，把 $E$ 的图像看作位于权重空间上方的曲面（\cref{figure:ch07-误差曲面}）。
 
-\begin{definition}[误差平面]\label{definition:ch07-误差平面}
+\begin{definition}[误差曲面]\label{definition:ch07-误差平面}
 设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$。称集合
 \begin{align}
 \mathcal{S}_{E}:=\{(\boldsymbol{w},E(\boldsymbol{w})):\boldsymbol{w}\in\Omega\}\subseteq\mathbb{R}^{W+1}
 \label{align:ch07-误差平面}
 \end{align}
-为 $E$ 的\textbf{误差平面}（error surface）；称 $\Omega$ 为\textbf{权重空间}，称 $\boldsymbol{w}\in\Omega$ 为\textbf{权重向量}。
+为 $E$ 的\textbf{误差曲面}（error surface），也称\textbf{误差平面}；称 $\Omega$ 为\textbf{权重空间}，$\boldsymbol{w}\in\Omega$ 为\textbf{权重向量}。
 \end{definition}
 
 \begin{remark}
-原书标题作“错误平面”，正文把它称为误差函数的几何图像。$\mathcal{S}_{E}$ 是 $E$ 的图像：$W=1$ 时为平面曲线，$W=2$ 时为 $\mathbb{R}^{3}$ 中的曲面，一般 $W$ 时为 $\mathbb{R}^{W+1}$ 中的 $W$ 维超曲面，并非仿射平面。
+$\mathcal{S}_{E}$ 是 $E$ 的图像：$W=1$ 时为平面曲线，$W=2$ 时为 $\mathbb{R}^{3}$ 中的曲面，一般 $W$ 时为 $\mathbb{R}^{W+1}$ 中的 $W$ 维超曲面，一般不是仿射平面。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.45\textwidth]{ch07-fig7-1-error-surface.png}
 \caption{误差函数 $E(\boldsymbol{w})$ 的图像，$\boldsymbol{w}_{A}$ 为局部极小值点、$\boldsymbol{w}_{B}$ 为全局最小值点、$\boldsymbol{w}_{C}$ 处的局部梯度为 $\nabla E$。}
 \label{figure:ch07-误差曲面}
 \end{figure}
 
-\begin{definition}[驻点]\label{definition:ch07-驻点}
-设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\Omega$ 上可微，$\boldsymbol{w}\in\Omega$。若
-\begin{align}
-\nabla E(\boldsymbol{w})=\boldsymbol{0},
-\label{align:ch07-驻点条件}
-\end{align}
-则称 $\boldsymbol{w}$ 为 $E$ 的\textbf{驻点}（stationary point）。
-\end{definition}
-
-\begin{remark}
-驻点按二阶导数可进一步分为极小点、极大点与鞍点，二次模型下的判定见\cref{proposition:ch07-二次模型极小}。
-\end{remark}
+若在权重空间中从 $\boldsymbol{w}$ 出发沿位移 $\delta\boldsymbol{w}$ 移动一小步，则误差函数的变化由一阶变分给出。
 
 \begin{proposition}[一阶变分]\label{proposition:ch07-一阶变分}
 设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\boldsymbol{w}\in\Omega$ 处可微。则当 $\delta\boldsymbol{w}\to\boldsymbol{0}$ 时
@@ -59,8 +48,10 @@ E(\boldsymbol{w}+\boldsymbol{h})=E(\boldsymbol{w})+L(\boldsymbol{h})+o(\lVert\bo
 \end{proof}
 
 \begin{remark}
-原书以 $\delta E\approx\delta\boldsymbol{w}^{\mathsf T}\nabla E(\boldsymbol{w})$ 表示\eqref{align:ch07-一阶变分}；等号仅当 $E$ 在 $\boldsymbol{w}$ 的邻域内为仿射函数时对一切 $\delta\boldsymbol{w}$ 成立，一般情形只在一阶余项意义下成立。
+把误差变化写成不带余项的 $\delta E=\delta\boldsymbol{w}^{\mathsf T}\nabla E(\boldsymbol{w})$，仅当 $E$ 在 $\boldsymbol{w}$ 的邻域内为仿射函数时对一切 $\delta\boldsymbol{w}$ 成立；一般情形下只有\eqref{align:ch07-一阶变分}成立，其余项为 $o(\lVert\delta\boldsymbol{w}\rVert)$。
 \end{remark}
+
+梯度 $\nabla E(\boldsymbol{w})$ 指向误差函数增长率最大的方向。
 
 \begin{proposition}[梯度方向与方向导数]\label{proposition:ch07-梯度方向}
 设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\boldsymbol{w}\in\Omega$ 处可微，$\boldsymbol{g}:=\nabla E(\boldsymbol{w})\neq\boldsymbol{0}$。对单位向量 $\boldsymbol{d}\in\mathbb{R}^{W}$（$\lVert\boldsymbol{d}\rVert=1$），记
@@ -97,6 +88,21 @@ D_{\boldsymbol{d}}E(\boldsymbol{w})=\boldsymbol{d}^{\mathsf T}\boldsymbol{g},
 \cref{proposition:ch07-梯度方向}把“$\nabla E(\boldsymbol{w})$ 指向误差函数增长率最大的方向”与“$-\nabla E(\boldsymbol{w})$ 是下降最快的方向”精确化为瞬时一阶方向导数的极值；它不涉及有限步长下的实际误差变化，后者见\cref{proposition:ch07-负梯度下降}。
 \end{remark}
 
+只要 $E$ 可微且最小值在权重空间内部取得，该点处的梯度必为零。梯度为零的点称为驻点，驻点可进一步分为极小点、极大点与鞍点。沿 $-\nabla E(\boldsymbol{w})$ 方向迈出一小步可以进一步减小误差。
+
+\begin{definition}[驻点]\label{definition:ch07-驻点}
+设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\Omega$ 上可微，$\boldsymbol{w}\in\Omega$。若
+\begin{align}
+\nabla E(\boldsymbol{w})=\boldsymbol{0},
+\label{align:ch07-驻点条件}
+\end{align}
+则称 $\boldsymbol{w}$ 为 $E$ 的\textbf{驻点}（stationary point）。
+\end{definition}
+
+\begin{remark}
+驻点按二阶导数可进一步分为极小点、极大点与鞍点；二次模型下的判定见\cref{proposition:ch07-二次模型极小}。
+\end{remark}
+
 \begin{proposition}[局部极小点的驻点性]\label{proposition:ch07-局部极小驻点}
 设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空开集，$E:\Omega\to\mathbb{R}$ 在 $\Omega$ 上可微，$\boldsymbol{w}^{*}\in\Omega$ 是 $E$ 的局部极小点。则
 \begin{align}
@@ -113,7 +119,7 @@ g_{i}(t):=E(\boldsymbol{w}^{*}+t\boldsymbol{e}_{i}).
 \end{proof}
 
 \begin{remark}
-$\Omega$ 为开集的条件不可去掉。取 $\Omega=[0,1]$、$E(w)=w$、$w^{*}=0$，则 $w^{*}$ 是 $E$ 在 $\Omega$ 上的局部极小点，但 $E'(0)=1\neq0$。
+$\Omega$ 为开集的条件不可去掉。取 $\Omega=[0,1]$、$E(w)=w$、$w^{*}=0$，则 $w^{*}$ 是 $E$ 在 $\Omega$ 上的局部极小点，但 $E$ 在 $0$ 处的右导数为 $1\neq0$。
 \end{remark}
 
 \begin{proposition}[负梯度方向的下降性]\label{proposition:ch07-负梯度下降}
@@ -141,7 +147,11 @@ E(\boldsymbol{w}-\eta\boldsymbol{g})-E(\boldsymbol{w})
 \cref{proposition:ch07-负梯度下降}只保证充分小步长下误差下降；步长超过某个阈值时 $E(\boldsymbol{w}-\eta\boldsymbol{g})$ 可能大于 $E(\boldsymbol{w})$，这是\cref{section:ch07-收敛}讨论学习率上界的出发点。
 \end{remark}
 
-\begin{definition}[极小点、全局最小值点与局部极小值点]\label{definition:ch07-全局与局部极小}
+然而，误差函数通常对权重和偏置有高度非线性的依赖，因此权重空间中使梯度为零（或数值非常小）的点有很多。对于任意局部极小值点，权重空间中通常还存在其他等效的局部极小值点。例如，在具有 $M$ 个隐藏单元的两层网络中，权重空间中每个点都属于 $M!\times2^{M}$ 个等效点组成的集合（\cref{subsection:ch06-权重空间的对称性}）。
+
+权重空间中还可能有多个本质上并不等效的驻点，尤其是有多个互不等效的局部极小值点。在整个权重空间上，对应于误差函数最小取值的极小值点称为\textbf{全局最小值点}（global minimum），其余对应于较高误差函数值的极小值点称为\textbf{局部极小值点}（local minima）。
+
+\begin{definition}[局部极小点、全局最小值点与局部极小值点]\label{definition:ch07-全局与局部极小}
 设 $W\in\mathbb{N}$，$\Omega\subseteq\mathbb{R}^{W}$ 为非空集合，$E:\Omega\to\mathbb{R}$，$\boldsymbol{w}^{*}\in\Omega$。
 \begin{enumerate}[(i)]
 \item 若存在 $\varepsilon>0$，使得对一切满足 $\lVert\boldsymbol{w}-\boldsymbol{w}^{*}\rVert<\varepsilon$ 的 $\boldsymbol{w}\in\Omega$ 有 $E(\boldsymbol{w}^{*})\leqslant E(\boldsymbol{w})$，则称 $\boldsymbol{w}^{*}$ 为 $E$ 的\textbf{局部极小点}；若进一步存在 $\varepsilon>0$，使得对一切满足 $0<\lVert\boldsymbol{w}-\boldsymbol{w}^{*}\rVert<\varepsilon$ 的 $\boldsymbol{w}\in\Omega$ 有 $E(\boldsymbol{w}^{*})<E(\boldsymbol{w})$，则称 $\boldsymbol{w}^{*}$ 为 $E$ 的\textbf{严格局部极小点}。
@@ -151,14 +161,16 @@ E(\boldsymbol{w}-\eta\boldsymbol{g})-E(\boldsymbol{w})
 \end{definition}
 
 \begin{remark}
-原书把“对应于误差函数最小取值的极小值点”称为全局最小值点，把其余极小值点称为局部极小值点；\cref{definition:ch07-全局与局部极小}沿用这一术语，因此全局最小值点本身虽是局部极小点，却不称为局部极小值点。全局最小值点若存在未必唯一。
+按上述术语，全局最小值点本身也是局部极小点，但不称为局部极小值点；“局部极小值点”专指不是全局最小值点的局部极小点。全局最小值点若存在未必唯一。
 \end{remark}
 
 \begin{remark}
-原书以具有 $M$ 个隐藏单元的两层网络为例指出，权重空间中每个点都属于 $M!\times2^{M}$ 个等效点组成的集合（\cref{subsection:ch06-权重空间的对称性}），故局部极小值点通常成族出现。原书还提到，深度网络的误差曲面可能极为复杂，早期认为梯度方法会陷入性能较差的局部极小值，但实践中大型网络从不同初始化通常收敛到性能相近的解（\cref{subsection:ch09-双重下降}）；后一说法是经验性观察，不是本节的数学结论。
+深度神经网络的误差曲面形态可能极为复杂，早期认为基于梯度的优化方法会陷入性能欠佳的局部极小值区域；实践中大型网络从不同初始化通常收敛到性能相近的解（\cref{subsection:ch09-双重下降}）。这是经验性观察：它说明较差的局部极小值在实践中未必是主要障碍，并不排除某些初始化导致训练失败。
 \end{remark}
 
 \subsection{局部二次近似}\label{subsection:ch07-局部二次近似}
+
+为深入理解优化问题以及各种优化技术，可以对误差函数作局部二次近似：在权重空间中某点 $\hat{\boldsymbol{w}}$ 的邻域内对 $E$ 作 Taylor 展开，保留到二阶项并省略三阶及更高阶项。
 
 \begin{definition}[黑塞矩阵]\label{definition:ch07-黑塞矩阵}
 设 $W\in\mathbb{N}$，$E$ 在 $\hat{\boldsymbol{w}}\in\mathbb{R}^{W}$ 的某邻域内二阶连续可微。$W\times W$ 矩阵
@@ -199,7 +211,7 @@ Q_{\hat{\boldsymbol{w}}}(\boldsymbol{w})
 \end{definition}
 
 \begin{remark}
-$\boldsymbol{b}$ 是 $E$ 在 $\hat{\boldsymbol{w}}$ 处的梯度，$\boldsymbol{H}$ 是 $E$ 在 $\hat{\boldsymbol{w}}$ 处的黑塞矩阵。当 $\boldsymbol{H}=\boldsymbol{0}$ 时，$Q_{\hat{\boldsymbol{w}}}$ 退化为仿射函数。
+若网络中共有 $W$ 个可学习参数，则 $\boldsymbol{w}$ 与 $\boldsymbol{b}$ 为 $W$ 维向量，$\boldsymbol{H}$ 为 $W\times W$ 矩阵。$\boldsymbol{b}$ 是 $E$ 在 $\hat{\boldsymbol{w}}$ 处的梯度，$\boldsymbol{H}$ 是 $E$ 在 $\hat{\boldsymbol{w}}$ 处的黑塞矩阵；当 $\boldsymbol{H}=\boldsymbol{0}$ 时，$Q_{\hat{\boldsymbol{w}}}$ 退化为仿射函数。
 \end{remark}
 
 \begin{proposition}[局部二次近似与梯度近似]\label{proposition:ch07-二次近似}
@@ -237,8 +249,19 @@ E(\hat{\boldsymbol{w}}+\boldsymbol{h})
 \end{proof}
 
 \begin{remark}
-原书\eqref{align:ch07-Taylor展开}省略三阶及更高阶项并写作近似；\eqref{align:ch07-Taylor展开}的精确内容是余项为 $o(\lVert\boldsymbol{h}\rVert^{2})$。\eqref{align:ch07-梯度近似}是梯度的近似，不是恒等式；仅在 $\boldsymbol{H}=\boldsymbol{0}$ 时对一切 $\boldsymbol{h}$ 成立。
+\eqref{align:ch07-Taylor展开}的精确内容是其余项为 $o(\lVert\boldsymbol{h}\rVert^{2})$；\eqref{align:ch07-梯度近似}是梯度的近似，对一般 $E$ 不是恒等式。当 $E$ 本身为二次函数时，其梯度为仿射函数，\eqref{align:ch07-梯度近似}对一切 $\boldsymbol{h}$ 成为恒等式。对于足够接近 $\hat{\boldsymbol{w}}$ 的 $\boldsymbol{w}$，\eqref{align:ch07-Taylor展开}与\eqref{align:ch07-梯度近似}分别给出误差及其梯度的合理近似。
 \end{remark}
+
+考虑 $E$ 的一个驻点 $\boldsymbol{w}^{*}$。在该点梯度为零，二次近似 \eqref{align:ch07-局部二次近似}没有线性项，简化为
+\begin{align*}
+Q(\boldsymbol{w})
+=E(\boldsymbol{w}^{*})
++\frac{1}{2}(\boldsymbol{w}-\boldsymbol{w}^{*})^{\mathsf T}
+\boldsymbol{H}(\boldsymbol{w}-\boldsymbol{w}^{*}),
+\qquad
+\boldsymbol{w}\in\mathbb{R}^{W},
+\end{align*}
+其中 $\boldsymbol{H}:=\nabla\nabla E(\boldsymbol{w}^{*})$。为从几何上解释这一表达式，考虑黑塞矩阵的特征方程。
 
 \begin{proposition}[二次型的特征展开]\label{proposition:ch07-对角化}
 设 $W\in\mathbb{N}$，$\boldsymbol{H}$ 为 $W$ 阶实对称矩阵，$\boldsymbol{u}_{1},\cdots,\boldsymbol{u}_{W}$ 为 $\mathbb{R}^{W}$ 的一组正交规范基，且
@@ -285,8 +308,10 @@ Q(\boldsymbol{w})-E(\boldsymbol{w}^{*})
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch07-特征展开}可视为坐标变换：原点平移到 $\boldsymbol{w}^{*}$，坐标轴与特征向量 $\boldsymbol{u}_{i}$ 对齐；正交矩阵的列由 $\boldsymbol{u}_{1},\cdots,\boldsymbol{u}_{W}$ 组成（\cref{section:appA-特征向量}）。\eqref{align:ch07-对角化}即原书式（7.11），其证明见\cref{exercise:ch07-01}。
+\eqref{align:ch07-特征展开}可视为坐标变换：原点平移到 $\boldsymbol{w}^{*}$，坐标轴与特征向量 $\boldsymbol{u}_{i}$ 对齐；正交矩阵的列由 $\boldsymbol{u}_{1},\cdots,\boldsymbol{u}_{W}$ 组成（\cref{section:appA-特征向量}）。\eqref{align:ch07-对角化}的证明见\cref{exercise:ch07-01}。
 \end{remark}
+
+\eqref{align:ch07-对角化}给出了误差函数沿各特征方向的分解。固定 $i$，令其余 $\alpha_{j}=0$ 并改变 $\alpha_{i}$，相当于把 $\boldsymbol{w}$ 沿 $\boldsymbol{u}_{i}$ 方向移动、远离 $\boldsymbol{w}^{*}$。若对应的特征值 $\lambda_{i}>0$，误差函数值增大；若 $\lambda_{i}<0$，误差函数值减小。因此，若所有特征值都是正的，则 $\boldsymbol{w}^{*}$ 是局部极小点；若所有特征值都是负的，则 $\boldsymbol{w}^{*}$ 是局部极大点；若特征值有正有负，则 $\boldsymbol{w}^{*}$ 是鞍点。
 
 \begin{definition}[正定、半正定与负定矩阵]\label{definition:ch07-正定矩阵}
 设 $W\in\mathbb{N}$，$\boldsymbol{H}$ 为 $W$ 阶实对称矩阵。
@@ -304,7 +329,7 @@ Q(\boldsymbol{w})-E(\boldsymbol{w}^{*})
 \end{definition}
 
 \begin{remark}
-原书\eqref{align:ch07-正定二次型}写作“对于所有的 $\boldsymbol{v}$”而未排除 $\boldsymbol{v}=\boldsymbol{0}$；$\boldsymbol{v}=\boldsymbol{0}$ 时二次型恒为零，故正定性必须限定 $\boldsymbol{v}\neq\boldsymbol{0}$。
+二次型在 $\boldsymbol{v}=\boldsymbol{0}$ 处恒为零，因此正定性只对非零向量要求严格正；正定性的定义中排除 $\boldsymbol{v}=\boldsymbol{0}$ 是必要的。
 \end{remark}
 
 \begin{proposition}[正定性与特征值]\label{proposition:ch07-正定特征值}
@@ -372,10 +397,6 @@ Q(\boldsymbol{w}_{2})-Q(\boldsymbol{w}^{*})=\frac{1}{2}\lambda_{l}t^{2}<0.
 故 $\boldsymbol{w}^{*}$ 是鞍点。
 \end{proof}
 
-\begin{remark}
-\cref{proposition:ch07-二次模型极小}是原书“若所有特征值为正则 $\boldsymbol{w}^{*}$ 为局部极小值、若所有特征值为负则为局部极大值、若有正有负则为鞍点”的精确表述。原书随后把它写成一般误差函数的“充分必要条件”；对一般 $E$ 该说法不成立，见\cref{proposition:ch07-局部极小二阶}后的\cref{remark:ch07-二阶条件}。
-\end{remark}
-
 \begin{proposition}[局部极小的二阶条件]\label{proposition:ch07-局部极小二阶}
 设 $W\in\mathbb{N}$，$E$ 在 $\boldsymbol{w}^{*}\in\mathbb{R}^{W}$ 的某邻域内二阶连续可微，$\nabla E(\boldsymbol{w}^{*})=\boldsymbol{0}$，$\boldsymbol{H}:=\nabla\nabla E(\boldsymbol{w}^{*})$。
 \begin{enumerate}[(i)]
@@ -405,7 +426,7 @@ g_{i}''(0)=\boldsymbol{u}_{i}^{\mathsf T}\boldsymbol{H}\boldsymbol{u}_{i}=\lambd
 \end{proof}
 
 \begin{remark}\label{remark:ch07-二阶条件}
-原书称“梯度在 $\boldsymbol{w}^{*}$ 处为零且 $\boldsymbol{H}$ 正定”是局部极小值的充分必要条件；该结论对二次模型\eqref{align:ch07-极小点展开}成立（\cref{proposition:ch07-二次模型极小}），对一般 $E$ 不成立。取 $E(w)=w^{4}$、$w^{*}=0$：$\nabla E(0)=0$，$E''(0)=0$ 非正定，但 $0$ 是严格局部极小点。一般情形下只有\cref{proposition:ch07-局部极小二阶}(i) 的充分性与 (ii) 的必要性。
+对一般的误差函数 $E$，$\nabla E(\boldsymbol{w}^{*})=\boldsymbol{0}$ 且 $\boldsymbol{H}$ 正定只是 $\boldsymbol{w}^{*}$ 为严格局部极小点的充分条件，并非必要条件。例如 $E(w)=w^{4}$、$w^{*}=0$：$\nabla E(0)=0$，$E''(0)=0$ 非正定，但 $0$ 是严格局部极小点。一般情形下只有\cref{proposition:ch07-局部极小二阶}(i) 的充分性与 (ii) 的必要性成立；对二次模型\eqref{align:ch07-极小点展开}，\cref{proposition:ch07-二次模型极小}给出充要条件。
 \end{remark}
 
 \begin{proposition}[二次模型的等高线]\label{proposition:ch07-等高线}
@@ -423,10 +444,10 @@ g_{i}''(0)=\boldsymbol{u}_{i}^{\mathsf T}\boldsymbol{H}\boldsymbol{u}_{i}=\lambd
 \end{proof}
 
 \begin{remark}
-半轴长 $\sqrt{2c/\lambda_{i}}$ 与 $\sqrt{\lambda_{i}}$ 成反比：特征值越小，等高线沿该特征向量方向拉得越长；这正是\cref{figure:ch07-等高线椭圆}与\cref{section:ch07-收敛}中“狭长山谷”的来源。\cref{proposition:ch07-等高线}即\cref{exercise:ch07-06}。
+半轴长 $\sqrt{2c/\lambda_{i}}$ 与 $\sqrt{\lambda_{i}}$ 成反比：特征值越小，等高线沿该特征向量方向拉得越长；这正是\cref{figure:ch07-等高线椭圆}所示狭长等高线的来源，也是\cref{section:ch07-收敛}中条件数影响收敛速度的几何原因。\cref{proposition:ch07-等高线}即\cref{exercise:ch07-06}。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{ch07-fig7-2-contours.png}
 \caption{局部极小值 $\boldsymbol{w}^{*}$ 邻域内的二次近似：恒定误差的等高线为椭圆，其轴与黑塞矩阵的特征向量 $\boldsymbol{u}_{i}$ 对齐，长度与相应特征值 $\lambda_{i}$ 的平方根成反比。}

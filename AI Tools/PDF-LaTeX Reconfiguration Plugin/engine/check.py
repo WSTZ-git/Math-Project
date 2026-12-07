@@ -39,7 +39,7 @@ import unicodedata
 import zlib
 from pathlib import Path
 
-ENGINE_VERSION = "1.3.0"
+ENGINE_VERSION = "1.4.1"
 CONFIG_NAME = "texbook.json"
 LEDGER_DIR = "audit"
 SOURCE_DIR = "audit/source"
@@ -3083,7 +3083,7 @@ def build_project(root, clean=False, passes=None):
                  % (command[0], rc), tail=tail[-20:])
         return rc
 
-    xelatex_cmd = [engine, "-interaction=nonstopmode", "-halt-on-error", main_rel]
+    xelatex_cmd = [engine, "-synctex=1", "-interaction=nonstopmode", "-halt-on-error", main_rel]
     step(xelatex_cmd)
     bcf = root / (stem + ".bcf")
     if bcf.is_file():
@@ -3096,6 +3096,11 @@ def build_project(root, clean=False, passes=None):
     if not pdf.is_file():
         write_text(root / "audit" / "build-summary.txt", "\n".join(lines) + "\n")
         fail("BUILD_NO_PDF", "构建结束但没有生成 %s" % pdf)
+    synctex = root / (stem + ".synctex.gz")
+    lines.append("synctex=%s" % synctex)
+    if not synctex.is_file():
+        write_text(root / "audit" / "build-summary.txt", "\n".join(lines) + "\n")
+        fail("BUILD_NO_SYNCTEX", "构建结束但没有生成 SyncTeX 文件 %s；请用 -synctex=1 重新构建" % synctex)
     info = final_pdf_report(root, cfg)
     lines.extend([
         "pdf=%s" % pdf,

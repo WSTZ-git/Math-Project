@@ -21,12 +21,33 @@
 \mathcal{A}:\mathcal{X}\to2^{\mathcal{C}}\setminus\{\varnothing\}
 \label{align:ch05-分类规则}
 \end{align}
-称为输入空间上的\textbf{分类规则}。对 $\boldsymbol{x}\in\mathcal{X}$，称 $\mathcal{A}(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的\textbf{归属集}；若 $C_k\in\mathcal{A}(\boldsymbol{x})$，则称 $\boldsymbol{x}$ \textbf{归入}类 $C_k$。若 $\lvert\mathcal{A}(\boldsymbol{x})\rvert=1$ 对一切 $\boldsymbol{x}\in\mathcal{X}$ 成立，则称 $\mathcal{A}$ 为\textbf{单值分类规则}，此时 $\mathcal{A}$ 等同于映射 $f:\mathcal{X}\to\mathcal{C}$，$\boldsymbol{x}$ 的归属集为 $\{f(\boldsymbol{x})\}$。
+称为输入空间上的\textbf{分类规则}。对 $\boldsymbol{x}\in\mathcal{X}$，称 $\mathcal{A}(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的\textbf{归属集}；若 $C_k\in\mathcal{A}(\boldsymbol{x})$，则称 $\boldsymbol{x}$ \textbf{归入}类 $C_k$。若 $\lvert\mathcal{A}(\boldsymbol{x})\rvert=1$ 对一切 $\boldsymbol{x}\in\mathcal{X}$ 成立，则称 $\mathcal{A}$ 为\textbf{单值分类规则}。此时 $\mathcal{A}$ 等同于映射 $f:\mathcal{X}\to\mathcal{C}$，$\boldsymbol{x}$ 的归属集为 $\{f(\boldsymbol{x})\}$。
 \end{definition}
 
 \begin{definition}[分类问题]\label{definition:ch05-分类问题}
 设 $\mathcal{X}$ 为输入空间，$\mathcal{C}$ 为类集。称确定一个分类规则 $\mathcal{A}:\mathcal{X}\to2^{\mathcal{C}}\setminus\{\varnothing\}$ 的问题为 $\mathcal{X}$ 上的\textbf{分类问题}。
 \end{definition}
+
+\begin{definition}[决策规则]\label{definition:ch05-决策规则}
+设 $\mathcal{X}$ 为输入空间，$\mathsf{A}$ 为非空集合，称为\textbf{行动空间}。映射
+\begin{align}
+g:\mathcal{X}\to\mathsf{A}
+\label{align:ch05-决策规则}
+\end{align}
+称为\textbf{决策规则}（decision rule）；对 $\boldsymbol{x}\in\mathcal{X}$，称 $g(\boldsymbol{x})$ 为\textbf{决策}。
+\end{definition}
+
+\begin{definition}[分类器]\label{definition:ch05-分类器}
+设 $\mathcal{X}$ 为输入空间，$\mathcal{C}=\{C_1,\cdots,C_K\}$ 为类标签集。行动空间为 $\mathcal{C}$ 的决策规则 $f:\mathcal{X}\to\mathcal{C}$ 称为\textbf{分类器}（classifier）；对 $\boldsymbol{x}\in\mathcal{X}$，称 $f(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的\textbf{预测类}。设 $a_{\mathrm{rej}}\notin\mathcal{C}$。若行动空间为 $\mathcal{C}\cup\{a_{\mathrm{rej}}\}$，则称相应的决策规则为\textbf{带拒绝选项的分类器}；若允许一个输入对应多个候选类，则称多值分类规则 $\mathcal{A}:\mathcal{X}\to2^{\mathcal{C}}\setminus\{\varnothing\}$ 为\textbf{多值分类器}。
+\end{definition}
+
+\begin{definition}[判别函数]\label{definition:ch05-判别函数}
+设 $\mathcal{A}$ 为单值分类规则，$f:\mathcal{X}\to\mathcal{C}$ 为与之等同的映射。称 $f$ 为\textbf{判别函数}（discriminant function）。
+\end{definition}
+
+\begin{remark}\label{remark:ch05-分类器与判别函数}
+分类器与判别函数都是单值映射 $f:\mathcal{X}\to\mathcal{C}$。称“判别函数”时强调 $f$ 直接给出分类结果，不经过后验概率或损失最小化；称“分类器”时只强调它是一个从输入到类的决策规则。一般决策规则允许任意行动空间；本章的决策只涉及分类，故决策规则取行动空间 $\mathcal{C}$ 时就是分类器；允许拒绝时行动空间为 $\mathcal{C}\cup\{a_{\mathrm{rej}}\}$。
+\end{remark}
 
 \begin{definition}[带类标签数据集]\label{definition:ch05-数据集}
 设 $\mathcal{X}=\mathbb{R}^{D}$ 为输入空间，$\mathcal{C}$ 为类集，$N\geqslant1$ 为整数。有限序列
@@ -59,12 +80,12 @@
 (ii) 对 $\boldsymbol{x}\in\mathcal{X}$，由 $\mathcal{A}(\boldsymbol{x})\neq\varnothing$ 存在 $C_k\in\mathcal{A}(\boldsymbol{x})$，即 $\boldsymbol{x}\in\mathcal{R}_k$；故左端包含右端，反向包含由 $\mathcal{R}_k\subseteq\mathcal{X}$ 得到。
 \end{proof}
 
+\begin{remark}\label{remark:ch05-单值划分}
+最常见的场景中类互不相交，每个输入只归入一个类；此时分类规则是单值的，各决策区域构成输入空间的一个划分（\cref{proposition:ch05-单值划分}）。归属集为空或含多个类的情形出现在平局处，例如\cref{definition:ch05-线性判别式}的平局点。
+\end{remark}
+
 \begin{definition}[决策边界与决策面]\label{definition:ch05-决策边界}
-设 $\mathcal{A}$ 为输入空间 $\mathcal{X}=\mathbb{R}^{D}$ 上的分类规则，$\mathcal{R}_k$ 为其决策区域。称
-\begin{align}
-\partial\mathcal{R}_k:=\operatorname{cl}(\mathcal{R}_k)\cap\operatorname{cl}(\mathcal{X}\setminus\mathcal{R}_k)
-\label{align:ch05-决策边界}
-\end{align}
+设 $\mathcal{A}$ 为输入空间 $\mathcal{X}=\mathbb{R}^{D}$ 上的分类规则，$\mathcal{R}_k$ 为其决策区域。称$\mathcal{R}_k$的边界$\partial\mathcal{R}_k$
 为类 $C_k$ 的\textbf{决策边界}（decision boundary）；称
 \begin{align}
 S(\mathcal{A}):=\bigcup_{k=1}^{K}\partial\mathcal{R}_k
@@ -88,9 +109,14 @@ H=\boldsymbol{x}_0+V:=\{\boldsymbol{x}_0+\boldsymbol{v}:\boldsymbol{v}\in V\}.
 H=\{\boldsymbol{x}\in\mathbb{R}^{D}:\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}+w_0=0\}.
 \label{align:ch05-超平面}
 \end{align}
-此时 $\boldsymbol{w}$ 是 $H$ 的法向量。若 $(\boldsymbol{w}',w_0')$ 也给出 \eqref{align:ch05-超平面}，则存在 $\lambda\neq0$ 使 $\boldsymbol{w}'=\lambda\boldsymbol{w}$，$w_0'=\lambda w_0$。
+此时 $\boldsymbol{w}$ 是 $H$ 的法向量。若存在$\boldsymbol{w}'\in\mathbb{R}^{D}\setminus\{\boldsymbol{0}\}$ 与 $w_0'\in\mathbb{R}$,使
+\begin{align*}
+H=\{\boldsymbol{x}\in\mathbb{R}^{D}:\boldsymbol{w}'^{\mathsf{T}}\boldsymbol{x}+w_0'=0\}.
+\end{align*}
+则存在 $\lambda\neq0$ 使 $\boldsymbol{w}'=\lambda\boldsymbol{w}$，$w_0'=\lambda w_0$。
 \end{proposition}
 \begin{proof}
+
 设 $H=\boldsymbol{x}_0+V$，$\dim V=D-1$。令 $V^{\perp}:=\{\boldsymbol{u}\in\mathbb{R}^{D}:\boldsymbol{u}^{\mathsf{T}}\boldsymbol{v}=0\ \text{对一切}\ \boldsymbol{v}\in V\}$。由 $\dim V^{\perp}=D-\dim V=1$，任取 $\boldsymbol{u}\in V^{\perp}\setminus\{\boldsymbol{0}\}$，则 $V^{\perp}=\operatorname{span}\{\boldsymbol{u}\}$。于是
 \begin{align*}
 \boldsymbol{x}\in H\iff\boldsymbol{x}-\boldsymbol{x}_0\in V\iff\boldsymbol{u}^{\mathsf{T}}(\boldsymbol{x}-\boldsymbol{x}_0)=0
@@ -122,9 +148,9 @@ t_n=C_2\iff\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}_n+w_0<0,
 则称 $\mathcal{D}_N$ 关于超平面 \eqref{align:ch05-超平面} \textbf{线性可分}（linearly separable）。
 \end{definition}
 
-\begin{definition}[判别函数]\label{definition:ch05-判别函数}
-设 $\mathcal{A}$ 为单值分类规则，$f:\mathcal{X}\to\mathcal{C}$ 为与之等同的映射。称 $f$ 为\textbf{判别函数}（discriminant function）。
-\end{definition}
+\begin{remark}\label{remark:ch05-线性分类}
+线性分类模型的决策面是输入向量的线性函数，即 $(D-1)$ 维超平面（\cref{definition:ch05-线性决策面}）。这类模型可以应用于非线性可分数据集，但此时并非所有输入向量都能被正确分类；只有线性可分的数据集才能被某个线性决策面精确分类（\cref{definition:ch05-线性可分}）。
+\end{remark}
 
 \begin{definition}[类条件密度]\label{definition:ch05-类条件密度}
 设 $(\boldsymbol{x},C)$ 的联合分布关于 Lebesgue 测度有密度 $p(\boldsymbol{x},C_k)$，先验概率 $\pi_k:=p(C_k)>0$。称
@@ -135,11 +161,11 @@ p(\boldsymbol{x}\mid C_k):=\frac{p(\boldsymbol{x},C_k)}{\pi_k}
 为类 $C_k$ 的\textbf{类条件密度}。
 \end{definition}
 
-\begin{proposition}[Bayes 后验]\label{proposition:ch05-Bayes后验}
+\begin{proposition}[Bayes后验]\label{proposition:ch05-Bayes后验}
 设 $(\boldsymbol{x},C)$ 的联合分布由先验概率 $\pi_k:=p(C_k)>0$ 与类条件密度 $p(\boldsymbol{x}\mid C_k)$ 给出，$\boldsymbol{x}$ 的边缘密度为 $p(\boldsymbol{x})$，且 $p(\boldsymbol{x})>0$。则
 \begin{align}
 p(\boldsymbol{x})=\sum_{j=1}^{K}\pi_j\,p(\boldsymbol{x}\mid C_j),\qquad
-p(C_k\mid\boldsymbol{x})=\frac{\pi_k\,p(\boldsymbol{x}\mid C_k)}{\sum_{j=1}^{K}\pi_j\,p(\boldsymbol{x}\mid C_j)}.
+p(C_k\mid\boldsymbol{x})=\frac{\pi_k\,p(\boldsymbol{x}\mid C_k)}{\sum\limits_{j=1}^{K}\pi_j\,p(\boldsymbol{x}\mid C_j)}.
 \label{align:ch05-Bayes后验}
 \end{align}
 \end{proposition}
@@ -148,7 +174,7 @@ p(C_k\mid\boldsymbol{x})=\frac{\pi_k\,p(\boldsymbol{x}\mid C_k)}{\sum_{j=1}^{K}\
 \begin{align*}
 p(\boldsymbol{x})=\sum_{j=1}^{K}p(\boldsymbol{x},C_j)=\sum_{j=1}^{K}p(\boldsymbol{x}\mid C_j)\pi_j,
 \end{align*}
-且 $p(C_k\mid\boldsymbol{x})=p(\boldsymbol{x},C_k)/p(\boldsymbol{x})=\pi_kp(\boldsymbol{x}\mid C_k)/p(\boldsymbol{x})$。将第一式代入第二式即得。
+且 $p(C_k\mid\boldsymbol{x})=\frac{p(\boldsymbol{x},C_k)}{p(\boldsymbol{x})}=\pi_kp(\boldsymbol{x}\mid C_k)/p(\boldsymbol{x})$。将第一式代入第二式即得。
 \end{proof}
 
 \begin{definition}[判别概率模型]\label{definition:ch05-判别概率模型}
@@ -169,17 +195,6 @@ p(\boldsymbol{x})=\sum_{j=1}^{K}p(\boldsymbol{x},C_j)=\sum_{j=1}^{K}p(\boldsymbo
 为\textbf{生成概率模型}，也称\textbf{生成式模型}；由训练数据确定 $\theta$ 后按\cref{proposition:ch05-Bayes后验}计算后验概率的分类方法称为\textbf{生成式方法}。
 \end{definition}
 
-\begin{remark}\label{remark:ch05-决策区域划分}
-原书指出，最常见的场景中类互不相交、每个输入只归入一个类。按\cref{definition:ch05-决策区域}，决策区域一般可以相交；\cref{proposition:ch05-单值划分}表明单值分类规则是决策区域构成划分的特例。多值分类规则出现在\cref{subsection:ch05-多分类}的平局情形与二分类判别函数的组合中。
-\end{remark}
-
-\begin{remark}\label{remark:ch05-线性决策面}
-原书说“决策面是输入向量的线性函数”。严格地说，给出决策面的是仿射函数 $y(\boldsymbol{x})=\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}+w_0$，决策面是它的零水平集 \eqref{align:ch05-线性决策面}。二分类时\cref{proposition:ch05-决策面超平面}证明该零水平集就是超平面；多分类时每一对类之间的边界是超平面，而整个决策面是若干超平面的并的子集（\cref{subsection:ch05-多分类}）。\cref{definition:ch05-线性可分}要求每个训练点严格位于决策面的正确一侧，即没有训练点落在决策面上。
-\end{remark}
-
-\begin{remark}\label{remark:ch05-三种解法}
-原书把分类问题的解法分为三类：判别函数、判别概率模型与生成概率模型，三者的复杂度依次递减，详见\cref{subsection:ch05-推理和决策}。\cref{definition:ch05-判别函数,definition:ch05-判别概率模型,definition:ch05-生成概率模型}分别给出这三类对象的形式定义。
-\end{remark}
 
 \subfile{Chapter-05/section-01.tex}
 \subfile{Chapter-05/section-02.tex}

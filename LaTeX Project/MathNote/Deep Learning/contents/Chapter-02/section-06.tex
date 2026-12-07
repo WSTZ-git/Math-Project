@@ -6,15 +6,23 @@
 
 \section{贝叶斯概率}\label{section:ch02-Bayes概率}
 
+在探讨\cref{figure:ch02-弯曲硬币}中的弯曲硬币示例时，以随机、可重复事件的频率介绍了概率的概念，例如硬币落地时凹面朝上的概率；这称为概率的经典（classical）或频率学派（frequentist）解释。同时还介绍了更通用的贝叶斯（Bayesian）观点，即概率提供了对不确定性的量化。在这种情况下，所说的不确定性是指硬币的凹面是正面还是反面。
+
 \begin{remark}\label{remark:ch02-Cox}
-\cref{definition:ch02-概率解释}把概率解释为对不确定性的量化。Cox（1946）证明：若用数值表示信念程度，并要求它满足若干编码常识的公理，则可唯一导出一组运算规则，这些规则等同于加和法则与乘积法则。因此把这样的量称为（贝叶斯）概率是有依据的，而不只是约定。
+使用概率来表示不确定性是不可避免的，而非临时选择，因为需要尊重常识并做出理性和连贯的推断。Cox（1946）指出，如果用数值来表示信念的程度，并通过一组编码了信念等常识性质的简单公理来约束它，那么操作信念程度的法则就唯一确定，且等同于概率的加和法则和乘积法则。因此，将这些量称为（贝叶斯）概率是自然的，而不只是约定。
 \end{remark}
+
+对于之前假设的弯曲硬币，在没有更多信息的情况下，假设硬币凹面为正面的概率是 $0.5$。如果现在得知了几次抛硬币的结果，那么在直觉上，这似乎应该能提供一些信息来帮助判断硬币凹面是否为正面。例如，假设看到硬币多次抛掷后反面朝上的次数远多于正面朝上的次数；考虑到硬币更有可能凹面朝上，这为凹面更有可能是反面提供了证据。事实上，这种直觉是正确的，而且进一步讲，可以使用概率法则来量化这一点（见\cref{exercise:ch02-40}）。现在，贝叶斯定理有了新的意义：可以通过结合抛掷硬币提供的数据，将凹面是正面的先验概率转换为后验概率。
 
 \begin{remark}\label{remark:ch02-贝叶斯迭代}
-在\cref{figure:ch02-弯曲硬币}的示例中，设“凹面是正面”的先验概率为 $0.5$。观测到若干次抛掷结果后，由\cref{theorem:ch02-Bayes定理}可把先验概率更新为后验概率；把该后验概率作为新的先验再结合新数据，即得迭代更新（见\cref{exercise:ch02-40}）。最大似然在一枚正常硬币连续 $3$ 次正面朝上时给出正面概率 $1$；贝叶斯方法在任意合理先验下不会给出这种极端结论（见第 3 章）。
+在\cref{figure:ch02-弯曲硬币}的示例中，设“凹面是正面”的先验概率为 $0.5$。观测到若干次抛掷结果后，由\cref{theorem:ch02-Bayes定理}可把先验概率更新为后验概率；把该后验概率作为新的先验再结合新数据，即得迭代更新（见\cref{exercise:ch02-40}）。
 \end{remark}
 
+贝叶斯观点的一个方面是，先验知识的引入是自然的。例如，假设一个看起来正常的硬币被抛掷 $3$ 次，并且每次的结果都是正面朝上。最大似然估计给出抛掷后硬币正面朝上的概率是 $1$（见第 3 章），这表明未来所有的抛掷结果都会是正面朝上。相比之下，贝叶斯方法只要有任何合理的先验，就不会给出如此极端的结论。
+
 \subsection{模型参数}\label{subsection:ch02-模型参数}
+
+贝叶斯视角为机器学习的多个方面提供了有价值的见解，可以用正弦曲线回归的例子来说明。这里用 $\mathcal{D}$ 表示训练数据集。在线性回归问题中已经看到可以使用最大似然来选择参数，其中 $\boldsymbol{w}$ 被估计为使似然函数 $p(\mathcal{D}\mid\boldsymbol{w})$ 最大化的值；这相当于选择 $\boldsymbol{w}$ 值，使得观察到数据集的概率最大化。在机器学习文献中，似然函数的负对数称为误差函数。因为似然函数的负对数是一个单调递减的函数，所以最大化似然等同于最小化误差。这样便确定了参数的值，用 $\boldsymbol{w}_{\mathrm{ML}}$ 表示，用来对新数据进行预测。
 
 \begin{definition}[误差函数]\label{definition:ch02-误差函数}
 设 $\mathcal{D}$ 为训练数据集，$p(\mathcal{D}\mid\boldsymbol{w})$ 为参数 $\boldsymbol{w}$ 下的似然，且 $p(\mathcal{D}\mid\boldsymbol{w})>0$。称
@@ -29,6 +37,8 @@ E(\boldsymbol{w}):=-\ln p(\mathcal{D}\mid\boldsymbol{w})
 因为 $-\ln$ 严格递减，最大化似然 $p(\mathcal{D}\mid\boldsymbol{w})$ 与最小化误差函数 $E(\boldsymbol{w})$ 给出相同的参数值 $\boldsymbol{w}_{\mathrm{ML}}$。
 \end{remark}
 
+可以看到，不同训练数据集的选择（例如包含不同数量的数据点）会产生不同的 $\boldsymbol{w}_{\mathrm{ML}}$ 解。从贝叶斯视角来看，也可以使用概率论的工具来描述模型参数中的这种不确定性。可以在观测数据之前以先验概率分布 $p(\boldsymbol{w})$ 的形式融入对 $\boldsymbol{w}$ 的假设。观测到训练数据集 $\mathcal{D}$ 的概率可通过似然函数 $p(\mathcal{D}\mid\boldsymbol{w})$ 来表示，贝叶斯定理在这里的形式如下。
+
 \begin{proposition}[参数的贝叶斯定理]\label{proposition:ch02-参数后验}
 设 $\boldsymbol{w}$ 为模型参数，$\mathcal{D}$ 为训练数据集，$p(\boldsymbol{w})$ 为 $\boldsymbol{w}$ 的先验密度，$p(\mathcal{D}\mid\boldsymbol{w})$ 为似然，且 $p(\mathcal{D})>0$。则 $\boldsymbol{w}$ 的后验密度为
 \begin{align}
@@ -39,6 +49,8 @@ p(\boldsymbol{w}\mid\mathcal{D})=\frac{p(\mathcal{D}\mid\boldsymbol{w})p(\boldsy
 \begin{proof}
 把\cref{theorem:ch02-连续Bayes}中的 $x,y$ 分别取为 $\mathcal{D},\boldsymbol{w}$，即得 \eqref{align:ch02-参数后验}。
 \end{proof}
+
+这使得能够在观测到 $\mathcal{D}$ 之后，以后验概率 $p(\boldsymbol{w}\mid\mathcal{D})$ 的形式评估 $\boldsymbol{w}$ 的不确定性。需要强调的是，量 $p(\mathcal{D}\mid\boldsymbol{w})$ 在被看作参数向量 $\boldsymbol{w}$ 的函数时，称为似然函数。它表达了对于不同的 $\boldsymbol{w}$ 值，观测到训练数据集 $\mathcal{D}$ 的可能性有多大。注意，似然函数 $p(\mathcal{D}\mid\boldsymbol{w})$ 不是 $\boldsymbol{w}$ 上的概率分布，其对 $\boldsymbol{w}$ 的积分不一定等于 $1$。
 
 \begin{proposition}[证据]\label{proposition:ch02-证据}
 在\cref{proposition:ch02-参数后验}的记号下，
@@ -51,16 +63,22 @@ p(\mathcal{D})=\int p(\mathcal{D}\mid\boldsymbol{w})p(\boldsymbol{w})\,\mathrm{d
 在 \eqref{align:ch02-参数后验} 两边关于 $\boldsymbol{w}$ 积分，左端积分为 $1$，故 $p(\mathcal{D})=\int p(\mathcal{D}\mid\boldsymbol{w})p(\boldsymbol{w})\mathrm{d}\boldsymbol{w}$；这与\cref{proposition:ch02-Bayes分母连续}一致。
 \end{proof}
 
+有了似然的定义，可以将贝叶斯定理表述为后验正比于似然与先验之积。
+
 \begin{remark}\label{remark:ch02-后验正比}
 \eqref{align:ch02-参数后验}的分母 $p(\mathcal{D})$ 与 $\boldsymbol{w}$ 无关，故
 \begin{align}
 \text{后验}\propto\text{似然}\times\text{先验},
 \label{align:ch02-后验正比}
 \end{align}
-其中三个量都看作 $\boldsymbol{w}$ 的函数。$p(\mathcal{D}\mid\boldsymbol{w})$ 作为 $\boldsymbol{w}$ 的函数是似然而非 $\boldsymbol{w}$ 上的概率密度：它关于 $\boldsymbol{w}$ 的积分不必等于 $1$。
+其中所有这些量都被看作关于 $\boldsymbol{w}$ 的函数。\eqref{align:ch02-参数后验}中的分母是归一化常数，它确保了左侧的后验分布是一个有效的概率密度并且积分为 $1$；\cref{proposition:ch02-证据}给出了该分母的表达式。
 \end{remark}
 
+在贝叶斯和频率学派范式中，似然函数 $p(\mathcal{D}\mid\boldsymbol{w})$ 发挥着核心作用。然而，这两种学派使用它的方式有根本的不同。在频率学派的设定中，$\boldsymbol{w}$ 是一个固定的参数，其值由某种形式的“估计器”确定，并且这个估计的误差界限（至少在概念上）是通过考虑可能的训练数据集 $\mathcal{D}$ 的分布来确定的。相反，从贝叶斯视角来看，只有一个训练数据集 $\mathcal{D}$（即实际观测到的那个数据集），并且参数中的不确定性可通过 $\boldsymbol{w}$ 上的概率分布来表示。
+
 \subsection{正则化}\label{subsection:ch02-正则化}
+
+可以从贝叶斯视角来深入理解用于减少过拟合的正则化技术。不再通过最大化关于 $\boldsymbol{w}$ 的似然函数来选择模型参数，而是最大化后验概率。这种技术称为最大后验（maximum a posteriori）估计，简称 MAP 估计。
 
 \begin{definition}[最大后验估计]\label{definition:ch02-map}
 设 $p(\boldsymbol{w}\mid\mathcal{D})$ 为参数 $\boldsymbol{w}$ 的后验密度。称使后验密度取最大值的参数值
@@ -70,6 +88,8 @@ p(\mathcal{D})=\int p(\mathcal{D}\mid\boldsymbol{w})p(\boldsymbol{w})\,\mathrm{d
 \end{align}
 为\textbf{最大后验估计}（maximum a posteriori estimate），简称 \textbf{MAP} 估计。
 \end{definition}
+
+同样，也可以最小化后验概率的负对数。对 \eqref{align:ch02-参数后验} 的两边取负对数，得到以下恒等式。
 
 \begin{proposition}[后验的负对数]\label{proposition:ch02-负对数后验}
 在\cref{proposition:ch02-参数后验}的记号下，若 $p(\boldsymbol{w}\mid\mathcal{D})>0$，则
@@ -82,6 +102,8 @@ p(\mathcal{D})=\int p(\mathcal{D}\mid\boldsymbol{w})p(\boldsymbol{w})\,\mathrm{d
 对 \eqref{align:ch02-参数后验} 两边取负对数，并用 $\ln\frac{a}{b}=\ln a-\ln b$。
 \end{proof}
 
+\eqref{align:ch02-负对数后验}右侧的第一项是常见的对数似然；第三项因为不依赖于 $\boldsymbol{w}$，所以可以省略；第二项是一个 $\boldsymbol{w}$ 的函数，它被加进对数似然中，可以当作一种形式的正则化。为了使这一点更明确，假设 $\boldsymbol{w}$ 的每个元素独立且服从均值为 $0$、方差为 $s^2$ 的高斯分布，则先验分布 $p(\boldsymbol{w})$ 可表示为一系列分布的乘积。
+
 \begin{definition}[各向同性高斯先验]\label{definition:ch02-Gauss先验}
 设 $\boldsymbol{w}=(w_0,\cdots,w_M)^{\mathsf{T}}\in\mathbb{R}^{M+1}$，$s^2>0$。若 $w_0,\cdots,w_M$ 独立同分布且 $w_i\sim\mathcal{N}(0,s^2)$，则称
 \begin{align}
@@ -90,6 +112,8 @@ p(\boldsymbol{w}\mid s)=\prod_{i=0}^{M}\mathcal{N}(w_i\mid0,s^2)=\prod_{i=0}^{M}
 \end{align}
 为 $\boldsymbol{w}$ 的\textbf{各向同性高斯先验}。
 \end{definition}
+
+代入 \eqref{align:ch02-负对数后验}，可得如下展开。
 
 \begin{proposition}[高斯先验下的负对数后验]\label{proposition:ch02-负对数后验展开}
 在\cref{definition:ch02-Gauss先验}的条件下，
@@ -107,6 +131,8 @@ p(\boldsymbol{w}\mid s)=\prod_{i=0}^{M}\mathcal{N}(w_i\mid0,s^2)=\prod_{i=0}^{M}
 代入\cref{proposition:ch02-负对数后验}，并把 $-\ln p(\mathcal{D})$ 与上式末项并入 $\text{const}$，即得 \eqref{align:ch02-负对数后验展开}。
 \end{proof}
 
+如果考虑线性回归模型的特定情况，其对数似然由 \eqref{align:ch02-回归对数似然} 给出，则可以看到最大化后验分布等价于最小化如下函数。
+
 \begin{proposition}[MAP 估计与正则化平方和]\label{proposition:ch02-map误差}
 设 \eqref{align:ch02-回归对数似然} 为线性回归模型的对数似然，$p(\boldsymbol{w}\mid s)$ 由 \eqref{align:ch02-Gauss先验} 给出。则
 \begin{align}
@@ -120,14 +146,18 @@ E(\boldsymbol{w})=\frac{1}{2\sigma^2}\sum_{n=1}^{N}\bigl\{y(x_n,\boldsymbol{w})-
 \end{proof}
 
 \begin{remark}\label{remark:ch02-正则化}
-\eqref{align:ch02-map误差}的第一项是平方和误差 \eqref{align:ch02-平方和误差} 的 $\frac{1}{\sigma^2}$ 倍，第二项是 $\ell_2$ 正则项。这给出正则化的贝叶斯解释：以各向同性高斯先验做 MAP 估计等价于在平方和误差上加 $\ell_2$ 惩罚；$s^2$ 越小，先验越集中于 $0$，惩罚越强。
+\eqref{align:ch02-map误差}的第一项是平方和误差 \eqref{align:ch02-平方和误差} 的 $\frac{1}{\sigma^2}$ 倍，第二项是 $\ell_2$ 正则项。这正是之前遇到的正则化平方和误差函数的形式。这给出正则化的贝叶斯解释：以各向同性高斯先验做 MAP 估计等价于在平方和误差上加 $\ell_2$ 惩罚；$s^2$ 越小，先验越集中于 $0$，惩罚越强。
 \end{remark}
 
 \subsection{贝叶斯机器学习}\label{subsection:ch02-Bayes机器学习}
 
+从贝叶斯视角说明了使用正则化的动机，并推导出了正则化项的具体形式。然而，单独使用贝叶斯定理并不构成真正的贝叶斯机器学习方法，因为它仍然是为 $\boldsymbol{w}$ 寻找单一解而没有考虑 $\boldsymbol{w}$ 值的不确定性。假设有训练数据集 $\mathcal{D}$，目标是预测给定新的输入值 $x$ 时的目标变量 $t$。此刻就会对给定 $x$ 和 $\mathcal{D}$ 时 $t$ 的分布感兴趣。
+
 \begin{definition}[贝叶斯预测分布]\label{definition:ch02-贝叶斯预测分布}
 设 $\mathcal{D}$ 为训练数据集，$t$ 为目标变量，$x$ 为新输入。称给定 $x$ 与 $\mathcal{D}$ 时 $t$ 的条件密度 $p(t\mid x,\mathcal{D})$ 为\textbf{贝叶斯预测分布}（Bayesian predictive distribution）。
 \end{definition}
+
+根据概率的加和法则和乘积法则，预测分布可以写成对参数空间的一个积分。
 
 \begin{proposition}[预测分布的积分表示]\label{proposition:ch02-贝叶斯预测}
 设 $\boldsymbol{w}$ 为模型参数，$\mathcal{D}$ 为训练数据集，$p(t\mid x,\boldsymbol{w})$ 为给定参数时 $t$ 的条件密度，$p(\boldsymbol{w}\mid\mathcal{D})$ 为 $\boldsymbol{w}$ 的后验密度，且
@@ -150,11 +180,15 @@ p(t\mid x,\mathcal{D})=\int p(t,\boldsymbol{w}\mid x,\mathcal{D})\,\mathrm{d}\bo
 \end{proof}
 
 \begin{remark}\label{remark:ch02-贝叶斯预测}
-\eqref{align:ch02-Bayes预测}对参数空间积分，预测是 $p(t\mid x,\boldsymbol{w})$ 以 $p(\boldsymbol{w}\mid\mathcal{D})$ 为权的加权平均。原书把 \eqref{align:ch02-Bayes预测} 直接写在加和法则与乘积法则之下，其中用到的两个等式 \eqref{align:ch02-预测条件1} 与 \eqref{align:ch02-预测条件2} 未显式列出；\cref{proposition:ch02-贝叶斯预测}把它们列为假设。
+可以看到，通过对 $p(t\mid x,\boldsymbol{w})$ 按照所有可能的 $\boldsymbol{w}$ 值进行加权平均可以获得预测，其中加权函数由后验概率分布 $p(\boldsymbol{w}\mid\mathcal{D})$ 给出。相比其他方法，贝叶斯方法的重要不同之处在于对参数空间做了积分；而频率学派使用的方法是通过优化损失函数（如正则化平方和）来获得参数的点估计。
 \end{remark}
 
+这种面向机器学习的完全贝叶斯处理方法提供了一些强大的见解。
+
 \begin{remark}\label{remark:ch02-贝叶斯代价}
-贝叶斯方法的代价是 \eqref{align:ch02-Bayes预测} 中的参数空间积分：现代深度模型的参数可达数百万至数十亿，即使近似该积分通常也不可行。给定有限计算预算与大量训练数据时，通常以最大似然配合正则化训练大型网络，而不对较小的模型作完整贝叶斯处理。最大似然导致的过拟合问题在贝叶斯边缘化下不出现，这一点与\cref{subsection:ch02-最大似然的偏差}的偏差分析相关。
+多项式回归中遇到的过拟合问题就是使用最大似然导致的，而在使用贝叶斯方法对参数进行边缘化时不会出现该问题。同样，可能有多个潜在的模型用于解决给定问题，比如回归示例中不同阶数的多项式。最大似然方法简单地选择能够给出最高数据概率的模型，但这倾向于选择越来越复杂的模型，从而导致过拟合。完全贝叶斯方法涉及对所有可能的模型进行平均，每个模型的贡献由其后验概率加权（见 9.6 节）。通常，中等复杂度的模型这种概率最高：非常简单的模型（如低阶多项式）概率较低，因为它们无法很好地拟合数据；而非常复杂的模型（如阶数非常高的多项式）概率也较低，因为贝叶斯方法对参数的积分自动且优雅地惩罚了复杂度。关于应用于机器学习的贝叶斯方法的全面概述，包括神经网络，参见 Bishop（2006）。
+
+遗憾的是，贝叶斯框架有一个主要的缺点——涉及对参数空间的积分，这在 \eqref{align:ch02-Bayes预测} 中显而易见。现代深度学习模型可以有数百万甚至数十亿的参数，即使是对这种积分的简单近似通常也不可行。实际上，若给定有限的计算预算和大量的训练数据，通常最好使用最大似然技术，一般还需要增加一种或多种形式的正则化到一个大型神经网络中，而不是对一个小得多的模型应用贝叶斯方法。
 \end{remark}
 
 \end{document}

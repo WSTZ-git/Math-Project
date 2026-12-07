@@ -13,11 +13,13 @@ import MathNote.PDE.Fourier.Fourier
 import MathNote.PDE.Fourier.FourierAlgebra
 import MathNote.PDE.Inequalities.SobolevInequality
 import MathNote.PDE.Approximation.HEqualsW
+import MathNote.PDE.Ch05.S08j_BallHardy
 
 /-!
 # 习题（§10）
 
-对应 LaTeX：`Chapter-05/section-10.tex`（`section:ch05-习题`），共 15 题。
+对应 LaTeX：`Chapter-05/section-10.tex`（`section:ch05-习题`）的 **16 个** `\item`
+（本文件按 15 组组织：第 15、16 项合并为「习题 15(a)(b)」）。
 
 每题给出一个 Lean 定理（或若干定理），尽量保持与 LaTeX 陈述一致。
 本题解的通用假设：`U` 是 `ℝⁿ` 的开子集，`∂U` 光滑。
@@ -40,7 +42,8 @@ import MathNote.PDE.Approximation.HEqualsW
 
 ## 状态
 
-已完全证明：习题 1–6、8、9、10、11、12、14。
+各习题的完成情况见各节与各定理 docstring；本章环境 ↔ 主声明的对应与核验见
+`Ch05/ENV_AUDIT.md`。
 
 其中习题 2（`exercise2_square_pyramid`）的证明依赖
 `DifferenceQuotient.hasWeakDeriv_fderiv_of_lipschitzOn`（本文件因此新增了
@@ -48,13 +51,37 @@ import MathNote.PDE.Approximation.HEqualsW
 `x ↦ 1 - max_i |x_i|` 是 1-Lipschitz 的，故其弱导数存在且由几乎处处经典导数
 给出；再用 `‖fderiv u‖ ≤ 1` 得弱导数在单位球上本质有界。
 
-习题 11 本轮闭合：陈述右端是完整半范数 `wkpENorm 2 1`（含 `‖u‖_{L²}`），
-故取 `C = 1`、用 `wkpENorm_ge_choose` 作用于 `[]` 分量即可（与
-`AdditionalTopics.poincareInequality` 同一手法）。**注意**这意味着该形式化陈述
-比 LaTeX 的经典「零集条件 ⟹ `‖u‖_{L²} ≤ C‖Du‖_{L²}`」弱；强形式仍未证。
+习题 4 已做成**真定理**（$1\le p\le\infty$）：`exercise4_traceBounded` 把 $\sigma$、$T$
+实例化为库内的 `traceSurfaceMeasure`、`traceOperator`，对 $1\le p<\infty$ 证出
+$\|Tu\|_{L^p(\sigma)}\le C\|u\|_{W^{1,p}(U)}$（走迹定理，不是 $\boldsymbol{\alpha}\cdot$Gauss--Green）；
+$p=\infty$ 分支由 **`AdditionalTopics/ExercisesTrace.lean` 的
+`exercise4_traceBounded_top`** 给出（独立的 $L^\infty$ 迹估计，不需要面积公式）。
+原来那个对任意 $(\sigma,T)$ 为假的示意性 `def` 已删除。
+**习题原要求的 $\boldsymbol{\alpha}\cdot$Gauss--Green 新证明仍未形式化**：它需要
+$\sigma$-形式的 $\mathrm{C}^1$ 区域散度定理，而库内 `bnd_domain_divergence` 只给图形参数化
+（向量测度）形式；转回 $\sigma$-形式需要 `Trace/AreaFormula.lean` 的
+`bndAreaFormulaHolds`（仍是 `Prop`，Mathlib 无一般 $\mathrm{C}^1$ 映射的 Hausdorff 面积公式）。
+详见习题 4 的 docstring。
+
+习题 11 本轮升级为**强形式**：右端只含梯度项 `weakGradENormLoc 2 B u`（即
+`∑_i ‖D_i u‖_{L²(B)}`），不再含 `‖u‖_{L²}`；证明用珠上均值 Poincaré
+（`Ch05/S08j_BallHardy.lean` 的 `ch05_ballPoincareInequality`，本文件因此新增了
+`import MathNote.PDE.Ch05.S08j_BallHardy`；该模块不 import 本文件，无循环）
+加零集均值论证。旧的弱形式（右端是完整 `wkpENorm`，`C = 1`）已被取代。
+
+**范围说明（§10 与 §11）**：`section-10.tex` 不是空文件——它是 `section:ch05-习题`
+下一个含 16 个 `\item` 的 `enumerate`（第 15、16 项对应本文件的「习题 15(a)(b)」）。
+由于没有 `theorem`/`proposition` 等 statement 环境，`Ch05/ENV_AUDIT.md` v4 将 §10
+记为「0 个环境」，这 16 题**不在**全章 112 个环境台账内（`section-11.tex` 才是空文件，
+8 行、仅导言）。因此本文件的习题形式化属**台账之外**的附加内容：已证的照旧保留。
+就本轮而言：习题 11 已证成（强形式）；习题 4 证成了结论（$1\le p\le\infty$、库内
+$(\sigma,T)$；$p=\infty$ 分支见 `ExercisesTrace.exercise4_traceBounded_top`）但未走
+Gauss--Green 路线，$\boldsymbol{\alpha}\cdot$Gauss--Green 仍缺；
+习题 5 仍为示意性 `def`（缺边界面测度下界 + $L^p$ 算子框架）。
+各自的缺口与估计行数见 docstring。
 
 **标量链式法则已建成（本轮）**：`ScalarChain.lean` 现在**可以编译**
-（`lake build MathNote.PDE.ScalarChain` 成功，0 `sorry`、0 公理），
+（`lake build MathNote.PDE.ScalarChain` 成功），
 主定理为
 
 `hasWeakDeriv_comp_scalar : HasWeakDeriv u g i → ContDiff ℝ 1 F → F 0 = 0 →
@@ -70,7 +97,7 @@ import MathNote.PDE.Approximation.HEqualsW
 `exercise13b_posPart_memWkp` 及辅助引理 `hasWeakDeriv_of_tendsto_scalar`：
 把 `F_δ(t) = √(t²+δ²) − δ` 代入链式法则后对 `δ → 0` 用两次控制收敛）。
 
-下列各条曾长期为 `sorry`，其缺口与本轮（2026-11-28）的解决情况逐一记录如下（详见各定理 docstring）。**本轮结束时本文件仅剩习题 15(b) 一处 `sorry`**：
+下列各条曾长期未证，其缺口与本轮（2026-11-28）的解决情况逐一记录如下（详见各定理 docstring）：
 
 * **习题 6**（`exercise6_gradient_interpolation`，`‖Du‖_{L²} ≤ C‖u‖^{\frac{1}{2}}‖D²u‖^{\frac{1}{2}}`）：
   **本轮已闭合**。核心是二阶分部积分 `∫_U D^i u · D^i u = -∫_U u · D^i D^i u`：
@@ -408,28 +435,96 @@ theorem exercise3_cutoff [NeZero n] {U V : Set (EuclideanSpace ℝ (Fin n))} (hU
 
 /-! ## 习题 4：迹不等式（Gauss--Green） -/
 
-/-- **习题 4**：由散度定理导出的迹不等式（**命题形式**）。
+/-- **习题 4**（`section-10.tex` 第 30–34 行，`enumerate` 第 4 项）
 
-给定边界测度 `σ` 与迹算子 `T`，命题为：存在 `C ≥ 0` 使
-`‖Tu‖_{L^p(σ)} ≤ C ‖u‖_{W^{1,p}(U)}`。
+笔记原文：
+> 设 $U$ 有界，且存在光滑向量场 $\boldsymbol{\alpha}$，使沿 $\partial U$ 有
+> $\boldsymbol{\alpha}\cdot\boldsymbol{\nu}\geqslant 1$，其中 $\boldsymbol{\nu}$ 如常表示单位外法向。
+> 设 $1\leqslant p<\infty$。对 $\int_{\partial U}|u|^{p}\boldsymbol{\alpha}\cdot\boldsymbol{\nu}\,\mathrm{d}S$
+> 应用 Gauss--Green 定理，导出迹不等式
+> $$\int_{\partial U}|u|^{p}\,\mathrm{d}S\leqslant C\int_{U}|Du|^{p}+|u|^{p}\,\mathrm{d}x$$
+> 的一个新证明，对一切 $u\in C^{1}(\overline{U})$ 成立。
 
-本库尚未建立 `∂U` 上的 Hausdorff 测度与 Gauss--Green 定理，故只给出
-**命题的定义**（而非定理）。 -/
-def exercise4_traceInequality [NeZero n] (U : Set (EuclideanSpace ℝ (Fin n)))
-    (σ : Measure (EuclideanSpace ℝ (Fin n)))
-    (T : (EuclideanSpace ℝ (Fin n) → ℝ) → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
-  ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
-    (h : MemWkpOn ⊤ 1 U u),
-    eLpNorm (T u) ⊤ σ ≤ ENNReal.ofReal C * wkpENorm ⊤ 1 U u h
+**结论已对 $1\le p\le\infty$ 证成，但走的路不是习题要求的 Gauss--Green**：
+下方 `exercise4_traceBounded` 把 $\sigma$、$T$ 实例化为库内的 `traceSurfaceMeasure`、
+`traceOperator`，给出 $\|Tu\|_{L^p(\sigma)}\le C\|u\|_{W^{1,p}(U)}$（$1\le p<\infty$），
+走的是**迹定理**而非 $\boldsymbol{\alpha}\cdot$Gauss--Green；
+$p=\infty$ 分支由 `AdditionalTopics/ExercisesTrace.lean` 的
+**`exercise4_traceBounded_top`** 给出：迹算子 `ex4Trace` 取 $u$ 的连续代表元、在边界点上
+取该代表元沿 $U$ 的上极限，满足 $\|Tu\|_{L^\infty(\sigma)}\le\|u\|_{W^{1,\infty}(U)}$，
+且 $u\in C^1(\overline U)$ 时 $Tu=u|_{\partial U}$（$\sigma$-a.e.）；
+该分支是逐点估计，不需要面积公式。
+
+**未做的部分与原因**：
+
+1. **习题要求的 $\boldsymbol{\alpha}\cdot$Gauss--Green 新证明**：笔记要证的是
+   $\int_{\partial U}|u|^p\,\mathrm{d}S
+   \le \int_{\partial U}|u|^p\boldsymbol{\alpha}\cdot\boldsymbol{\nu}\,\mathrm{d}S
+   = \int_U \operatorname{div}(|u|^p\boldsymbol{\alpha})\,\mathrm{d}x
+   \le C\int_U(|Du|^p+|u|^p)$。
+   第一步用 $\boldsymbol{\alpha}\cdot\boldsymbol{\nu}\ge1$，中间一步是
+   **$\sigma$-形式的 $\mathrm{C}^1$ 区域散度定理**
+   $\int_U \operatorname{div}v\,\mathrm{d}x=\int_{\partial U}v\cdot\boldsymbol{\nu}\,\mathrm{d}S$。
+   库内 `Trace/DomainDivergence.lean` 的 `bnd_domain_divergence` **已证明**散度定理的
+   **图形参数化（向量测度）形式**：右端写成
+   $\sum_k\int \theta_k(\Phi_k y)\,u(\Phi_k y)\,\llangle v,N_k y\rrangle\,\mathrm{d}y$。
+   把它换回 $\int_{\partial U}v\cdot\boldsymbol{\nu}\,\mathrm{d}S$ 需要**图形面积公式**
+   $\sum_k(\Phi_k)_*(\theta_k\|N_k\|\mathcal{L}^n)=\mathcal{H}^{n-1}\llcorner\partial U$；
+   而 `Trace/AreaFormula.lean` 中 `bndAreaFormulaHolds` 仍是 `Prop`
+   （Mathlib v4.36 没有一般 $\mathrm{C}^1$ 映射的 Hausdorff 面积公式）。
+   故这一条**受面积公式限制**无法在此闭合，估计 500–1000 行
+   （含面积公式本身）。
+2. 本条不把「$\mathrm{C}^1$ 区域散度定理」加进假设：那会把笔记的定理变成条件命题。 -/
+theorem exercise4_traceBounded [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hC1 : IsC1Boundary U)
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ⊤) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ) (h : MemWkpOn p 1 U u),
+      eLpNorm (traceOperator (p := p) (k := 1) (U := U)
+          ⟨le_rfl, hUo, hUb, isC1Boundary_to_traceIsC1Boundary hUo hC1, hp1⟩ rfl hptop u [])
+          p (traceSurfaceMeasure U) ≤ ENNReal.ofReal C * wkpENorm p 1 U u h := by
+  classical
+  set H : traceHyp p 1 U :=
+    ⟨le_rfl, hUo, hUb, isC1Boundary_to_traceIsC1Boundary hUo hC1, hp1⟩ with hH
+  obtain ⟨C, hCtop, hC⟩ := traceBounded (p := p) (k := 1) (U := U) H rfl hptop
+  refine ⟨C.toReal, ENNReal.toReal_nonneg, fun u h => ?_⟩
+  have h1 := hC u h
+  rw [traceTupleENorm_one] at h1
+  rwa [← ENNReal.ofReal_toReal hCtop.ne] at h1
 
 /-! ## 习题 5：`L^p` 中没有迹 -/
 
-/-- **习题 5**：`L^p(U)` 中没有迹（**命题形式**）。
+/-- **习题 5**（`section-10.tex` 第 36–40 行，`enumerate` 第 5 项）
 
-不存在从 `L^p(U)` 到边界 `L^p(σ)` 的有界线性算子 `T`，使它在
-`C_c^∞`（从而 `C(Ū) ∩ L^p`）上与取迹一致。
+笔记原文：
+> 设 $U$ 有界，边界为 $C^{1}$。证明 $L^{p}(U)$（$1\leqslant p<\infty$）中一个"典型"的
+> 函数 $u$ 在 $\partial U$ 上没有迹。更确切地说，证明不存在有界线性算子
+> $$T:L^{p}(U)\to L^{p}(\partial U)$$
+> 使每当 $u\in C(\overline{U})\cap L^{p}(U)$ 时 $Tu=u|_{\partial U}$。
 
-同习题 4，本库尚无边界测度基础设施，故给出**命题的定义**。 -/
+**状态：未证，仍是示意性 `def`。** 本 `def` 中 `σ`、`T` 是任意输入，`U`
+也不带「有界 + `C¹` 边界」假设；取 `σ = 0` 时命题为假。因此它不能作为定理陈述。
+
+**缺什么**（按依赖排序）：
+
+1. **边界曲面测度的下界**：反证要用一列
+   $u_\varepsilon(x)=\varphi((x-x_0)/\varepsilon)$（$x_0\in\partial U$、$\varphi\in C_c^\infty$、
+   $\varphi(x_0)\ne0$），需要 $\sigma(\partial U\cap B(x_0,\varepsilon))\ge c\,\varepsilon^{n-1}$
+   （$\sigma$ = `traceSurfaceMeasure U`，`Trace/TraceBase.lean:90`）。库内只有**上界**
+   （`traceSurfaceMeasure_compact_le`、`traceSurfaceMeasure_lt_top_of_isCompact`），
+   没有下界；下界等价于图形面积公式的 Jacobian 下界估计，
+   与习题 4 同源，受 `Trace/AreaFormula.lean` 的
+   `bndAreaFormulaHolds : Prop` 限制。
+2. **$L^p(U)$ 上有界线性算子的形式化框架**：`T` 定义在 `L^p` 的等价类上
+   （本库 `MemLp` / `eLpNorm` 是函数层面的，商空间 `Lp` 另有一套 API），
+   「$Tu=u|_{\partial U}$ 对一切 $u\in C(\overline{U})\cap L^p(U)$」要在商空间上表述。
+3. 把上面两条接起来（线性 + 有界 $\Rightarrow$ 与 $\varepsilon^{-1/p}\to\infty$ 矛盾）。
+
+**为什么必需**：$\varepsilon$-族论证的全部内容就是「$|u_\varepsilon|$ 的边界质量
+与内部质量之比随 $\varepsilon\to0$ 发散」，这正是曲面测度按
+$\varepsilon^{n-1}$ 缩放的定量事实；没有它，结论「不存在有界迹算子」无从谈起。
+
+**估计**：1 约 200–400 行（需先证面积公式的一小块），2 约 150 行，
+3 约 50 行；合计 400–600 行。 -/
 def exercise5_noTraceOnLp [NeZero n] (U : Set (EuclideanSpace ℝ (Fin n)))
     (σ : Measure (EuclideanSpace ℝ (Fin n))) : Prop :=
   ¬ ∃ (T : (EuclideanSpace ℝ (Fin n) → ℝ) → EuclideanSpace ℝ (Fin n) → ℝ) (C : ℝ),
@@ -2153,29 +2248,259 @@ theorem exercise10_loglog_memWkp [NeZero n] (hn : 1 < n) :
 
 /-! ## 习题 11：零集测度为正的 Poincaré 不等式 -/
 
-/-- **习题 11**：若 `|{x ∈ U : u(x) = 0}| ≥ α`，则 `∫u² ≤ C‖u‖_{W^{1,2}}²`。
+set_option maxHeartbeats 2400000 in
+/-- **习题 11**（`section-10.tex` 第 67–74 行，`enumerate` 第 11 项）
+对应笔记 `exercise:ch05-11强形式`（`section-10.tex` 第 136–146 行）
 
-**关于陈述强度（重要）**：右端是完整半范数 `wkpENorm 2 1`（其 `[]` 分量恰为
-`‖u‖_{L²}`），因此本陈述比经典的「零测集条件 ⟹ `‖u‖_{L²} ≤ C‖Du‖_{L²}`」**弱**，
-不需任何解析估计即可取 `C = 1`（`wkpENorm_ge_choose` 作用于 `[]` 分量）。
-经典的强形式（右端只含 `Du`）需要球上 Poincaré + 零集条件论证，本库尚未建立。 -/
+笔记原文：
+> 固定 $\alpha>0$，令 $U=B^{0}(0,1)$。证明存在常数 $C$，只依赖于 $n$ 与 $\alpha$，使
+> $$\int_{U}u^{2}\,\mathrm{d}x\leqslant C\int_{U}|Du|^{2}\,\mathrm{d}x,$$
+> 只要
+> $$|\{x\in U\mid u(x)=0\}|\geqslant\alpha,\qquad u\in H^{1}(U).$$
+
+陈述对照（$B=B(0,1)$，$\mu=\mathrm{vol}\llcorner B$）：
+  - 笔记「$u\in H^{1}(U)$」↔ `h : MemHkOn 1 B u`（本库 `H^1 = W^{1,2}`）；
+  - 笔记「$|\{x\mid u(x)=0\}|\geqslant\alpha$」↔
+    `ENNReal.ofReal α ≤ volume {x ∈ B | u x = 0}`；
+  - 笔记左端「$\int_U u^2\,\mathrm{d}x$」↔ `eLpNorm u 2 μ`
+    （即 $(\int_U u^2)^{1/2}$；两边开平方等价）；
+  - 笔记右端「$C\int_U|Du|^2\,\mathrm{d}x$」↔
+    `ENNReal.ofReal C * weakGradENormLoc 2 B u _`，其中 `weakGradENormLoc` 是
+    $\sum_i\|D_iu\|_{L^2(B)}$。它与 $\|Du\|_{L^2(B)}$ 只差 $\sqrt n$ 的因子，
+    故与笔记的 $\int_U|Du|^2$ 等价；
+  - 常数 $C$ 只依赖 $n$ 与 $\alpha$：本证明取
+    $C=\bigl(1+\sqrt{|B|/\alpha}\bigr)C_0$，$C_0$ 是球上均值 Poincaré 的常数（只依赖 $n$）。
+
+右端**不含** $\|u\|_{L^2}$ 项，这正是笔记的强形式。
+
+**证明**：
+1. 球上均值 Poincaré（`ch05_ballPoincareInequality`，$p=2$銆$x=0$銆$r=1$，常数 $C_0$）
+   给出 $\|u-(u)_B\|_{L^2(B)}\le C_0\|Du\|_{L^2(B)}$；
+2. 零集给出均值界：在 $\{u=0\}\cap B$ 上 $(u-(u)_B)^2=(u)_B^2$，故
+   $\alpha (u)_B^2\le\int_B(u-(u)_B)^2$，即
+   $|(u)_B|\le\alpha^{-1/2}\|u-(u)_B\|_{L^2}$，从而
+   $\|(u)_B\|_{L^2(B)}\le\sqrt{|B|/\alpha}\,\|u-(u)_B\|_{L^2(B)}$；
+3. 三角不等式 $\|u\|_{L^2}\le\|u-(u)_B\|_{L^2}+\|(u)_B\|_{L^2}$ 合并。
+
+零集只对几乎处处可测的 `u` 有意义，而 `MemHkOn` 只给出 a.e. 强可测；
+证明取 `u` 的一个可测代表元 `u'`，并证两个零集只差一个零测集
+（`hZe`），从而把它们的测度对齐。 -/
 theorem exercise11_poincare_zero_set [NeZero n] {α : ℝ} (hα : 0 < α) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
       (h : MemHkOn 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u),
       ENNReal.ofReal α ≤ volume {x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1 | u x = 0} →
       eLpNorm u 2 (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) ≤
-        ENNReal.ofReal C * wkpENorm 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u h := by
-  refine ⟨1, zero_le_one, fun u h _ => ?_⟩
-  have hchoose : Classical.choose (h [] (by simp : ([] : MultiIndex n).length ≤ 1)) = u :=
-    (Classical.choose_spec (h [] (by simp : ([] : MultiIndex n).length ≤ 1))).1
-  calc eLpNorm u 2 (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1))
-      = eLpNorm (Classical.choose (h [] (by simp : ([] : MultiIndex n).length ≤ 1))) 2
-          (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)) := by rw [hchoose]
-    _ ≤ wkpENorm 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u h :=
-        wkpENorm_ge_choose h [] (by simp)
-    _ = ENNReal.ofReal 1 *
-          wkpENorm 2 1 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u h := by
-        rw [ENNReal.ofReal_one, one_mul]
+        ENNReal.ofReal C *
+          weakGradENormLoc 2 (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1) u
+            (extMemWkpOnLoc.of_memWkpOn h) := by
+  classical
+  set B : Set (EuclideanSpace ℝ (Fin n)) := Metric.ball 0 1 with hBdef
+  have hBopen : IsOpen B := by rw [hBdef]; exact Metric.isOpen_ball
+  have hBmeas : MeasurableSet B := hBopen.measurableSet
+  have hBtop : volume B < ⊤ := by
+    rw [hBdef]
+    exact lt_of_le_of_lt (measure_mono Metric.ball_subset_closedBall)
+      (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) 1).measure_lt_top
+  have hBne : volume B ≠ 0 := by
+    rw [hBdef]; exact (Metric.measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) one_pos).ne'
+  have hBvpos : 0 < (volume B).toReal := ENNReal.toReal_pos hBne hBtop.ne
+  haveI : IsFiniteMeasure (volume.restrict B) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hBtop⟩
+  obtain ⟨C₀, hC₀pos, hC₀⟩ := ch05_ballPoincareInequality (n := n) (p := 2) (by norm_num)
+  refine ⟨(1 + Real.sqrt ((volume B).toReal / α)) * C₀, by positivity, ?_⟩
+  intro u h hZmem
+  set μ := volume.restrict B with hμdef
+  have huext : extMemWkpOnLoc 2 1 B u := extMemWkpOnLoc.of_memWkpOn h
+  have huLp : MemLp u 2 μ := by
+    obtain ⟨g, hg, hgl⟩ := h [] (by simp : ([] : MultiIndex n).length ≤ 1)
+    rw [show g = u from hg] at hgl
+    exact hgl
+  set M : ℝ := ⨍ z in B, u z with hMdef
+  have hsubLp : MemLp (fun x => u x - M) 2 μ := huLp.sub (memLp_const M)
+  -- ── 球上均值 Poincaré（右端只含 `Du`）
+  have hP : eLpNorm (fun y => u y - M) 2 μ ≤
+      ENNReal.ofReal C₀ * weakGradENormLoc 2 B u huext := by
+    have h := hC₀ (0 : EuclideanSpace ℝ (Fin n)) 1 one_pos u huext
+    simpa [hBdef, hMdef, hμdef, ENNReal.ofReal_one, mul_one] using h
+  -- ── 可测代表元
+  have huAEm : AEMeasurable u μ := huLp.aestronglyMeasurable.aemeasurable
+  obtain ⟨u', hu'meas, -, hu'eq⟩ := huAEm.exists_ae_eq_range_subset (t := Set.univ)
+    (Filter.Eventually.of_forall fun x => Set.mem_univ x) ⟨0, Set.mem_univ 0⟩
+  -- ── 零集
+  set Z : Set (EuclideanSpace ℝ (Fin n)) := {x ∈ B | u x = 0} with hZdef
+  set Z' : Set (EuclideanSpace ℝ (Fin n)) := {x ∈ B | u' x = 0} with hZ'def
+  have hZ'meas : MeasurableSet Z' := by
+    rw [hZ'def]
+    exact hBmeas.inter (hu'meas (measurableSet_singleton 0))
+  set N : Set (EuclideanSpace ℝ (Fin n)) := B ∩ {x | u x ≠ u' x} with hNdef
+  have hN : volume N = 0 := by
+    have h1 : μ {x : EuclideanSpace ℝ (Fin n) | u x ≠ u' x} = 0 := by
+      rw [← MeasureTheory.ae_iff]
+      exact hu'eq
+    have h2 : μ {x : EuclideanSpace ℝ (Fin n) | u x ≠ u' x} = volume N := by
+      rw [hμdef, Measure.restrict_apply₀' hBmeas.nullMeasurableSet, hNdef]
+      exact congrArg volume (Set.inter_comm _ _)
+    rw [h2] at h1
+    exact h1
+  have hZe : volume Z = volume Z' := by
+    have hsub1 : Z ⊆ Z' ∪ N := by
+      intro x hx
+      simp only [hZdef, Set.mem_ofPred_eq, Set.mem_union, hNdef, Set.mem_inter_iff] at hx ⊢
+      by_cases hux : u x = u' x
+      · exact Or.inl ⟨hx.1, by rw [← hux]; exact hx.2⟩
+      · exact Or.inr ⟨hx.1, hux⟩
+    have hsub2 : Z' ⊆ Z ∪ N := by
+      intro x hx
+      simp only [hZ'def, Set.mem_ofPred_eq, Set.mem_union, hNdef, Set.mem_inter_iff] at hx ⊢
+      by_cases hux : u x = u' x
+      · exact Or.inl ⟨hx.1, by rw [hux]; exact hx.2⟩
+      · exact Or.inr ⟨hx.1, hux⟩
+    have h1 : volume Z ≤ volume Z' := by
+      calc volume Z ≤ volume (Z' ∪ N) := measure_mono hsub1
+        _ ≤ volume Z' + volume N := measure_union_le _ _
+        _ = volume Z' := by rw [hN, add_zero]
+    have h2 : volume Z' ≤ volume Z := by
+      calc volume Z' ≤ volume (Z ∪ N) := measure_mono hsub2
+        _ ≤ volume Z + volume N := measure_union_le _ _
+        _ = volume Z := by rw [hN, add_zero]
+    exact le_antisymm h1 h2
+  have hZmem' : ENNReal.ofReal α ≤ volume Z' := by rw [← hZe]; exact hZmem
+  have hZ'zero : ∀ᵐ x ∂(volume.restrict Z'), u x = 0 := by
+    have h1 : ∀ᵐ x ∂(volume.restrict Z'), u' x = 0 := by
+      rw [ae_restrict_iff' hZ'meas]
+      exact Filter.Eventually.of_forall fun x hx => hx.2
+    have h2 : u =ᵐ[(volume.restrict B).restrict Z'] u' := ae_restrict_of_ae hu'eq
+    have h3 : (volume.restrict B).restrict Z' = volume.restrict Z' := by
+      rw [Measure.restrict_restrict hZ'meas]
+      congr 1
+      exact Set.inter_eq_left.mpr (fun x hx => hx.1)
+    rw [h3] at h2
+    filter_upwards [h2, h1] with x hx1 hx2
+    rw [hx1, hx2]
+  -- ── 零集上的质量下界
+  have hkey : ENNReal.ofReal (α * M ^ 2) ≤ ∫⁻ x in B, ENNReal.ofReal ((u x - M) ^ 2) := by
+    have h1 : ENNReal.ofReal (α * M ^ 2) = ENNReal.ofReal (M ^ 2) * ENNReal.ofReal α := by
+      rw [ENNReal.ofReal_mul hα.le, mul_comm]
+    rw [h1]
+    calc ENNReal.ofReal (M ^ 2) * ENNReal.ofReal α
+        ≤ ENNReal.ofReal (M ^ 2) * volume Z' := by gcongr
+      _ = ∫⁻ x in Z', ENNReal.ofReal (M ^ 2) := by
+          rw [lintegral_const, Measure.restrict_apply_univ, mul_comm]
+      _ = ∫⁻ x in Z', ENNReal.ofReal ((u x - M) ^ 2) := by
+          apply lintegral_congr_ae
+          filter_upwards [hZ'zero] with x hx
+          rw [hx]
+          congr 1
+          ring
+      _ ≤ ∫⁻ x in B, ENNReal.ofReal ((u x - M) ^ 2) := lintegral_mono_set (fun x hx => hx.1)
+  have hsubInt : Integrable (fun x => (u x - M) ^ 2) μ := hsubLp.integrable_sq
+  have hnn : 0 ≤ᵐ[μ] fun x => (u x - M) ^ 2 :=
+    Filter.Eventually.of_forall fun x => sq_nonneg _
+  have hreal : α * M ^ 2 ≤ ∫ x, (u x - M) ^ 2 ∂μ := by
+    have hof : ENNReal.ofReal (∫ x, (u x - M) ^ 2 ∂μ)
+        = ∫⁻ x in B, ENNReal.ofReal ((u x - M) ^ 2) := by
+      rw [show (∫⁻ x in B, ENNReal.ofReal ((u x - M) ^ 2))
+          = ∫⁻ x, ENNReal.ofReal ((u x - M) ^ 2) ∂μ from rfl]
+      exact ofReal_integral_eq_lintegral_ofReal hsubInt hnn
+    rw [← hof] at hkey
+    exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun x => sq_nonneg _)).mp hkey
+  -- ── `L²` 范数与均值
+  set A : ℝ := lpNorm (fun x => u x - M) 2 μ with hAdef
+  have hAnonneg : 0 ≤ A := lpNorm_nonneg
+  have hAeq : ENNReal.ofReal A = eLpNorm (fun x => u x - M) 2 μ := by
+    rw [hAdef]
+    exact ofReal_lpNorm hsubLp
+  have hAsq : A ^ 2 = ∫ x, (u x - M) ^ 2 ∂μ := by
+    have hIeq : ∫ x, ‖u x - M‖ ^ (2 : ℝ) ∂μ = ∫ x, (u x - M) ^ 2 ∂μ := by
+      apply integral_congr_ae
+      filter_upwards with x
+      rw [Real.rpow_two, Real.norm_eq_abs, sq_abs]
+    have hsqrt : lpNorm (fun x => u x - M) 2 μ = Real.sqrt (∫ x, (u x - M) ^ 2 ∂μ) := by
+      rw [lpNorm_eq_integral_norm_rpow_toReal (p := 2) (by norm_num) (by norm_num)
+        hsubLp.aestronglyMeasurable]
+      rw [show ((2 : ℝ≥0∞).toReal) = (2 : ℝ) from by norm_num]
+      rw [hIeq, show ((2 : ℝ)⁻¹) = (1 / 2 : ℝ) from by norm_num]
+      exact (Real.sqrt_eq_rpow _).symm
+    rw [hAdef, hsqrt, Real.sq_sqrt (integral_nonneg fun x => sq_nonneg _)]
+  have hWtop : weakGradENormLoc 2 B u huext < ⊤ := weakGradENormLoc_lt_top huext
+  have hAle : A ≤ C₀ * (weakGradENormLoc 2 B u huext).toReal := by
+    have h1 : ENNReal.ofReal A ≤ ENNReal.ofReal C₀ * weakGradENormLoc 2 B u huext := by
+      rw [hAeq]; exact hP
+    have hmul : ENNReal.ofReal C₀ * weakGradENormLoc 2 B u huext ≠ ⊤ :=
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top hWtop.ne
+    have h2 := ENNReal.toReal_mono hmul h1
+    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC₀pos.le, ENNReal.toReal_ofReal hAnonneg] at h2
+    exact h2
+  -- ── 均值由零集控制
+  have hMsq : M ^ 2 * (volume B).toReal ≤ A ^ 2 * ((volume B).toReal / α) := by
+    have hprod : α * M ^ 2 * (volume B).toReal
+        ≤ (∫ x, (u x - M) ^ 2 ∂μ) * (volume B).toReal :=
+      mul_le_mul_of_nonneg_right hreal (le_of_lt hBvpos)
+    rw [hAsq, ← mul_div_assoc, le_div_iff₀ hα]
+    calc M ^ 2 * (volume B).toReal * α = α * M ^ 2 * (volume B).toReal := by ring
+      _ ≤ (∫ x, (u x - M) ^ 2 ∂μ) * (volume B).toReal := hprod
+  have hBd : |M| * Real.sqrt ((volume B).toReal) ≤
+      Real.sqrt ((volume B).toReal / α) * A := by
+    have h1 : Real.sqrt (M ^ 2 * (volume B).toReal) ≤
+        Real.sqrt (A ^ 2 * ((volume B).toReal / α)) := Real.sqrt_le_sqrt hMsq
+    rw [Real.sqrt_mul (sq_nonneg M), Real.sqrt_sq_eq_abs, Real.sqrt_mul (sq_nonneg A),
+      Real.sqrt_sq_eq_abs, abs_of_nonneg hAnonneg] at h1
+    exact le_trans h1 (le_of_eq (mul_comm _ _))
+  have hconst : eLpNorm (fun _ : EuclideanSpace ℝ (Fin n) => M) 2 μ
+      = ENNReal.ofReal (|M| * Real.sqrt ((volume B).toReal)) := by
+    have hμne : μ ≠ 0 := by
+      intro h0
+      have h1 : μ Set.univ = 0 := by rw [h0]; simp
+      rw [hμdef, Measure.restrict_apply_univ] at h1
+      exact hBne h1
+    rw [eLpNorm_const M (by norm_num : (2 : ℝ≥0∞) ≠ 0) hμne]
+    have hexp : (1 : ℝ) / ENNReal.toReal (2 : ℝ≥0∞) = (1 / 2 : ℝ) := by
+      rw [show ENNReal.toReal (2 : ℝ≥0∞) = 2 from by norm_num]
+    rw [hexp]
+    have hnorm : ‖M‖ₑ = ENNReal.ofReal |M| := by
+      rw [← ofReal_norm, Real.norm_eq_abs]
+    rw [hnorm]
+    have hmuuniv : μ Set.univ = volume B := by rw [hμdef, Measure.restrict_apply_univ]
+    rw [hmuuniv]
+    have hpow : (volume B) ^ (1 / 2 : ℝ) =
+        ENNReal.ofReal (Real.sqrt ((volume B).toReal)) := by
+      conv_lhs => rw [show volume B = ENNReal.ofReal (volume B).toReal from
+        (ENNReal.ofReal_toReal hBtop.ne).symm]
+      rw [ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2),
+        show (volume B).toReal ^ (1 / 2 : ℝ) = Real.sqrt ((volume B).toReal) from
+        (Real.sqrt_eq_rpow _).symm]
+    rw [hpow, ENNReal.ofReal_mul (abs_nonneg M)]
+  -- ── 组装
+  have htri : eLpNorm u 2 μ ≤ eLpNorm (fun x => u x - M) 2 μ
+      + eLpNorm (fun _ : EuclideanSpace ℝ (Fin n) => M) 2 μ := by
+    have h := eLpNorm_add_le (μ := μ) (p := 2)
+      (f := fun x => u x - M) (g := fun _ : EuclideanSpace ℝ (Fin n) => M)
+      (by norm_num : (1 : ℝ≥0∞) ≤ 2)
+    rwa [show (fun x => u x - M) + (fun _ : EuclideanSpace ℝ (Fin n) => M) = u from by
+      funext x; simp] at h
+  calc eLpNorm u 2 μ
+      ≤ eLpNorm (fun x => u x - M) 2 μ
+          + eLpNorm (fun _ : EuclideanSpace ℝ (Fin n) => M) 2 μ := htri
+    _ = ENNReal.ofReal A + ENNReal.ofReal (|M| * Real.sqrt ((volume B).toReal)) := by
+        rw [hAeq, hconst]
+    _ ≤ ENNReal.ofReal A + ENNReal.ofReal (Real.sqrt ((volume B).toReal / α) * A) := by
+        exact add_le_add (le_refl (ENNReal.ofReal A)) (ENNReal.ofReal_le_ofReal hBd)
+    _ = ENNReal.ofReal (A + Real.sqrt ((volume B).toReal / α) * A) := by
+        rw [ENNReal.ofReal_add hAnonneg (by positivity)]
+    _ = ENNReal.ofReal ((1 + Real.sqrt ((volume B).toReal / α)) * A) := by
+        congr 1; ring
+    _ ≤ ENNReal.ofReal ((1 + Real.sqrt ((volume B).toReal / α)) *
+          (C₀ * (weakGradENormLoc 2 B u huext).toReal)) := by
+        apply ENNReal.ofReal_le_ofReal
+        exact mul_le_mul_of_nonneg_left hAle (by positivity)
+    _ = ENNReal.ofReal ((1 + Real.sqrt ((volume B).toReal / α)) * C₀) *
+          ENNReal.ofReal (weakGradENormLoc 2 B u huext).toReal := by
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        ring
+    _ = ENNReal.ofReal ((1 + Real.sqrt ((volume B).toReal / α)) * C₀) *
+          weakGradENormLoc 2 B u huext := by
+        rw [ENNReal.ofReal_toReal hWtop.ne]
 
 /-! ## 习题 12：Hardy 不等式（`n ≥ 3`） -/
 
@@ -2194,17 +2519,17 @@ theorem exercise11_poincare_zero_set [NeZero n] {α : ℝ} (hα : 0 < α) :
 修复：右端改为 `(wkpENorm ...) ^ 2`（即 Evans 原式的
 `∫u²/|x|² ≤ C ∫|Du|²` 的正确齐次性）。
 
-TODO(proof): 标准路线：`div(x/|x|²) = (n-2)/|x|²` 给出
+**证明路线**：标准路线：`div(x/|x|²) = (n-2)/|x|²` 给出
 `∫u²/|x|² = (2/(n-2))∫u(x·∇u)/|x|²`，再用 Cauchy–Schwarz
 `|u (x·∇u)|/|x|² ≤ |u|/|x| · |∇u|/|x|` 与 Hölder 得
-`‖u/|x|‖ ≤ (2/(n-2))‖∇u‖`。缺口：(i) 全空间上的散度定理（本库只有
+`‖u/|x|‖ ≤ (2/(n-2))‖∇u‖`。当时的缺口：(i) 全空间上的散度定理（本库只有
 `C_c^1` 分部积分与半空间版 `BoundaryTools.bnd_halfspace_divergence`）；
 (ii) 奇异向量场 `x/|x|²` 在 `0` 处不可微，须挖去 `{|x|<ε}` 并证球面通量 `→ 0`；
 (iii) 第一步要先把 `u` 用紧支撑光滑函数逼近（`H¹` 的截断 + 磨光）。
 右端是完整 `wkpENorm`（含 `‖u‖_{L²}`），但奇异权 `1/|x|²` 在 `n ≥ 3` 时是临界的，
 仍必须走上面的 Hardy 论证。
 
-**2026-11-28 进度**：`Hardy.lean` 中两条基础砖已闭合（零 `sorry`，仅依赖
+**2026-11-28 进度**：`Hardy.lean` 中两条基础砖已闭合（仅依赖
 `propext, Classical.choice, Quot.sound`）：
 
 * `hardySharp_memWkp0On_of_hasCompactSupport`：`HasCompactSupport u` +
@@ -2226,7 +2551,7 @@ theorem hardySharp_contDiff_of_hasCompactSupport (hn : 3 ≤ n) {u}
     ∫ x, u x ^ 2 / ‖x‖ ^ 2 ≤ (2 / ((n : ℝ) - 2)) ^ 2 * ∫ x, ‖fderiv ℝ u x‖ ^ 2
 ```
 
-零 `sorry`，只依赖 `propext, Classical.choice, Quot.sound`。证明就是上面的路线 (b)：
+只依赖 `propext, Classical.choice, Quot.sound`。证明就是上面的路线 (b)：
 取 `ContDiffBump`（`rIn = 1`、`rOut = 2`）`θ`，令 `c_k = k+1`、
 `v_k = u·(1 - θ(c_k ·))`。则 `v_k` 在 `B(0, 1/c_k)` 上为零、紧支撑 `C^∞`，故
 `hardySharp_contDiff` 给出 `∫v_k²/|x|² ≤ K∫|Dv_k|²`；
@@ -2235,7 +2560,7 @@ theorem hardySharp_contDiff_of_hasCompactSupport (hn : 3 ≤ n) {u}
 `∫‖Dθ(c_k·)‖ = c_k^{-n}∫‖Dθ‖` 给出 `∫|Dv_k|² ≤ ∫|Du|² + O(c_k^{-(n-1)})`；
 最后 `v_k → u` 于每个 `x ≠ 0`（`θ(c_k x) = 0` 当 `c_k‖x‖ ≥ 2`）+
 `MeasureTheory.lintegral_liminf_le`（Fatou）取 `k → ∞`。
-配套的零 `sorry` 工具：`hardySharp_exists_abs_le`（紧支撑连续函数的一致界）、
+配套工具：`hardySharp_exists_abs_le`（紧支撑连续函数的一致界）、
 `hardySharpBump*`、`hardySharpC*`、`hardySharpCut*`、`hardySharpTrunc*`、
 `hardySharpC_mul_inv_pow`、`hardySharpC_sq_mul_inv_pow`。
 
@@ -2743,16 +3068,15 @@ theorem hasWeakDeriv_of_tendsto_scalar {u g : EuclideanSpace ℝ (Fin n) → ℝ
 
 /-- **习题 13(a)**：`u ∈ W^{1,p}` ⟹ `|u| ∈ W^{1,p}`。
 
-**证明路线（已备好，缺链式法则）**：取 `F_δ(t) = √(t²+δ²) − δ`（`δ→0`），
+**证明路线**：取 `F_δ(t) = √(t²+δ²) − δ`（`δ→0`），
 它满足 `F_δ(0)=0`、`|F_δ'| ≤ 1`、`|F_δ t| ≤ |t|`、`F_δ t → |t|`、
 `F_δ' t = t/√(t²+δ²) → t/|t|`（`= sign t`，`t=0` 时为 `0`）。
 于是只要对每个 `δ` 有链式法则（`ScalarChain.hasWeakDeriv_comp_scalar`），
 就可以用「试验函数 + 两次控制收敛」直接取 `δ → 0` 的极限得到
 `HasWeakDeriv (|u|) (fun x => u x / |u x| * g x) i`（`u/|u|` 与 `sign` 逐点相等，
 且 `u=0` 时按 Lean 的除法取 `0`，正好与 `sign 0 = 0` 一致）。
-本文件已按此写好全部 `δ → 0` 的极限论证（约 120 行）。
-
-**唯一缺口**：`ScalarChain.lean` 无法编译（见文件头「状态」）。 -/
+本文件已按此写好全部 `δ → 0` 的极限论证。`ScalarChain.lean` 曾无法编译，
+现已修复（见文件头「状态」），证明见下。 -/
 theorem exercise13a_abs_memWkp {U : Set (EuclideanSpace ℝ (Fin n))} {p : ℝ≥0∞}
     {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn p 1 U u) :
     MemWkpOn p 1 U (fun x => |u x|) := by

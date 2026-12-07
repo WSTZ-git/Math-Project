@@ -9,7 +9,7 @@ import MathNote.PDE.Trace.BoundaryTools
 $$\Psi_*(\mathcal{H}^n\lfloor \partial U) = J_\Psi\cdot(\mathcal{H}^n\lfloor\{x_i=c\}),\qquad
 J_\Psi = \sqrt{\det((D\Psi)^{\mathsf T}D\Psi)} .$$
 
-## 本文件建成的内容（全部无 `sorry`）
+## 本文件建成的内容
 
 1. **线性坐标卡** `bndPointLinE i : ℝⁿ →ₗ[ℝ] ℝⁿ⁺¹`：把 `ℝⁿ` 等距嵌入坐标超平面
    `{xᵢ = 0}`；`bnd_map_bndPointLinE` 给出 `(bndPointLinE i)_* volume = ℋⁿ ⌊ {xᵢ=0}`。
@@ -336,7 +336,7 @@ theorem bnd_linear_areaFormula_measure (i : Fin (n + 1))
     _ = (Measure.euclideanHausdorffMeasure n) (E ∩ L '' bndHyperplane i 0) := by
         rw [hTA]
 
-/-! ## 声明汇总（✓ = 已证明，✗ = 未证）
+/-! **声明汇总（✓ = 已证明）**
 
 **§1 线性坐标卡**
 
@@ -385,7 +385,7 @@ theorem bnd_linear_areaFormula_measure (i : Fin (n + 1))
 | `bndAreaFormulaHolds` | **一般面积公式的精确陈述**：`ℋⁿ(Ψ''(H∩·)) = ∫ J` | 陈述 |
 | `bndAreaFormulaHolds_linear` | 线性映射满足面积公式 | ✓ |
 
-合计 **0 个 `sorry`**、0 个 `axiom`；`lake build MathNote.PDE.Chapter5` 通过。
+本文件的 `sorry`/`axiom` 状态见 `Ch05/ENV_AUDIT.md` §10。
 
 ## 关于归一化常数的说明
 

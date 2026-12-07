@@ -6,32 +6,19 @@
 
 \section{卷积滤波器}\label{section:ch10-卷积滤波器}
 
-全连接层的参数量随输入维数线性增长，而图像的像素数可达数百万（\cref{proposition:ch10-图像维数}）。卷积层通过局部连接与权重共享降低参数量，并把平移结构编码进网络。
+引入卷积神经网络的一个动机是：图像数据是高维的，标准的全连接架构需要大量参数。考虑一幅 $10^{3}\times10^{3}$ 像素的彩色图像，每个像素有三个值，分别对应红、绿、蓝的强度。若网络的第一个隐藏层有 $1000$ 个隐藏单元，则该层与全部输入相连时有 $3\times10^{6}\times1000=3\times10^{9}$ 个权重。此外，这样的网络必须通过示例学习任何不变性和等变性，因而需要庞大的数据集。通过设计一个包含图像结构归纳偏置的架构，可以大大降低对数据集的要求，并提升模型关于图像空间对称性的泛化能力。
 
-\begin{proposition}[全连接层的参数量]\label{proposition:ch10-全连接层参数量}
-设 $D,H\in\mathbb{N}$，仿射映射 $\bm{x}\mapsto\bm{W}\bm{x}+\bm{b}$ 将 $\mathbb{R}^{D}$ 映到 $\mathbb{R}^{H}$，其中 $\bm{W}\in\mathbb{R}^{H\times D}$，$\bm{b}\in\mathbb{R}^{H}$。则该层的独立可学习参数个数为 $(D+1)H$；省略偏置时为 $DH$。
-\end{proposition}
-\begin{proof}
-$\bm{W}$ 有 $HD$ 个元素，$\bm{b}$ 有 $H$ 个元素；这些元素不受等式约束，故均独立。省略 $\bm{b}$ 后只剩 $\bm{W}$ 的 $DH$ 个元素。
-\end{proof}
-
-\begin{example}[全连接层的权重数]\label{example:ch10-全连接参数量}
-设输入是 $10^{3}\times10^{3}$ 像素的彩色图像，故 $D=3\times10^{6}$；设第一隐藏层有 $H=1000$ 个单元且与全部输入相连。由\cref{proposition:ch10-全连接层参数量}，权重个数为 $DH=3\times10^{9}$，偏置个数为 $10^{3}$。
-\end{example}
-
-利用图像二维结构的四个概念是层次性、局部性、等变性与不变性。
-
-\begin{definition}[层次结构与分层网络]\label{definition:ch10-层次结构}
-设 $L\in\mathbb{N}$，$f_1,\cdots,f_L$ 为映射，$f_l:\mathcal{X}_{l-1}\to\mathcal{X}_l$，且复合 $f=f_L\circ\cdots\circ f_1$ 有定义。称 $f$ 具有 $L$ 层\textbf{层次结构}（hierarchy），$f_l$ 称第 $l$ 层，$f_l\circ\cdots\circ f_1(\bm{x})$ 称输入 $\bm{x}$ 在第 $l$ 层的\textbf{表示}。$L=1$ 时退化为单层映射。
-\end{definition}
+为了利用图像数据的二维结构来建立归纳偏置，可以使用四个相互关联的概念：层次性、局部性、等变性和不变性。以检测图像中人脸的任务为例。一幅图像可能包含几张人脸，每张人脸包含眼睛等元素，每只眼睛都有虹膜等结构，虹膜本身则具有边缘等结构，这是一个自然的层次结构。在层次结构的最低级别，网络中的节点可以使用图像小区域的局部信息来检测特征（例如边缘）是否存在，因此只需要看到图像像素的一小部分。更复杂的结构可以通过组合前层发现的多个特征来检测。尽管层次结构的一般概念由架构规定，但包括每个级别提取何种特征在内的层次结构细节都从数据中学习，而不是手工编码。分层模型可以自然地与深度学习框架结合：后者通过一系列（可能非常多的）处理层从原始数据中提取复杂概念，整个系统端到端训练。
 
 \subsection{特征检测器}\label{subsection:ch10-特征检测器}
 
+为简单起见，先考虑灰度图像，即只有一个通道的图像。考虑神经网络第一层中的单个单元，该单元只把图像中一个小矩形区域（小块）内的像素值作为输入，如图\cref{figure:ch10-感受野}(a)所示。这个小矩形区域称为该单元的感受野，它体现了局部性的概念。
+
 \begin{definition}[感受野]\label{definition:ch10-感受野}
-设图像 $I:\Omega_{J,K}\to\mathbb{R}^{C}$（\cref{definition:ch10-数字图像}），某单元的输出为 $F(I)$。若非空子集 $R\subseteq\Omega_{J,K}$ 满足：$R$ 中每个位置都与该单元相连，且对任意两幅图像 $I,I'$，由 $I|_{R}=I'|_{R}$ 可推出 $F(I)=F(I')$，则称 $R$ 为该单元的\textbf{感受野}（receptive field），并称该单元与输入\textbf{局部连接}。本节中 $R$ 取 $M\times M$ 的矩形块 $\{j,\cdots,j+M-1\}\times\{k,\cdots,k+M-1\}$。
+设图像 $I$ 定义在 $\Omega$ 上，某单元的输出为 $F(I)$。若非空子集 $R\subseteq\Omega$ 满足：对任意两幅图像 $I,I'$，由 $I|_{R}=I'|_{R}$ 可推出 $F(I)=F(I')$，则称 $R$ 为该单元的\textbf{感受野}（receptive field），并称该单元与输入\textbf{局部连接}。
 \end{definition}
 
-该单元的输出为
+本节中 $R$ 取 $M\times M$ 的矩形块。该单元的输出为
 \begin{align}
 z=\mathrm{ReLU}\bigl(\bm{w}^{\mathsf{T}}\bm{x}+w_0\bigr),
 \label{align:ch10-隐藏单元输出}
@@ -39,10 +26,10 @@ z=\mathrm{ReLU}\bigl(\bm{w}^{\mathsf{T}}\bm{x}+w_0\bigr),
 其中 $\bm{x}\in\mathbb{R}^{M^{2}}$ 是感受野内像素值按固定顺序排成的向量，$\bm{w}\in\mathbb{R}^{M^{2}}$ 为权重，$w_0\in\mathbb{R}$ 为偏置，$\mathrm{ReLU}(a):=\max\{a,0\}$。
 
 \begin{definition}[滤波器与核]\label{definition:ch10-滤波器}
-设某单元的感受野包含 $M^{2}$ 个像素，且每个输入像素都有一个与之关联的权重。将这些权重按感受野的空间排列排成 $M\times M$ 矩阵 $\bm{W}=(W_{lm})_{0\leqslant l,m\leqslant M-1}$，则 $\bm{W}$ 称为该单元的\textbf{滤波器}（filter），也称\textbf{核}（kernel）；$w_0$ 称偏置。
+设某单元的感受野包含 $M^{2}$ 个像素，且每个输入像素都有一个与之关联的权重。将这些权重按感受野的空间排列排成 $M\times M$ 矩阵 $\bm{W}=(W_{lm})_{0\leqslant l,m\leqslant M-1}$，则 $\bm{W}$ 称为该单元的\textbf{滤波器}（filter），也称\textbf{核}（kernel）；$w_0$ 称为偏置。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.78\textwidth]{ch10-fig10-1-感受野.png}
   \caption{隐藏单元的感受野与对应卷积核：(a) 单元只连接 $3\times3$ 小块；(b) 权重排成 $3\times3$ 矩阵，偏置未画出。}
@@ -66,10 +53,14 @@ z=\mathrm{ReLU}\bigl(\bm{w}^{\mathsf{T}}\bm{x}+w_0\bigr),
 \end{proof}
 
 \begin{remark}\label{remark:ch10-最大响应}
-范数约束 $\lVert\bm{x}\rVert=r$ 不可省略：否则 $\bm{w}^{\mathsf{T}}\bm{x}$ 无上界（$\bm{w}\neq\bm{0}$）。原书写作 $\bm{x}=\alpha\bm{w}$，由 (i) 最大点对应 $\alpha=r/\lVert\bm{w}\rVert$。阈值条件 (iii) 说明该单元只在输入块与核的匹配超过 $-w_0$ 时输出非零。
+范数约束 $\lVert\bm{x}\rVert=r$ 不可省略：若 $\bm{w}\neq\bm{0}$ 且不约束 $\bm{x}$，则 $\bm{w}^{\mathsf{T}}\bm{x}$ 无上界。若把最大点写作 $\bm{x}=\alpha\bm{w}$，则由 (i) 得 $\alpha=r/\lVert\bm{w}\rVert$。条件 (iii) 说明该单元只在输入块与核的匹配程度超过 $-w_0$ 时输出非零。
 \end{remark}
 
+当检测到一个在整体缩放下与核图像相似的小块时，该单元给出最大输出响应。因此该隐藏单元充当特征检测器：它在找到与卷积核匹配足够好的图像小块时发出信号。
+
 \subsection{平移等变性}\label{subsection:ch10-平移等变性}
+
+如果人脸图像中的一个小块表示处在某个位置的眼睛，则图像另一部分的同一组像素值表示处在另一个位置的眼睛。网络需要把在一个位置学到的知识泛化到图像中的所有可能位置，而不必在训练集中每个位置都见过对应特征。为此，可以在图像的多个位置复制同一组隐藏单元权重，如图\cref{figure:ch10-一维卷积}的一维输入空间所示。该网络中的连接是稀疏的，因为大多数连接不存在；权重由所有隐藏单元共享，图中相同颜色的连接具有相同权重。
 
 \begin{definition}[平移算子]\label{definition:ch10-平移算子}
 设 $\delta=(\delta_1,\delta_2)\in\mathbb{Z}^{2}$，图像 $I$ 定义在 $\mathbb{Z}^{2}$ 的子集 $\Omega$ 上。定义 $T_{\delta}I$ 在 $\Omega+\delta$ 上为
@@ -80,22 +71,22 @@ z=\mathrm{ReLU}\bigl(\bm{w}^{\mathsf{T}}\bm{x}+w_0\bigr),
 称 $T_{\delta}$ 为平移 $\delta$ 的\textbf{平移算子}。
 \end{definition}
 
-在图像的多个位置复制同一组权重，就得到一维输入上的卷积结构。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch10-fig10-2-一维卷积.png}
   \caption{一维输入与宽度为 $2$ 的核卷积：$6$ 个连接只有 $2$ 个独立可学习参数。}
   \label{figure:ch10-一维卷积}
 \end{figure}
 
+隐藏层的单元形成一个特征图，其中所有单元共享相同的权重。如果图像的某个局部小块在连接到该小块的单元中产生特定响应，则不同位置的同一组像素值将在特征图中的相应平移位置产生相同响应，这是等变性的一个例子（\cref{subsection:ch09-等变性}）。
+
 \begin{definition}[特征图]\label{definition:ch10-特征图}
-设权重 $(\bm{W},w_0)$ 固定，在图像的每个合法位置 $(j,k)$ 上放置一个共享该权重的单元，其输出记为 $z_{jk}$，合法位置的集合记为 $\Omega'\subseteq\Omega_{J,K}$。称映射
+设权重 $(\bm{W},w_0)$ 固定，在图像的每个合法位置 $(j,k)$ 上放置一个共享该权重的单元，其输出记为 $z_{jk}$，合法位置的集合记为 $\Omega'\subseteq\Omega$。称映射
 \begin{align}
 C:\Omega'\to\mathbb{R},\qquad (j,k)\longmapsto z_{jk}
 \label{align:ch10-特征图}
 \end{align}
-为这些单元输出的\textbf{特征图}（feature map）。只有一个位置时特征图退化为单个单元。
+为这些单元输出的\textbf{特征图}（feature map）。
 \end{definition}
 
 \begin{definition}[平移等变性]\label{definition:ch10-平移等变性}
@@ -104,11 +95,11 @@ C:\Omega'\to\mathbb{R},\qquad (j,k)\longmapsto z_{jk}
 \Phi(T_{\delta}I)=T_{\delta}\Phi(I),
 \label{align:ch10-平移等变}
 \end{align}
-则称 $\Phi$ 对平移\textbf{等变}（equivariant）（\cref{subsection:ch09-等变性}）。
+则称 $\Phi$ 对平移\textbf{等变}（equivariant）。
 \end{definition}
 
 \begin{proposition}[卷积的平移等变性]\label{proposition:ch10-卷积平移等变}
-设 $I:\mathbb{Z}^{2}\to\mathbb{R}$，核 $K$ 具有有限支撑，卷积 $C=I*K$ 由
+设 $I:\mathbb{Z}^{2}\to\mathbb{R}$，核 $K$ 具有有限支撑，$C=I*K$ 由
 \begin{align}
 C(j,k)=\sum_{l}\sum_{m}I(j+l,k+m)K(l,m)
 \label{align:ch10-无限卷积}
@@ -132,35 +123,25 @@ T_{\delta}(I*K)=(T_{\delta}I)*K.
 \end{proof}
 
 \begin{remark}\label{remark:ch10-卷积等变}
-在有限图像上使用有效卷积时，平移后的输出定义域随之平移，\eqref{align:ch10-卷积等变}在两边都有定义处成立；若使用零填充，边界处的填充值不随平移移动，等变性在靠近边界的位置失效。
+在有限图像上使用有效卷积时，平移后的输出定义域随之平移，\eqref{align:ch10-卷积等变}在两边都有定义处成立。若使用零填充，边界处的填充值不随平移移动，等变性在靠近边界的位置失效。
 \end{remark}
 
-\begin{proposition}[一维卷积的矩阵表示]\label{proposition:ch10-一维卷积矩阵}
-设 $n,M\in\mathbb{N}$，$M\leqslant n$，$\bm{x}=(x_0,\cdots,x_{n-1})^{\mathsf{T}}\in\mathbb{R}^{n}$，$\bm{w}=(w_0,\cdots,w_{M-1})^{\mathsf{T}}\in\mathbb{R}^{M}$，并令
-\begin{align}
-y_j:=\sum_{l=0}^{M-1}w_l x_{j+l},\qquad j=0,\cdots,n-M .
-\label{align:ch10-一维卷积}
-\end{align}
-则 $\bm{y}=(y_0,\cdots,y_{n-M})^{\mathsf{T}}=\bm{A}\bm{x}$，其中 $\bm{A}\in\mathbb{R}^{(n-M+1)\times n}$ 满足 $A_{j,i}=w_{i-j}$（$0\leqslant i-j\leqslant M-1$），否则 $A_{j,i}=0$。矩阵 $\bm{A}$ 有 $(n-M+1)M$ 个非零元与至多 $M$ 个不同取值，而同样大小的稠密矩阵有 $(n-M+1)n$ 个元素。
-\end{proposition}
-\begin{proof}
-由矩阵乘法，$(\bm{A}\bm{x})_j=\sum_{i=0}^{n-1}A_{j,i}x_i=\sum_{i=j}^{j+M-1}w_{i-j}x_i$，令 $l=i-j$ 即得\eqref{align:ch10-一维卷积}。$A_{j,i}$ 非零当且仅当 $0\leqslant i-j\leqslant M-1$，对每个 $j$ 有 $M$ 个这样的 $i$，故非零元个数为 $(n-M+1)M$；非零元取自 $\{w_0,\cdots,w_{M-1}\}$，故至多 $M$ 个不同取值。
-\end{proof}
-
-\begin{definition}[卷积与互相关]\label{definition:ch10-卷积}
-设 $J,K,M\in\mathbb{N}$，$M\leqslant J,K$，图像 $I:\Omega_{J,K}\to\mathbb{R}$，滤波器 $K:\{0,\cdots,M-1\}^{2}\to\mathbb{R}$。对 $0\leqslant j\leqslant J-M$、$0\leqslant k\leqslant K-M$ 定义
+将卷积推广到二维图像（Dumoulin and Visin, 2016）。对于像素强度为 $I(j,k)$ 的图像 $I$ 和像素值为 $K(l,m)$ 的滤波器 $K$，特征图 $C$ 的激活值为
 \begin{align}
 C(j,k)=\sum_{l=0}^{M-1}\sum_{m=0}^{M-1}I(j+l,k+m)K(l,m).
 \label{align:ch10-二维卷积}
 \end{align}
-称由\eqref{align:ch10-二维卷积}给出的 $C$ 为 $I$ 与 $K$ 的\textbf{互相关}（cross-correlation）；本笔记按原书惯例也称其为\textbf{卷积}（convolution），记 $C=I*K$。$C$ 定义在 $\Omega_{J-M+1,K-M+1}$ 上；$M=1$ 时 $C(j,k)=I(j,k)K(0,0)$。
+为清晰起见，这里省略了非线性激活函数。
+
+\begin{definition}[卷积与互相关]\label{definition:ch10-卷积}
+设 $J,K,M\in\mathbb{N}$，$M\leqslant J,K$，图像 $I:\Omega_{J,K}\to\mathbb{R}$，滤波器 $K:\{0,\cdots,M-1\}^{2}\to\mathbb{R}$。对 $0\leqslant j\leqslant J-M$、$0\leqslant k\leqslant K-M$，由\eqref{align:ch10-二维卷积}定义 $C(j,k)$。称 $C$ 为 $I$ 与 $K$ 的\textbf{互相关}（cross-correlation）；按机器学习文献的常见实践，也称其为\textbf{卷积}（convolution），并记 $C=I*K$。
 \end{definition}
 
 \begin{remark}\label{remark:ch10-记号K}
-原书用 $K$ 同时表示图像宽度与滤波器函数：$\Omega_{J,K}$ 中的 $K$ 是宽度，$K(l,m)$ 中的 $K$ 是滤波器。本笔记沿用该记号，二者由出现位置区分。
+符号 $K$ 在 $\Omega_{J,K}$ 中表示图像宽度，在 $K(l,m)$ 中表示滤波器函数；两者由出现的位置区分。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.72\textwidth]{ch10-fig10-3-二维卷积示例.png}
   \caption{$3\times3$ 图像与 $2\times2$ 滤波器卷积得到 $2\times2$ 特征图。}
@@ -168,22 +149,23 @@ C(j,k)=\sum_{l=0}^{M-1}\sum_{m=0}^{M-1}I(j+l,k+m)K(l,m).
 \end{figure}
 
 \begin{remark}\label{remark:ch10-批量归一化}
-在卷积网络中使用批量归一化时，特征图每个空间位置必须使用相同的均值与方差；否则归一化统计量依赖位置，\eqref{align:ch10-卷积等变}不再成立。
+在卷积网络中使用批量归一化时，归一化单元状态的过程中必须在特征图的每个空间位置使用相同的均值与方差，以使特征图的统计量与位置无关；否则会破坏\eqref{align:ch10-卷积等变}的平移等变性。
 \end{remark}
 
-\begin{definition}[数学卷积]\label{definition:ch10-数学卷积}
-在\cref{definition:ch10-卷积}的记号下，对 $M-1\leqslant j\leqslant J-1$、$M-1\leqslant k\leqslant K-1$ 定义
+数学文献中的卷积与\eqref{align:ch10-二维卷积}略有不同。对 $M-1\leqslant j\leqslant J-1$、$M-1\leqslant k\leqslant K-1$，定义
 \begin{align}
 C_{\mathrm{math}}(j,k)=\sum_{l=0}^{M-1}\sum_{m=0}^{M-1}I(j-l,k-m)K(l,m).
 \label{align:ch10-数学卷积}
 \end{align}
-称 $C_{\mathrm{math}}$ 为 $I$ 与 $K$ 的\textbf{数学卷积}。
+
+\begin{definition}[数学卷积]\label{definition:ch10-数学卷积}
+在\cref{definition:ch10-卷积}的记号下，由\eqref{align:ch10-数学卷积}给出的 $C_{\mathrm{math}}$ 称为 $I$ 与 $K$ 的\textbf{数学卷积}。
 \end{definition}
 
-\begin{proposition}[数学卷积与互相关]\label{proposition:ch10-翻转核}
+\begin{proposition}[数学卷积的翻转核表示]\label{proposition:ch10-翻转核}
 设 $C_{\mathrm{math}}$ 由\eqref{align:ch10-数学卷积}定义，并令
 \begin{align}
-\widetilde{K}(l,m):=K(M-1-l,M-1-m),\qquad 0\leqslant l,m\leqslant M-1 .
+\widetilde{K}(l,m):=K(M-1-l,M-1-m),\qquad 0\leqslant l,m\leqslant M-1.
 \label{align:ch10-翻转核}
 \end{align}
 则对 $0\leqslant j\leqslant J-M$、$0\leqslant k\leqslant K-M$，
@@ -203,7 +185,7 @@ C_{\mathrm{math}}(j+M-1,k+M-1)
 \end{proof}
 
 \begin{remark}\label{remark:ch10-翻转卷积}
-原书\eqref{align:ch10-数学卷积}后的“翻转”形式将右端仍写作 $K(l,m)$ 且未写索引平移，这与\eqref{align:ch10-数学卷积}一般不等价；正确形式是\eqref{align:ch10-翻转卷积}，即数学卷积等于以翻转核 $\widetilde{K}$ 作互相关后再平移索引。若在 $\mathbb{Z}^{2}$ 上把 $K$ 零延拓，则平移项消失，两种写法一致。
+\eqref{align:ch10-翻转卷积}表明：数学卷积等于先翻转核、再作互相关，并把输出索引平移 $M-1$。若把 $K$ 零延拓到 $\mathbb{Z}^{2}$ 并允许索引平移，则平移项消失，两种写法一致。
 \end{remark}
 
 \begin{proposition}[卷积与图像块内积]\label{proposition:ch10-卷积内积}
@@ -236,12 +218,12 @@ C(j,k)=\sum_{m=0}^{M-1}G(m)\left(\sum_{l=0}^{M-1}F(l)\,I(j+l,k+m)\right)
 把\eqref{align:ch10-可分离核}代入\eqref{align:ch10-二维卷积}，由有限和的分配律，
 \begin{align*}
 C(j,k)=\sum_{l,m}F(l)G(m)I(j+l,k+m)
-=\sum_{m}G(m)\sum_{l}F(l)I(j+l,k+m),
+=\sum_{m}G(m)\sum_{l}F(l)I(j+l,k+m).
 \end{align*}
-交换求和次序得第二个等号。乘法次数：直接计算对每个 $(l,m)$ 作一次乘法，共 $M^{2}$ 次；先对 $l$ 求和（$M$ 次乘法）再对 $m$ 加权求和（$M$ 次乘法），共 $2M$ 次。
+令 $H(j,k'):=\sum_{l=0}^{M-1}F(l)I(j+l,k')$，则右端为 $\sum_{m=0}^{M-1}G(m)H(j,k+m)$。计算每个 $H(j,k')$ 需 $M$ 次乘法；对每个输出 $(j,k)$，计算 $C(j,k)$ 需 $M$ 次乘法。中间量 $H$ 可被不同输出共享，故每个输出平均需 $2M$ 次乘法（不计加法）。直接二维卷积对每个输出需 $M^{2}$ 次乘法。
 \end{proof}
 
-竖直与水平边缘检测器分别是
+作为卷积应用的一个例子，考虑用固定的、手工制作的卷积滤波器检测图像边缘。垂直边缘可以看作在图像上水平移动时，因像素之间的强度发生显著局部变化而产生的位置。用以下 $3\times3$ 滤波器对图像作卷积可以测量这一点：
 \begin{align}
 \bm{K}_{\mathrm{v}}=
 \begin{bmatrix}
@@ -251,16 +233,17 @@ C(j,k)=\sum_{l,m}F(l)G(m)I(j+l,k+m)
 \end{bmatrix},
 \label{align:ch10-竖直边缘滤波器}
 \end{align}
-与
+其转置
 \begin{align}
 \bm{K}_{\mathrm{h}}=
 \begin{bmatrix}
 -1 & -1 & -1\\
 0 & 0 & 0\\
 1 & 1 & 1
-\end{bmatrix}.
+\end{bmatrix}
 \label{align:ch10-水平边缘滤波器}
 \end{align}
+用于检测水平边缘。
 
 \begin{proposition}[边缘滤波器的响应]\label{proposition:ch10-边缘响应}
 设 $I:\Omega_{J,K}\to\mathbb{R}$，$J,K\geqslant3$。以\eqref{align:ch10-竖直边缘滤波器}的 $\bm{K}_{\mathrm{v}}$ 作卷积，记其输出为 $C_{\mathrm{v}}$；以\eqref{align:ch10-水平边缘滤波器}的 $\bm{K}_{\mathrm{h}}$ 作卷积，记其输出为 $C_{\mathrm{h}}$。则对 $0\leqslant j\leqslant J-3$、$0\leqslant k\leqslant K-3$，
@@ -284,16 +267,20 @@ C_{\mathrm{h}}(j,k)=\sum_{m=0}^{2}\bigl(-I(j,k+m)+I(j+2,k+m)\bigr),
 即\eqref{align:ch10-水平边缘响应}。符号结论由右端为三项差之和直接读出。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch10-fig10-4-边缘检测.png}
   \caption{边缘检测：(a) 原图；(b) 用\eqref{align:ch10-竖直边缘滤波器}检测竖直边缘；(c) 用\eqref{align:ch10-水平边缘滤波器}检测水平边缘。}
   \label{figure:ch10-边缘检测}
 \end{figure}
 
-与全连接层相比，卷积结构有三点：连接稀疏，权重共享，且同一网络可用于不同尺寸的图像。第三点的确切含义是：参数个数只依赖 $M,C_{\mathrm{in}},C_{\mathrm{out}}$，不依赖 $J,K$（\cref{proposition:ch10-多通道参数量}）。卷积在 GPU 上可利用大规模并行性，实现效率高。
+图\cref{figure:ch10-边缘检测}(b)中，若竖直边缘对应像素强度的增加，则特征图上的相应点为正（用浅色表示）；若竖直边缘对应像素强度的降低，则相应点为负（用深色表示）。图\cref{figure:ch10-边缘检测}(c)所示水平边缘的结果具有类似性质。
+
+与标准全连接网络相比，卷积结构有三个优点：连接是稀疏的，即使对于较大的图像，权重也少得多；权重是共享的，这大大减少了独立参数的数量，从而减小了学习这些参数所需的训练集大小；相同的网络可以应用于不同大小的图像而无需重新训练。改变输入图像的大小只会改变特征图的大小，不会改变模型中的权重数量或独立可学习参数的数量（\cref{subsection:ch10-滑动窗口}）。此外，卷积可以利用图形处理单元（Graphics Processing Unit，GPU）的大规模并行计算能力，实现效率很高。
 
 \subsection{填充}\label{subsection:ch10-填充}
+
+从\cref{figure:ch10-二维卷积示例}可以看出，卷积图比原始图像小。若原始图像的维度为 $J\times K$，并用维度为 $M\times M$ 的核卷积（滤波器通常是正方形），则特征图的维度为 $(J-M+1)\times(K-M+1)$。在某些情况下，希望特征图具有与原始图像相同的尺寸；这可以通过在原始图像外部填充额外像素来实现，如图\cref{figure:ch10-填充示意}所示。
 
 \begin{definition}[填充、有效卷积与等大卷积]\label{definition:ch10-填充}
 设 $I:\Omega_{J,K}\to\mathbb{R}$，$P\in\mathbb{Z}_{\geqslant0}$。定义\textbf{$P$-像素零填充}图像 $I_P$ 为
@@ -306,7 +293,7 @@ I(j,k), & (j,k)\in\Omega_{J,K},\\
 \end{cases}
 \label{align:ch10-零填充}
 \end{align}
-对 $I_P$ 作\cref{definition:ch10-卷积}的卷积（不再额外填充），称所得运算为\textbf{带填充 $P$ 的卷积}，$P$ 称\textbf{填充}（padding）。$P=0$ 时称\textbf{有效}（valid）卷积；若带填充卷积的输出尺寸与输入尺寸 $J\times K$ 相同，则称\textbf{等大}（same）卷积。$P=0$ 时 $I_P=I$。
+对 $I_P$ 作\cref{definition:ch10-卷积}的卷积且不再额外填充，称所得运算为\textbf{带填充 $P$ 的卷积}，$P$ 称为\textbf{填充}（padding）。$P=0$ 时称\textbf{有效}（valid）卷积；若带填充卷积的输出尺寸与输入尺寸 $J\times K$ 相同，则称\textbf{等大}（same）卷积。
 \end{definition}
 
 \begin{proposition}[有效卷积的输出尺寸]\label{proposition:ch10-有效卷积尺寸}
@@ -318,7 +305,7 @@ I(j,k), & (j,k)\in\Omega_{J,K},\\
 若 $M>J$ 或 $M>K$，则没有合法的输出位置，输出为空。
 \end{proposition}
 \begin{proof}
-输出位置 $(j,k)$ 合法当且仅当滤波器支撑 $\{j,\cdots,j+M-1\}\times\{k,\cdots,k+M-1\}$ 含于 $\Omega_{J,K}$，即 $0\leqslant j\leqslant J-M$、$0\leqslant k\leqslant K-M$。这样的整数 $j$ 有 $J-M+1$ 个，$k$ 有 $K-M+1$ 个，故输出尺寸为\eqref{align:ch10-有效卷积尺寸}。$M>J$ 时 $J-M<0$，无合法 $j$。
+输出位置 $(j,k)$ 合法当且仅当滤波器支撑 $\{j,\cdots,j+M-1\}\times\{k,\cdots,k+M-1\}$ 含于 $\Omega_{J,K}$，即 $0\leqslant j\leqslant J-M$、$0\leqslant k\leqslant K-M$。这样的整数 $j$ 有 $J-M+1$ 个，$k$ 有 $K-M+1$ 个。$M>J$ 时 $J-M<0$，无合法 $j$。
 \end{proof}
 
 \begin{proposition}[填充后的输出尺寸与等大条件]\label{proposition:ch10-填充尺寸}
@@ -334,10 +321,10 @@ I(j,k), & (j,k)\in\Omega_{J,K},\\
 \end{proof}
 
 \begin{remark}\label{remark:ch10-填充}
-$M$ 为奇数时 $P=(M-1)/2$ 是整数，填充可在四条边上对称进行，且滤波器有唯一的中心像素。填充值通常取零（在从每幅图像减去均值之后，零即平均强度）；填充也可施加于特征图，供后续卷积层使用。若 $J+2P<M$，则没有合法输出位置。
+对 $P$ 个像素的填充，输出特征图的维度为 $(J+2P-M+1)\times(K+2P-M+1)$。若不做填充，即 $P=0$，则称为有效卷积；若选择的 $P$ 使输出与输入同尺寸，即 $P=(M-1)/2$，则称为等大卷积。计算机视觉中滤波器的 $M$ 通常为奇数，因此填充可以在原始图像的所有边上对称进行，滤波器也有一个与位置关联的明确定义的中心像素。填充值通常取零（在先从每幅图像中减去平均值之后，零就是像素强度的平均值）；填充也可以应用于特征图，供后续卷积层处理。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch10-fig10-5-填充示意.png}
   \caption{$4\times4$ 图像每边填充一个像素得到 $6\times6$ 图像。}
@@ -346,13 +333,15 @@ $M$ 为奇数时 $P=(M-1)/2$ 是整数，填充可在四条边上对称进行，
 
 \subsection{跨步卷积}\label{subsection:ch10-跨步卷积}
 
+在典型的图像处理应用中，图像可以有非常多的像素，而卷积核通常相对较小，因此 $M<J,K$，特征图的大小与原始图像相似（若作等大填充，则大小相同）。有时希望使用比原始图像小得多的特征图，以便更灵活地设计卷积网络。实现这一点的一种方法是使用跨步卷积：不再把滤波器一次移动一个像素，而是以较大的步长 $S$ 移动滤波器，称 $S$ 为步幅。
+
 \begin{definition}[跨步卷积与步幅]\label{definition:ch10-跨步卷积}
 在\cref{definition:ch10-卷积}的记号下，设步长 $S\in\mathbb{N}$。对满足 $jS+M\leqslant J+2P$、$kS+M\leqslant K+2P$ 的非负整数 $j,k$，定义
 \begin{align}
 C(j,k)=\sum_{l=0}^{M-1}\sum_{m=0}^{M-1}I_P(jS+l,kS+m)K(l,m),
 \label{align:ch10-跨步卷积}
 \end{align}
-其中 $I_P$ 为\eqref{align:ch10-零填充}的填充图像。称此运算为\textbf{跨步卷积}（strided convolution），$S$ 称\textbf{步幅}（stride）。$S=1$ 时退化为带填充 $P$ 的普通卷积。
+其中 $I_P$ 为\eqref{align:ch10-零填充}的填充图像。称此运算为\textbf{跨步卷积}（strided convolution），$S$ 称为\textbf{步幅}（stride）。$S=1$ 时退化为带填充 $P$ 的普通卷积。
 \end{definition}
 
 \begin{proposition}[跨步卷积的输出尺寸]\label{proposition:ch10-跨步卷积尺寸}
@@ -369,10 +358,12 @@ C(j,k)=\sum_{l=0}^{M-1}\sum_{m=0}^{M-1}I_P(jS+l,kS+m)K(l,m),
 \end{proof}
 
 \begin{remark}\label{remark:ch10-跨步卷积}
-当 $J,K\gg M$ 且 $P$ 相对于 $J,K$ 很小时，\eqref{align:ch10-跨步卷积输出尺寸}约为 $J/S\times K/S$，即特征图尺寸约为输入的 $1/S$。
+当 $J,K\gg M$ 且 $P$ 相对于 $J,K$ 很小时，\eqref{align:ch10-跨步卷积输出尺寸}约为 $(J/S)\times(K/S)$，即特征图尺寸约为输入的 $1/S$。
 \end{remark}
 
 \subsection{多维卷积}\label{subsection:ch10-多维卷积}
+
+彩色图像有三个通道，分别对应红色、绿色和蓝色。通过扩展滤波器的维度，可以把卷积推广到多个通道。具有 $J\times K$ 个像素和 $C$ 个通道的图像可以用维度为 $J\times K\times C$ 的张量描述。滤波器用维度为 $M\times M\times C$ 的张量描述，它对 $C$ 个通道中的每一个都有一个独立的 $M\times M$ 滤波器。假设对原始图像不作填充且步幅为 $1$，则同样得到大小为 $(J-M+1)\times(K-M+1)$ 的特征图，如图\cref{figure:ch10-多维卷积}所示。
 
 \begin{definition}[多通道卷积与通道]\label{definition:ch10-多通道卷积}
 设 $J,K,M,C_{\mathrm{in}},C_{\mathrm{out}}\in\mathbb{N}$，$M\leqslant J,K$，输入 $I:\Omega_{J,K}\to\mathbb{R}^{C_{\mathrm{in}}}$，权重张量
@@ -380,13 +371,13 @@ C(j,k)=\sum_{l=0}^{M-1}\sum_{m=0}^{M-1}I_P(jS+l,kS+m)K(l,m),
 W:\{0,\cdots,M-1\}^{2}\times\{1,\cdots,C_{\mathrm{in}}\}\times\{1,\cdots,C_{\mathrm{out}}\}\to\mathbb{R},
 \label{align:ch10-权重张量}
 \end{align}
-偏置 $\bm{b}\in\mathbb{R}^{C_{\mathrm{out}}}$。对 $1\leqslant c_{\mathrm{out}}\leqslant C_{\mathrm{out}}$、$0\leqslant j\leqslant J-M$、$0\leqslant k\leqslant K-M$ 定义
+偏置 $\bm{b}\in\mathbb{R}^{C_{\mathrm{out}}}$。对 $1\leqslant c_{\mathrm{out}}\leqslant C_{\mathrm{out}}$、$0\leqslant j\leqslant J-M$、$0\leqslant k\leqslant K-M$，定义
 \begin{align}
 C_{c_{\mathrm{out}}}(j,k)=\sum_{c=1}^{C_{\mathrm{in}}}\sum_{l=0}^{M-1}\sum_{m=0}^{M-1}
 I_c(j+l,k+m)\,W(l,m,c,c_{\mathrm{out}})+b_{c_{\mathrm{out}}}.
 \label{align:ch10-多通道卷积}
 \end{align}
-称 $C:\Omega_{J-M+1,K-M+1}\to\mathbb{R}^{C_{\mathrm{out}}}$ 为多通道输入与滤波器的\textbf{卷积}；对固定的 $c_{\mathrm{out}}$，切片 $C_{c_{\mathrm{out}}}$ 称一个\textbf{通道}（channel）。$C_{\mathrm{in}}=C_{\mathrm{out}}=1$ 时退化为\eqref{align:ch10-二维卷积}。
+称 $C:\Omega_{J-M+1,K-M+1}\to\mathbb{R}^{C_{\mathrm{out}}}$ 为多通道输入与滤波器的\textbf{卷积}；对固定的 $c_{\mathrm{out}}$，切片 $C_{c_{\mathrm{out}}}$ 称为一个\textbf{通道}（channel）。
 \end{definition}
 
 \begin{proposition}[多通道卷积的输出尺寸与参数量]\label{proposition:ch10-多通道参数量}
@@ -401,22 +392,26 @@ I_c(j+l,k+m)\,W(l,m,c,c_{\mathrm{out}})+b_{c_{\mathrm{out}}}.
 空间索引 $(j,k)$ 的取值范围与单通道情形相同（\cref{proposition:ch10-有效卷积尺寸}），故输出尺寸为 $(J-M+1)\times(K-M+1)$，与通道数无关。对每个 $c_{\mathrm{out}}$，权重 $W(\cdot,\cdot,\cdot,c_{\mathrm{out}})$ 有 $M^{2}C_{\mathrm{in}}$ 个元素，偏置 $b_{c_{\mathrm{out}}}$ 有 $1$ 个；各输出通道的参数互不共享，故总数为 $(M^{2}C_{\mathrm{in}}+1)C_{\mathrm{out}}$，其中不含 $J,K$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch10-fig10-6-多维卷积.png}
   \caption{(a) 从 R、G、B 通道接收输入的多维滤波器；(b) 核有 $27$ 个权重，加一个未显示的偏置。}
   \label{figure:ch10-多维卷积}
 \end{figure}
 
-\begin{figure}[htbp]
+目前创建的是单一的特征图，且特征图中的所有点共享同一组可学习参数。对于维度为 $M\times M\times C$ 的滤波器，无论图像大小如何，都有 $M^{2}C$ 个权重参数，外加一个与该单元关联的偏置参数。这种滤波器类似于全连接网络中的单个隐藏节点，只能学习检测一种特征，作用非常有限。为了构建更灵活的模型，需要使用多个这样的滤波器，其中每个滤波器都有互不相关的参数集，从而产生独立的特征图，如图\cref{figure:ch10-多通道卷积}所示。滤波器张量现在的维度为 $M\times M\times C_{\mathrm{in}}\times C_{\mathrm{out}}$，其中 $C_{\mathrm{in}}$ 是输入通道数，$C_{\mathrm{out}}$ 是输出通道数；每个输出通道都有自己的偏置参数，因此参数总数为 $(M^{2}C_{\mathrm{in}}+1)C_{\mathrm{out}}$。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ch10-fig10-7-多通道卷积.png}
   \caption{多维卷积层扩展为多个独立输出通道。}
   \label{figure:ch10-多通道卷积}
 \end{figure}
 
+设计卷积网络时的一个有用概念是 $1\times1$ 卷积（Lin, Chen, and Yan, 2013），即滤波器大小为单个像素的卷积层。
+
 \begin{definition}[$1\times1$ 卷积]\label{definition:ch10-1x1卷积}
-\cref{definition:ch10-多通道卷积}中取 $M=1$ 的卷积称\textbf{$1\times1$ 卷积}。此时对 $0\leqslant j\leqslant J-1$、$0\leqslant k\leqslant K-1$，
+\cref{definition:ch10-多通道卷积}中取 $M=1$ 的卷积称为\textbf{$1\times1$ 卷积}。此时对 $0\leqslant j\leqslant J-1$、$0\leqslant k\leqslant K-1$，
 \begin{align}
 C_{c_{\mathrm{out}}}(j,k)=\sum_{c=1}^{C_{\mathrm{in}}}I_c(j,k)\,W(0,0,c,c_{\mathrm{out}})+b_{c_{\mathrm{out}}}.
 \label{align:ch10-1x1卷积}
@@ -424,13 +419,19 @@ C_{c_{\mathrm{out}}}(j,k)=\sum_{c=1}^{C_{\mathrm{in}}}I_c(j,k)\,W(0,0,c,c_{\math
 \end{definition}
 
 \begin{proposition}[$1\times1$ 卷积的性质]\label{proposition:ch10-1x1卷积性质}
-$1\times1$ 卷积的输出空间尺寸为 $J\times K$，独立参数个数为 $C_{\mathrm{in}}C_{\mathrm{out}}+C_{\mathrm{out}}$，且对每个空间位置 $(j,k)$ 独立地把 $C_{\mathrm{in}}$ 维向量映为 $C_{\mathrm{out}}$ 维向量；它改变通道数而不改变空间尺寸，与降低空间尺寸的跨步卷积或池化互补。
+$1\times1$ 卷积的输出空间尺寸为 $J\times K$，独立参数个数为 $C_{\mathrm{in}}C_{\mathrm{out}}+C_{\mathrm{out}}$，且对每个空间位置 $(j,k)$ 独立地把 $C_{\mathrm{in}}$ 维向量映为 $C_{\mathrm{out}}$ 维向量；它改变通道数而不改变空间尺寸。
 \end{proposition}
 \begin{proof}
-$M=1$ 时输出索引范围为 $0\leqslant j\leqslant J-1$、$0\leqslant k\leqslant K-1$，故空间尺寸不变。由\cref{proposition:ch10-多通道参数量}，参数个数为 $(1^{2}C_{\mathrm{in}}+1)C_{\mathrm{out}}=C_{\mathrm{in}}C_{\mathrm{out}}+C_{\mathrm{out}}$。\eqref{align:ch10-1x1卷积}右端只含 $I_1(j,k),\cdots,I_{C_{\mathrm{in}}}(j,k)$，故每个位置独立变换，不同位置之间不共享输入。它只改变每个位置的通道向量维数，不改变位置集合，故与跨步卷积或池化在作用上互补。
+$M=1$ 时输出索引范围为 $0\leqslant j\leqslant J-1$、$0\leqslant k\leqslant K-1$，故空间尺寸不变。由\cref{proposition:ch10-多通道参数量}，参数个数为 $(1^{2}C_{\mathrm{in}}+1)C_{\mathrm{out}}=C_{\mathrm{in}}C_{\mathrm{out}}+C_{\mathrm{out}}$。\eqref{align:ch10-1x1卷积}右端只含 $I_1(j,k),\cdots,I_{C_{\mathrm{in}}}(j,k)$，故每个位置独立变换。它只改变每个位置的通道向量维数，不改变位置集合。
 \end{proof}
 
+因此 $1\times1$ 卷积通过把输出通道数设置为与输入通道数不同，可以改变通道数（通常用来减少通道数），而不改变特征图的大小。它是对跨步卷积或池化的补充：后者减少特征图的空间维度，而 $1\times1$ 卷积减少通道数。
+
 \subsection{池化}\label{subsection:ch10-池化}
+
+卷积层编码平移等变性：如果把代表隐藏单元感受野的一小块像素移动到图像中的不同位置，特征图的关联输出将移动到特征图中的相应位置。这对在图像中定位目标等应用很有价值。对于图像分类等其他应用，希望在输入平移时输出保持不变。在所有情况下，都希望网络学习分层结构，其中特定级别的复杂特征由前一级的简单特征构建。许多情况下，这些简单特征之间的空间关系非常重要：眼睛、鼻子和嘴巴的相对位置有助于确定人脸的存在，而不仅仅是这些特征存在于图像中。但是，相对位置的微小变化不应影响分类，因此希望输出对单个特征的这种小平移保持不变。这可以通过在卷积层输出之后应用池化来实现。
+
+池化与卷积有相似之处：单元阵列排列在网格中，每个单元都从前一个特征图的感受野中获取输入；池化同样需要选择滤波器大小和步幅。池化与卷积的不同之处在于，池化单元的输出是其输入的简单、固定函数，因此池化中没有可学习参数。池化的一个常见示例是最大池化（Zhou and Chellappa, 1988），其中每个单元只输出输入值的最大值。图\cref{figure:ch10-最大池化}的简单示例说明了这一过程，其中步幅等于滤波器宽度，因此感受野没有重叠。
 
 \begin{definition}[池化、最大池化与平均池化]\label{definition:ch10-池化}
 设 $A:\Omega_{J,K}\to\mathbb{R}$，窗口尺寸 $M\in\mathbb{N}$，步幅 $S\in\mathbb{N}$，且 $M\leqslant J,K$。对满足 $jS+M\leqslant J$、$kS+M\leqslant K$ 的非负整数 $j,k$，令
@@ -438,7 +439,7 @@ $M=1$ 时输出索引范围为 $0\leqslant j\leqslant J-1$、$0\leqslant k\leqsl
 R_{jk}:=\{jS,\cdots,jS+M-1\}\times\{kS,\cdots,kS+M-1\}.
 \label{align:ch10-池化窗口}
 \end{align}
-称把每个 $R_{jk}$ 上的 $M^{2}$ 个值映为一个值的固定运算为\textbf{池化}（pooling），池化不含可学习参数。若该运算为
+称把每个 $R_{jk}$ 上的 $M^{2}$ 个值映为一个值的固定运算为\textbf{池化}（pooling）。若该运算为
 \begin{align}
 P_{\max}(j,k):=\max_{(p,q)\in R_{jk}}A(p,q),
 \label{align:ch10-最大池化}
@@ -448,10 +449,12 @@ P_{\max}(j,k):=\max_{(p,q)\in R_{jk}}A(p,q),
 P_{\mathrm{avg}}(j,k):=\frac{1}{M^{2}}\sum_{(p,q)\in R_{jk}}A(p,q),
 \label{align:ch10-平均池化}
 \end{align}
-则称\textbf{平均池化}（average pooling）。多通道输入时对每个通道独立应用池化；$M=1$ 时两种池化均退化为恒等映射。
+则称\textbf{平均池化}（average pooling）。
 \end{definition}
 
-\begin{figure}[htbp]
+多通道输入时对每个通道独立应用池化；$M=1$ 时两种池化均退化为恒等映射。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch10-fig10-8-最大池化.png}
   \caption{用 $\max$ 把特征图的 $2\times2$ 块合并为一个值。}
@@ -472,16 +475,11 @@ P_{\mathrm{avg}}(j,k):=\frac{1}{M^{2}}\sum_{(p,q)\in R_{jk}}A(p,q),
 \end{proof}
 
 \begin{proposition}[池化的性质]\label{proposition:ch10-池化性质}
-设 $A,B:\Omega_{J,K}\to\mathbb{R}$，窗口与步幅如\cref{definition:ch10-池化}，$S=M$（窗口互不重叠）。则
+设 $A,B:\Omega_{J,K}\to\mathbb{R}$，窗口与步幅如\cref{definition:ch10-池化}，且 $S=M$（窗口互不重叠）。则
 \begin{enumerate}[(i)]
-\item 若 $A'$ 在每个窗口 $R_{jk}$ 内是 $A$ 的一个置换（即 $A'|_{R_{jk}}=A|_{R_{jk}}\circ\sigma_{jk}$，$\sigma_{jk}$ 为 $R_{jk}$ 上的置换），则 $P_{\max}(A')=P_{\max}(A)$ 且 $P_{\mathrm{avg}}(A')=P_{\mathrm{avg}}(A)$；
+\item 若 $A'$ 在每个窗口 $R_{jk}$ 内是 $A$ 的置换，则 $P_{\max}(A')=P_{\max}(A)$ 且 $P_{\mathrm{avg}}(A')=P_{\mathrm{avg}}(A)$；
 \item $P_{\max}(j,k)\geqslant P_{\mathrm{avg}}(j,k)$ 对一切 $j,k$ 成立；
-\item 对每个窗口 $R_{jk}$，
-\begin{align*}
-\bigl\lvert P_{\max}(A)(j,k)-P_{\max}(B)(j,k)\bigr\rvert&\leqslant\max_{(p,q)\in R_{jk}}\lvert A(p,q)-B(p,q)\rvert,\\
-\bigl\lvert P_{\mathrm{avg}}(A)(j,k)-P_{\mathrm{avg}}(B)(j,k)\bigr\rvert&\leqslant\max_{(p,q)\in R_{jk}}\lvert A(p,q)-B(p,q)\rvert;
-\end{align*}
-\item 若 $S=M$，则对每个整数平移 $a=(a_1,a_2)$，在两边有定义处 $P_{\max}(T_{Ma}A)=T_{a}P_{\max}(A)$，$P_{\mathrm{avg}}$ 同样。
+\item 对每个整数平移 $a=(a_1,a_2)$，在两边有定义处 $P_{\max}(T_{Ma}A)=T_{a}P_{\max}(A)$，$P_{\mathrm{avg}}$ 同样。
 \end{enumerate}
 \end{proposition}
 \begin{proof}
@@ -489,9 +487,7 @@ P_{\mathrm{avg}}(j,k):=\frac{1}{M^{2}}\sum_{(p,q)\in R_{jk}}A(p,q),
 
 (ii) 对每个窗口，最大值不小于其中任一元素，故不小于它们的平均。
 
-(iii) 记 $d:=\max_{R}\lvert A-B\rvert$。对任意 $(p,q)\in R$，$A(p,q)\leqslant B(p,q)+d\leqslant\max_{R}B+d$，故 $\max_{R}A\leqslant\max_{R}B+d$；交换 $A,B$ 得反向不等式，合并得最大池化的结论。平均池化由 $\lvert\frac{1}{M^{2}}\sum(A-B)\rvert\leqslant\frac{1}{M^{2}}\sum\lvert A-B\rvert\leqslant d$ 得到。
-
-(iv) 由 $S=M$，
+(iii) 由 $S=M$，
 \begin{align*}
 P_{\max}(T_{Ma}A)(j,k)
 &=\max_{0\leqslant r,s\leqslant M-1}(T_{Ma}A)(jM+r,kM+s)\\
@@ -502,10 +498,14 @@ P_{\max}(T_{Ma}A)(j,k)
 \end{proof}
 
 \begin{remark}\label{remark:ch10-池化}
-由\cref{proposition:ch10-池化性质}(i)，池化对窗口内位置的置换不变，这是原书“局部平移不变性”的一种精确表述；对非步幅整数倍的平移，池化一般不不变。最大池化保留特征是否出现及其强度，但丢弃最大值在窗口内的位置；平均池化保留窗口均值。$8$ 通道、$64\times64$ 的特征图经 $2\times2$、步幅 $2$ 的最大池化得到 $32\times32\times8$ 张量，这是\eqref{align:ch10-池化尺寸}的直接代入。若在多个通道上池化且不同通道检测同一特征的不同朝向，则最大池化对旋转近似不变（原书的经验陈述）；调整池化步幅还可使不同尺寸的输入产生相同数量的池化输出，从而适应可变尺寸输入。
+由\cref{proposition:ch10-池化性质}(i)，池化对窗口内位置的置换不变，这是局部平移不变性的一种精确表述；对非步幅整数倍的平移，池化一般不不变。最大池化保留特征是否出现及其强度，但丢弃最大值在窗口内的位置；平均池化保留窗口均值。$8$ 通道、$64\times64$ 的特征图经 $2\times2$、步幅 $2$ 的最大池化得到 $32\times32\times8$ 张量，这是\eqref{align:ch10-池化尺寸}的直接代入。若在多个通道上池化且不同通道检测同一特征的不同朝向，则最大池化对旋转近似不变。调整池化步幅还可使不同尺寸的输入产生相同数量的池化输出，从而适应可变尺寸的输入。
 \end{remark}
 
+除构建局部平移不变性外，池化还通过对特征图下采样来降低表示的维度。在卷积层中使用大于 $1$ 的步幅也可以实现对特征图下采样的效果。
+
 \subsection{多层卷积}\label{subsection:ch10-多层卷积}
+
+到目前为止描述的卷积网络结构类似于标准全连接神经网络中的单层结构。为了允许网络发现和表示数据中的分层结构，现在通过使用多个上述类型的层来扩展架构。
 
 \begin{definition}[卷积层]\label{definition:ch10-卷积层}
 设 $C_{\mathrm{in}},C_{\mathrm{out}},M\in\mathbb{N}$，权重张量 $W$、偏置 $\bm{b}$ 如\cref{definition:ch10-多通道卷积}，$\varphi:\mathbb{R}\to\mathbb{R}$。称映射
@@ -517,13 +517,17 @@ C_{c_{\mathrm{out}}}(j,k)=\varphi\left(\sum_{c,l,m}A_c(j+l,k+m)W(l,m,c,c_{\mathr
 为\textbf{卷积层}；$\varphi=\mathrm{id}$ 时称线性卷积层。
 \end{definition}
 
-\begin{definition}[卷积神经网络]\label{definition:ch10-卷积神经网络}
-设网络由 $L$ 层复合而成，每层为卷积层（\cref{definition:ch10-卷积层}）、池化层（\cref{definition:ch10-池化}）或全连接层之一；卷积层的权重在其输出特征图的全部空间位置上共享，池化层不含可学习参数。称这样的网络为\textbf{卷积神经网络}（CNN）。$L=1$ 时退化为单层。
-\end{definition}
+每个卷积层由维度为 $M\times M\times C_{\mathrm{in}}\times C_{\mathrm{out}}$ 的滤波器张量表示，其独立权重和偏置参数的数量为 $(M^{2}C_{\mathrm{in}}+1)C_{\mathrm{out}}$。每个这样的卷积层都可以选择性地在后续加上一个池化层。可以连续应用多个这样的卷积层和池化层，其中某个层的输出通道 $C_{\mathrm{out}}$（类似于输入图像的 RGB 通道）形成下一层的输入通道。
 
 \begin{remark}\label{remark:ch10-深度}
-原书指出特征图的通道数有时称为特征图的“深度”，但本书宁愿用“深度”表示多层网络中的层数；本笔记沿用后者。
+特征图中的通道数有时称为特征图的“深度”；这里用“深度”表示多层网络中的层数，通道数则始终称为通道数。
 \end{remark}
+
+\begin{definition}[卷积神经网络]\label{definition:ch10-卷积神经网络}
+设网络由 $L$ 层复合而成，每层为卷积层（\cref{definition:ch10-卷积层}）、池化层（\cref{definition:ch10-池化}）或全连接层之一；卷积层的权重在其输出特征图的全部空间位置上共享，池化层不含可学习参数。称这样的网络为\textbf{卷积神经网络}（CNN）。
+\end{definition}
+
+卷积框架的一个关键性质是局部性：特征图中的给定单元只从前一层的一小块（即感受野）中获取信息。当构建一个每一层都是卷积层的深度神经网络时，后面层中单元的有效感受野会比前面层中单元的有效感受野大得多，如图\cref{figure:ch10-有效感受野}所示。
 
 \begin{definition}[有效感受野]\label{definition:ch10-有效感受野}
 设网络由 $L$ 个 $M\times M$、步幅 $1$ 的卷积层复合而成。第 $0$ 层（输入）的有效感受野定义为 $\mathrm{RF}_0:=\{(0,0)\}$，并递归定义
@@ -547,33 +551,22 @@ C_{c_{\mathrm{out}}}(j,k)=\varphi\left(\sum_{c,l,m}A_c(j+l,k+m)W(l,m,c,c_{\mathr
 对 $L$ 归纳。$L=0$ 时 $\mathrm{RF}_0=\{(0,0)\}=\{0,\cdots,0\}^{2}$。设 $\mathrm{RF}_{l-1}=\{0,\cdots,(l-1)(M-1)\}^{2}$。由\eqref{align:ch10-有效感受野}，$\mathrm{RF}_l$ 的每个坐标是 $\{0,\cdots,(l-1)(M-1)\}$ 与 $\{0,\cdots,M-1\}$ 中两数之和；两个整数区间的和仍为整数区间，其最小值为 $0$，最大值为 $(l-1)(M-1)+(M-1)=l(M-1)$，故 $\mathrm{RF}_l=\{0,\cdots,l(M-1)\}^{2}$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch10-fig10-9-有效感受野.png}
   \caption{有效感受野随深度增大：输出层红色单元依赖中间层 $3$ 个单元、输入层 $5$ 个单元。}
   \label{figure:ch10-有效感受野}
 \end{figure}
 
-\begin{proposition}[小滤波器复合的参数优势]\label{proposition:ch10-小滤波器}
-设 $M=3$，$L=3$，单通道且不计偏置。则三层 $3\times3$ 卷积的有效感受野为 $7\times7$，独立参数个数为 $3\times3^{2}=27$；单个 $7\times7$ 滤波器的参数个数为 $7^{2}=49$。
-\end{proposition}
-\begin{proof}
-由\cref{proposition:ch10-感受野尺寸}，$L=3$、$M=3$ 时有效感受野每边长为 $3(3-1)+1=7$，即 $7\times7$。三层各有 $3^{2}$ 个权重，共 $27$ 个；单个 $7\times7$ 滤波器有 $49$ 个权重。$27<49$。
-\end{proof}
+在许多应用中，网络的输出单元需要预测图像整体的信息。例如在图像分类任务中，网络需要组合来自整个输入图像的信息。这通常通过在网络的最后阶段引入一个或两个标准的全连接层来实现，其中每个单元都连接到前一层中的每个单元。这种架构中的参数数量是可控的，因为中间池化层的存在使最终卷积层的维度通常比输入层的维度小得多；然而，即使网络中共享的连接数量比卷积层中的多，最终全连接层也可能包含网络中大多数独立自由度。
 
-\begin{remark}\label{remark:ch10-小滤波器}
-原书以 AlexNet 的 $11\times11$、步幅 $4$ 的感受野与多层小滤波器对比。\cref{proposition:ch10-小滤波器}只给出单通道、无偏置的计数；多通道时参数个数还依赖各层通道数，但“用多层小滤波器实现同等有效感受野可减少参数并施加组合结构的归纳偏置”这一比较在通道数固定时仍成立。
-\end{remark}
+因此，一个完整的 CNN 包括多层卷积、穿插的池化操作，并且通常在网络的最后阶段有传统的全连接层。设计这样的架构时，需要选择层数、每层中的通道数、滤波器尺寸、步幅大小等多个超参数。在实践中，训练每个候选配置的计算成本很高，很难使用留出法对超参数的值进行系统的比较，因此研究者探索了各种不同的架构。
 
 \subsection{网络架构示例}\label{subsection:ch10-网络架构示例}
 
-\begin{definition}[深度神经网络]\label{definition:ch10-深度神经网络}
-称具有至少两个可学习参数层的神经网络为\textbf{深度神经网络}（deep neural network）；可学习参数层指含可训练权重或偏置的层。
-\end{definition}
+卷积网络是第一个成功部署在应用中的深度神经网络，即由两个以上可学习参数层堆叠而成的神经网络。一个早期的例子是 LeNet，它用于对低分辨率的单色手写数字图像进行分类（LeCun et al., 1989; LeCun et al., 1998）。通过引入名为 ImageNet（Deng et al., 2009）的大规模基准数据集，开发更强大的卷积网络得到了加速。该数据集包含约 $1400$ 万幅自然图像，其中每幅图像都被手工归入近 $22000$ 个类别之一。这比此前使用的数据集大得多；ImageNet 推动的领域进步强调了大规模数据以及设计具有适当归纳偏置的良好模型在构建成功深度学习方案时的重要性。
 
-\begin{remark}\label{remark:ch10-深度神经网络}
-原书表述为“两个以上可学习参数层”。此处按“至少两个”理解；若按“多于两个”理解，本章的 LeNet、AlexNet 与 VGG-16 仍都满足，后续结论不受影响。
-\end{remark}
+包含 $1000$ 个互不重叠类别的图像子集构成了年度 ImageNet 大规模视觉识别挑战赛（ImageNet Large Scale Visual Recognition Challenge）的基础。这比此前通常考虑的几十个类别多得多。拥有如此多的类别使问题变得更棘手：如果类别分布均匀，随机猜测的 Top-1 错误率将达到 $99.9\%$。该数据集包含超过 $128$ 万幅训练图像、$5$ 万幅验证图像和 $10$ 万幅测试图像。分类器为测试图像生成预测类别的排序列表，并根据 Top-1 和 Top-5 错误率报告结果：如果真实类别出现在列表顶部，或位于 $5$ 个排名最靠前的类别预测之中，则视为图像分类正确。该数据集的早期结果实现了约 $25.5\%$ 的 Top-5 错误率；AlexNet 卷积网络架构（Krizhevsky, Sutskever, and Hinton, 2012）赢得了 2012 年的比赛，并将 Top-5 错误率降低到 $15.3\%$。AlexNet 的关键之处在于使用 ReLU 函数作为激活函数、应用 GPU 训练网络以及使用 dropout 正则化。该模型随后几年取得了进一步的成功，错误率降低至约 $3\%$，在某些数据上比人类水平（约 $5\%$）表现得更好（Dodge and Kara, 2017）。这可以归因于人类难以区分只有微妙差异的不同类别，例如不同的蘑菇品种。
 
 \begin{definition}[Top-$k$ 错误率]\label{definition:ch10-Top-k错误率}
 设 $N,C\in\mathbb{N}$，$1\leqslant k\leqslant C$，测试集为 $\{(I_n,y_n)\}_{n=1}^{N}$，$y_n\in\{1,\cdots,C\}$。设分类器对 $I_n$ 输出类别的一个排序列表 $(c_{n,1},\cdots,c_{n,C})$（并列时按固定全序排列）。若 $y_n\in\{c_{n,1},\cdots,c_{n,k}\}$，称第 $n$ 个样本 \textbf{Top-$k$ 正确}。称
@@ -581,7 +574,7 @@ C_{c_{\mathrm{out}}}(j,k)=\varphi\left(\sum_{c,l,m}A_c(j+l,k+m)W(l,m,c,c_{\mathr
 \mathrm{Err}_k:=1-\frac{1}{N}\sum_{n=1}^{N}\mathbf{1}\{y_n\in\{c_{n,1},\cdots,c_{n,k}\}\}
 \label{align:ch10-Top-k错误率}
 \end{align}
-为 \textbf{Top-$k$ 错误率}；$k=1$ 时称 Top-$1$ 错误率。$k=C$ 时 $\mathrm{Err}_C=0$。
+为 \textbf{Top-$k$ 错误率}；$k=1$ 时称 Top-$1$ 错误率。
 \end{definition}
 
 \begin{proposition}[均匀随机猜测的错误率]\label{proposition:ch10-随机猜测}
@@ -591,63 +584,34 @@ C_{c_{\mathrm{out}}}(j,k)=\varphi\left(\sum_{c,l,m}A_c(j+l,k+m)W(l,m,c,c_{\mathr
 预测正确的概率为 $\sum_{c=1}^{C}P(\hat y=c)P(y=c)=C\cdot\frac{1}{C}\cdot\frac{1}{C}=\frac{1}{C}$，故错误率为 $1-\frac{1}{C}$。代入 $C=1000$ 得 $1-0.001=0.999$。
 \end{proof}
 
-卷积网络是第一个成功部署于应用的深度神经网络；LeNet（LeCun et al., 1989, 1998）是早期例子，用于低分辨率单色手写数字图像分类。ImageNet 数据集含约 $1.4\times10^{7}$ 幅自然图像，每幅被手工归入近 $22000$ 个类别之一；其 $1000$ 个互不重叠类别的子集构成 ImageNet 大规模视觉识别挑战赛的基础，含超过 $1.28\times10^{6}$ 幅训练图像、$5\times10^{4}$ 幅验证图像与 $10^{5}$ 幅测试图像。早期方法的 Top-$5$ 错误率约为 $25.5\%$；AlexNet（Krizhevsky, Sutskever, and Hinton, 2012）将其降至 $15.3\%$，其后降至约 $3\%$，低于人类约 $5\%$ 的水平（Dodge and Kara, 2017）。AlexNet 的关键是使用 $\mathrm{ReLU}$、GPU 训练与 dropout 正则化（\cref{subsection:ch09-dropout}）。
+作为典型卷积网络架构的一个示例，下面详细考察 VGG-16 模型（Simonyan and Zisserman, 2014），其中 VGG 代表开发该模型的 Visual Geometry Group，$16$ 表示模型中可学习层的数量。VGG-16 有一些简单的设计原则，旨在得到相对一致的架构，如图\cref{figure:ch10-VGG16架构}所示，即最大限度地减少需要选择的超参数的数量。
 
-VGG-16 是可学习层数为 $16$ 的卷积网络（Simonyan and Zisserman, 2014），其全部卷积层使用 $3\times3$ 滤波器、步幅 $1$、等大填充与 $\mathrm{ReLU}$，全部最大池化使用 $2\times2$ 窗口、步幅 $2$（\cref{figure:ch10-VGG16架构}）。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch10-fig10-10-vgg16.png}
   \caption{VGG-16 架构。}
   \label{figure:ch10-VGG16架构}
 \end{figure}
 
-\begin{proposition}[VGG-16 的参数量]\label{proposition:ch10-VGG16参数量}
-VGG-16 的 $13$ 个卷积层与 $3$ 个全连接层的独立可学习参数个数如下表；总数为 $138\,357\,544$，其中第一个全连接层有 $102\,764\,544$ 个参数。
-\end{proposition}
-\begin{proof}
-逐层使用\eqref{align:ch10-多通道参数量}。卷积层参数为 $(M^{2}C_{\mathrm{in}}+1)C_{\mathrm{out}}$：$3\times3$ 卷积的 $M^{2}=9$。例如 conv1\_1 为 $(9\cdot3+1)\cdot64=1792$，conv1\_2 为 $(9\cdot64+1)\cdot64=36\,928$；全连接层参数为 $(D+1)H$（\cref{proposition:ch10-全连接层参数量}），第一个全连接层为 $(25\,088+1)\cdot4096=102\,764\,544$。把表中各行相加：卷积部分为 $14\,714\,688$，全连接部分为 $102\,764\,544+16\,781\,312+4\,097\,000=123\,642\,856$，总计 $14\,714\,688+123\,642\,856=138\,357\,544$。
-\end{proof}
-
-\begin{table}[htbp]
-  \centering
-  \caption{VGG-16 各可学习层的输出尺寸与参数量。}
-  \label{table:ch10-VGG16参数量}
-  \begin{tabular}{lccc}
-    \hline
-    层 & 输出尺寸 & 输入/输出通道 & 参数量\\
-    \hline
-    conv1\_1 & $224\times224$ & $3/64$ & $1\,792$\\
-    conv1\_2 & $224\times224$ & $64/64$ & $36\,928$\\
-    conv2\_1 & $112\times112$ & $64/128$ & $73\,856$\\
-    conv2\_2 & $112\times112$ & $128/128$ & $147\,584$\\
-    conv3\_1 & $56\times56$ & $128/256$ & $295\,168$\\
-    conv3\_2 & $56\times56$ & $256/256$ & $590\,080$\\
-    conv3\_3 & $56\times56$ & $256/256$ & $590\,080$\\
-    conv4\_1 & $28\times28$ & $256/512$ & $1\,180\,160$\\
-    conv4\_2 & $28\times28$ & $512/512$ & $2\,359\,808$\\
-    conv4\_3 & $28\times28$ & $512/512$ & $2\,359\,808$\\
-    conv5\_1 & $14\times14$ & $512/512$ & $2\,359\,808$\\
-    conv5\_2 & $14\times14$ & $512/512$ & $2\,359\,808$\\
-    conv5\_3 & $14\times14$ & $512/512$ & $2\,359\,808$\\
-    FC1 & $4096$ & $25\,088/4096$ & $102\,764\,544$\\
-    FC2 & $4096$ & $4096/4096$ & $16\,781\,312$\\
-    FC3 & $1000$ & $4096/1000$ & $4\,097\,000$\\
-    \hline
-  \end{tabular}
-\end{table}
-
-各层空间尺寸与通道数的变化为
-\begin{align*}
-&224\times224\times3\ \longrightarrow\ 224\times224\times64\ \longrightarrow\ 112\times112\times128
-\ \longrightarrow\ 56\times56\times256\\
-&\longrightarrow\ 28\times28\times512\ \longrightarrow\ 14\times14\times512
-\ \longrightarrow\ 7\times7\times512
-\ \longrightarrow\ 4096\ \longrightarrow\ 4096\ \longrightarrow\ 1000 .
-\end{align*}
+该模型以 $224\times224$ 像素和三颜色通道的图像作为输入，然后接入穿插有下采样的卷积层集合。所有卷积层都具有尺寸为 $3\times3$、步幅为 $1$ 的滤波器，执行等大填充并使用 ReLU 激活函数；而最大池化操作都使用步幅为 $2$、尺寸为 $2\times2$ 的滤波器，从而将单元数下采样为原先的四分之一。第 $1$ 个可学习层是一个卷积层，其中每个单元从输入通道堆叠得到的 $3\times3\times3$ 的“立方体”获取输入，因此包括偏置在内共有 $28$ 个参数，这些参数在该通道的特征图中的所有单元之间共享。第 $1$ 层有 $64$ 个这样的特征通道，从而使输出张量的大小为 $224\times224\times64$。第 $2$ 层也是卷积层，同样有 $64$ 个通道。紧接着是最大池化层，给出的特征图大小为 $112\times112$。第 $3$ 层和第 $4$ 层又是卷积层，维度为 $112\times112$，每层都有 $128$ 个通道。通道数量的增加在一定程度上抵消了最大池化层中的下采样，以确保每层表示中的变量数量不会随着所通过网络层数的增加而过快地减少。接下来是最大池化操作，产生大小为 $56\times56$ 的特征图。接下来是另外三个卷积层，每个卷积层有 $256$ 个通道，再次将与下采样相关的通道数量增加一倍。接下来是另一个最大池化操作，得到大小为 $28\times28$ 的特征图。紧接着又是三个卷积层，每个卷积层有 $512$ 个通道，后面跟着另一个最大池化操作，下采样得到大小为 $14\times14$ 的特征图。接下来是另外三个卷积层，特征图数量保持在 $512$，随后再次进行最大池化操作，将特征图的大小减小到 $7\times7$。最后还有三层全连接层，它们是具有完全连接且不共享参数的标准神经网络层。最终的最大池化层有 $512$ 个通道，每个通道的大小为 $7\times7$，总共有 $25088$ 个单元。第一个全连接层有 $4096$ 个单元，每个单元都连接到每个最大池化单元；第二个全连接层同样有 $4096$ 个单元；第三个全连接层有 $1000$ 个单元，以便将网络应用于包含 $1000$ 个类别的分类问题。输出层除外的所有可学习层都具有非线性 ReLU 激活函数，输出层具有 softmax 激活函数。
 
 \begin{remark}\label{remark:ch10-VGG16}
-填充使卷积后的空间尺寸不变，池化把每边减半而通道数加倍，从而每层表示的标量数按 $1/2$ 递减。最后的全连接层含网络中大多数参数；第一个全连接层输入单元数为 $7\times7\times512=25\,088$。输出层用 softmax，其余可学习层用 $\mathrm{ReLU}$。网络函数本身需显式编码，其导数可由自动微分计算（\cref{section:ch08-自动微分法}），损失用随机梯度下降优化。原书另称大多数连接位于第一个卷积层；按权重连接数（不计偏置）计，conv1\_1 有 $224^{2}\cdot64\cdot27=86\,704\,128$ 个，conv1\_2 有 $224^{2}\cdot64\cdot576=1\,849\,688\,064$ 个，后者更多，故该句按字面不成立。
+VGG-16 模型中总共有大约 $1.38$ 亿个可独立学习的参数，其中大部分（近 $1.03$ 亿个）位于第一个全连接层，卷积层参数合计约 $1470$ 万个。输出层用 softmax，其余可学习层用 ReLU。网络函数本身需要显式编码，其导数可由自动微分计算（\cref{section:ch08-自动微分法}），损失用随机梯度下降优化。
 \end{remark}
+
+早期的 CNN 通常具有较少的卷积层，因为它们具有较大的感受野。例如，AlexNet（Krizhevsky, Sutskever, and Hinton, 2012）具有步幅为 $4$、尺寸为 $11\times11$ 的感受野。由\cref{figure:ch10-有效感受野}可以看出，通过使用每层只有较小感受野的多层结构，也可以隐式地实现较大的感受野。
+
+\begin{proposition}[小滤波器复合的参数优势]\label{proposition:ch10-小滤波器}
+设 $M=3$，$L=3$，单通道且不计偏置。则三层 $3\times3$ 卷积的有效感受野为 $7\times7$，独立参数个数为 $3\times3^{2}=27$；单个 $7\times7$ 滤波器的参数个数为 $7^{2}=49$。
+\end{proposition}
+\begin{proof}
+由\cref{proposition:ch10-感受野尺寸}，$L=3$、$M=3$ 时有效感受野每边长为 $3(3-1)+1=7$，即 $7\times7$。三层各有 $3^{2}$ 个权重，共 $27$ 个；单个 $7\times7$ 滤波器有 $49$ 个权重。$27<49$。
+\end{proof}
+
+\begin{remark}\label{remark:ch10-小滤波器}
+后一种做法的优点是需要的参数少得多，并且有效地对较大的滤波器施加了归纳偏置，因为较大的滤波器必定由卷积子滤波器组成。多通道时参数个数还依赖各层通道数，但用多层小滤波器实现同等有效感受野可减少参数并施加组合结构归纳偏置这一比较，在通道数固定时仍然成立。
+\end{remark}
+
+尽管 VGG-16 是一个高度复杂的架构，但只需要对网络函数本身进行显式编码，因为可以使用自动微分（\cref{section:ch08-自动微分法}）来计算损失函数的导数，并使用随机梯度下降来优化损失函数。
 
 \end{document}

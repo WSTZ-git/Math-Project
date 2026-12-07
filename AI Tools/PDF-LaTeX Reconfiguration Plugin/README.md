@@ -7,7 +7,7 @@
 
 ## 本次修订
 
-- 定义关系记号统一为 `:=`，不再使用 `\triangleq`。v13/v14 规范、`SKILL.md`、`engine/check.py` 的 R3-16 均已同步。
+- 定义关系记号统一为 `:=`，不再使用 `:=`。v13/v14 规范、`SKILL.md`、`engine/check.py` 的 R3-16 均已同步。
 - `plugin/assets/check.py` 与 `plugin/assets/BUILD_INFO.json` 已由 `tools/build_plugin_assets.py` 重新生成。
 - 修正常用 AI 提示词文件中行内公式定界符与 `align` 结束标记的示例笔误（该文件不在本包内）。
 

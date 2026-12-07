@@ -50,7 +50,7 @@ import MathNote.PDE.WeakDeriv.LocalDerivAppend
 本文件的结论是 `LocallyLipschitzOn Ω (iterDeriv ṽ α)`（在开集 `Ω` **上**局部 Lipschitz），
 这是笔记 `C^{k-1,1}_{loc}(U)` 的准确对应物。若要升级为
 `LocallyLip (iterDeriv ṽ α)`（**全空间**局部 Lipschitz，`Extension.lean` 的
-`Wkinfty_iff_ck_lipschitz` 所用的形式），需要对 `ṽ` 在 `Ω` 外作保持 `C^{k-1,1}` 类的
+`memWkpOn_of_ck_lipschitz` 所用的形式），需要对 `ṽ` 在 `Ω` 外作保持 `C^{k-1,1}` 类的
 延拓（Whitney 型延拓），本文件未做。`iterDeriv ṽ α` 在 `Ω` 外只是 `fderiv` 的
 任意补值，本身不保证局部 Lipschitz。
 -/

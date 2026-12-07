@@ -6,6 +6,8 @@
 
 \section{误差函数}\label{section:ch06-误差函数}
 
+在之前的章节中，我们探讨了用于回归和分类的线性模型（\cref{chapter:ch04-回归}），并在此过程中推导出了误差函数的适当形式（\cref{chapter:ch05-分类}）以及相应的输出单元激活函数。选择误差函数所考虑的因素同样也适用于多层网络；为方便起见，这里总结关键点。
+
 \begin{definition}[负对数似然误差函数]\label{definition:ch06-误差函数}
 设 $D,K,p,N\in\mathbb{N}$，输入空间 $\mathcal{X}\subseteq\mathbb{R}^{D}$，目标空间 $\mathcal{T}\subseteq\mathbb{R}^{K}$，训练集 $\{(\boldsymbol{x}_{n},\boldsymbol{t}_{n})\}_{n=1}^{N}\subset\mathcal{X}\times\mathcal{T}$，模型为条件分布 $p(\boldsymbol{t}\mid\boldsymbol{x},\boldsymbol{w})$，其中 $\boldsymbol{w}\in\mathbb{R}^{p}$ 为参数。若 $p(\boldsymbol{t}_{n}\mid\boldsymbol{x}_{n},\boldsymbol{w})>0$ 对一切 $n$ 与所考虑的 $\boldsymbol{w}$ 成立，则称
 \begin{align}
@@ -21,6 +23,8 @@ E(\boldsymbol{w})=-\sum_{n=1}^{N}\ln p(\boldsymbol{t}_{n}\mid\boldsymbol{x}_{n},
 
 \subsection{回归}\label{subsection:ch06-回归}
 
+首先讨论回归问题。此处暂时考虑可以取任意实值的单目标变量 $t$。回到对单层网络中回归的讨论（\cref{subsection:ch04-似然函数}），假设 $t$ 服从 Gauss 分布，其均值是以 $\boldsymbol{x}$ 为输入的神经网络的输出。
+
 \begin{definition}[Gauss 条件模型]\label{definition:ch06-回归Gauss模型}
 设 $D\in\mathbb{N}$，$\mathcal{X}\subseteq\mathbb{R}^{D}$，$y:\mathcal{X}\times\mathbb{R}^{p}\to\mathbb{R}$ 为网络函数，$\sigma^{2}>0$。由
 \begin{align}
@@ -30,11 +34,15 @@ p(t\mid\boldsymbol{x},\boldsymbol{w})=\mathcal{N}\bigl(t\,\big|\,y(\boldsymbol{x
 定义的条件分布称为\textbf{Gauss 条件模型}，其中 $\sigma^{2}$ 是 Gauss 噪声的方差。
 \end{definition}
 
-设数据集由 $N$ 个独立同分布的观测值 $\boldsymbol{X}=\{\boldsymbol{x}_{1},\cdots,\boldsymbol{x}_{N}\}$ 与相应的目标值 $\boldsymbol{t}=\{t_{1},\cdots,t_{N}\}$ 组成，则似然函数为
+这是一个有点严格的假设；在某些应用中，我们需要扩展这个方法以支持更一般的分布（\cref{section:ch06-混合密度网络}）。对于 \eqref{align:ch06-回归条件Gauss} 的条件分布，将输出单元的激活函数取为恒等函数就足够了，因为这样的网络可以近似从 $\boldsymbol{x}$ 到 $y$ 的任意连续函数。
+
+给定一个由 $N$ 个独立同分布的观测值 $\boldsymbol{X}=\{\boldsymbol{x}_{1},\cdots,\boldsymbol{x}_{N}\}$ 与相应的目标值 $\boldsymbol{t}=\{t_{1},\cdots,t_{N}\}$ 组成的数据集，我们可以构造相应的似然函数：
 \begin{align}
 p(\boldsymbol{t}\mid\boldsymbol{X},\boldsymbol{w},\sigma^{2})=\prod_{n=1}^{N}p\bigl(t_{n}\,\big|\,y(\boldsymbol{x}_{n},\boldsymbol{w}),\sigma^{2}\bigr).
 \label{align:ch06-回归似然}
 \end{align}
+
+值得注意的是，在机器学习文献中，通常考虑最小化误差函数而不是最大化似然函数，所以此处遵循这个惯例。对似然函数 \eqref{align:ch06-回归似然} 取负对数，得到如下误差函数，它可以用来学习参数 $\boldsymbol{w}$ 和 $\sigma^{2}$。
 
 \begin{proposition}[回归的误差函数]\label{proposition:ch06-平方和误差}
 在\eqref{align:ch06-回归条件Gauss}与\eqref{align:ch06-回归似然}的条件下，对每个 $\boldsymbol{w}$ 与 $\sigma^{2}>0$，
@@ -59,6 +67,10 @@ E(\boldsymbol{w})=\frac{1}{2}\sum_{n=1}^{N}\bigl\{y(\boldsymbol{x}_{n},\boldsymb
 \end{align*}
 即\eqref{align:ch06-回归负对数似然}。固定 $\sigma^{2}$ 后\eqref{align:ch06-回归负对数似然}的右端只有第一项依赖 $\boldsymbol{w}$，且该项等于 $E(\boldsymbol{w})/\sigma^{2}$，因子 $\sigma^{-2}>0$ 不改变极小点集，故最大化似然等价于最小化\eqref{align:ch06-平方和误差}。
 \end{proof}
+
+首先考虑确定 $\boldsymbol{w}$。最大化似然函数等价于最小化 \eqref{align:ch06-平方和误差} 给出的平方和误差函数，这里舍弃了加性的和乘性的常数。把通过最小化 $E(\boldsymbol{w})$ 找到的 $\boldsymbol{w}$ 的值记为 $\boldsymbol{w}^{\ast}$。值得注意的是，它通常并不对应于似然函数的全局最大值，因为网络函数 $y(\boldsymbol{x}_{n},\boldsymbol{w})$ 的非线性导致误差 $E(\boldsymbol{w})$ 是非凸的，通常很难找到全局最优解。此外，由于可以向误差函数添加正则化项（\cref{chapter:ch09-正则化}）或者对其训练过程做出其他修改，因此得到的网络参数可能与最大似然解有很大差异。
+
+找到 $\boldsymbol{w}$ 后，可以通过最小化误差函数 \eqref{align:ch06-回归负对数似然} 来找到 $\sigma^{2}$ 的值（\cref{exercise:ch06-08}），记为 $\sigma^{2\ast}$。值得注意的是，一旦完成找到 $\boldsymbol{w}$ 所需的迭代优化，就可以计算该值。
 
 \begin{proposition}[噪声方差的最大似然解]\label{proposition:ch06-噪声方差估计}
 在\cref{proposition:ch06-平方和误差}的条件下固定 $\boldsymbol{w}=\boldsymbol{w}^{\ast}$，记残差平方和 $S=\sum_{n=1}^{N}\{y(\boldsymbol{x}_{n},\boldsymbol{w}^{\ast})-t_{n}\}^{2}>0$。则关于 $\sigma^{2}$ 最小化\eqref{align:ch06-回归负对数似然}给出
@@ -114,7 +126,7 @@ E(\boldsymbol{w})=\frac{1}{2}\sum_{n=1}^{N}\bigl\|\boldsymbol{y}(\boldsymbol{x}_
 \end{proof}
 
 \begin{remark}
-$\sigma^{2\ast}$ 可在找到 $\boldsymbol{w}^{\ast}$ 所需的迭代优化完成后计算。目标变量的条件独立性假设也可以舍弃，代价是优化问题变得稍微复杂（\cref{exercise:ch06-10}）。
+目标变量的条件独立性假设，在所承受的优化问题变得稍微复杂一些的代价下，也是可以舍弃的（\cref{exercise:ch06-10}）。
 \end{remark}
 
 \begin{proposition}[线性输出单元的误差导数]\label{proposition:ch06-线性输出导数}
@@ -129,7 +141,11 @@ $\sigma^{2\ast}$ 可在找到 $\boldsymbol{w}^{\ast}$ 所需的迭代优化完�
 由 $y_{k}=a_{k}$ 与链式法则，$\partial E/\partial a_{k}=y_{k}-t_{k}$。
 \end{proof}
 
+回想误差函数（由负对数似然给出）和输出单元激活函数之间存在自然的配对关系（\cref{subsection:ch05-规范连接函数}）。在回归问题中，可以将网络视为具有恒等的输出单元激活函数，即 $y=a$。相应的平方和误差函数因此具有性质 \eqref{align:ch06-输出单元导数}。
+
 \subsection{二分类}\label{subsection:ch06-二分类}
+
+接下来考虑二分类问题，其中有一个单目标变量 $t$，$t=1$ 表示类别 $\mathcal{C}_{1}$，$t=0$ 表示类别 $\mathcal{C}_{2}$。回到对规范连接函数的讨论（\cref{subsection:ch05-规范连接函数}），考虑具有单个输出的网络，其激活函数是 sigmoid 函数 \eqref{align:ch06-sigmoid}，因此 $0\leqslant y(\boldsymbol{x},\boldsymbol{w})\leqslant1$。我们可以将 $y(\boldsymbol{x},\boldsymbol{w})$ 解释为条件概率 $p(\mathcal{C}_{1}\mid\boldsymbol{x},\boldsymbol{w})$，而 $p(\mathcal{C}_{2}\mid\boldsymbol{x},\boldsymbol{w})$ 由 $1-y(\boldsymbol{x},\boldsymbol{w})$ 给出。给定输入下，目标的条件分布是 Bernoulli 分布，形式为 \eqref{align:ch06-Bernoulli}。
 
 \begin{definition}[Bernoulli 条件模型]\label{definition:ch06-Bernoulli模型}
 设单目标变量 $t\in\{0,1\}$，$t=1$ 表示类别 $\mathcal{C}_{1}$，$t=0$ 表示类别 $\mathcal{C}_{2}$，网络输出 $y(\boldsymbol{x},\boldsymbol{w})\in(0,1)$。由
@@ -175,7 +191,11 @@ E(\boldsymbol{w})=-\sum_{n=1}^{N}\sum_{k=1}^{K}\bigl\{t_{nk}\ln y_{nk}+(1-t_{nk}
 由独立性，$p(\boldsymbol{t}\mid\boldsymbol{x},\boldsymbol{w})=\prod_{k}p(t_{k}\mid\boldsymbol{x},\boldsymbol{w})$，代入 Bernoulli 密度得\eqref{align:ch06-多标签分布}；取负对数并对 $n$ 求和得\eqref{align:ch06-多标签交叉熵}。
 \end{proof}
 
+同样，误差函数关于特定输出单元的预激活的导数采取了与回归情况相同的形式（\cref{exercise:ch06-14}）。
+
 \subsection{多分类}\label{subsection:ch06-多分类}
+
+最后考虑多分类问题，其中每个输入被分配到 $K$ 个互斥的类别中。二元目标变量 $t_{k}\in\{0,1\}$ 采用 $1$-of-$K$ 编码方案来表示类别（\cref{subsection:ch05-1ofK编码}），而网络输出则解释为 $y_{k}(\boldsymbol{x},\boldsymbol{w})=p(t_{k}=1\mid\boldsymbol{x},\boldsymbol{w})$，从而引出误差函数 \eqref{align:ch06-多分类交叉熵}。对应于规范连接的输出单元激活函数由 softmax 函数给出 \eqref{align:ch06-softmax}，它满足 $0\leqslant y_{k}\leqslant1$ 且 $\sum_{k}y_{k}=1$。
 
 \begin{definition}[softmax 输出单元]\label{definition:ch06-softmax输出}
 设 $K\geqslant2$，预激活 $\boldsymbol{a}(\boldsymbol{x},\boldsymbol{w})=(a_{1},\cdots,a_{K})^{\mathsf{T}}\in\mathbb{R}^{K}$。由

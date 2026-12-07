@@ -34,7 +34,7 @@ import MathNote.PDE.WeakDeriv.LipschitzOnRep
 
 `extMemWkpOnLoc ⊤ 1 U u` 要求 `u ∈ L^∞(U)`。只在 `U` 内局部 Lipschitz 允许在
 `∂U` 附近爆破（例：`U = (0,1)`，`v(x) = 1/x`），此时 `MemLp v ⊤ (volume.restrict U)`
-为假。`Extension.lean` 已记录同一现象（`Wkinfty_iff_ck_lipschitz` 的 `(⟹)` 方向为假）。
+为假。`Extension.lean` 已记录同一现象（`memWkpOn_of_ck_lipschitz` 的 `(⟹)` 方向为假）。
 因此这里假设 `v` 在 `closure U` 上 Lipschitz 或局部 Lipschitz，这是笔记
 `C^{0,1}(\overline U)` 的精确形式。
 

@@ -6,6 +6,10 @@
 
 \section{偏差-方差权衡}\label{section:ch04-偏差方差权衡}
 
+前面假设基函数的形式与数量都是给定的。用有限数据集训练复杂模型时，最大似然可能导致严重的过拟合；通过限制基函数的数量来避免过拟合，又会限制模型捕捉数据中重要趋势的灵活性。正则化项可以控制参数很多的模型的过拟合，但由此产生如何确定正则化系数 $\lambda$ 的问题。
+
+同时关于 $\boldsymbol{w}$ 与 $\lambda$ 最小化正则化误差函数不能确定 $\lambda$：对每个 $\lambda>0$，先对 $\boldsymbol{w}$ 最小化所得的值大于未正则化的最小误差，而 $\lambda\to0^{+}$ 时该值趋于未正则化的最小误差，因此联合最小化会驱使 $\lambda\to0$。
+
 \begin{proposition}[正则化系数不能由联合最小化确定]\label{proposition:ch04-联合最小化}
 设 $\boldsymbol{w}_{\mathrm{ML}}$ 为平方和误差 \eqref{align:ch04-平方和误差} 在 $\mathbb{R}^{M}$ 上的唯一最小点，$\boldsymbol{w}_{\mathrm{ML}}\neq\boldsymbol{0}$，$E_W(\boldsymbol{w})=\frac{1}{2}\lVert\boldsymbol{w}\rVert^{2}$。对 $\lambda>0$ 记
 \begin{align}
@@ -22,6 +26,10 @@ m(\lambda):=\min_{\boldsymbol{w}\in\mathbb{R}^{M}}\bigl\{E_D(\boldsymbol{w})+\la
 (i) 由 $E_W\geqslant0$ 得 $m(\lambda)\geqslant\min_{\boldsymbol{w}}E_D(\boldsymbol{w})=E_D(\boldsymbol{w}_{\mathrm{ML}})$。若等号成立，则存在 $\boldsymbol{w}$ 使 $E_D(\boldsymbol{w})+\lambda E_W(\boldsymbol{w})=E_D(\boldsymbol{w}_{\mathrm{ML}})$，于是 $E_D(\boldsymbol{w})\leqslant E_D(\boldsymbol{w}_{\mathrm{ML}})$，由最小点的唯一性得 $\boldsymbol{w}=\boldsymbol{w}_{\mathrm{ML}}$，从而 $\lambda E_W(\boldsymbol{w}_{\mathrm{ML}})=0$，即 $\boldsymbol{w}_{\mathrm{ML}}=\boldsymbol{0}$，与假设矛盾。
 (ii) 在 $\boldsymbol{w}=\boldsymbol{w}_{\mathrm{ML}}$ 处取值给出 $m(\lambda)\leqslant E_D(\boldsymbol{w}_{\mathrm{ML}})+\lambda E_W(\boldsymbol{w}_{\mathrm{ML}})$，令 $\lambda\to0^{+}$ 得 $\varlimsup_{\lambda\to0^{+}}m(\lambda)\leqslant E_D(\boldsymbol{w}_{\mathrm{ML}})$；结合 (i) 得极限存在且等于 $E_D(\boldsymbol{w}_{\mathrm{ML}})$。
 \end{proof}
+
+因此，同时关于 $\boldsymbol{w}$ 与 $\lambda$ 最小化会驱使 $\lambda\to0$，得到未正则化的解；$\lambda$ 必须由其他准则确定。
+
+以下从频率学派视角讨论模型复杂度，即偏差-方差权衡。讨论在线性基函数模型中进行，因为该框架便于用简单例子说明；其结论具有广泛的适用性。过拟合是最大似然的缺点；在贝叶斯设定中，对参数边缘化可以避免这一问题。
 
 记回归函数为
 \begin{align}
@@ -54,8 +62,10 @@ h(\boldsymbol{x})=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x})
 设 $D\geqslant1$，$N\geqslant1$，$p$ 为 $(\boldsymbol{x},t)$ 的联合密度。称由 $(\mathbb{R}^{D}\times\mathbb{R})^{N}$ 中的元 $\mathcal{D}=\bigl((\boldsymbol{x}_1,t_1),\cdots,(\boldsymbol{x}_N,t_N)\bigr)$ 确定函数 $f(\cdot;\mathcal{D}):\mathbb{R}^{D}\to\mathbb{R}$ 的映射为\textbf{学习算法}（learning algorithm）；称 $f(\cdot;\mathcal{D})$ 为在 $\mathcal{D}$ 上训练的\textbf{预测函数}。若 $\mathcal{D}$ 的各分量独立同分布于 $p$，则称 $\mathcal{D}$ 为\textbf{随机训练集}；记 $\mathbb{E}_{\mathcal{D}}$ 为对 $\mathcal{D}$ 的分布的期望。
 \end{definition}
 
+学习算法的性能不能只在一个训练集上评估，而要在从数据分布独立产生的多个训练集上平均。
+
 \begin{remark}\label{remark:ch04-思想实验}
-数据集集合上的平均按如下思想实验理解：大小为 $N$ 的若干个数据集独立地从 $p$ 产生，算法对每个数据集输出一个预测函数，不同数据集给出不同的预测函数与平方损失值，算法的性能用这些值的平均评估。
+贝叶斯学派用 $\boldsymbol{w}$ 上的后验分布表示模型中的不确定性；频率学派则基于数据集 $\mathcal{D}$ 对 $\boldsymbol{w}$ 作点估计，并通过以下思想实验解释估计的不确定性：大小为 $N$ 的若干数据集独立地从 $p$ 产生，算法对每个数据集输出一个预测函数，不同数据集给出不同的预测函数与平方损失值，算法的性能用这些值的平均评估。
 \end{remark}
 
 平方损失期望 \eqref{align:ch04-期望损失分解} 右侧第一项的被积函数在给定数据集 $\mathcal{D}$ 时为
@@ -100,21 +110,24 @@ h(\boldsymbol{x})=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x})
 \text{噪声}&:=\iint\bigl\{h(\boldsymbol{x})-t\bigr\}^{2}p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t.
 \label{align:ch04-不可约噪声}
 \end{align}
-若对学习算法的输出
-\begin{align}
-\mathbb{E}[L]=\text{平方偏差}+\text{方差}+\text{噪声},
-\label{align:ch04-偏差方差噪声}
-\end{align}
-其中 $\mathbb{E}[L]:=\mathbb{E}_{\mathcal{D}}\iint\{f(\boldsymbol{x};\mathcal{D})-t\}^{2}p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t$，则称 \eqref{align:ch04-偏差方差噪声} 为\textbf{偏差-方差分解}（bias-variance decomposition）。
 \end{definition}
 
+平方偏差度量所有数据集上的平均预测与回归函数的差异；方差度量单个数据集的解在其平均值周围的波动，即预测函数对被选数据集的敏感程度；噪声度量目标数据的内在变化。
+
 \begin{proposition}[偏差-方差分解]\label{proposition:ch04-偏差方差分解}
-设 $p$ 为 $(\boldsymbol{x},t)$ 的联合密度，$p(\boldsymbol{x})>0$，$\mathbb{E}[t^{2}]<\infty$，$f(\cdot;\mathcal{D})$ 为\cref{definition:ch04-学习算法}的学习算法在随机训练集上的输出，且 $\mathbb{E}[f(\boldsymbol{x};\mathcal{D})^{2}]<\infty$ 对一切 $\boldsymbol{x}$。则 \eqref{align:ch04-偏差方差噪声} 成立，即
+设 $p$ 为 $(\boldsymbol{x},t)$ 的联合密度，$p(\boldsymbol{x})>0$，$\mathbb{E}[t^{2}]<\infty$，$f(\cdot;\mathcal{D})$ 为\cref{definition:ch04-学习算法}的学习算法在随机训练集上的输出，且 $\mathbb{E}[f(\boldsymbol{x};\mathcal{D})^{2}]<\infty$ 对一切 $\boldsymbol{x}$。记
+\begin{align*}
+\mathbb{E}[L]:=\mathbb{E}_{\mathcal{D}}\iint\{f(\boldsymbol{x};\mathcal{D})-t\}^{2}p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t.
+\end{align*}
+则
 \begin{align}
-\mathbb{E}[L]&=\int\bigl\{\mathbb{E}_{\mathcal{D}}[f(\boldsymbol{x};\mathcal{D})]-h(\boldsymbol{x})\bigr\}^{2}p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}\nonumber\\
+\mathbb{E}[L]
+&=\int\bigl\{\mathbb{E}_{\mathcal{D}}[f(\boldsymbol{x};\mathcal{D})]-h(\boldsymbol{x})\bigr\}^{2}p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}\nonumber\\
 &\quad+\int\mathbb{E}_{\mathcal{D}}\Bigl[\bigl\{f(\boldsymbol{x};\mathcal{D})-\mathbb{E}_{\mathcal{D}}[f(\boldsymbol{x};\mathcal{D})]\bigr\}^{2}\Bigr]p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}\nonumber\\
 &\quad+\iint\bigl\{h(\boldsymbol{x})-t\bigr\}^{2}p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t.
+\label{align:ch04-偏差方差噪声}
 \end{align}
+称 \eqref{align:ch04-偏差方差噪声} 为\textbf{偏差-方差分解}（bias-variance decomposition）。
 \end{proposition}
 \begin{proof}
 对每个 $\mathcal{D}$，由\cref{proposition:ch04-期望损失分解}，
@@ -133,7 +146,7 @@ h(\boldsymbol{x})=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x})
 \eqref{align:ch04-偏差方差噪声} 将期望损失写成三项之和：噪声项与 $f$ 无关，是期望损失不可约的下界；平方偏差与方差之和随模型灵活性变化。非常灵活的模型偏差低而方差高，稳定的模型偏差高而方差低；预测能力最优的模型在两者之间取得平衡。
 \end{remark}
 
-以正弦数据集为例：$h(x)=\sin(2\pi x)$，独立生成 $L=100$ 个数据集，每个含 $N=25$ 个数据点；每个数据集上拟合含 $M=24$ 个高斯基函数与一个常数偏置基函数（共 $25$ 个参数）的线性模型，通过最小化正则化误差函数 \eqref{align:ch04-正则化总误差} 得到预测函数 $f^{(l)}(x)$（$l=1,\cdots,L$），取 $\ln\lambda=3,1,-3$ 三种正则化系数。各 $\lambda$ 下的部分拟合曲线及其平均如\cref{figure:ch04-偏差方差示例} 所示。
+以正弦数据集为例：$h(x)=\sin(2\pi x)$，独立生成 $L=100$ 个数据集，每个含 $N=25$ 个数据点，数据点由 $h$ 加噪声产生；每个数据集上拟合含 $24$ 个高斯基函数与一个常数偏置基函数（共 $25$ 个参数，即 $M=25$）的线性模型，通过最小化正则化误差函数 \eqref{align:ch04-正则化总误差} 得到预测函数 $f^{(l)}(x)$（$l=1,\cdots,L$），取 $\ln\lambda=3,1,-3$ 三种正则化系数。各 $\lambda$ 下的部分拟合曲线及其平均如\cref{figure:ch04-偏差方差示例} 所示。
 
 \begin{figure}[H]
   \centering
@@ -141,6 +154,8 @@ h(\boldsymbol{x})=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x})
   \caption{正弦数据集上偏差与方差对正则化系数 $\lambda$ 的依赖关系。}
   \label{figure:ch04-偏差方差示例}
 \end{figure}
+
+\cref{figure:ch04-偏差方差示例} 的左列为 $100$ 次拟合中的 $20$ 次，右列为 $100$ 次的平均与生成数据的正弦函数（两条曲线）。最上面一行 $\lambda$ 很大：左列曲线彼此接近，方差低；右列平均曲线与正弦函数差异明显，偏差高。最下面一行 $\lambda$ 很小：左列曲线差异大，方差高；平均曲线与正弦函数拟合良好，偏差低。复杂模型（$M=25$）的多次拟合平均能很好地逼近回归函数，说明平均有助于降低方差。贝叶斯方法对参数后验分布作平均，虽然这与对多个数据集平均不同，但多个解的加权平均同样是贝叶斯方法的核心。
 
 \begin{definition}[平均预测、数值平方偏差与数值方差]\label{definition:ch04-数值偏差方差}
 设 $L\geqslant1$，$N\geqslant1$，$f^{(1)},\cdots,f^{(L)}:\mathbb{R}\to\mathbb{R}$，$x_1,\cdots,x_N\in\mathbb{R}$，$h$ 为\cref{definition:ch04-回归函数}的回归函数。称
@@ -162,7 +177,7 @@ h(\boldsymbol{x})=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x})
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.52\textwidth]{ch04-fig4-8-bias-variance-curves.png}
-  \caption{平方偏差、方差及其和随 $\ln\lambda$ 的变化，另给出 $1000$ 个测试点上的平均测试误差。}
+  \caption{平方偏差、方差及其和随 $\ln\lambda$ 的变化，另给出 $1000$ 个测试点上的平均测试误差；平方偏差与方差之和的最小值出现在 $\ln\lambda\approx0.43$ 附近，接近测试误差的最小值。}
   \label{figure:ch04-偏差方差曲线}
 \end{figure}
 
@@ -171,7 +186,7 @@ h(\boldsymbol{x})=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x})
 \end{remark}
 
 \begin{remark}\label{remark:ch04-偏差方差局限}
-偏差-方差分解以数据集集合上的平均为基础，而实际只有单个观测数据集；若有大量同规模的独立训练集，更有效的做法是把它们合并为一个更大的训练集，以降低给定复杂度模型的过拟合风险。该分解给出的仍是对模型复杂性问题的定性解释。
+偏差-方差分解以数据集集合上的平均为基础，而实际只有单个观测数据集；若有大量同规模的独立训练集，更有效的做法是把它们合并为一个更大的训练集，以降低给定复杂度模型的过拟合风险。尽管如此，偏差-方差分解仍经常提供对模型复杂性问题的有用洞察；其底层逻辑具有广泛的适用性。
 \end{remark}
 
 \end{document}

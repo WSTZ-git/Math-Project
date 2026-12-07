@@ -6,6 +6,8 @@
 
 \section{决策理论}\label{section:ch04-决策理论}
 
+回归模型把目标变量看作条件分布 $p(t\mid\boldsymbol{x})$。在高斯噪声模型下，用训练集确定 $\boldsymbol{w}_{\mathrm{ML}}$ 与 $\sigma^{2}_{\mathrm{ML}}$ 后，得到预测分布。
+
 \begin{definition}[预测分布]\label{definition:ch04-预测分布}
 设 $\boldsymbol{w}_{\mathrm{ML}}$ 为\cref{proposition:ch04-最大似然解}的最大似然解，$\sigma^{2}_{\mathrm{ML}}>0$ 为\cref{proposition:ch04-方差估计}的方差最大似然估计。称
 \begin{align}
@@ -15,23 +17,34 @@ p(t\mid\boldsymbol{x},\boldsymbol{w}_{\mathrm{ML}},\sigma^{2}_{\mathrm{ML}})=\ma
 为\textbf{预测分布}（predictive distribution）。
 \end{definition}
 
+预测分布表达了模型对新输入 $\boldsymbol{x}$ 所对应 $t$ 值的不确定性。许多应用需要给出具体的预测值，而不仅是整个分布。例如，确定肿瘤治疗的最佳辐射剂量时，模型给出的是辐射剂量的概率分布，必须由该分布决定实际给予的剂量。
+
+因此，预测任务分为两个阶段。
+
 \begin{definition}[推理阶段与决策阶段]\label{definition:ch04-推理决策}
 设 $\mathcal{D}_N$ 为训练集。称由 $\mathcal{D}_N$ 确定条件分布 $p(t\mid\boldsymbol{x})$ 的步骤为\textbf{推理}（inference）阶段；称由 $p(t\mid\boldsymbol{x})$ 确定映射 $f:\mathbb{R}^{D}\to\mathbb{R}$ 的步骤为\textbf{决策}（decision）阶段，称 $f(\boldsymbol{x})$ 为对输入 $\boldsymbol{x}$ 的\textbf{预测}。
 \end{definition}
 
+直觉上可以取条件分布的均值作为预测值；在某些情形下这是正确的，在另一些情形下可能给出很差的结果。为了判断何时适用、需要什么假设，需要把决策问题形式化。这一框架称为决策理论。
+
 \begin{definition}[损失函数]\label{definition:ch04-损失函数}
-设 $D\geqslant1$，$K=1$。称函数 $L:\mathbb{R}\times\mathbb{R}\to\mathbb{R}$ 为\textbf{损失函数}（loss function），也称\textbf{成本函数}（cost function）；对 $t,f(\boldsymbol{x})\in\mathbb{R}$，称 $L(t,f(\boldsymbol{x}))$ 为预测值 $f(\boldsymbol{x})$ 在真实值 $t$ 处的\textbf{损失}。
+设 $K=1$。称函数 $L:\mathbb{R}\times\mathbb{R}\to\mathbb{R}$ 为\textbf{损失函数}（loss function），也称\textbf{成本函数}（cost function）；对 $t,f(\boldsymbol{x})\in\mathbb{R}$，称 $L(t,f(\boldsymbol{x}))$ 为预测值 $f(\boldsymbol{x})$ 在真实值 $t$ 处的\textbf{损失}。
 \end{definition}
 
 \begin{definition}[期望损失]\label{definition:ch04-期望损失}
 设 $p:\mathbb{R}^{D}\times\mathbb{R}\to[0,\infty)$ 为 $(\boldsymbol{x},t)$ 的联合密度，$L$ 为\cref{definition:ch04-损失函数}的损失函数，$f:\mathbb{R}^{D}\to\mathbb{R}$ 可测，且
+\begin{align*}
+\iint\bigl\lvert L(t,f(\boldsymbol{x}))\bigr\rvert\,p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t<\infty.
+\end{align*}
+则称
 \begin{align}
-\iint\bigl\lvert L(t,f(\boldsymbol{x}))\bigr\rvert\,p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t&<\infty,\nonumber\\
-\mathbb{E}[L]&:=\iint L\bigl(t,f(\boldsymbol{x})\bigr)p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t.
+\mathbb{E}[L]:=\iint L\bigl(t,f(\boldsymbol{x})\bigr)p(\boldsymbol{x},t)\,\mathrm{d}\boldsymbol{x}\,\mathrm{d}t
 \label{align:ch04-期望损失}
 \end{align}
-称 $\mathbb{E}[L]$ 为 $f$ 的\textbf{期望损失}（expected loss）。
+为 $f$ 的\textbf{期望损失}（expected loss）。
 \end{definition}
+
+由于真实值 $t$ 未知，不能直接最小化 $L(t,f(\boldsymbol{x}))$，只能最小化它在联合分布 $p(\boldsymbol{x},t)$ 下的平均，即期望损失。
 
 \begin{definition}[决策理论]\label{definition:ch04-决策理论}
 设 $p:\mathbb{R}^{D}\times\mathbb{R}\to[0,\infty)$ 为 $(\boldsymbol{x},t)$ 的联合密度，$L$ 为\cref{definition:ch04-损失函数}的损失函数，$\mathcal{F}$ 为可测函数 $f:\mathbb{R}^{D}\to\mathbb{R}$ 的非空族。称在 $\mathcal{F}$ 上最小化期望损失 \eqref{align:ch04-期望损失} 的问题为\textbf{决策问题}，研究该问题的框架为\textbf{决策理论}（decision theory）。
@@ -59,16 +72,14 @@ h(\boldsymbol{x}):=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x}
 定义的函数 $h:\mathbb{R}^{D}\to\mathbb{R}$ 为\textbf{回归函数}（regression function）。
 \end{definition}
 
+回归函数 $h(\boldsymbol{x})$ 是给定 $\boldsymbol{x}$ 时 $t$ 的条件均值。
+
 \begin{proposition}[平方损失下的最优决策规则]\label{proposition:ch04-最优决策规则}
 设 $p$ 为 $(\boldsymbol{x},t)$ 的联合密度，$p(\boldsymbol{x})>0$ 对一切 $\boldsymbol{x}$，$\mathbb{E}[t^{2}]<\infty$，$h$ 为\cref{definition:ch04-回归函数}的回归函数。则对每个可测 $f:\mathbb{R}^{D}\to\mathbb{R}$ 且 $\mathbb{E}[f(\boldsymbol{x})^{2}]<\infty$，
 \begin{align}
 \mathbb{E}\bigl[\{f(\boldsymbol{x})-t\}^{2}\bigr]\geqslant\mathbb{E}\bigl[\{h(\boldsymbol{x})-t\}^{2}\bigr],
 \end{align}
-等号成立当且仅当 $f(\boldsymbol{x})=h(\boldsymbol{x})$ 对 $p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}$-几乎一切 $\boldsymbol{x}$ 成立。$\mathbb{E}[L]$ 的变分条件为
-\begin{align}
-\frac{\delta\mathbb{E}[L]}{\delta f(\boldsymbol{x})}=2\int\bigl\{f(\boldsymbol{x})-t\bigr\}p(\boldsymbol{x},t)\,\mathrm{d}t=0.
-\label{align:ch04-变分}
-\end{align}
+等号成立当且仅当 $f(\boldsymbol{x})=h(\boldsymbol{x})$ 对 $p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}$-几乎一切 $\boldsymbol{x}$ 成立。
 \end{proposition}
 \begin{proof}
 固定 $\boldsymbol{x}$，令 $\varphi_{\boldsymbol{x}}(a):=\int(a-t)^{2}p(t\mid\boldsymbol{x})\,\mathrm{d}t$。由 $\mathbb{E}[t^{2}]<\infty$ 与 $\mathbb{E}[f(\boldsymbol{x})^{2}]<\infty$，下列展开的每一项可积：
@@ -81,12 +92,20 @@ h(\boldsymbol{x}):=\mathbb{E}[t\mid\boldsymbol{x}]=\int t\,p(t\mid\boldsymbol{x}
 \begin{align*}
 \mathbb{E}\bigl[\{f(\boldsymbol{x})-t\}^{2}\bigr]=\int\{f(\boldsymbol{x})-h(\boldsymbol{x})\}^{2}p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}+\int\mathrm{var}[t\mid\boldsymbol{x}]\,p(\boldsymbol{x})\,\mathrm{d}\boldsymbol{x}.
 \end{align*}
-第二项不依赖 $f$，第一项非负且当且仅当 $f=h$ 在 $p(\boldsymbol{x})\mathrm{d}\boldsymbol{x}$-几乎处成立时为零，故最小值点恰为 $h$。由上式 $\varphi_{\boldsymbol{x}}'(a)=2(a-h(\boldsymbol{x}))$，而 $2\int(a-t)p(t\mid\boldsymbol{x})\,\mathrm{d}t=2(a-h(\boldsymbol{x}))$，故 $\mathbb{E}[L]$ 关于 $f(\boldsymbol{x})$ 的变分导数为
-\begin{align*}
-p(\boldsymbol{x})\varphi_{\boldsymbol{x}}'(f(\boldsymbol{x}))=2\int\bigl\{f(\boldsymbol{x})-t\bigr\}p(\boldsymbol{x},t)\,\mathrm{d}t,
-\end{align*}
-即 \eqref{align:ch04-变分}；该式为零当且仅当 $f(\boldsymbol{x})=h(\boldsymbol{x})$。
+第二项不依赖 $f$，第一项非负且当且仅当 $f=h$ 在 $p(\boldsymbol{x})\mathrm{d}\boldsymbol{x}$-几乎处成立时为零，故最小值点恰为 $h$。
 \end{proof}
+
+\begin{remark}
+当 $f$ 可在所有可测函数中自由选择时，$\mathbb{E}[L]$ 关于 $f(\boldsymbol{x})$ 的变分导数为
+\begin{align}
+\frac{\delta\mathbb{E}[L]}{\delta f(\boldsymbol{x})}
+=2\int\bigl\{f(\boldsymbol{x})-t\bigr\}p(\boldsymbol{x},t)\,\mathrm{d}t=0.
+\label{align:ch04-变分}
+\end{align}
+令其为零，并用 $p(\boldsymbol{x},t)=p(t\mid\boldsymbol{x})p(\boldsymbol{x})$ 得 $f(\boldsymbol{x})=h(\boldsymbol{x})$，与\cref{proposition:ch04-最优决策规则}一致。
+\end{remark}
+
+变分法在所有可测函数中寻优。实际使用的参数模型只能表示其参数化函数族中的函数；深度神经网络是一类高度灵活的函数族，在许多应用中可逼近很复杂的函数。
 
 \begin{proposition}[高斯条件下的条件均值]\label{proposition:ch04-Gauss条件均值}
 设给定 $\boldsymbol{x}$ 时 $t$ 的条件密度为 $\mathcal{N}\bigl(t\mid y(\boldsymbol{x},\boldsymbol{w}),\sigma^{2}\bigr)$，$\sigma^{2}>0$。则
@@ -104,7 +123,7 @@ p(\boldsymbol{x})\varphi_{\boldsymbol{x}}'(f(\boldsymbol{x}))=2\int\bigl\{f(\bol
 末项的被积函数为奇函数且在 $\mathbb{R}$ 上可积，故积分为零。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.5\textwidth]{ch04-fig4-5-regression-function.png}
   \caption{最小化期望平方损失的最优预测 $f^{*}(\boldsymbol{x})$ 由条件分布 $p(t\mid\boldsymbol{x})$ 的均值给出。}
@@ -127,6 +146,8 @@ p(\boldsymbol{x})\varphi_{\boldsymbol{x}}'(f(\boldsymbol{x}))=2\int\bigl\{f(\bol
 两边乘以 $p(\boldsymbol{x})$ 并对 $\boldsymbol{x}$ 积分；左端由 $p(\boldsymbol{x},t)=p(t\mid\boldsymbol{x})p(\boldsymbol{x})$ 等于 $\mathbb{E}[L]$，即得 \eqref{align:ch04-平方损失分解}。
 \end{proof}
 
+式 \eqref{align:ch04-平方损失分解} 的第二项是目标数据的内在变化在 $\boldsymbol{x}$ 上的平均，可视为噪声；它与 $f$ 无关，因此是期望损失不可约的下界。第一项只依赖 $f$，当 $f=h$ 时为零。平方损失不是回归中唯一可选的损失函数。
+
 \begin{definition}[闵可夫斯基损失]\label{definition:ch04-Minkowski损失}
 设 $q>0$。称由 $L_{q}(t,f(\boldsymbol{x})):=\lvert f(\boldsymbol{x})-t\rvert^{q}$ 定义的损失函数为 $q$ 阶\textbf{闵可夫斯基损失}（Minkowski loss）；其期望为
 \begin{align}
@@ -135,7 +156,7 @@ p(\boldsymbol{x})\varphi_{\boldsymbol{x}}'(f(\boldsymbol{x}))=2\int\bigl\{f(\bol
 \end{align}
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.46\textwidth]{ch04-fig4-6-loss-q-1.png}\hfill
   \includegraphics[width=0.46\textwidth]{ch04-fig4-6-loss-q-2.png}
@@ -144,11 +165,11 @@ p(\boldsymbol{x})\varphi_{\boldsymbol{x}}'(f(\boldsymbol{x}))=2\int\bigl\{f(\bol
 \end{figure}
 
 \begin{remark}\label{remark:ch04-Lq}
-$q=2$ 时 $\mathbb{E}[L_{q}]$ 即期望平方损失。原书指出 $\mathbb{E}[L_{q}]$ 的最小值在 $q=2$ 时由条件均值、$q=1$ 时由条件中位数、$q\to0$ 时由条件众数给出，并将证明留给\cref{exercise:ch04-12}；此处不重复。
+$q=2$ 时 $\mathbb{E}[L_{q}]$ 即期望平方损失。最小化 $\mathbb{E}[L_{q}]$ 的函数 $y(\boldsymbol{x})$ 在 $q=2$ 时由条件均值、$q=1$ 时由条件中位数、$q\to0$ 时由条件众数给出：$q=1$ 时最优解 $y(\boldsymbol{x})$ 满足 $\mathbb{P}(t<y(\boldsymbol{x})\mid\boldsymbol{x})=\mathbb{P}(t\geqslant y(\boldsymbol{x})\mid\boldsymbol{x})$；$q\to0$ 时最优解是使 $p(t\mid\boldsymbol{x})$ 最大的 $t$。证明见\cref{exercise:ch04-12}。
 \end{remark}
 
 \begin{remark}\label{remark:ch04-单峰}
-目标为向量 $\boldsymbol{t}$ 时，最优解由条件均值 $\boldsymbol{f}^{*}(\boldsymbol{x})=\mathbb{E}_{\boldsymbol{t}}[\boldsymbol{t}\mid\boldsymbol{x}]$ 给出（\cref{exercise:ch04-08}）。高斯噪声假设使给定 $\boldsymbol{x}$ 时 $t$ 的条件分布为单峰；条件分布为多峰时平方损失可能给出较差的预测，此时可用混合高斯模型（\cref{section:ch06-混合密度网络}）。分类任务中的相应概念见\cref{section:ch05-决策理论}。
+目标为向量 $\boldsymbol{t}$ 时，最优解由条件均值 $\boldsymbol{f}^{*}(\boldsymbol{x})=\mathbb{E}_{\boldsymbol{t}}[\boldsymbol{t}\mid\boldsymbol{x}]$ 给出（\cref{exercise:ch04-08}）。高斯噪声假设使给定 $\boldsymbol{x}$ 时 $t$ 的条件分布为单峰；条件分布为多峰时，平方损失可能给出较差的预测，此时可用混合高斯模型（\cref{section:ch06-混合密度网络}）。这类多峰情形在求解逆问题时经常出现。分类任务中的相应概念见\cref{section:ch05-决策理论}。
 \end{remark}
 
 \end{document}

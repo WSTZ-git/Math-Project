@@ -209,7 +209,7 @@ Lean 文件引用 mathlib 定理有两种方式：`import Mathlib`（全部，�
   `plugin_manager action=install_bundle target=<插件目录>/plugin`；
   安装后出现 `texbook_init`、`texbook_source`、`texbook_audit`、`texbook_check` 四个工具与 `pdf-latex-rebuild` 技能。
 - **依赖**：Python 3.8+、Poppler（`pdfinfo`/`pdftotext`/`pdftoppm`）、TeX Live 或 MiKTeX（`xelatex`，文献需要 `biber`）。工程在 WSL 时插件自动在 WSL 内执行。
-- **记号修订**：定义关系统一写 `:=`，不再使用 `\triangleq`；该规则已同步到 v13/v14 规范、技能与引擎的 R3-16 要求。
+- **记号修订**：定义关系统一写 `:=`，不再使用 `:=`；该规则已同步到 v13/v14 规范、技能与引擎的 R3-16 要求。
 - **文档**：包内 `README.md`、`INSTALL-FOR-AGENTS.md`、`docs/INSTALL.md` 与 `plugin/skills/pdf-latex-rebuild/SKILL.md`。
 
 ## AI 对话环境

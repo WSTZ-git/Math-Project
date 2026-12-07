@@ -10,6 +10,8 @@
 设 $N\geqslant1$，$\mathcal{X}$ 为非空集。称 $(x_1,\cdots,x_N)\in\mathcal{X}^{N}$ 为长度 $N$ 的\textbf{序列}（sequence），称由序列组成的数据集为\textbf{序列数据}（sequence data）。若 $\mathcal{X}=\prod_{d=1}^{D}\mathcal{X}_d$，则称 $D$ 为序列的\textbf{特征维数}。$N=1$ 时序列退化为单个元素。
 \end{definition}
 
+文本是词的序列，蛋白质是氨基酸的序列；音频信号与某地的日降雨量是按时间排序的序列。“时间”“过去”“未来”等词也可以用于描述非时间序列。语音识别、机器翻译、基因检测、音乐合成、代码编写与对话系统都涉及序列数据。
+
 序列数据通常按时间排序；若有多个序列独立地取自同一分布，则所有序列的联合分布分解为各序列分布的乘积，故只需建模其中一个序列。
 
 \begin{definition}[自回归模型]\label{definition:ch11-自回归}
@@ -28,7 +30,7 @@ p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n\mid x_1,\cdots,x_{n-1}),
 在\cref{proposition:ch11-链式分解}中取 $K=N$，即得\eqref{align:ch11-自回归一般分解}。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch11-fig11-27-autoregressive.png}
   \caption{具有 $4$ 个节点、且形式为\eqref{align:ch11-自回归一般分解}的一般自回归模型的示意图。}
@@ -42,7 +44,7 @@ p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n),
 \end{align}
 它把观测变量视为独立，完全忽略排序信息，对应无连接的概率图模型（\cref{figure:ch11-独立变量图模型}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.60\textwidth]{ch11-fig11-28-independent.png}
   \caption{对一系列观测变量进行建模的最简单方法是将它们视为独立变量，这对应于一个无连接的概率图模型。}
@@ -60,7 +62,7 @@ p(x_1,\cdots,x_N)=p(x_1)\prod_{n=2}^{N}p(x_n\mid x_{n-1}),
 则称该模型为\textbf{一阶马尔可夫模型}（first-order Markov model），也称\textbf{马尔可夫链}（Markov chain）。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.60\textwidth]{ch11-fig11-29-first-order-chain.png}
   \caption{观测值的一阶马尔可夫链，其中特定观测值 $x_n$ 的分布以前一个观测值 $x_{n-1}$ 为条件。}
@@ -100,7 +102,7 @@ p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p\bigl(x_n\mid x_{\max(1,n-M)},\cdots,x_{n-1}\b
 其中 $n=1$ 时条件集为空，则称该模型为\textbf{$M$ 阶马尔可夫模型}（$M$-th order Markov model）。$M=1$ 时即\cref{definition:ch11-Markov模型}，$M=2$ 时即\eqref{align:ch11-二阶Markov}。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.66\textwidth]{ch11-fig11-30-second-order-chain.png}
   \caption{二阶马尔可夫链，其中特定观测值 $x_n$ 的条件分布取决于前两个观测值 $x_{n-1}$ 和 $x_{n-2}$。}
@@ -127,22 +129,22 @@ p(x_1,\cdots,x_{n-1})&=p(x_1)\,p(x_2\mid x_1)\prod_{m=3}^{n-1}p(x_m\mid x_{m-1},
 设 $x_n$ 为取 $K$ 个状态的离散变量（$K\geqslant2$）。
 \begin{enumerate}[(i)]
 \item 一阶模型的每个转移条件分布 $p(x_n\mid x_{n-1})$ 需 $K(K-1)$ 个独立参数。
-\item $M$ 阶模型（$M\geqslant1$）的每个转移条件分布 $p(x_n\mid x_{n-M},\cdots,x_{n-1})$ 需 $K^{M}(K-1)$ 个独立参数。
+\item $M$ 阶模型（$M\geqslant1$）中 $n>M$ 的转移条件分布 $p(x_n\mid x_{n-M},\cdots,x_{n-1})$ 需 $K^{M}(K-1)$ 个独立参数；$n\leqslant M$ 的初始因子条件变量更少，参数也相应更少。
 \end{enumerate}
 \end{proposition}
 \begin{proof}
 (i) $x_{n-1}$ 有 $K$ 个取值，每个取值下 $p(x_n\mid x_{n-1})$ 是 $K$ 状态分布，有 $K-1$ 个独立参数，合计 $K(K-1)$。
 
-(ii) 条件变量 $x_{n-M},\cdots,x_{n-1}$ 共有 $K^{M}$ 个取值组合，每个组合下 $p(x_n\mid\cdot)$ 是 $K$ 状态分布，有 $K-1$ 个独立参数，合计 $K^{M}(K-1)$。$M=1$ 时与 (i) 一致。
+(ii) 对 $n>M$，条件变量 $x_{n-M},\cdots,x_{n-1}$ 共有 $K^{M}$ 个取值组合，每个组合下 $p(x_n\mid\cdot)$ 是 $K$ 状态分布，有 $K-1$ 个独立参数，合计 $K^{M}(K-1)$。$M=1$ 时与 (i) 一致。
 \end{proof}
 
 \begin{remark}\label{remark:ch11-Markov参数}
-原书此处把 $M$ 阶模型的参数数目印作 $K^{M-1}(K-1)$，它与同一段中“一阶链共有 $K(K-1)$ 个参数”的结论矛盾（代入 $M=1$ 得 $K-1$）。条件变量有 $K^{M}$ 种取值组合，每个组合给出一个受归一化约束、长度为 $K$ 的概率向量，故参数数目为 $K^{M}(K-1)$，它在 $M=1$ 时等于 $K(K-1)$。
+$M$ 阶模型的参数数量随 $M$ 呈指数增长：每增加一阶，条件变量的取值组合数就多乘一个 $K$。因此 $M$ 较大时，用完整条件概率表表示转移分布并不实用。这是引入潜变量与状态空间模型的动机之一：潜变量模型可以不受马尔可夫假设阶数的限制，同时只用有限个自由参数。
 \end{remark}
 
 \subsection*{潜变量}
 
-为摆脱马尔可夫假设对阶数的限制，同时只用有限个自由参数，可对每个观测值 $x_n$ 引入潜变量 $z_n$，并假设潜变量构成马尔可夫链。
+为摆脱马尔可夫假设对阶数的限制，同时只用有限个自由参数，可对每个观测值 $x_n$ 引入潜变量 $z_n$，其类型或维数可以与观测变量不同，并假设潜变量构成马尔可夫链。
 
 \begin{definition}[状态空间模型]\label{definition:ch11-状态空间模型}
 设 $N\geqslant1$，$z_1,\cdots,z_N$ 为潜变量，$x_1,\cdots,x_N$ 为观测变量。若其联合分布为
@@ -154,7 +156,7 @@ p(x_1,\cdots,x_N,z_1,\cdots,z_N)
 则称有向图 $z_1\to z_2\to\cdots\to z_N$、$z_n\to x_n$（$n=1,\cdots,N$）连同该联合分布为\textbf{状态空间模型}（state space model）。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.58\textwidth]{ch11-fig11-31-state-space.png}
   \caption{状态空间模型用潜变量 $z_1,\cdots,z_N$ 表示一系列观测变量 $x_1,\cdots,x_N$ 的联合概率分布，它的形式如\eqref{align:ch11-状态空间联合}所示。}
@@ -188,17 +190,17 @@ p(z_{n-1},z_{n+1}\mid z_n)=\frac{p(z_{n-1},z_n,z_{n+1})}{p(z_n)}=p(z_{n-1}\mid z
 \end{proof}
 
 \begin{remark}\label{remark:ch11-状态空间Markov}
-由\cref{proposition:ch11-状态空间无分离}与\cref{theorem:ch11-d分离定理}，状态空间图不蕴含任何观测变量之间的条件独立性；原书由此断言观测变量在任何有限阶都不符合马尔可夫特性。这是对图所蕴含的条件独立性的陈述，特定分布仍可能因参数取值而具有额外的独立性。
+由\cref{proposition:ch11-状态空间无分离}与\cref{theorem:ch11-d分离定理}，状态空间图不蕴含任何观测变量之间的条件独立性：任意两个观测变量之间总有一条经潜变量连接、且不被任何观测变量集阻塞的路径。因此给定全部先前观测值时，$x_{N+1}$ 的预测分布不满足任何条件独立性，预测依赖所有先前观测值；观测变量在任何有限阶都不具有马尔可夫性。这是对图所蕴含的条件独立性的陈述，特定参数取值仍可能使某些独立性偶然成立。
 \end{remark}
 
 \begin{definition}[隐马尔可夫模型]\label{definition:ch11-隐马尔可夫模型}
-若状态空间模型中的潜变量 $z_n$ 取有限个状态（离散），则称该模型为\textbf{隐马尔可夫模型}（hidden Markov model）。观测变量 $x_n$ 可以是离散的或连续的。
+若状态空间模型中的潜变量 $z_n$ 取有限个状态（离散），则称该模型为\textbf{隐马尔可夫模型}（hidden Markov model；Elliott, Aggoun, and Moore, 1995）。观测变量 $x_n$ 可以是离散的或连续的，并可用多种不同的条件分布来建模。
 \end{definition}
 
 \begin{definition}[线性动态系统]\label{definition:ch11-线性动态系统}
-若状态空间模型中 $z_n$ 与 $x_n$ 均为 Gauss 变量，且条件分布 $p(z_n\mid z_{n-1})$、$p(x_n\mid z_n)$ 具有\eqref{align:ch11-线性Gauss条件}或\eqref{align:ch11-多元线性Gauss}的线性 Gauss 形式，则称该模型为\textbf{线性动态系统}（linear dynamical system），也称\textbf{卡尔曼滤波器}（Kalman filter）。
+若状态空间模型中 $z_n$ 与 $x_n$ 均为 Gauss 变量，且条件分布 $p(z_n\mid z_{n-1})$、$p(x_n\mid z_n)$ 具有\eqref{align:ch11-线性Gauss条件}或\eqref{align:ch11-多元线性Gauss}的线性 Gauss 形式，则称该模型为\textbf{线性动态系统}（linear dynamical system），也称\textbf{卡尔曼滤波器}（Kalman filter；Zarchan and Musoff, 2005）。
 \end{definition}
 
-用深度神经网络取代定义 $p(x_n\mid z_n)$ 的离散概率表或线性 Gauss 分布，可使状态空间模型更灵活（\cref{chapter:ch18-标准化流}）。
+用深度神经网络取代定义 $p(x_n\mid z_n)$ 的离散概率表或线性 Gauss 分布，可使状态空间模型更灵活（\cref{chapter:ch18-标准化流}）。隐马尔可夫模型、卡尔曼滤波器及其训练算法的详细讨论见 Bishop (2006)。
 
 \end{document}

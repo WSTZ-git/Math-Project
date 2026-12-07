@@ -8,11 +8,13 @@
 
 设 $D,T\in\mathbb{N}$，$D\geqslant1$，$T\geqslant2$，数据向量 $\bm{x}\in\mathbb{R}^{D}$，潜变量 $\bm{z}_1,\cdots,\bm{z}_T\in\mathbb{R}^{D}$，数据分布的概率密度为 $p(\bm{x})$，参数向量 $\bm{w}\in\mathbb{R}^{m}$。记 $\bm{z}:=(\bm{z}_1,\cdots,\bm{z}_T)\in\mathbb{R}^{TD}$。
 
-前向编码器由固定的 Gauss 条件分布 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 定义；直接反转得到的是 $q(\bm{z}_{t-1}\mid\bm{z}_t)$，其计算需要未知的数据密度 $p(\bm{x})$。因此用一个由深度神经网络参数化的条件分布 $p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$ 近似反向分布。
+前向编码器由固定的 Gauss 条件分布 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 定义。直接反转前向过程得到 $q(\bm{z}_{t-1}\mid\bm{z}_t)$，其计算需要对所有可能的起始向量 $\bm{x}$ 积分，而 $\bm{x}$ 的分布正是待建模的未知数据密度 $p(\bm{x})$，因此难以处理。改用由深度神经网络参数化的条件分布 $p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$ 近似反向分布，其中 $\bm{w}$ 为网络的权重与偏置。该反向步骤类似于变分自编码器中的解码器（\cref{section:ch19-变分自编码器}），可通过\cref{figure:ch20-概率图模型}理解。训练完成后，从简单 Gauss 分布 $p(\bm{z}_T)$ 采样，反复应用训练好的网络，即得到数据分布 $p(\bm{x})$ 的样本。
 
 \begin{definition}[去噪与去噪网络]\label{definition:ch20-去噪}
 设 $t\in\{1,\cdots,T\}$。若映射 $\bm{D}_t:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 以 $\bm{z}_t$ 为输入、以 $\bm{x}$ 或总噪声 $\bm{\varepsilon}_t$ 的估计为输出，则称 $\bm{D}_t$ 为第 $t$ 步的\textbf{去噪器}（denoiser），称由 $\bm{z}_t$ 计算该估计的过程为\textbf{去噪}（denoising）；若 $\bm{D}_t$ 由参数为 $\bm{w}$ 的神经网络表示，则称其为\textbf{去噪网络}。
 \end{definition}
+
+若每一步的方差很小，即 $\beta_t\ll1$，则相邻潜向量之间的变化相对较小，逆变换更容易学习。更具体地说，若 $\beta_t$ 远小于 $1$，则 $q(\bm{z}_{t-1}\mid\bm{z}_t)$ 近似为关于 $\bm{z}_{t-1}$ 的 Gauss 分布。这一点可从 Bayes 公式看出：\eqref{align:ch20-Bayes逆}的右端通过 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 与 $q(\bm{z}_{t-1})$ 和 $\bm{z}_{t-1}$ 相关联。若 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 是极窄的 Gauss 分布，则在 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 具有显著概率质量的区域，$q(\bm{z}_{t-1})$ 的变化非常小，故 $q(\bm{z}_{t-1}\mid\bm{z}_t)$ 也可近似为 Gauss 分布（\cref{figure:ch20-逆向示意}、\cref{figure:ch20-逆向小方差}）。
 
 \begin{proposition}[小方差下的反向分布近似]\label{proposition:ch20-小方差}
 设 $t\in\{2,\cdots,T\}$，$\bm{z}_t\in\mathbb{R}^{D}$，$q(\bm{z}_{t-1})$ 在 $\bm{z}_t$ 的某邻域内为正，且 $\ln q$ 在 $\bm{z}_t$ 处二次连续可微。则对任意 $C>0$，当 $\beta_t\to0$ 时，在 $\|\bm{z}_{t-1}-\bm{z}_t\|\leqslant C\sqrt{\beta_t}$ 上一致地有
@@ -51,20 +53,20 @@
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch20-小方差}给出 $\bm{z}_{t-1}\mid\bm{z}_t$ 的零阶近似：均值约为 $\bm{z}_t$，协方差约为 $\beta_t\bm{I}$。均值的最低阶修正由 $\nabla\ln q(\bm{z}_t)$ 给出，见\cref{exercise:ch20-07}。
+\cref{proposition:ch20-小方差}给出 $\bm{z}_{t-1}\mid\bm{z}_t$ 的零阶近似：均值约为 $\bm{z}_t$，协方差约为 $\beta_t\bm{I}$。均值的最低阶修正由 $\nabla\ln q(\bm{z}_t)$ 给出，见\cref{exercise:ch20-07}。于是反向过程可用形如\eqref{align:ch20-反向过程}的 Gauss 分布建模。然而每一步的方差都很小，必须使用大量步骤才能保证最终潜变量 $\bm{z}_T$ 的分布仍接近 Gauss 分布，这增加了生成新样本的成本；实践中 $T$ 可能达到数千。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch20-fig20-3-reverse-broad.png}
-  \caption{标量情形的反向分布（较大方差）：右图为边缘分布 $q(\bm{z}_{t-1})$，左图为前向核 $q(\bm{z}_t\mid\bm{z}_{t-1})$，二者相乘并归一化得到 $q(\bm{z}_{t-1}\mid\bm{z}_t)$。}
+  \caption{标量情形的反向分布（较大方差）：右图为边缘分布 $q(\bm{z}_{t-1})$，左图为前向核 $q(\bm{z}_t\mid\bm{z}_{t-1})$，二者相乘并归一化得到 $q(\bm{z}_{t-1}\mid\bm{z}_t)$；由于前向核较宽，所得分布具有复杂的多模态结构。}
   \label{figure:ch20-逆向示意}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch20-fig20-4-reverse-narrow.png}
-  \caption{与\cref{figure:ch20-逆向示意}相同，但前向核的方差 $\beta_t$ 更小；此时 $q(\bm{z}_{t-1}\mid\bm{z}_t)$ 接近 Gauss 分布。}
+  \caption{与\cref{figure:ch20-逆向示意}相同，但前向核的方差 $\beta_t$ 更小；此时 $q(\bm{z}_{t-1}\mid\bm{z}_t)$ 接近 Gauss 分布，且方差与前向核的方差相近。}
   \label{figure:ch20-逆向小方差}
 \end{figure}
 
@@ -85,13 +87,15 @@ p(\bm{x},\bm{z}_1,\cdots,\bm{z}_T\mid\bm{w})
 \end{definition}
 
 \begin{remark}
-原书在\eqref{align:ch20-反向过程}中只写出 $t=2,\cdots,T$ 的反向核；$p(\bm{x}\mid\bm{z}_1,\bm{w})$ 的 Gauss 形式由\eqref{align:ch20-重构项}给出，此处把它并入定义。$\bm{\mu}$ 显式以步骤 $t$ 为输入，使一个网络可以表示链中所有步骤；网络输出的维数须与输入维数相同，U-Net 是图像任务的常见选择。也可让网络输出协方差以学习去噪过程的协方差（Nichol and Dhariwal, 2021）。
+反向过程假设 $p(\bm{z}_T)$ 与前向链终端的分布 $q(\bm{z}_T\mid\bm{x})$ 相同，均为 $\mathcal{N}(\bm{0},\bm{I})$。网络显式地以步骤 $t$ 为输入，以考虑链中不同步骤的方差 $\beta_t$ 的差异；这也使单个网络能够逆转链中的所有步骤，而不必为每一步学习一个单独的网络。还可以让网络输出协方差，以学习去噪过程的协方差（Nichol and Dhariwal, 2021），从而更好地描述 $\bm{z}_t$ 邻域内分布 $q(\bm{z}_{t-1})$ 的曲率。用于建模 $\bm{\mu}(\bm{z}_t,\bm{w},t)$ 的网络在架构选择上有很大灵活性，只要输出的维数与输入的维数相同即可；在图像应用中，U-Net 是常见选择。
 \end{remark}
 
 \subsection{训练解码器}\label{subsection:ch20-训练解码器}
 
+训练神经网络的目标函数最自然的选择是似然函数。
+
 \begin{definition}[模型似然]\label{definition:ch20-似然}
-设反向过程的联合密度由\eqref{align:ch20-反向联合}给出。若下列积分存在，称
+设反向过程的联合密度由式\eqref{align:ch20-反向联合}给出。若下列积分存在，称
 \begin{align}
 p(\bm{x}\mid\bm{w})=\int\cdots\int p(\bm{x},\bm{z}_1,\cdots,\bm{z}_T\mid\bm{w})\,\mathrm{d}\bm{z}_1\cdots\mathrm{d}\bm{z}_T
 \label{align:ch20-似然}
@@ -100,7 +104,7 @@ p(\bm{x}\mid\bm{w})=\int\cdots\int p(\bm{x},\bm{z}_1,\cdots,\bm{z}_T\mid\bm{w})\
 \end{definition}
 
 \begin{remark}
-所有潜变量与数据空间同维，均为 $D$ 维，这一点与标准化流相同，而与变分自编码器或生成对抗网络不同。\eqref{align:ch20-似然}中的积分是 $TD$ 维积分，且被积函数含高度非线性的神经网络，不能解析计算。
+式\eqref{align:ch20-似然}是一般潜变量模型的一个实例，其中潜变量为 $\bm{z}=(\bm{z}_1,\cdots,\bm{z}_T)$，观测变量为 $\bm{x}$。所有潜变量与数据空间同维，均为 $D$ 维，这一点与标准化流相同，而与变分自编码器或生成对抗网络不同。似然需要对所有可能生成观测数据点的噪声轨迹积分；\eqref{align:ch20-似然}是 $TD$ 维积分，且被积函数含高度非线性的神经网络，不能解析计算。
 \end{remark}
 
 \subsection{证据下界}\label{subsection:ch20-证据下界}
@@ -162,8 +166,10 @@ p(\bm{x},\bm{z}\mid\bm{w})=p(\bm{z}\mid\bm{x},\bm{w})\,p(\bm{x}\mid\bm{w}),
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch20-下界}取等号当且仅当 $q(\bm{z})=p(\bm{z}\mid\bm{x},\bm{w})$ 几乎处处成立。在扩散模型中 $q$ 取固定的前向联合密度\eqref{align:ch20-联合分布}，可训练参数只存在于反向过程 $p$ 中；因此最大化 $\mathcal{L}(\bm{w})$ 只更新 $\bm{w}$。
+式\eqref{align:ch20-下界}取等号当且仅当 $q(\bm{z})=p(\bm{z}\mid\bm{x},\bm{w})$ 几乎处处成立。在扩散模型中 $q$ 取固定的前向联合密度\eqref{align:ch20-联合分布}，可训练参数只存在于反向过程 $p$ 中；因此最大化 $\mathcal{L}(\bm{w})$ 只更新 $\bm{w}$。
 \end{remark}
+
+在定义下界时，$q$ 可以取任意有效的概率分布，只要求非负且积分值为 $1$。在 ELBO 的许多应用（如变分自编码器）中，$q$ 具有可调参数，通常由神经网络给出；训练时相对于这些参数以及 $p(\bm{x},\bm{z}\mid\bm{w})$ 的参数最大化 ELBO。优化 $q$ 使下界更接近真实对数似然，从而让 $p$ 中参数的优化更接近最大似然估计。扩散模型取固定的 $q(\bm{z}_1,\cdots,\bm{z}_T\mid\bm{x})$，它由 Markov 链\eqref{align:ch20-联合分布}定义，因此可调参数只存在于反向模型 $p$ 中。这里利用了 $q$ 的选择自由，使其形式依赖 $\bm{x}$。
 
 \begin{proposition}[扩散 ELBO 的展开]\label{proposition:ch20-展开下界}
 设 $q(\bm{z}_1,\cdots,\bm{z}_T\mid\bm{x})$ 由\eqref{align:ch20-联合分布}给出，$p(\bm{x},\bm{z}_1,\cdots,\bm{z}_T\mid\bm{w})$ 由\eqref{align:ch20-反向联合}给出，并记
@@ -208,6 +214,8 @@ p(\bm{x},\bm{z}\mid\bm{w})=p(\bm{z}\mid\bm{x},\bm{w})\,p(\bm{x}\mid\bm{w}),
 \begin{remark}
 与变分自编码器不同，$q$ 是固定分布，不需要通过抽样值反向传播，因此不需要重参数化技巧（\cref{subsection:ch19-重参数化}）。
 \end{remark}
+
+式\eqref{align:ch20-展开下界}右端的第 2 项包含一系列子项，每个子项依赖相邻潜变量 $\bm{z}_{t-1}$ 与 $\bm{z}_t$。推导扩散核时，可以直接从 $q(\bm{z}_t\mid\bm{x})$ 中采样，再用式\eqref{align:ch20-转移核}得到相应的 $\bm{z}_{t-1}$ 样本，它同样服从 Gauss 分布。这种做法在样本量无穷大的极限下是正确的，但使用成对的采样值会产生噪声大、方差高的估计，因此需要大量不必要的样本。换个思路，也可以重写 ELBO，使每一项只需采样一个值即可估计。
 
 \subsection{重写ELBO}\label{subsection:ch20-重写ELBO}
 
@@ -256,7 +264,7 @@ q(\bm{z}_t\mid\bm{z}_{t-1},\bm{x})
 \end{align}
 \end{proposition}
 \begin{proof}
-在\eqref{align:ch20-展开下界}中用\eqref{align:ch20-对数比}替换每一个对数比，得
+在式\eqref{align:ch20-展开下界}中用\eqref{align:ch20-对数比}替换每一个对数比，得
 \begin{align*}
 \mathcal{L}(\bm{w})
 &=\mathbb{E}_q\Bigl[\sum_{t=2}^{T}\ln\frac{p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})}{q(\bm{z}_{t-1}\mid\bm{z}_t,\bm{x})}
@@ -285,8 +293,10 @@ q(\bm{z}_t\mid\bm{z}_{t-1},\bm{x})
 第二个求和中的内层积分是 $-\operatorname{KL}(q(\bm{z}_{t-1}\mid\bm{z}_t,\bm{x})\,\|\,p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w}))$；最后一项是 $-\operatorname{KL}(q(\bm{z}_T\mid\bm{x})\,\|\,p(\bm{z}_T))$。故\eqref{align:ch20-KL分解精确}成立。
 \end{proof}
 
+\eqref{align:ch20-KL分解精确}与变分自编码器的 ELBO 非常类似，区别在于这里有多个编码与解码阶段。重构项通过提高观测数据样本的概率来优化模型，并可采用与变分自编码器中相应项相同的方式，通过式\eqref{align:ch20-重构估计}的采样来近似。一致项定义在 Gauss 分布对之间，因此有解析形式。每个一致项对 $\bm{z}_t$ 的剩余积分以 $q(\bm{z}_t\mid\bm{x})$ 加权，可通过从扩散核\eqref{align:ch20-扩散核}中采样来近似，计算高效。
+
 \begin{definition}[训练目标]\label{definition:ch20-训练目标}
-称\eqref{align:ch20-展开下界}中与 $\bm{w}$ 有关的项之和
+定义
 \begin{align}
 \widetilde{\mathcal{L}}(\bm{w})
 :=\mathbb{E}_q\Bigl[\sum_{t=2}^{T}\ln\frac{p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})}{q(\bm{z}_{t-1}\mid\bm{z}_t,\bm{x})}
@@ -297,10 +307,10 @@ q(\bm{z}_t\mid\bm{z}_{t-1},\bm{x})
 \end{definition}
 
 \begin{remark}
-\eqref{align:ch20-展开下界}中的 $\ln p(\bm{z}_T)$ 与 $-\ln q(\bm{z}_1\mid\bm{x})$ 不含 $\bm{w}$，故不属于训练目标；它们与\eqref{align:ch20-KL分解精确}中的边界 KL 项一起构成与 $\bm{w}$ 无关的常数。
+由\eqref{align:ch20-KL分解精确}，$\widetilde{\mathcal{L}}(\bm{w})=\mathcal{L}(\bm{w})+\operatorname{KL}(q(\bm{z}_T\mid\bm{x})\,\|\,p(\bm{z}_T))$。右端的 KL 项与 $\bm{w}$ 无关，故最大化 $\widetilde{\mathcal{L}}(\bm{w})$ 与最大化 $\mathcal{L}(\bm{w})$ 等价；当 $p(\bm{z}_T)=q(\bm{z}_T\mid\bm{x})$ 时二者相等。
 \end{remark}
 
-\begin{corollary}[原书的 KL 分解]\label{corollary:ch20-KL分解}
+\begin{corollary}[训练目标的 KL 分解]\label{corollary:ch20-KL分解}
 若 $p(\bm{z}_T)=q(\bm{z}_T\mid\bm{x})$，则 $\mathcal{L}(\bm{w})=\widetilde{\mathcal{L}}(\bm{w})$，且
 \begin{align}
 \widetilde{\mathcal{L}}(\bm{w})
@@ -358,6 +368,8 @@ q(\bm{z}_t\mid\bm{z}_{t-1},\bm{x})
 \end{proof}
 
 \subsection{预测噪声}\label{subsection:ch20-预测噪声}
+
+为了获得更高质量的结果，可以让神经网络不预测每一步的去噪图像，而预测添加到原始图像上、生成该步含噪图像的总噪声成分（Ho, Jain, and Abbeel, 2020）。
 
 \begin{proposition}[由噪声表示数据]\label{proposition:ch20-x反解}
 设 $\bm{z}_t=\sqrt{\alpha_t}\,\bm{x}+\sqrt{1-\alpha_t}\,\bm{\varepsilon}_t$，其中 $\bm{\varepsilon}_t\sim\mathcal{N}(\bm{0},\bm{I})$。则
@@ -486,16 +498,18 @@ Gauss 密度的对数为
 \end{proof}
 
 \begin{corollary}[重构项与第一步一致项]\label{corollary:ch20-合并}
-在 $t=1$ 时，\eqref{align:ch20-KL噪声}的系数
+在 $t=1$ 时，式\eqref{align:ch20-KL噪声}的系数
 \begin{align*}
 \frac{\beta_1}{2(1-\alpha_1)(1-\beta_1)}
 =\frac{1}{2(1-\beta_1)}
 \end{align*}
-与\eqref{align:ch20-重构噪声}的系数相同，故重构项与第一步一致项可以合并。
+与式\eqref{align:ch20-重构噪声}的系数相同，故重构项与第一步一致项可以合并。
 \end{corollary}
 \begin{proof}
 由 $\alpha_1=1-\beta_1$，分母 $2(1-\alpha_1)(1-\beta_1)=2\beta_1(1-\beta_1)$，故系数等于 $1/(2(1-\beta_1))$。
 \end{proof}
+
+式\eqref{align:ch20-KL噪声}表明，损失函数衡量神经网络预测的噪声 $\bm{g}$ 与实际噪声 $\bm{\varepsilon}_t$ 之间的差异。最大化下界等价于最小化其相反数；以下统一写成待最小化的损失。
 
 \begin{definition}[简化训练目标]\label{definition:ch20-简化损失}
 设 $t\in\{1,\cdots,T\}$，$\bm{x}\in\mathbb{R}^{D}$，$\bm{\varepsilon}\sim\mathcal{N}(\bm{0},\bm{I})$。称
@@ -512,8 +526,12 @@ Gauss 密度的对数为
 为\textbf{简化训练目标}，其中 $\bm{x}\sim p(\bm{x})$，$\bm{\varepsilon}_1,\cdots,\bm{\varepsilon}_T$ 独立同分布于 $\mathcal{N}(\bm{0},\bm{I})$。
 \end{definition}
 
+式\eqref{align:ch20-简化损失}有简明的解释：对 Markov 链中给定的步骤 $t$ 与给定的训练数据点 $\bm{x}$，抽取一个噪声向量 $\bm{\varepsilon}_t$，用它构造该步的含噪潜变量 $\bm{z}_t$；损失是预测噪声与实际噪声的平方差。网络 $\bm{g}$ 预测的是添加到原始数据向量 $\bm{x}$ 上的总噪声，而不仅是第 $t$ 步叠加的增量噪声。
+
+使用随机梯度下降时，针对从训练集中随机选取的数据点 $\bm{x}$ 计算损失对网络参数的梯度；对每个数据点只需随机选择链中的一个步骤 $t$，而不必计算对 $t$ 求和的每一项。这些梯度在小批量数据样本上累积后，用来更新网络权重。该损失函数还内置了一种数据增强机制：每当特定的训练样本 $\bm{x}$ 被使用时，它都与一个新的噪声样本 $\bm{\varepsilon}_t$ 相结合。以上推导均针对训练集中的单个数据点 $\bm{x}$。
+
 \begin{remark}
-原书把\eqref{align:ch20-简化损失}所定义损失的相反数作为下界，符号不影响极小点。省略\eqref{align:ch20-KL噪声}中的系数 $\beta_t/[2(1-\alpha_t)(1-\beta_t)]$ 使各步权重相等，这是 Ho, Jain, and Abbeel (2020) 采用的训练目标；它与 ELBO 相差与 $t$ 有关的权重，因此不是同一个目标函数。
+Ho, Jain, and Abbeel (2020) 发现，直接省略\eqref{align:ch20-KL噪声}中的系数 $\beta_t/[2(1-\alpha_t)(1-\beta_t)]$ 可使 Markov 链中各步获得相等的权重，从而进一步提高性能；对应的训练损失即式\eqref{align:ch20-简化损失}。它与 ELBO 相差与 $t$ 有关的权重，因此不是同一个目标函数。
 \end{remark}
 
 \begin{center}
@@ -544,6 +562,10 @@ Gauss 密度的对数为
 \begin{definition}[反向采样]\label{definition:ch20-反向采样}
 设 $p(\bm{z}_T)=\mathcal{N}(\bm{0},\bm{I})$，$p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$ 由\eqref{align:ch20-反向过程}给出。若从 $\bm{z}_T\sim p(\bm{z}_T)$ 开始，对 $t=T,T-1,\cdots,2$ 依次抽取 $\bm{z}_{t-1}\sim p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$，最后令 $\bm{x}:=\bm{\mu}(\bm{z}_1,\bm{w},1)$，则称该过程为\textbf{反向采样}（reverse sampling），也称\textbf{祖先采样}（ancestral sampling）。
 \end{definition}
+
+\begin{remark}
+给定 $\bm{z}_t$ 时，生成 $\bm{z}_{t-1}$ 分三步：计算网络输出 $\bm{g}(\bm{z}_t,\bm{w},t)$；由\eqref{align:ch20-网络均值}计算均值 $\bm{\mu}(\bm{z}_t,\bm{w},t)$；从 $\mathcal{N}(\bm{\mu}(\bm{z}_t,\bm{w},t),\beta_t\bm{I})$ 中采样，即按\eqref{align:ch20-采样}加方差缩放的噪声。在最后计算合成数据样本 $\bm{x}$ 的步骤中，目标是产生无噪声输出，故不添加额外噪声。
+\end{remark}
 
 \begin{proposition}[单步反向采样]\label{proposition:ch20-采样}
 设 $\bm{\varepsilon}\sim\mathcal{N}(\bm{0},\bm{I})$ 且与 $\bm{z}_t$ 独立。则
@@ -578,7 +600,7 @@ $\bm{x}=\frac{1}{\sqrt{1-\beta_1}}\Bigl\{\bm{z}_1-\frac{\beta_1}{\sqrt{1-\alpha_
 \end{center}
 
 \begin{remark}
-反向采样需要 $T$ 次网络前向，计算成本高。去噪扩散隐式模型（DDIM）放宽反向链的 Markov 假设而保持训练目标，可减少采样步数（Song, Meng, and Ermon, 2020）。本章假设数据与潜变量连续并使用 Gauss 噪声；离散空间需改用离散噪声模型（Austin et al., 2021）。
+反向采样需要 $T$ 次网络前向，计算成本高。加快采样的一种方法是先把去噪过程转换为连续时间上的微分方程，再用其他离散化方法高效求解（\cref{subsection:ch20-随机微分方程}）。Song, Meng, and Ermon (2020) 提出的去噪扩散隐式模型（DDIM）放宽加噪过程的 Markov 假设，同时保持训练目标不变，从而在不降低生成样本质量的情况下把采样速度提升一到两个数量级。本章假设数据与潜变量连续，因而使用 Gauss 噪声模型；扩散模型也可以定义在离散空间中（Austin et al., 2021），例如生成候选药物分子时从化学元素子集中选择原子类型。
 \end{remark}
 
 \end{document}

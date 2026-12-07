@@ -6,6 +6,14 @@
 
 \chapter{连续潜变量}\label{chapter:ch16-连续潜变量}
 
+第 15 章讨论了以 Gauss 混合模型为代表的离散潜变量模型，本章讨论部分或全部潜变量为连续变量的模型。研究这类模型的一个重要原因是许多数据集都有这样的特点：数据点集中在一个比原始数据空间维数低得多的流形（manifold）上。
+
+\begin{remark}[低维流形上的数据]\label{remark:ch16-连续潜变量}
+取 MNIST 数据集（LeCun et al., 1998）中一幅显示手写数字的 $64\times64$ 像素灰度图，把它嵌入 $100\times100$ 像素的图像中，图像边缘用取值为零的像素（对应白色像素）填充；在嵌入的同时随机改变数字的位置和方向，就得到\cref{figure:ch16-合成数字数据集}所示的合成数据集。每个生成的图像是高达 $10000$ 维的数据空间中的一个点，但整族图像只有三个自由度（degree of freedom）的变化，分别对应垂直平移、水平平移与旋转。因此这些数据点实际上位于一个内在维数（intrinsic dimensionality）为 $3$ 的子空间中。这个流形是非线性的：把数字平移经过一个特定像素时，该像素的值从 $0$（白色）变为 $1$（黑色），再变回 $0$，这是关于数字位置的非线性函数。这里平移量与旋转量是潜变量：观测到的只是图像向量本身，生成它们的平移或旋转量的具体值未知。
+
+真实的手写数字数据集中有更多自由度，例如不同人的书写风格有差异，同一人的书写风格也有变化，这会导致手写数字在尺寸和其他方面变化；即使如此，这些自由度的数量相对整个数据集的维数仍然很少。数据点不会精确地局限于一个光滑的低维流形上，可以把偏离流形的现象解释为噪声。由此得到生成性视角（generative view）：先按潜变量分布在流形内选择一个点，再从给定潜变量的条件分布中抽取噪声，生成一个观测数据点。
+\end{remark}
+
 \begin{definition}[连续潜变量模型]\label{definition:ch16-连续潜变量模型}
 设 $M\geqslant1$，$D\geqslant1$，$\bm{z}$ 取值于 $\mathbb{R}^{M}$，$\bm{x}$ 取值于 $\mathbb{R}^{D}$。给定 $\mathbb{R}^{M}$ 上的概率密度 $p(\bm{z})$ 与对每个 $\bm{z}\in\mathbb{R}^{M}$ 给定的 $\mathbb{R}^{D}$ 上的概率密度 $p(\bm{x}\mid\bm{z})$，定义联合密度与边缘密度
 \begin{align}
@@ -15,18 +23,14 @@ p(\bm{x})&=\int_{\mathbb{R}^{M}}p(\bm{x}\mid\bm{z})\,p(\bm{z})\,\mathrm{d}\bm{z}
 由 $p(\bm{z})$ 与 $p(\bm{x}\mid\bm{z})$ 指定的上述模型称为\textbf{连续潜变量模型}（continuous latent-variable model）；称 $\bm{z}$ 为\textbf{潜变量}，$\bm{x}$ 为\textbf{观测变量}，$p(\bm{z})$ 称为\textbf{先验密度}，$p(\bm{x}\mid\bm{z})$ 称为\textbf{条件密度}或\textbf{生成分布}，$p(\bm{x})$ 称为\textbf{边缘密度}。
 \end{definition}
 
-\begin{remark}\label{remark:ch16-连续潜变量}
-原书以 $100\times100$ 像素的手写数字图像说明：图像由垂直平移、水平平移与旋转三个自由度决定，数据点集中在一个内在维数为 $3$ 的低维集合附近，偏离部分视为噪声。原书未给出“流形”“内在维数”的形式定义，本稿只按\cref{definition:ch16-连续潜变量模型}使用其概率结构。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch16-fig16.1-digits-dataset.png}
   \caption{合成数据集中，手写数字在更大的零填充图像内随机平移与旋转，整族图像仅由三个自由度决定。}
   \label{figure:ch16-合成数字数据集}
 \end{figure}
 
-潜变量与观测变量都取 Gauss 分布、且条件均值是 $\bm{z}$ 的线性函数时，得到\cref{section:ch16-概率潜变量}的概率 PCA 与因子分析模型；把线性映射换成神经网络，得到\cref{section:ch16-非线性潜变量模型}的非线性潜变量模型。
+最简单的连续潜变量模型假设潜变量与观测变量都服从 Gauss 分布，并用线性-Gauss 依赖（linear-Gaussian dependence）描述观测变量对潜变量状态的依赖，由此得到\cref{section:ch16-概率潜变量}的概率 PCA 与因子分析模型。本章先介绍标准非概率 PCA，再说明 PCA 是线性-Gauss 潜变量模型的最大似然解；概率化表述的优点包括用 EM 算法估计参数、把 PCA 规范地扩展为混合模型，以及用 Bayes 方法从数据中自动确定主子空间的维数（Bishop, 2006）。把线性映射换成由深度神经网络给出的非线性映射，得到\cref{section:ch16-非线性潜变量模型}的非线性潜变量模型，其代表是标准化流、变分自编码器与扩散模型。
 
 \subfile{Chapter-16/section-01.tex}
 \subfile{Chapter-16/section-02.tex}

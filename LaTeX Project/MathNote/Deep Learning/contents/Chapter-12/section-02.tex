@@ -27,7 +27,7 @@
 (ii) 矩阵与向量的乘积的第 $i$ 个分量为 $\sum_{j=1}^{K}E_{ij}(\bm{e}_k)_j=E_{ik}$，即 $\bm{E}$ 的第 $k$ 列。
 \end{proof}
 
-独热编码的维数等于词表大小，现实词表可达几十万项；它也不能表示词与词之间的相似性。用低维稠密向量表示词可以同时解决这两个问题。
+例如，若 “aardwolf” 是词表中的第 $3$ 个词，则其独热编码为 $(0,0,1,0,\cdots,0)^{\mathsf{T}}$。独热编码的维数等于词表大小，现实词表可达几十万项；它也不能表示词与词之间的相似性。用低维稠密向量表示词可以同时解决这两个问题：嵌入空间通常只有几百维。
 
 \subsection{词嵌入}\label{subsection:ch12-词嵌入}
 
@@ -47,7 +47,7 @@
 由\eqref{align:ch12-词嵌入}与\cref{proposition:ch12-独热编码}(ii)，$\bm{E}\bm{e}_k$ 为 $\bm{E}$ 的第 $k$ 列。
 \end{proof}
 
-矩阵 $\bm{E}$ 可从文本语料中学习。word2vec（Mikolov et al., 2013）把 $\bm{E}$ 视为一个双层神经网络的权重：训练样本由文本中 $M$ 个相邻词的窗口给出（典型值 $M=5$），样本视为独立，误差函数为各样本误差之和。
+矩阵 $\bm{E}$ 可从文本语料中学习。word2vec（Mikolov et al., 2013）把 $\bm{E}$ 视为一个双层神经网络的权重：训练样本由文本中 $M$ 个相邻词的窗口给出（典型值 $M=5$），样本视为独立，误差函数为各样本误差之和。连续词袋模型以窗口中间的词为目标变量、其余上下文词为输入，因此网络被训练用于“填空”；跳字模型交换输入与输出，以中心词为输入、上下文词为目标。
 
 \begin{definition}[上下文窗口]\label{definition:ch12-上下文窗口}
 设 $T\geqslant1$，$M\geqslant1$，$w_1,\cdots,w_T\in\mathcal{V}$ 为词序列，$n\in\{1,\cdots,T\}$。称
@@ -76,7 +76,7 @@ p(\cdot\mid w_n):=\operatorname{softmax}\bigl(\bm{W}_2^{\mathsf{T}}\bm{E}\bm{e}(
 称由 $(\bm{E},\bm{W}_2)$ 参数化、以中心词为输入、以 $\mathcal{V}$ 上的分布 $p(\cdot\mid w_n)$ 为输出的模型为\textbf{跳字模型}（skip-gram model）；对窗口内的词 $w_{n+j}$（$j\neq0$，$1\leqslant n+j\leqslant T$），其概率为 $p(w_{n+j}\mid w_n)$。$T=1$ 时窗口为空，模型无可用目标。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch12-fig12-11-word2vec.png}
   \caption{用于学习词嵌入的双层神经网络：(a) 连续词袋模型；(b) 跳字模型。}
@@ -90,7 +90,7 @@ p(\cdot\mid w_n):=\operatorname{softmax}\bigl(\bm{W}_2^{\mathsf{T}}\bm{E}\bm{e}(
 上述训练是自监督的：数据由大规模无标签文本组成，可随机抽取词序列的小窗口，并通过遮掩待预测的词从文本本身获得标签。
 
 \begin{remark}\label{remark:ch12-word2vec}
-原书称训练完成后嵌入矩阵 $\bm{E}$ 在连续词袋模型中由第二层权重矩阵的转置给出、在跳字模型中由第一层权重矩阵给出；这依赖权重矩阵的排列约定，\cref{definition:ch12-连续词袋模型}与\cref{definition:ch12-跳字模型}直接把 $\bm{E}$ 作为参数，故不区分这两种来源。语义相关的词在嵌入空间中邻近、以及向量类比的近似等式，都是经验观察而非本章的命题。
+按模型的权重排列约定，训练完成后嵌入矩阵 $\bm{E}$ 在连续词袋模型中由第二层权重矩阵的转置给出，在跳字模型中由第一层权重矩阵给出；\cref{definition:ch12-连续词袋模型}与\cref{definition:ch12-跳字模型}直接把 $\bm{E}$ 作为参数，因此不再区分这两种来源。语义相关的词在嵌入空间中彼此邻近：与不相关的词相比，相关的词更可能与相似的上下文词一起出现。例如“城市”和“首都”作为“巴黎”“伦敦”等目标词的上下文词出现得较频繁，而作为“橙色”“多项式”的上下文词出现得较少；把“巴黎”与“伦敦”映射到邻近的嵌入向量，网络就更容易预测缺失词。向量类比的近似等式\eqref{align:ch12-词嵌入类比}是这一语义结构的进一步经验表现。
 \end{remark}
 
 习得的嵌入空间常具有比邻近性更丰富的语义结构，使简单的向量运算近似成立：
@@ -98,7 +98,7 @@ p(\cdot\mid w_n):=\operatorname{softmax}\bigl(\bm{W}_2^{\mathsf{T}}\bm{E}\bm{e}(
 \bm{v}(\mathrm{Paris})-\bm{v}(\mathrm{France})+\bm{v}(\mathrm{Italy})\approx\bm{v}(\mathrm{Rome}),
 \label{align:ch12-词嵌入类比}
 \end{align}
-其中 $\bm{v}(\mathrm{word})$ 表示该词的嵌入向量。词嵌入可固定为预训练矩阵，也可作为自适应层与网络其余部分端到端训练；后一情形可用随机权重或预训练矩阵初始化。
+其中 $\bm{v}(\mathrm{word})$ 表示该词的嵌入向量。词嵌入最初作为自然语言处理工具提出，如今更多用作深度神经网络的预处理步骤，可视为网络的第一层。它可固定为预训练矩阵，也可作为自适应层与网络其余部分端到端训练；后一情形可用随机权重或标准嵌入矩阵初始化。
 
 \subsection{分词}\label{subsection:ch12-分词}
 
@@ -114,12 +114,14 @@ token 通常是小的字符组，可包含完整常用词、较长词的片段�
 设语料 $s\in\Sigma^{*}$，$\mathcal{V}_0=\Sigma$，目标词表大小 $K\geqslant|\Sigma|$。第 $t\geqslant1$ 步：用当前词表 $\mathcal{V}_{t-1}$ 对 $s$ 分词，统计相邻 token 对 $(a,b)$ 的频数 $f_t(a,b)$，其中若 $b$ 以空格开头则不统计（不跨词边界合并）；取频数最大的一对 $(a_t,b_t)$（不唯一时任取），新增 token $c_t\notin\mathcal{V}_{t-1}$，令 $\mathcal{V}_t=\mathcal{V}_{t-1}\cup\{c_t\}$，并把语料中所有相邻的 $(a_t,b_t)$ 替换为 $c_t$。当 $|\mathcal{V}_t|=K$ 或不存在相邻 token 对时停止。称该过程为\textbf{字节对编码}（byte pair encoding, BPE）。$K=|\Sigma|$ 时不作任何合并。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch12-fig12-12-bpe.png}
   \caption{通过类比字节对编码说明自然语言 token 化的过程，出现频率最高的字符对先被合并为新 token。}
   \label{figure:ch12-BPE}
 \end{figure}
+
+\cref{figure:ch12-BPE}用下划线标出了每一步被合并的字符对：先合并出现频率最高的字符对，再在新的 token 序列上重复该过程；大写 “P” 与小写 “p” 作为不同字符处理。
 
 \begin{proposition}[BPE 的计数]\label{proposition:ch12-BPE计数}
 在\cref{definition:ch12-字节对编码}的记号下，执行 $m$ 次合并后
@@ -133,7 +135,7 @@ token 通常是小的字符组，可包含完整常用词、较长词的片段�
 \end{proof}
 
 \begin{remark}\label{remark:ch12-分词}
-原书指出：初始 token 数等于字符数，随合并增加，若持续足够久则与词集对应；作为字符级与词级表示的折中，token 总数通常预先给定，达到即停止。\cref{proposition:ch12-BPE计数}只给出计数事实，不涉及“与词集对应”这一经验陈述。
+初始时 token 数等于字符数，因而相对较少；随着合并进行，token 总数增加。若过程持续足够久，token 最终与文本中的词集对应。作为字符级与词级表示之间的折中，token 总数通常预先给定，达到该数目时算法停止；\cref{proposition:ch12-BPE计数}给出对应的计数关系。
 \end{remark}
 
 实际使用中，输入文本通常先映射为 token 化的表示；以下为便于说明关键概念，仍使用词级表示。
@@ -222,6 +224,7 @@ p(C\mid x_1,\cdots,x_N)
 p(x_1,\cdots,x_N)=\prod_{n=1}^{N}p(x_n\mid x_1,\cdots,x_{n-1}).
 \label{align:ch12-自回归语言模型}
 \end{align}
+对应的概率图模型中，每个节点从前一个节点接收连接。
 
 \begin{definition}[自回归模型]\label{definition:ch12-自回归模型}
 设 $N\geqslant1$，$\mathcal{V}$ 为词表，$x_1,\cdots,x_N$ 为取值于 $\mathcal{V}$ 的随机变量，$\theta$ 为参数。若联合分布由\eqref{align:ch12-自回归语言模型}给出，且每个条件分布 $p_\theta(x_n\mid x_1,\cdots,x_{n-1})$ 由以 $\theta$ 参数化的模型给出，则称该模型为\textbf{自回归模型}（autoregressive model）。$N=1$ 时它退化为边缘分布 $p_\theta(x_1)$。
@@ -276,11 +279,11 @@ p(x_n\mid x_1,\cdots,x_{n-1})=p(x_n\mid x_{n-L},\cdots,x_{n-1}),
 即所需形式。取 $n=N$ 得结论。
 \end{proof}
 
-这些模型可生成新文本：给定前两个词，从 $p(x_n\mid x_{n-1},x_{n-2})$ 抽样得第三个词，再用第二、三个词抽样得第四个词，依此类推。由于每个词只依赖前两个词，生成的文本不连贯；增大 $L$ 又使表格指数增长。避免参数指数增长而允许远距离依赖的一种方法是隐马尔可夫模型（\cref{section:ch11-序列模型}）：可学习参数数由潜变量维数决定，给定观测的分布原则上依赖此前全部观测，但较远观测的影响须经潜状态链传递，因而有限。
+这些模型可生成新文本：给定前两个词，从 $p(x_n\mid x_{n-1},x_{n-2})$ 抽样得第三个词，再用第二、三个词抽样得第四个词，依此类推。由于每个词只依赖前两个词，生成的文本不连贯；增大 $L$ 又使表格指数增长。避免参数指数增长而允许远距离依赖的一种方法是隐马尔可夫模型（\cref{section:ch11-序列模型}）：可学习参数数由潜变量维数决定，给定观测的分布原则上依赖此前全部观测，但较远观测的影响须经潜状态链传递，因而有限。现代语言模型不基于概率表，而基于 Transformer 深度神经网络；自回归表示法在其中仍起核心作用。
 
 \subsection{递归神经网络}\label{subsection:ch12-递归神经网络}
 
-$n$ 元模型存储完全一般的条件分布表，在序列长度上缩放性差；用基于神经网络的参数化模型可实现更好的缩放。标准前馈网络有固定数量的输入与输出，不能直接处理长度可变的序列；若在序列各位置共享参数，则可同时获得等变性、减少自由参数并处理不同长度。
+$n$ 元模型存储完全一般的条件分布表，在序列长度上缩放性差；用基于神经网络的参数化模型可实现更好的缩放。标准前馈网络有固定数量的输入与输出，不能直接处理长度可变的序列。同一个词或词组出现在不同位置时很可能代表相同的概念，这与图像处理中的等变性类似；若在序列各位置共享参数，则可同时获得这种等变性、减少自由参数并处理不同长度。
 
 \begin{definition}[递归神经网络]\label{definition:ch12-递归神经网络}
 设 $N\geqslant1$，$D_x,D_z,D_y\in\mathbb{N}$，$\bm{z}_0\in\mathbb{R}^{D_z}$，$\bm{w}\in\mathbb{R}^{P}$；设
@@ -303,7 +306,7 @@ $n$ 元模型存储完全一般的条件分布表，在序列长度上缩放性�
 各步使用同一函数 $\bm{\varphi},\bm{\psi}$ 与同一参数向量 $\bm{w}\in\mathbb{R}^{P}$；除 $\bm{w}$ 外没有随 $n$ 变化的参数，故参数数为 $P$，与 $N$ 无关。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch12-fig12-13-rnn.png}
   \caption{带有参数 $\bm{w}$ 的递归神经网络，它将 $\bm{x}_1,\cdots,\bm{x}_N$ 作为输入并生成序列 $\bm{y}_1,\cdots,\bm{y}_N$ 作为输出，每个方框对应一个具有非线性隐藏单元的多层网络。}
@@ -312,7 +315,7 @@ $n$ 元模型存储完全一般的条件分布表，在序列长度上缩放性�
 
 以英语到荷兰语的翻译为例：输入句与输出句长度可变且不必相等，网络在生成输出前可能需要看到整个输入句。输入完整英文句子后，输入特殊 token $\langle\mathrm{start}\rangle$ 触发翻译；训练中网络学会把它与输出句的开头联系。每个连续生成的词再输入下一时间步，网络训练生成 $\langle\mathrm{stop}\rangle$ 以表示结束（\cref{figure:ch12-递归翻译}）。前几个阶段吸收输入序列并忽略相应输出，构成“编码器”，整个输入句被压缩为隐状态 $\bm{z}^{*}$；其余阶段构成“解码器”，逐词生成译文。每个输出词作为下一阶段的输入，故该方法具有\eqref{align:ch12-自回归语言模型}的自回归结构。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch12-fig12-14-rnn-translation.png}
   \caption{用于语言翻译的递归神经网络示例。}
@@ -404,7 +407,9 @@ $0<\rho<1$ 时几何级数不超过 $1/(1-\rho)$；$\rho=1$ 时和为 $n$。下�
 \end{proof}
 
 \begin{remark}\label{remark:ch12-RNN}
-\cref{proposition:ch12-梯度消失爆炸}说明：若各步 Jacobian 的谱范数一致小于 $1$，远距离的梯度贡献按几何级数衰减；若一致大于 $1$，则按几何级数增长。这正是长序列训练困难的原因。原书列举的缓解方法是修正架构以提供绕过多个处理步骤的额外信号路径，长短时记忆（LSTM）与门控循环单元（GRU）是其中最广为人知的两种；原书只作列举而未给出其方程。所有 RNN 的信号路径都与序列步数成线性关系，且处理不能在同一训练样本内并行，故难以利用 GPU 的高度并行性。
+\cref{proposition:ch12-梯度消失爆炸}说明：若各步 Jacobian 的谱范数一致小于 $1$，远距离的梯度贡献按几何级数衰减；若一致大于 $1$，则按几何级数增长。这是长序列训练困难的原因之一。
 \end{remark}
+
+缓解梯度消失与梯度爆炸、并改善远距离依赖建模的一种方法是修正网络架构，提供绕过多个处理步骤的额外信号路径，从而在更多时间步内保留信息。长短时记忆（Long Short-Term Memory, LSTM）模型（Hochreiter and Schmidhuber, 1997）与门控循环单元（Gated Recurrent Unit, GRU）模型（Cho et al., 2014）是其中最广为人知的两种。它们的性能优于标准 RNN，但对远距离依赖的建模能力仍然有限；额外的复杂度使 LSTM 的训练比标准 RNN 更慢。此外，所有 RNN 的信号路径都与序列步数成线性关系，且处理过程在单个训练样本内不能并行，因此难以利用 GPU 的高度并行性。用 Transformer 取代 RNN 可以解决这些问题。
 
 \end{document}

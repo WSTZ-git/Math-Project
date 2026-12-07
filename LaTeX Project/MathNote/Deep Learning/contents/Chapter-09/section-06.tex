@@ -6,7 +6,7 @@
 
 \section{模型平均}\label{section:ch09-模型平均}
 
-如果训练了几个不同的模型来解决相同的问题，通常可以通过平均单个模型的预测来提高泛化能力，而不是尝试选择单一的最佳模型。
+如果训练了几个不同的模型来解决相同的问题，通常可以通过平均单个模型的预测来提高泛化能力，而不是尝试选择单一的最佳模型。这种平均的动机来自偏差与方差之间的权衡：对正弦数据训练多个多项式并对所得函数取平均时，方差项产生的贡献几乎抵消（\cref{section:ch04-偏差方差权衡}），从而提升预测性能。
 
 \begin{definition}[集成与委员会]\label{definition:ch09-集成}
 设 $L\geqslant1$，$f_{1},\cdots,f_{L}:\mathcal{X}\to\mathcal{Y}$ 为针对同一任务的 $L$ 个模型。称
@@ -22,7 +22,7 @@ p(y\mid\boldsymbol{x})=\frac{1}{L}\sum_{l=1}^{L}p_{l}(y\mid\boldsymbol{x}).
 \end{definition}
 
 \begin{remark}\label{remark:ch09-集成}
-$L=1$ 时\eqref{align:ch09-集成平均}与\eqref{align:ch09-集成预测}退化为单个模型。原书把这种模型整合方式称为委员会或集成；\cref{definition:ch09-集成}把回归情形的标量平均与概率情形的分布平均都写出。平均的动机来自偏差--方差权衡：对正弦数据训练多个多项式并平均所得函数时，方差项产生的贡献几乎抵消（\cref{section:ch04-偏差方差权衡}）。
+$L=1$ 时\eqref{align:ch09-集成平均}与\eqref{align:ch09-集成预测}退化为单个模型。回归情形的标量平均与概率情形的分布平均统称为委员会或集成预测。
 \end{remark}
 
 实践中只有一个数据集，因此需要在集成内部的不同模型之间引入可变性。一种方法是使用自助数据集。
@@ -41,7 +41,7 @@ $L=1$ 时\eqref{align:ch09-集成平均}与\eqref{align:ch09-集成预测}退化
 \end{definition}
 
 \begin{remark}\label{remark:ch09-自助聚合}
-$N=1$ 时自助样本只能含唯一的点；$L=1$ 时袋装退化为单个模型。自助样本中有些原始数据点出现多次，另一些不出现；每个点不出现的概率为 $(1-1/N)^{N}$，当 $N$ 增大时趋于 $e^{-1}$。原书还指出，形成集成模型的另一种方法是使用原始数据集训练多个具有不同架构的模型。
+$N=1$ 时自助样本只能含唯一的点；$L=1$ 时袋装退化为单个模型。自助样本中有些原始数据点出现多次，另一些不出现；每个点不出现的概率为 $(1-1/N)^{N}$，当 $N$ 增大时趋于 $e^{-1}$。形成集成模型的另一种方法是使用原始数据集训练多个具有不同架构的模型。
 \end{remark}
 
 另一种模型组合方法称为提升，它顺序训练基分类器，并按前一个分类器的性能调整数据点的权重。
@@ -51,7 +51,7 @@ $N=1$ 时自助样本只能含唯一的点；$L=1$ 时袋装退化为单个模�
 \end{definition}
 
 \begin{remark}\label{remark:ch09-提升}
-原书未给出权重更新的具体公式，\cref{definition:ch09-提升}只保留其对训练顺序与加权方式的刻画。提升与袋装的主要区别是基分类器按顺序训练，而不是独立训练；原书指出，即使基分类器只比随机猜测好一点，提升也可以给出好的结果，并且提升模型的性能可以明显优于任何基分类器。$M=1$ 时提升退化为单个基分类器。具体算法（如权重的更新规则）不在原书正文范围内。
+提升与袋装的主要区别是基分类器按顺序训练，而不是独立训练。即使基分类器只比随机猜测好一点，提升也可以给出好的结果，并且提升模型的性能可以明显优于任何基分类器。$M=1$ 时提升退化为单个基分类器。具体的权重更新规则属于各个算法的细节，提升框架本身规定训练顺序与加权方式。
 \end{remark}
 
 设仅涉及输入向量 $\boldsymbol{x}$ 与单输出变量 $y$ 的回归问题。设 $\boldsymbol{x}$ 的分布给定，$\mathbb{E}_{\boldsymbol{x}}[\cdot]$ 表示关于该分布的期望；设训练好的模型为 $y_{1}(\boldsymbol{x}),\cdots,y_{M}(\boldsymbol{x})$，集成预测为
@@ -114,7 +114,7 @@ E_{\mathrm{COM}}
 \end{proof}
 
 \begin{remark}\label{remark:ch09-集成误差}
-\eqref{align:ch09-集成误差结果}即原书式(9.50)，也是\cref{exercise:ch09-14}的结论。它表明对 $M$ 个不同版本的模型取平均，可以把平均误差降到原来的 $M$ 分之一；该结论依赖误差不相关这一关键假设。实践中误差通常高度相关，总体误差的减小要小得多。原书同时列出误差均值为零（式(9.48)）与不相关（式(9.49)）两个条件；\eqref{align:ch09-集成误差结果}的证明只用到不相关与有限二阶矩。
+\eqref{align:ch09-集成误差结果}即\cref{exercise:ch09-14}的结论。它表明对 $M$ 个不同版本的模型取平均，可以把平均误差降到原来的 $M$ 分之一；该结论依赖误差不相关这一关键假设。实践中误差通常高度相关，总体误差的减小要小得多。零均值条件\eqref{align:ch09-零均值}与不相关条件\eqref{align:ch09-不相关}刻画了误差的统计性质；\eqref{align:ch09-集成误差结果}的证明只用到不相关与有限二阶矩。
 \end{remark}
 
 \begin{proposition}[集成误差不超过平均误差]\label{proposition:ch09-集成Jensen}
@@ -136,12 +136,12 @@ E_{\mathrm{COM}}
 \end{proof}
 
 \begin{remark}\label{remark:ch09-集成Jensen}
-原书说“可以证明，预期的集成模型误差不会超过集合中模型的预期误差，因此 $E_{\mathrm{COM}}\leqslant E_{\mathrm{AV}}$”；\cref{proposition:ch09-集成Jensen}给出证明，它不要求各模型误差不相关，只要求误差函数凸。\cref{exercise:ch09-15,exercise:ch09-16}分别处理平方误差与一般凸误差的情形。原书还指出，集成方法的主要缺点是必须训练多个模型并评估所有模型的预测，因而增加训练与推理的计算开销。
+\eqref{align:ch09-集成Jensen界}即“预期的集成模型误差不会超过集合中模型的预期误差”，亦即 $E_{\mathrm{COM}}\leqslant E_{\mathrm{AV}}$。它不要求各模型误差不相关，只要求误差函数凸。\cref{exercise:ch09-15,exercise:ch09-16}分别处理平方误差与一般凸误差的情形。集成方法的主要缺点是必须训练多个模型并评估所有模型的预测，因而增加训练与推理的计算开销。
 \end{remark}
 
 \subsection{dropout}\label{subsection:ch09-dropout}
 
-dropout（Srivastava et al.，2014）是一种使用广泛且有效的正则化形式，可以视为一种在不需要单独训练多个模型的情况下，对指数级数量规模的模型隐式地进行模型平均的方法。
+dropout（Srivastava et al.，2014）是一种使用广泛且有效的正则化形式，可以视为一种在不需要单独训练多个模型的情况下，对指数级数量规模的模型隐式地进行模型平均的方法。它具有广泛的适用性，计算开销低。
 
 \begin{definition}[dropout]\label{definition:ch09-dropout}
 设网络有 $M\geqslant1$ 个非输出节点，输出节点不被删除。对每个数据点，独立地抽取掩码 $\boldsymbol{R}=(R_{1},\cdots,R_{M})\in\{0,1\}^{M}$，其中
@@ -153,10 +153,10 @@ R_{i}\sim\operatorname{Bernoulli}(p),\qquad i=1,\cdots,M,\quad 0<p\leqslant1,
 \end{definition}
 
 \begin{remark}\label{remark:ch09-dropout}
-$p=1$ 时\eqref{align:ch09-dropout掩码}不删除任何节点，dropout 退化为普通训练；$p=0$ 时所有非输出节点被删除，网络通常失去表达能力，这是退化情形。原书建议隐藏节点取 $p=0.5$，输入节点取 $p=0.8$。dropout 可同时应用于隐藏节点与输入节点，但不能应用于输出节点；把被删节点的输出置零与“删除该节点及其连接”等价。
+$p=1$ 时\eqref{align:ch09-dropout掩码}不删除任何节点，dropout 退化为普通训练；$p=0$ 时所有非输出节点被删除，网络通常失去表达能力，这是退化情形。隐藏节点取 $p=0.5$ 很有效，输入节点通常取 $p=0.8$。dropout 可同时应用于隐藏节点与输入节点，但不能应用于输出节点；把被删节点的输出置零与“删除该节点及其连接”等价。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{ch09-fig9-17-dropout.png}
 \caption{一个简单网络及两个通过删除随机节点子集所得的子网络。}
@@ -173,7 +173,7 @@ $p=1$ 时\eqref{align:ch09-dropout掩码}不删除任何节点，dropout 退化�
 \end{proof}
 
 \begin{remark}\label{remark:ch09-剪枝网络计数}
-\cref{proposition:ch09-剪枝网络计数}是原书“具有 $M$ 个非输出节点的网络有 $2^{M}$ 个剪枝网络”的形式化。训练期间只会考虑这些网络中的一小部分；与传统集成方法不同，这些剪枝网络不是独立训练至收敛的，而是与完整网络共享参数。原书指出，使用 dropout 训练后单个参数更新包含较大噪声，训练可能需要更长时间；误差函数本身有噪声，仅通过训练中减小误差函数很难确保优化算法正常工作。
+具有 $M$ 个非输出节点的网络有 $2^{M}$ 个剪枝网络（\cref{proposition:ch09-剪枝网络计数}），训练期间只会考虑这些网络中的一小部分。与传统集成方法不同，这些剪枝网络不是独立训练至收敛的，而是与完整网络共享参数。使用 dropout 训练后，单个参数更新包含较大噪声，训练可能需要更长时间；误差函数本身有噪声，仅通过训练中减小误差函数很难确保优化算法正常工作。
 \end{remark}
 
 训练完成后，原则上可以通过集成规则\eqref{align:ch09-集成预测}进行预测。由于每个掩码对应一个模型，集成预测为
@@ -194,14 +194,13 @@ p(\boldsymbol{R})=\prod_{i=1}^{M}p^{R_{i}}(1-p)^{1-R_{i}},
 \begin{proof}
 由独立性，$\boldsymbol{R}$ 的概率为各分量概率之积：
 \begin{align*}
-p(\boldsymbol{R})=\prod_{i=1}^{M}\Pr(R_{i}=R_{i})
-=\prod_{i=1}^{M}p^{R_{i}}(1-p)^{1-R_{i}}.
+p(\boldsymbol{R})=\prod_{i=1}^{M}p^{R_{i}}(1-p)^{1-R_{i}}.
 \end{align*}
 把\eqref{align:ch09-集成预测}中的模型下标 $l$ 换成掩码 $\boldsymbol{R}$、权重 $1/L$ 换成 $p(\boldsymbol{R})$，即得\eqref{align:ch09-dropout集成}。
 \end{proof}
 
 \begin{remark}\label{remark:ch09-dropout集成}
-$p=1$ 时只有 $\boldsymbol{R}=(1,\cdots,1)$ 一个掩码，\eqref{align:ch09-dropout集成}退化为单个网络的预测；$p\in(0,1)$ 时全部 $2^{M}$ 个掩码都可能出现。原书指出，式\eqref{align:ch09-dropout集成}的求和难以处理，因此用采样近似（\cref{definition:ch09-蒙特卡洛dropout}）。
+$p=1$ 时只有 $\boldsymbol{R}=(1,\cdots,1)$ 一个掩码，\eqref{align:ch09-dropout集成}退化为单个网络的预测；$p\in(0,1)$ 时全部 $2^{M}$ 个掩码都可能出现。\eqref{align:ch09-dropout集成}的求和难以处理，因此用采样近似（\cref{definition:ch09-蒙特卡洛dropout}）。
 \end{remark}
 
 \begin{definition}[蒙特卡洛 dropout]\label{definition:ch09-蒙特卡洛dropout}
@@ -232,7 +231,7 @@ $p=1$ 时只有 $\boldsymbol{R}=(1,\cdots,1)$ 一个掩码，\eqref{align:ch09-d
 \end{proof}
 
 \begin{remark}\label{remark:ch09-蒙特卡洛无偏}
-\eqref{align:ch09-蒙特卡洛无偏}说明\eqref{align:ch09-蒙特卡洛dropout}是\eqref{align:ch09-dropout集成}的无偏估计；原书只指出用少量掩码采样近似，并说实践中 $10$ 或 $20$ 个掩码足以取得良好结果。$S=1$ 时只使用单个掩码，这是退化情形。无偏性不保证单次估计的误差小，误差由 $p(y\mid\boldsymbol{x},\boldsymbol{R})$ 的方差控制。
+\eqref{align:ch09-蒙特卡洛无偏}说明\eqref{align:ch09-蒙特卡洛dropout}是\eqref{align:ch09-dropout集成}的无偏估计。实践中只需要 $10$ 或 $20$ 个掩码就足以取得良好结果。$S=1$ 时只使用单个掩码，这是退化情形。无偏性不保证单次估计的误差小，误差由 $p(y\mid\boldsymbol{x},\boldsymbol{R})$ 的方差控制。
 \end{remark}
 
 一种更简单的方法是在不掩盖训练好的网络的节点的情况下进行预测，并重新缩放网络中的权重，使每个节点在测试期间的预期输入与训练期间的输入大致相同。
@@ -256,7 +255,7 @@ $p=1$ 时只有 $\boldsymbol{R}=(1,\cdots,1)$ 一个掩码，\eqref{align:ch09-d
 \end{proof}
 
 \begin{remark}\label{remark:ch09-dropout缩放}
-原书说测试期间的预期输入与训练期间“大致相同”，因为 $\boldsymbol{z}$ 本身的分布会随训练改变；\cref{proposition:ch09-dropout缩放}给出的是对固定 $\boldsymbol{z}$ 的精确等式。原书采用“测试时乘以 $p$”的约定；另一种常见约定是在训练时除以 $p$，二者只在缩放因子的位置上不同。
+测试期间的预期输入与训练期间的输入只是“大致相同”，因为 $\boldsymbol{z}$ 本身的分布会随训练改变；\cref{proposition:ch09-dropout缩放}给出的是对固定 $\boldsymbol{z}$ 的精确等式。这里采用“测试时乘以 $p$”的约定；另一种常见约定是在训练时除以 $p$，二者只在缩放因子的位置上不同。
 \end{remark}
 
 从贝叶斯学派的观点看，预测时应对所有 $2^{M}$ 个网络模型按其后验概率加权平均（\cref{section:ch02-Bayes概率}）。dropout 通过给每个可能的模型赋予相同的权重来近似这个模型平均。
@@ -274,7 +273,7 @@ p(\boldsymbol{R})=2^{-M},
 \end{proof}
 
 \begin{remark}\label{remark:ch09-dropout等权}
-\cref{proposition:ch09-dropout等权}只对 $p=1/2$ 成立；原书说 dropout“近似”贝叶斯模型平均，因为贝叶斯平均的权重是后验概率而不是等权，且原书未给出后验的计算。$p\neq1/2$ 时\eqref{align:ch09-dropout掩码分布}给不同掩码不同权重。
+\cref{proposition:ch09-dropout等权}只对 $p=1/2$ 成立。dropout 只是“近似”贝叶斯模型平均：贝叶斯平均的权重是后验概率而不是等权，而后验概率的计算被回避了。$p\neq1/2$ 时\eqref{align:ch09-dropout掩码分布}给不同掩码不同权重。
 \end{remark}
 
 \begin{remark}\label{remark:ch09-dropout共适应}
@@ -335,7 +334,7 @@ X_{nk}=\sum_{i=1}^{D}w_{ki}\left(R_{ni}-\rho\right)x_{ni}.
 \end{proof}
 
 \begin{remark}\label{remark:ch09-dropout期望误差}
-\eqref{align:ch09-dropout期望误差式}即原书式(9.72)，也是\cref{exercise:ch09-18}的结论；正文用 $p$ 记保留概率，\cref{exercise:ch09-18}用 $\rho$ 记同一量。第一项是所有权重按 $\rho$ 缩放后的平方和误差，第二项是系数为 $\rho(1-\rho)$ 的二次正则项，且每个 $w_{ki}^{2}$ 的系数被 $x_{ni}^{2}$ 按输入变量分别缩放。$\rho=1$ 时第二项为零，退化为普通最小二乘；$\rho\to0$ 时第一项也退化。原书最后要求写出最小化该正则误差函数的权重矩阵闭式解；这属于\cref{exercise:ch09-18}的后续计算，这里不展开。
+\eqref{align:ch09-dropout期望误差式}即\cref{exercise:ch09-18}的结论；正文用 $p$ 记保留概率，\cref{exercise:ch09-18}用 $\rho$ 记同一量。第一项是所有权重按 $\rho$ 缩放后的平方和误差，第二项是系数为 $\rho(1-\rho)$ 的二次正则项，且每个 $w_{ki}^{2}$ 的系数被 $x_{ni}^{2}$ 按输入变量分别缩放。$\rho=1$ 时第二项为零，退化为普通最小二乘；$\rho\to0$ 时第一项也退化。最小化该正则误差函数的权重矩阵闭式解见\cref{exercise:ch09-18}。
 \end{remark}
 
 \end{document}

@@ -2,7 +2,7 @@
 
 ## 1.1.0 — 2026-11-27（记号修订）
 
-- 定义关系记号统一为 `:=`，不再使用 `\triangleq`。
+- 定义关系记号统一为 `:=`，不再使用 `:=`。
   - `src/v13-baseline.txt`、`src/v14-complete.txt` 已修改。
   - `plugin/skills/pdf-latex-rebuild/references/spec-v13.md`、`spec-v14.md`、`SKILL.md` 已重新生成。
   - `engine/check.py` 的 R3-16 要求改为「定义关系用 :=」。

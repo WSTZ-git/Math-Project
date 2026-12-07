@@ -6,13 +6,13 @@
 
 \section{正则化}\label{section:ch07-正则化}
 
-设网络前向传播计算出的变量为归一化对象；按归一化所针对的对象，分为数据归一化、批量归一化与层归一化。
-
-\begin{remark}
-原书本节标题为“正则化”，内容却是三种归一化变换；它们不向误差函数添加惩罚项，与通常意义下通过惩罚项限制模型复杂度的正则化不同。
-\end{remark}
+在神经网络的前向传播过程中，对计算得到的变量进行归一化处理，可以避免网络处理过大或过小的值。尽管原则上神经网络的权重和偏置可以适应各种不同的输入和隐藏变量的值，但在实践中，归一化对于确保有效的训练至关重要。根据归一化操作所针对的对象不同，将归一化技术分为三种类型：数据归一化、批量归一化和层归一化。这三种变换都直接作用于前向传播中的变量，不向误差函数添加惩罚项。
 
 \subsection{数据归一化}\label{subsection:ch07-数据归一化}
+
+有时会遇到这样的数据集，其中不同输入变量的取值范围差异很大。例如在医疗健康数据中，患者的身高可能以米为单位测量，如 $1.8$ 米，而血小板计数可能以每微升血液中的血小板数量来衡量，例如每微升 $300\,000$ 个血小板。这种差异会让梯度下降的训练过程更加困难。考虑一个具有两个权重的单层回归网络，其两个对应的输入变量具有截然不同的取值范围：其中一个权重的微小变化，相比于另一个权重的类似变化，会对输出乃至误差函数产生大得多的影响。这会产生一个沿着不同坐标轴曲率差异极大的误差曲面，如\cref{figure:ch07-山谷}所示的狭长山谷。
+
+因此，对于连续型输入变量，将输入值重新缩放使其具有相似的取值范围通常是非常有益的。这很容易做到：首先分别计算每个输入变量的均值和方差：
 
 \begin{definition}[数据归一化]\label{definition:ch07-数据归一化}
 设 $N,D\in\mathbb{N}$，$X=(x_{ni})\in\mathbb{R}^{N\times D}$，且对每个 $i\in\{1,\cdots,D\}$，$x_{1i},\cdots,x_{Ni}$ 不全相等。定义
@@ -23,6 +23,8 @@
 \end{align}
 其中 $\sigma_{i}:=\sqrt{\sigma_{i}^{2}}>0$。称映射 $X\mapsto\hat{X}=(\hat{x}_{ni})$ 为\textbf{数据归一化}（data normalization），$\mu_{i}$ 与 $\sigma_{i}^{2}$ 分别为第 $i$ 个输入变量的样本均值与样本方差。
 \end{definition}
+
+这是开始任何训练之前都需要进行的计算。缩放后的值 $\hat{x}_{ni}$ 具有零均值和单位方差。
 
 \begin{proposition}[归一化后的样本矩]\label{proposition:ch07-数据归一化矩}
 在\cref{definition:ch07-数据归一化}的记号下，对每个 $i\in\{1,\cdots,D\}$，
@@ -52,7 +54,7 @@
 \cref{definition:ch07-数据归一化}要求 $\sigma_{i}>0$；若第 $i$ 个变量为常数，则 $\sigma_{i}=0$，\eqref{align:ch07-输入标准化}无定义。此时可约定 $\hat{x}_{ni}=0$，或直接删除该变量。对开发集、验证集与测试集必须使用由训练集算出的同一组 $\mu_{i},\sigma_{i}$，否则\eqref{align:ch07-数据归一化矩}只对训练集成立。\cref{proposition:ch07-数据归一化矩}即\cref{exercise:ch07-14}。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.42\textwidth]{ch07-fig7-7-data-normalization.png}
 \caption{输入数据的归一化：圆圈为原始数据点，叉号为归一化后的数据点，后者每个变量具有零均值和单位方差。}
@@ -60,6 +62,10 @@
 \end{figure}
 
 \subsection{批量归一化}\label{subsection:ch07-批量归一化}
+
+数据归一化的思路也可以应用于深度网络中每一隐藏层的变量。如果某个特定隐藏层的激活值范围存在很大差异，那么将这些值归一化为零均值和单位方差，应该可以简化后续网络层的学习问题。然而，与数据归一化可以在训练开始前一次性完成不同，隐藏单元值的归一化需要在训练过程中每次权重更新后都重复进行。这种方法称为批量归一化（batch normalization）（Ioffe and Szegedy, 2015）。
+
+为了明确批量归一化的具体定义，考虑多层网络中的某个特定层。该层中的每个隐藏单元都对其输入的预激活值 $a_{i}$ 计算一个非线性函数，因此可以选择对预激活值 $a_{i}$ 或激活值 $z_{i}$ 进行归一化；在实践中二者均可，这里以归一化预激活值为例。由于权重值在每个小批量之后都会更新，需要对每个小批量分别归一化。
 
 \begin{definition}[批量归一化]\label{definition:ch07-批量归一化}
 设某层有 $M$ 个隐藏单元，小批量含 $K$ 个样本，$K,M\in\mathbb{N}$，$a_{ni}\in\mathbb{R}$（$n=1,\cdots,K$，$i=1,\cdots,M$）为第 $n$ 个样本在第 $i$ 个单元的预激活，$\delta>0$，$\gamma_{i},\beta_{i}\in\mathbb{R}$。定义
@@ -71,6 +77,8 @@
 \end{align}
 称映射 $a\mapsto\tilde{a}$ 为\textbf{批量归一化}（batch normalization）；称 $\gamma_{i}$ 与 $\beta_{i}$ 为可学习的\textbf{缩放参数}与\textbf{平移参数}。
 \end{definition}
+
+其中对 $n=1,\cdots,K$ 的求和操作是针对小批量中的元素进行的。$\delta$ 是一个很小的常数，引入它是为了避免当 $\sigma_{i}^{2}$ 很小时出现除数趋于零的各种数值问题。
 
 \begin{proposition}[批量归一化后的样本矩]\label{proposition:ch07-批归一化矩}
 在\cref{definition:ch07-批量归一化}的记号下，对每个 $i\in\{1,\cdots,M\}$，
@@ -99,12 +107,18 @@
 \end{proof}
 
 \begin{remark}
-原书称批量归一化把预激活归一化为“零均值、单位方差”；由\eqref{align:ch07-批归一化矩}，二阶矩为 $\sigma_{i}^{2}/(\sigma_{i}^{2}+\delta)$，仅当 $\sigma_{i}^{2}>0$ 且 $\delta\to0$ 时趋于 $1$。$\delta>0$ 的作用是保证 $\sigma_{i}^{2}=0$（例如 $K=1$）时分母非零；此时 $\hat{a}_{ni}=0$、$\tilde{a}_{ni}=\beta_{i}$。
+由\eqref{align:ch07-批归一化矩}，$\hat{a}_{ni}$ 的样本二阶矩为 $\sigma_{i}^{2}/(\sigma_{i}^{2}+\delta)$，仅当 $\sigma_{i}^{2}>0$ 且 $\delta\to0$ 时趋于 $1$；因此批量归一化给出的是近似零均值、近似单位方差。$\delta>0$ 保证 $\sigma_{i}^{2}=0$（例如 $K=1$）时分母非零；此时 $\hat{a}_{ni}=0$、$\tilde{a}_{ni}=\beta_{i}$。
 \end{remark}
 
+通过对网络中某一层的预激活值进行归一化，减少了该层参数的自由度，从而降低了它的表达能力。可以通过将预激活值重新缩放为具有平均值 $\beta_{i}$ 和标准差 $\gamma_{i}$ 来补偿这一点。其中 $\beta_{i}$ 和 $\gamma_{i}$ 是可学习的自适应参数，它们与网络的权重和偏置一起通过梯度下降进行联合学习。这些可学习的参数是批量归一化与输入数据归一化的一个关键区别（\cref{subsection:ch07-数据归一化}）。
+
 \begin{remark}
-\eqref{align:ch07-批均值}--\eqref{align:ch07-批缩放}关于 $\gamma_{i},\beta_{i}$ 可微，可视为网络中的附加层。归一化减少该层参数的自由度，可学习的 $\gamma_{i}$ 与 $\beta_{i}$ 通过重新缩放与平移补偿表达能力。原书称批量归一化在很大程度上缓解深度网络的梯度消失与梯度爆炸；这是经验性陈述，\cref{proposition:ch07-梯度消失爆炸}只给出乘积因子的一致界条件。
+\eqref{align:ch07-批缩放}可能看起来只是抵消了批量归一化的效果，因为均值和方差现在又可以适应任意值了。然而，关键的区别在于参数在训练过程中的演变方式：对于原始网络，一个小批量的均值和方差由该层所有权重和偏置的复杂函数决定；而在\eqref{align:ch07-批缩放}中，它们直接由独立的参数 $\beta_{i}$ 和 $\gamma_{i}$ 决定，这些参数在梯度下降过程中更容易学习。
 \end{remark}
+
+式\eqref{align:ch07-批均值}--\eqref{align:ch07-批缩放}描述了一个相对于可学习参数 $\beta_{i}$ 和 $\gamma_{i}$ 可微的变量的转换。这可以视为神经网络中的附加层，因此每个标准隐藏层的后面都可以加一个批量归一化层，参见\cref{figure:ch07-批量归一化}。
+
+引入批量归一化也是为了解决梯度消失和梯度爆炸问题，它们通常出现在训练非常深的神经网络的时候。根据微积分中的链式法则，误差函数 $E$ 相对于网络第一层中参数的梯度可由下述链式法则给出。
 
 \begin{proposition}[链式法则]\label{proposition:ch07-链式法则}
 设网络有 $L$ 层，第 $l$ 层有 $M_{l}$ 个单元，$M_{0}=D$。设
@@ -135,6 +149,8 @@ w_{i}\mapsto\boldsymbol{a}^{(1)}\mapsto\boldsymbol{z}^{(1)}\mapsto\cdots\mapsto\
 反复应用多元链式法则。每一步的链式法则把对 $\boldsymbol{z}^{(l)}$ 的偏导写成对 $\boldsymbol{z}^{(l-1)}$ 的偏导的求和；展开全部中间层即得\eqref{align:ch07-链式法则}。
 \end{proof}
 
+其中 $z_{j_{L}}^{(L)}$ 表示第 $L$ 层中节点 $j_{L}$ 的激活值，\eqref{align:ch07-链式法则}右侧的每个偏导数代表那一层的雅可比矩阵的元素（\cref{section:ch08-梯度计算}）。如果这些偏导数项中大多数的绝对值小于 $1$，那么大量此类项的乘积将趋于 $0$；反之，如果大多数项的绝对值大于 $1$，乘积将趋于无穷大。因此随着网络深度的增加，误差函数的梯度可能会变得非常大或非常小。
+
 \begin{proposition}[梯度消失与梯度爆炸]\label{proposition:ch07-梯度消失爆炸}
 设 $L\in\mathbb{N}$，$q_{1},\cdots,q_{L}\in\mathbb{R}$。
 \begin{enumerate}[(i)]
@@ -157,19 +173,19 @@ w_{i}\mapsto\boldsymbol{a}^{(1)}\mapsto\boldsymbol{z}^{(1)}\mapsto\cdots\mapsto\
 \end{proof}
 
 \begin{remark}
-原书说“若大多数偏导数的绝对值小于 $1$，大量此类项的乘积趋于 $0$；若大多数大于 $1$，乘积趋于无穷”。这一措辞是启发式的：只要有一个因子的绝对值很大，乘积就可能不趋于 $0$。\cref{proposition:ch07-梯度消失爆炸}给出的是统一界下的充分条件：所有因子被同一个小于 $1$（或大于 $1$）的常数控制时，乘积才必然消失（或爆炸）。
+\cref{proposition:ch07-梯度消失爆炸}给出的是统一界下的充分条件：所有因子被同一个小于 $1$（或大于 $1$）的常数控制时，乘积才必然消失（或爆炸）。仅有“大多数偏导数的绝对值小于 $1$”不足以保证乘积趋于 $0$——只要有一个因子的绝对值很大，乘积就可能不趋于 $0$；同理，“大多数大于 $1$”也不足以保证乘积趋于无穷。
 \end{remark}
 
-\begin{remark}
-原书用“内部协变量偏移”（internal covariate shift）指较早层权重的更新改变后续层所看到的数值分布这一现象；后继研究（Santurkar et al., 2018）表明它不是批量归一化有效的关键因素，批量归一化的作用更在于平滑误差函数。本稿不把“内部协变量偏移”列为数学定义，因为其“分布改变”依赖于数据分布与参数化的选取，原书也未给出定量定义。
-\end{remark}
+批量归一化在实践中显著缓解了深层网络的梯度消失与梯度爆炸问题，使更深的网络更容易训练。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.45\textwidth]{ch07-fig7-8-batch-norm.png}
 \caption{批量归一化的示意图：均值和方差分别针对每个隐藏单元跨小批量计算。}
 \label{figure:ch07-批量归一化}
 \end{figure}
+
+当我们完成网络训练，想要对新数据进行预测时，并没有训练时的小批量数据可用，也不能仅从一个数据样本确定均值和方差。为解决这个问题，原则上可以在对权重和偏置进行最后的更新之后，针对每个层在整个训练集上计算 $\mu_{i}$ 和 $\sigma_{i}^{2}$。然而，为了计算这些统计量，需要对整个数据集再进行处理，计算成本太高了。于是选择在训练期间累积移动平均。
 
 \begin{definition}[指数加权移动平均]\label{definition:ch07-移动平均}
 设 $\alpha\in[0,1]$，$\mu_{i}^{(\tau)}$ 与 $v_{i}^{(\tau)}$ 为第 $\tau$ 步批量归一化得到的均值与方差，$\sigma_{i}^{(\tau)}:=\sqrt{v_{i}^{(\tau)}}$，$\overline{\mu}_{i}^{(0)}:=\overline{\sigma}_{i}^{(0)}:=0$。由
@@ -184,11 +200,17 @@ w_{i}\mapsto\boldsymbol{a}^{(1)}\mapsto\boldsymbol{z}^{(1)}\mapsto\cdots\mapsto\
 $\tau=1,2,\cdots$，定义的序列 $\{\overline{\mu}_{i}^{(\tau)}\}$ 与 $\{\overline{\sigma}_{i}^{(\tau)}\}$ 分别称为 $\mu_{i}$ 与 $\sigma_{i}$ 的\textbf{指数加权移动平均}（exponential moving average）。
 \end{definition}
 
+这些移动平均值在训练期间不起作用，仅用于在推理阶段处理新的数据点。
+
 \begin{remark}
-移动平均只在训练阶段累积，不参与训练时的前向传播；训练结束后用 $\overline{\mu}_{i}$ 与 $\overline{\sigma}_{i}$ 代替小批量统计量，对新的数据点作推理。原书\eqref{align:ch07-移动标准差}对标准差 $\sigma_{i}$ 而非方差 $\sigma_{i}^{2}$ 作平均，使用时须与\eqref{align:ch07-批标准化}中的 $\sqrt{\sigma_{i}^{2}+\delta}$ 对应。
+推理时用 $\overline{\mu}_{i}$ 与 $\overline{\sigma}_{i}$ 代替小批量统计量。\eqref{align:ch07-移动标准差}平均的是标准差 $\sigma_{i}$ 而不是方差 $\sigma_{i}^{2}$；代入\eqref{align:ch07-批标准化}时应把 $\sigma_{i}$ 替换为 $\overline{\sigma}_{i}$，即分母取 $\sqrt{\overline{\sigma}_{i}^{2}+\delta}$。
 \end{remark}
 
+尽管批量归一化在实践中非常有效，但其内在原理目前还不完全明确。批量归一化提出的原因是人们观察到，网络中较早层权重的更新会改变后续层所看到的数值分布，这种现象称为\textbf{内部协变量偏移}（internal covariate shift）。然而，后来的研究（Santurkar et al., 2018）表明，协变量偏移并不是一个关键因素；批量归一化所带来的训练改进，实际上在于它平滑了误差函数的崎岖程度，使优化过程更容易进行。
+
 \subsection{层归一化}\label{subsection:ch07-层归一化}
+
+在批量归一化中，如果批量规模太小，那么均值和方差的估计会包含太多噪声。另外，对于非常大的训练集，小批量可能会被分散在不同的 GPU 上处理，使得跨小批量的全局归一化效率低下。一种替代方案是分别针对每个数据点对隐藏单元的值进行归一化，而不是在小批量中的样本间进行归一化。这称为层归一化（layer normalization）（Ba, Kiros, and Hinton, 2016）。
 
 \begin{definition}[层归一化]\label{definition:ch07-层归一化}
 设某层有 $M$ 个隐藏单元，数据点个数为 $N\in\mathbb{N}$，第 $n$ 个数据点在第 $i$ 个单元的预激活为 $a_{ni}\in\mathbb{R}$（$n=1,\cdots,N$，$i=1,\cdots,M$），$\delta>0$，$\gamma_{i},\beta_{i}\in\mathbb{R}$。定义
@@ -201,6 +223,8 @@ $\tau=1,2,\cdots$，定义的序列 $\{\overline{\mu}_{i}^{(\tau)}\}$ 与 $\{\ov
 \end{align}
 称映射 $a\mapsto\tilde{a}$ 为\textbf{层归一化}（layer normalization）；$\gamma_{i}$ 与 $\beta_{i}$ 为可学习的缩放参数与平移参数。
 \end{definition}
+
+其中对 $i=1,\cdots,M$ 的求和是针对该层中的所有隐藏单元进行的。与批量归一化一样，也需要为每个隐藏单元分别引入额外的可学习的均值参数和标准差参数，形式如\eqref{align:ch07-层缩放}所示。值得注意的是，在训练阶段和推理阶段可以使用相同的归一化函数。\cref{figure:ch07-批量归一化}与\cref{figure:ch07-层归一化}对批量归一化和层归一化进行了比较。
 
 \begin{proposition}[层归一化后的样本矩]\label{proposition:ch07-层归一化矩}
 在\cref{definition:ch07-层归一化}的记号下，对每个 $n\in\{1,\cdots,N\}$，
@@ -229,14 +253,12 @@ $\tau=1,2,\cdots$，定义的序列 $\{\overline{\mu}_{i}^{(\tau)}\}$ 与 $\{\ov
 \end{proof}
 
 \begin{remark}
-原书\eqref{align:ch07-层方差}中第二个求和项写作 $(a_{ni}-\mu_{i})^{2}$；按\eqref{align:ch07-层均值}，此处应与 $\mu_{n}$ 作差，\cref{definition:ch07-层归一化}已按后者书写。
-\end{remark}
-
-\begin{remark}
 批量归一化对每个单元跨小批量中的样本求均值与方差；层归一化对每个数据点跨该层的全部隐藏单元求均值与方差。因此层归一化在训练与推理阶段使用同一变换，无须存储移动平均；批量归一化在推理阶段必须使用训练阶段累积的移动平均。\cref{figure:ch07-批量归一化}与\cref{figure:ch07-层归一化}对比了两种归一化的统计方向。
 \end{remark}
 
-\begin{figure}[htbp]
+层归一化最初是在递归神经网络的背景下提出的，因为递归神经网络中数值的分布在每个时间步后都会发生变化，这使得批量归一化难以实施（第12章）。另外，层归一化在其他网络架构中也是有效的，例如 Transformer。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.33\textwidth]{ch07-fig7-9-layer-norm.png}
 \caption{层归一化的示意图：均值和方差跨隐藏单元分别针对每个数据点计算。}

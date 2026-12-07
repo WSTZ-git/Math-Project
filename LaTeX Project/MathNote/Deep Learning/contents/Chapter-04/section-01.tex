@@ -6,6 +6,8 @@
 
 \section{线性回归}\label{section:ch04-线性回归}
 
+给定 $D$ 维输入向量 $\boldsymbol{x}$，回归的目标是预测一个或多个连续目标变量。训练集由 $N$ 个观测组成，每个观测包含一个输入向量与对应的目标值；学习算法利用训练集确定参数，并对新的输入给出预测。
+
 \begin{definition}[回归问题]\label{definition:ch04-回归问题}
 设 $D\geqslant1$，$K\geqslant1$，$N\geqslant1$ 为整数，$\mathcal{X}:=\mathbb{R}^{D}$，$\mathcal{Y}:=\mathbb{R}^{K}$。设
 \begin{align}
@@ -14,6 +16,8 @@
 \end{align}
 称 $\mathcal{D}_N$ 为\textbf{训练集}，$N$ 为\textbf{样本数}，$\boldsymbol{x}_n$ 为第 $n$ 个\textbf{输入向量}，$\boldsymbol{t}_n$ 为第 $n$ 个\textbf{目标向量}；当 $K=1$ 时记 $t_n:=\boldsymbol{t}_n\in\mathbb{R}$，称其为第 $n$ 个\textbf{目标值}。称由 $\mathcal{D}_N$ 确定映射 $f:\mathcal{X}\to\mathcal{Y}$ 的问题为\textbf{回归问题}（regression problem）。
 \end{definition}
+
+最简单的回归模型是输入变量的线性组合。
 
 \begin{definition}[线性回归模型]\label{definition:ch04-线性回归模型}
 设 $D\geqslant1$，$\boldsymbol{w}=(w_0,w_1,\cdots,w_D)^{\mathsf{T}}\in\mathbb{R}^{D+1}$。称由
@@ -24,7 +28,11 @@ y(\boldsymbol{x},\boldsymbol{w}):=w_0+\sum_{j=1}^{D}w_jx_j,\qquad \boldsymbol{x}
 定义的函数 $y:\mathbb{R}^{D}\times\mathbb{R}^{D+1}\to\mathbb{R}$ 为\textbf{线性回归模型}（linear regression model）；称 $w_0$ 为\textbf{偏置参数}（bias），称 $w_1,\cdots,w_D$ 为\textbf{权重}（weight）。
 \end{definition}
 
+模型 \eqref{align:ch04-线性模型} 关于参数 $\boldsymbol{w}$ 与输入 $\boldsymbol{x}$ 同时线性。参数 $w_0$ 是模型在 $\boldsymbol{x}=\boldsymbol{0}$ 处的输出，表示一个固定的偏移量。线性性质使模型易于分析，但也带来明显限制：输入空间的线性函数不能表示变量之间的非线性关系。
+
 \subsection{基函数}\label{subsection:ch04-基函数}
+
+用输入的固定非线性函数的线性组合代替 \eqref{align:ch04-线性模型} 中的输入分量，可以得到更灵活的模型。
 
 \begin{definition}[基函数]\label{definition:ch04-基函数}
 设 $D\geqslant1$，$M\geqslant1$ 为整数，$\phi_j:\mathbb{R}^{D}\to\mathbb{R}$（$j=1,\cdots,M-1$）为给定函数；当 $M=1$ 时该函数族为空。称 $\phi_1,\cdots,\phi_{M-1}$ 为\textbf{基函数}（basis function）。
@@ -54,15 +62,17 @@ y(\boldsymbol{x},\boldsymbol{w})=\sum_{j=0}^{M-1}w_j\phi_j(\boldsymbol{x})=\bold
 \end{align}
 
 \begin{remark}\label{remark:ch04-线性模型}
-模型 \eqref{align:ch04-线性模型} 关于参数 $\boldsymbol{w}$ 与输入 $\boldsymbol{x}$ 同时线性；\eqref{align:ch04-基函数展开} 用固定非线性基函数的线性组合替换 $x_j$，所得函数关于 $\boldsymbol{x}$ 一般非线性，但关于 $\boldsymbol{w}$ 仍线性，故仍称为线性模型。形如 \eqref{align:ch04-基函数展开} 的模型关于参数线性这一性质带来的限制见\cref{section:ch06-固定基函数的局限性}。
+模型 \eqref{align:ch04-线性模型} 关于参数 $\boldsymbol{w}$ 与输入 $\boldsymbol{x}$ 同时线性；\eqref{align:ch04-基函数展开} 用固定非线性基函数的线性组合替换输入分量，所得函数关于 $\boldsymbol{x}$ 一般非线性，但关于 $\boldsymbol{w}$ 仍线性，因此仍称为线性模型。关于参数线性这一性质大大简化了分析，也带来限制：固定基函数不能随数据调整，相关讨论见\cref{section:ch06-固定基函数的局限性}。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.58\textwidth]{ch04-fig4-1-single-layer-network.png}
   \caption{线性回归模型 \eqref{align:ch04-基函数向量} 表示为只有单层参数的神经网络。}
   \label{figure:ch04-单层网络}
 \end{figure}
+
+图中每个基函数 $\phi_j$（$j=1,\cdots,M-1$）对应一个输入节点，实心节点表示虚拟基函数 $\phi_0\equiv1$，输出节点表示 $y(\boldsymbol{x},\boldsymbol{w})$；每条连接线对应一个参数 $w_j$。因此模型 \eqref{align:ch04-基函数向量} 可表示为只有一层参数的神经网络。
 
 \begin{definition}[特征提取]\label{definition:ch04-特征提取}
 设 $D\geqslant1$，$M\geqslant2$，$\phi_1,\cdots,\phi_{M-1}$ 为\cref{definition:ch04-基函数}的基函数且不依赖任何参数。称映射
@@ -72,9 +82,17 @@ y(\boldsymbol{x},\boldsymbol{w})=\sum_{j=0}^{M-1}w_j\phi_j(\boldsymbol{x})=\bold
 为\textbf{特征提取}（feature extraction）。
 \end{definition}
 
+\begin{remark}
+在深度学习之前，机器学习通常对输入变量作固定的预处理，即用一组基函数表示输入，这一过程称为特征提取。其目标是选择足够强的一组基函数，使简单的线性模型足以完成学习任务。除最简单的应用外，人工选择合适的基函数非常困难；深度网络通过从数据学习所需的非线性变换来避免这一问题。
+\end{remark}
+
 \begin{definition}[多项式基函数]\label{definition:ch04-多项式基函数}
 设 $D=1$，$M\geqslant2$，$\phi_j(x):=x^{j}$（$j=1,\cdots,M-1$，$x\in\mathbb{R}$）。称 $\phi_1,\cdots,\phi_{M-1}$ 为\textbf{多项式基函数}。
 \end{definition}
+
+\begin{remark}
+当 $D=1$ 且 $\phi_j(x)=x^{j}$ 时，\eqref{align:ch04-基函数展开} 就是第1章的多项式模型（\cref{definition:ch01-多项式模型}）。
+\end{remark}
 
 \begin{definition}[高斯基函数]\label{definition:ch04-高斯基函数}
 设 $D=1$，$M\geqslant2$，$\mu_j\in\mathbb{R}$，$s>0$（$j=1,\cdots,M-1$）。称由
@@ -84,6 +102,10 @@ y(\boldsymbol{x},\boldsymbol{w})=\sum_{j=0}^{M-1}w_j\phi_j(\boldsymbol{x})=\bold
 \end{align}
 定义的函数 $\phi_j:\mathbb{R}\to\mathbb{R}$ 为第 $j$ 个\textbf{高斯基函数}（Gaussian basis function）；称 $\mu_j$ 为第 $j$ 个基函数的位置参数，$s$ 为空间尺度。
 \end{definition}
+
+\begin{remark}
+高斯基函数在形式上类似高斯密度，但其使用不需要概率解释。这些基函数会被乘以可学习参数 $w_j$，因此归一化系数不影响模型。
+\end{remark}
 
 \begin{definition}[sigmoid 函数]\label{definition:ch04-sigmoid函数}
 称由
@@ -152,7 +174,9 @@ y_{\sigma}(x,\boldsymbol{w})=w_0+\sum_{j=1}^{M}w_j\Bigl(\frac{1}{2}+\frac{1}{2}\
 即 $y_{\sigma}(x,\boldsymbol{w})=y_{\tanh}(x,\boldsymbol{u})$。映射 $\boldsymbol{w}\mapsto\boldsymbol{u}$ 的矩阵为上三角矩阵，对角元为 $1,\frac{1}{2},\cdots,\frac{1}{2}$，均非零，故可逆；直接计算给出其逆映射。
 \end{proof}
 
-\begin{figure}[htbp]
+因此 sigmoid 型基函数与 $\tanh$ 型基函数的线性组合表示同一类输入-输出函数，两者的参数由仿射变换相互确定。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch04-fig4-2-basis-functions.png}
   \caption{左：多项式基函数；中：高斯型基函数 \eqref{align:ch04-Gauss基函数}；右：sigmoid 型基函数 \eqref{align:ch04-sigmoid基函数}。}
@@ -160,12 +184,14 @@ y_{\sigma}(x,\boldsymbol{w})=w_0+\sum_{j=1}^{M}w_j\Bigl(\frac{1}{2}+\frac{1}{2}\
 \end{figure}
 
 \begin{remark}\label{remark:ch04-其他基函数}
-原书另举傅里叶基函数与小波（wavelet）基函数，并指出小波基函数在规则格（lattice）上使用、取为正交族；原书未给出这两族基函数的显式表达式，故此处不另设定义。
+傅里叶基函数对应正弦函数的展开：每个基函数在无限空间范围内具有单一频率。相比之下，在输入空间的有限区域上非零的基函数必然包含不同空间频率的频谱。信号处理中常要求基函数在空间与频率上都局部化，这类基函数称为小波（wavelet）基函数。为便于应用，小波基函数取为正交族；当输入值位于规则格（lattice）上时最为适用，例如时间序列中的连续时间点或图像中的像素。
 \end{remark}
 
-除\cref{subsection:ch04-多重输出}外，以下取 $K=1$。
+以下讨论大多与基函数的具体选择无关；除数值示例外，不再指定基函数的形式，且除\cref{subsection:ch04-多重输出}外均设 $K=1$。
 
 \subsection{似然函数}\label{subsection:ch04-似然函数}
+
+平方和误差函数可以由高斯噪声假设下的最大似然导出。以下详细讨论最小二乘与最大似然的关系。
 
 \begin{definition}[加性高斯噪声模型]\label{definition:ch04-加性噪声}
 设 $K=1$，$D\geqslant1$，$M\geqslant1$，$y$ 为\cref{definition:ch04-线性模型}的线性模型，$\boldsymbol{w}\in\mathbb{R}^{M}$，$\sigma^{2}>0$，$(\Omega,\mathcal{F},\mathbb{P})$ 为概率空间。设 $\varepsilon:\Omega\to\mathbb{R}$ 为随机变量，其分布为 $\mathcal{N}(0,\sigma^{2})$。对每个 $\boldsymbol{x}\in\mathbb{R}^{D}$ 定义随机变量
@@ -193,6 +219,8 @@ p(t\mid\boldsymbol{x},\boldsymbol{w},\sigma^{2})=\mathcal{N}\bigl(t\mid y(\bolds
 p(t\mid\boldsymbol{x},\boldsymbol{w},\sigma^{2})=\frac{1}{\sqrt{2\pi\sigma^{2}}}\exp\Bigl\{-\frac{\{t-y(\boldsymbol{x},\boldsymbol{w})\}^{2}}{2\sigma^{2}}\Bigr\}=\mathcal{N}\bigl(t\mid y(\boldsymbol{x},\boldsymbol{w}),\sigma^{2}\bigr).
 \end{align*}
 \end{proof}
+
+因此，给定 $\boldsymbol{x}$ 时 $t$ 的条件分布完全由均值 $y(\boldsymbol{x},\boldsymbol{w})$ 与方差 $\sigma^{2}$ 确定。
 
 \begin{definition}[似然函数]\label{definition:ch04-似然函数}
 设 $N\geqslant1$，$X=\{\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\}\subseteq\mathbb{R}^{D}$，$\boldsymbol{t}=(t_1,\cdots,t_N)^{\mathsf{T}}\in\mathbb{R}^{N}$，$\boldsymbol{w}\in\mathbb{R}^{M}$，$\sigma^{2}>0$。设给定 $X,\boldsymbol{w},\sigma^{2}$ 时 $t_1,\cdots,t_N$ 相互独立，且 $t_n$ 的条件密度由 \eqref{align:ch04-条件Gauss} 给出（$n=1,\cdots,N$）。称由
@@ -239,6 +267,8 @@ E_D(\boldsymbol{w}):=\frac{1}{2}\sum_{n=1}^{N}\bigl\{t_n-\boldsymbol{w}^{\mathsf
 对 $n=1,\cdots,N$ 求和，第一项给出 $-\frac{N}{2}\ln(2\pi\sigma^{2})=-\frac{N}{2}\ln\sigma^{2}-\frac{N}{2}\ln(2\pi)$，第二项由 \eqref{align:ch04-平方和误差} 等于 $-\frac{1}{\sigma^{2}}E_D(\boldsymbol{w})$。
 \end{proof}
 
+式 \eqref{align:ch04-回归对数似然} 表明，固定 $\sigma^{2}$ 时，$\ell$ 与 $E_D$ 只相差一个不依赖 $\boldsymbol{w}$ 的常数和负的常数倍。
+
 \begin{proposition}[最大似然与平方和误差的极小化]\label{proposition:ch04-最大似然平方和等价}
 设 $\sigma^{2}>0$ 固定，$\ell$ 与 $E_D$ 如上。则对一切 $\boldsymbol{w},\boldsymbol{w}'\in\mathbb{R}^{M}$，
 \begin{align}
@@ -260,6 +290,8 @@ E_D(\boldsymbol{w}):=\frac{1}{2}\sum_{n=1}^{N}\bigl\{t_n-\boldsymbol{w}^{\mathsf
 
 \subsection{最大似然}\label{subsection:ch04-最大似然}
 
+最大似然通过最大化似然函数确定 $\boldsymbol{w}$ 与 $\sigma^{2}$。先固定 $\sigma^{2}$ 对 $\boldsymbol{w}$ 最大化，再对 $\sigma^{2}$ 最大化。
+
 \begin{definition}[最大似然估计]\label{definition:ch04-最大似然估计}
 设 $p\geqslant1$，$\Theta\subseteq\mathbb{R}^{p}$ 非空，$L:\Theta\to(0,\infty)$。若 $\widehat{\boldsymbol{\theta}}\in\Theta$ 满足
 \begin{align}
@@ -280,11 +312,11 @@ L(\widehat{\boldsymbol{\theta}})=\sup_{\boldsymbol{\theta}\in\Theta}L(\boldsymbo
 \begin{align*}
 \frac{\partial E_D}{\partial w_k}(\boldsymbol{w})=\sum_{n=1}^{N}\bigl\{\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymbol{x}_n)-t_n\bigr\}\phi_k(\boldsymbol{x}_n)=-\sum_{n=1}^{N}\bigl\{t_n-\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymbol{x}_n)\bigr\}\phi_k(\boldsymbol{x}_n).
 \end{align*}
-故 $\nabla_{\boldsymbol{w}}E_D(\boldsymbol{w})=-\sum_{n}\{t_n-\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymbol{x}_n)\}\boldsymbol{\phi}(\boldsymbol{x}_n)^{\mathsf{T}}$。由\cref{proposition:ch04-对数似然展开}，$\ell$ 与 $E_D$ 只差一个不依赖 $\boldsymbol{w}$ 的常数倍，故 $\nabla_{\boldsymbol{w}}\ell=-(1/\sigma^{2})\nabla_{\boldsymbol{w}}E_D$，即得 \eqref{align:ch04-似然梯度}。
+故 $\nabla_{\boldsymbol{w}}E_D(\boldsymbol{w})=-\sum_{n}\{t_n-\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymbol{x}_n)\}\boldsymbol{\phi}(\boldsymbol{x}_n)^{\mathsf{T}}$。由\cref{proposition:ch04-对数似然展开}，$\ell$ 与 $E_D$ 只相差一个不依赖 $\boldsymbol{w}$ 的常数项和一个常数倍，故 $\nabla_{\boldsymbol{w}}\ell=-(1/\sigma^{2})\nabla_{\boldsymbol{w}}E_D$，即得 \eqref{align:ch04-似然梯度}。
 \end{proof}
 
 \begin{definition}[设计矩阵]\label{definition:ch04-设计矩阵}
-设 $D\geqslant1$，$N\geqslant1$，$M\geqslant1$，$\phi_0,\cdots,\phi_{M-1}$ 为虚拟基函数与基函数，$\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\in\mathbb{R}^{D}$。称元素为
+设 $D\geqslant1$，$N\geqslant1$，$M\geqslant1$，$\phi_0$ 为虚拟基函数，$\phi_1,\cdots,\phi_{M-1}$ 为基函数，$\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\in\mathbb{R}^{D}$。称元素为
 \begin{align}
 \Phi_{nj}:=\phi_j(\boldsymbol{x}_n)\qquad (n=1,\cdots,N;\ j=0,\cdots,M-1)
 \end{align}
@@ -317,6 +349,8 @@ L(\widehat{\boldsymbol{\theta}})=\sup_{\boldsymbol{\theta}\in\Theta}L(\boldsymbo
 \end{align*}
 即 \eqref{align:ch04-正规方程}。由 $\Phi_{nj}=\phi_j(\boldsymbol{x}_n)$ 得 $\sum_{n}\boldsymbol{\phi}(\boldsymbol{x}_n)\boldsymbol{\phi}(\boldsymbol{x}_n)^{\mathsf{T}}=\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 与 $\sum_{n}t_n\boldsymbol{\phi}(\boldsymbol{x}_n)^{\mathsf{T}}=\boldsymbol{t}^{\mathsf{T}}\boldsymbol{\Phi}$；转置后 \eqref{align:ch04-正规方程} 即为 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}\boldsymbol{w}=\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{t}$。上述各步均为等价变形。
 \end{proof}
+
+方程 \eqref{align:ch04-正规方程} 称为\textbf{正规方程}。当 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 可逆时，它给出唯一解。
 
 \begin{proposition}[最大似然解]\label{proposition:ch04-最大似然解}
 设 $\boldsymbol{\Phi}\in\mathbb{R}^{N\times M}$ 且 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 可逆。则 $E_D$ 在 $\mathbb{R}^{M}$ 上有唯一最小点
@@ -353,6 +387,10 @@ $\det(\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi})=(\det\boldsymbol{\Phi})^{
 \end{align*}
 \end{proof}
 
+\begin{remark}
+伪逆把矩阵逆推广到非方阵；当 $\boldsymbol{\Phi}$ 是可逆方阵时，$\boldsymbol{\Phi}^{\dagger}=\boldsymbol{\Phi}^{-1}$（\cref{proposition:ch04-伪逆方阵}）。
+\end{remark}
+
 \begin{proposition}[偏置参数的最小二乘解]\label{proposition:ch04-偏置解}
 设 $N\geqslant1$，$D\geqslant1$，$M\geqslant2$，$\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\in\mathbb{R}^{D}$，$\boldsymbol{w}=(w_0,w_1,\cdots,w_{M-1})^{\mathsf{T}}$，$\phi_0\equiv1$，且
 \begin{align}
@@ -380,7 +418,7 @@ w_0=\bar{t}-\sum_{j=1}^{M-1}w_j\bar{\phi}_j,
 \end{proof}
 
 \begin{remark}\label{remark:ch04-偏置}
-由 \eqref{align:ch04-偏置解}，$w_0$ 依赖目标值的原点：若把 $t_n$ 换成 $t_n+c$ 而 $(w_1,\cdots,w_{M-1})$ 不变，则 $\bar{t}$ 增加 $c$，从而 $w_0$ 增加 $c$。偏置参数与\cref{section:ch04-偏差方差权衡}的偏差（bias）是两个不同的概念。
+式 \eqref{align:ch04-偏置解} 表明，偏置参数 $w_0$ 补足了训练集上目标值均值 $\bar{t}$ 与基函数值的加权平均 $\sum_{j=1}^{M-1}w_j\bar{\phi}_j$ 之间的差。$w_0$ 依赖目标值的原点：若把 $t_n$ 换成 $t_n+c$ 而 $(w_1,\cdots,w_{M-1})$ 不变，则 $\bar{t}$ 增加 $c$，从而 $w_0$ 增加 $c$。偏置参数与\cref{section:ch04-偏差方差权衡}的偏差（bias）是两个不同的概念。
 \end{remark}
 
 \begin{proposition}[方差的最大似然估计]\label{proposition:ch04-方差估计}
@@ -410,7 +448,11 @@ w_0=\bar{t}-\sum_{j=1}^{M-1}w_j\bar{\phi}_j,
 最后把 $(1/N)\sum_{n}\{t_n-\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymbol{x}_n)\}^{2}=2E_D(\boldsymbol{w})/N$ 在 $\boldsymbol{w}=\boldsymbol{w}_{\mathrm{ML}}$ 处写出即得 \eqref{align:ch04-方差ML}。
 \end{proof}
 
+因此 $\sigma^{2}_{\mathrm{ML}}$ 是目标值在回归函数 $y(\boldsymbol{x},\boldsymbol{w}_{\mathrm{ML}})$ 周围的残差方差。
+
 \subsection{最小二乘的几何表示}\label{subsection:ch04-最小二乘几何}
+
+把每个数据点 $(\boldsymbol{x}_n,t_n)$ 的目标值看作 $\mathbb{R}^{N}$ 中向量的第 $n$ 个坐标，则 $\boldsymbol{t}=(t_1,\cdots,t_N)^{\mathsf{T}}\in\mathbb{R}^{N}$。对每个基函数 $\phi_j$，它在 $N$ 个数据点上的值组成向量 $\boldsymbol{\varphi}_j=(\phi_j(\boldsymbol{x}_1),\cdots,\phi_j(\boldsymbol{x}_N))^{\mathsf{T}}\in\mathbb{R}^{N}$，即设计矩阵 $\boldsymbol{\Phi}$ 的第 $j$ 列；而 $\boldsymbol{\phi}(\boldsymbol{x}_n)^{\mathsf{T}}$ 是 $\boldsymbol{\Phi}$ 的第 $n$ 行。拟合向量 $\boldsymbol{y}=\boldsymbol{\Phi}\boldsymbol{w}$ 是这些基向量的线性组合，因此位于它们张成的子空间 $S$ 中。平方和误差 $E_D(\boldsymbol{w})=\frac{1}{2}\lVert\boldsymbol{t}-\boldsymbol{y}\rVert^{2}$ 等于 $\boldsymbol{t}$ 与 $\boldsymbol{y}$ 之间欧氏距离平方的一半。最小二乘解就是在 $S$ 中选取离 $\boldsymbol{t}$ 最近的 $\boldsymbol{y}$，即 $\boldsymbol{t}$ 在 $S$ 上的正交投影。
 
 \begin{definition}[基向量与列空间]\label{definition:ch04-基向量}
 设 $N\geqslant1$，$M\geqslant1$，$\boldsymbol{\Phi}$ 为\cref{definition:ch04-设计矩阵}的设计矩阵。对 $j\in\{0,\cdots,M-1\}$ 记
@@ -438,7 +480,7 @@ $S$ 是 $\boldsymbol{\Phi}$ 的列空间，故 $\dim S=\operatorname{rank}\bolds
 \end{proof}
 
 \begin{remark}\label{remark:ch04-几何记号}
-原书称“若基函数的个数 $M$ 小于数据点的个数 $N$，则 $M$ 个基向量张成维度为 $M$ 的线性子空间 $S$”；由\cref{proposition:ch04-子空间维数}，这还要求 $\boldsymbol{\Phi}$ 列满秩，$M<N$ 本身不足（例如 $\phi_1=\phi_2$ 时 $M=2<N$ 而 $\dim S=1$）。原书又把拟合向量说成“$n$ 维向量”、其“第 $N$ 个元素为 $y(\boldsymbol{x}_n,\boldsymbol{w})$”，应为 $N$ 维向量、第 $n$ 个元素。
+若 $M<N$ 且基向量 $\boldsymbol{\varphi}_0,\cdots,\boldsymbol{\varphi}_{M-1}$ 线性无关，则 $\dim S=M$，$S$ 是 $\mathbb{R}^{N}$ 的真子空间。仅 $M<N$ 不足以保证 $\dim S=M$：例如取 $M=3$、$\phi_1=\phi_2$ 且 $N>3$ 时，$\dim S\leqslant2<M$。
 \end{remark}
 
 \begin{definition}[拟合向量]\label{definition:ch04-拟合向量}
@@ -482,22 +524,28 @@ E_D(\boldsymbol{w})=\frac{1}{2}\sum_{n=1}^{N}(t_n-y_n)^{2}=\frac{1}{2}\lVert\bol
 (iv) $\boldsymbol{P}^{2}=\boldsymbol{\Phi}(\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}(\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}^{\mathsf{T}}=\boldsymbol{P}$；因 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 对称，其逆对称，故 $\boldsymbol{P}^{\mathsf{T}}=\boldsymbol{\Phi}(\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}^{\mathsf{T}}=\boldsymbol{P}$。$\boldsymbol{P}$ 的列空间包含于 $S$；反之对 $\boldsymbol{y}=\boldsymbol{\Phi}\boldsymbol{v}\in S$ 有 $\boldsymbol{P}\boldsymbol{y}=\boldsymbol{\Phi}(\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}\boldsymbol{v}=\boldsymbol{\Phi}\boldsymbol{v}=\boldsymbol{y}$，故列空间等于 $S$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.5\textwidth]{ch04-fig4-3-least-squares-geometry.png}
   \caption{最小二乘解是数据向量 $\boldsymbol{t}$ 在基函数张成子空间 $S$ 上的正交投影。}
   \label{figure:ch04-最小二乘几何}
 \end{figure}
 
+\cref{figure:ch04-最小二乘几何} 中，$\boldsymbol{t}$ 是 $\mathbb{R}^{N}$ 中的向量，$S$ 是由基向量张成的子空间；最小二乘解 $\boldsymbol{y}_{\mathrm{ML}}$ 是 $\boldsymbol{t}$ 在 $S$ 上的正交投影，残差 $\boldsymbol{t}-\boldsymbol{y}_{\mathrm{ML}}$ 与 $S$ 正交。
+
 \begin{remark}\label{remark:ch04-最小二乘}
-\eqref{align:ch04-最小二乘解} 只在 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 可逆时有定义。若 $\boldsymbol{\Phi}$ 列不满秩，则 $E_D$ 的最小点不唯一，但拟合值 $\boldsymbol{\Phi}\boldsymbol{w}$ 仍唯一确定，等于 $\boldsymbol{t}$ 在 $S$ 上的正交投影（此时该投影不能由 \eqref{align:ch04-最小二乘解} 中的 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 之逆表示）。$\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 接近奇异时直接求解正规方程在数值上困难，可用奇异值分解处理；添加正则项可使矩阵非奇异（\cref{subsection:ch04-正则化最小二乘}）。
+\eqref{align:ch04-最小二乘解} 只在 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 可逆时有定义。若 $\boldsymbol{\Phi}$ 列不满秩，则 $E_D$ 的最小点不唯一，但拟合值 $\boldsymbol{\Phi}\boldsymbol{w}$ 仍唯一确定，等于 $\boldsymbol{t}$ 在 $S$ 上的正交投影（此时该投影不能由 \eqref{align:ch04-最小二乘解} 中的 $\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 之逆表示）。$\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 接近奇异时，直接求解正规方程在数值上可能困难：当两个或更多基向量共线或近似共线时，所得参数值可能数量级很大，这种近似退化在真实数据中并不少见。奇异值分解（SVD）可用于处理该数值困难；添加正则项可使矩阵非奇异，即使存在退化（\cref{subsection:ch04-正则化最小二乘}）。
 \end{remark}
 
 \subsection{序贯学习}\label{subsection:ch04-序贯学习}
 
+最大似然解 \eqref{align:ch04-最小二乘解} 一次性处理整个训练集，称为批量学习。数据集很大时，批量计算成本高；序贯学习算法逐个处理数据点，每次只利用当前数据点更新参数，也适用于观测数据流式到达、需要在全部数据到齐前作出预测的实时场景。
+
 \begin{definition}[批量学习与序贯学习]\label{definition:ch04-序贯学习}
 设 $\mathcal{D}_N=\{(\boldsymbol{x}_n,t_n)\}_{n=1}^{N}$ 为训练集。若确定参数估计的算法在每次更新中同时使用全部 $N$ 个数据点，则称该算法为\textbf{批量学习}（batch learning）算法；若算法逐个处理数据点，即第 $\tau$ 次更新只使用 $(\boldsymbol{x}_{n_\tau},t_{n_\tau})$ 与当前参数，则称该算法为\textbf{序贯学习}（sequential learning）算法，也称\textbf{在线算法}。
 \end{definition}
+
+设总误差可写成各数据点误差之和 $E(\boldsymbol{w})=\sum_{n=1}^{N}E_n(\boldsymbol{w})$。随机梯度下降用单个数据点的梯度代替总梯度。
 
 \begin{definition}[随机梯度下降]\label{definition:ch04-随机梯度下降}
 设 $E_n:\mathbb{R}^{M}\to\mathbb{R}$（$n=1,\cdots,N$）可微，$\eta>0$，$\boldsymbol{w}^{(0)}\in\mathbb{R}^{M}$，$(n_\tau)_{\tau\geqslant0}$ 为 $\{1,\cdots,N\}$ 中的序列。称由
@@ -507,6 +555,8 @@ E_D(\boldsymbol{w})=\frac{1}{2}\sum_{n=1}^{N}(t_n-y_n)^{2}=\frac{1}{2}\lVert\bol
 \end{align}
 给出的迭代为\textbf{随机梯度下降}（stochastic gradient descent），也称\textbf{序贯梯度下降}（sequential gradient descent）；称 $\eta$ 为\textbf{学习率}（learning rate），$\boldsymbol{w}^{(0)}$ 为初始参数向量。
 \end{definition}
+
+若 $E=\sum_{n}E_n$，则 $\nabla E(\boldsymbol{w}^{(\tau)})$ 是全部数据点梯度之和；随机梯度下降以 $\nabla E_{n_\tau}(\boldsymbol{w}^{(\tau)})$ 代替它，每次更新成本低，但带有随机性。
 
 \begin{proposition}[LMS 更新]\label{proposition:ch04-LMS更新}
 设 $E_n(\boldsymbol{w}):=\frac{1}{2}\bigl(t_n-\boldsymbol{w}^{\mathsf{T}}\boldsymbol{\phi}(\boldsymbol{x}_n)\bigr)^{2}$，$\boldsymbol{\phi}_n:=\boldsymbol{\phi}(\boldsymbol{x}_n)$。则对每个 $\tau\geqslant0$，\cref{definition:ch04-随机梯度下降}的迭代为
@@ -527,11 +577,11 @@ $E_n$ 的梯度为
 称由 \eqref{align:ch04-LMS更新} 给出的序贯学习算法为\textbf{最小均方}（least-mean-square）算法，简称 \textbf{LMS 算法}。
 \end{definition}
 
-\begin{remark}\label{remark:ch04-LMS}
-原书把 LMS 算法译作“最小二乘（least-mean-square）法”；least-mean-square 即最小均方，与 least squares（最小二乘，\cref{definition:ch04-最小二乘}）不是同一术语。
-\end{remark}
+LMS 算法每次只使用一个数据点，因此是序贯学习算法；学习率 $\eta$ 控制更新步长。
 
 \subsection{正则化最小二乘法}\label{subsection:ch04-正则化最小二乘}
+
+正则化通过在误差函数中加入惩罚项来抑制过拟合。总误差函数取 $E_D+\lambda E_W$，其中 $\lambda>0$ 控制数据误差与正则化项的相对重要性。
 
 \begin{definition}[正则化]\label{definition:ch04-正则化}
 设 $E_D:\mathbb{R}^{M}\to\mathbb{R}$，$E_W:\mathbb{R}^{M}\to\mathbb{R}$，$\lambda>0$。称
@@ -606,15 +656,11 @@ $E$ 的梯度为
 对 $\boldsymbol{v}\neq\boldsymbol{0}$，$\boldsymbol{v}^{\mathsf{T}}(\lambda\boldsymbol{I}+\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi})\boldsymbol{v}=\lambda\lVert\boldsymbol{v}\rVert^{2}+\lVert\boldsymbol{\Phi}\boldsymbol{v}\rVert^{2}\geqslant\lambda\lVert\boldsymbol{v}\rVert^{2}>0$，故 $\lambda\boldsymbol{I}+\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$ 正定，从而可逆。令 $\nabla_{\boldsymbol{w}}E=\boldsymbol{0}$ 得唯一驻点 \eqref{align:ch04-正则化解}；Hessian 为正定的 $\lambda\boldsymbol{I}+\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}$，故该驻点是唯一全局最小点。
 \end{proof}
 
-\begin{definition}[岭回归]\label{definition:ch04-岭回归}
-设 $\lambda>0$，$\boldsymbol{w}_{\lambda}$ 为 \eqref{align:ch04-正则化解} 给出的正则化最小二乘解。称 $\boldsymbol{w}_{\lambda}$ 为\textbf{岭回归估计}（ridge regression estimate），相应的估计方法为\textbf{岭回归}（ridge regression）。
-\end{definition}
-
-\begin{remark}\label{remark:ch04-正则化}
-$\lambda\to0^{+}$ 时 \eqref{align:ch04-正则化解} 的右端连续地趋于最小二乘解 \eqref{align:ch04-最小二乘解}；$\lambda$ 增大时 $\lVert\boldsymbol{w}_{\lambda}\rVert$ 减小（\cref{proposition:ch04-参数收缩}），偏差随之增大（\cref{section:ch04-偏差方差权衡}）。原书未使用“岭回归”一词，而把本节方法称为正则化最小二乘法。原书 \eqref{align:ch04-正则项} 的求和只写指标 $j$ 而未标范围；此处取 $j=0,\cdots,M-1$，与 \eqref{align:ch04-正则化解} 中的 $\lambda\boldsymbol{I}$ 一致。
-\end{remark}
+式 \eqref{align:ch04-正则化解} 是最小二乘解 \eqref{align:ch04-最小二乘解} 的简单扩展：$\lambda\to0^{+}$ 时它连续地趋于 \eqref{align:ch04-最小二乘解}；$\lambda$ 增大时 $\lVert\boldsymbol{w}_{\lambda}\rVert$ 减小（\cref{proposition:ch04-参数收缩}），偏差随之增大（\cref{section:ch04-偏差方差权衡}）。二次正则化保持误差函数为 $\boldsymbol{w}$ 的二次函数，因此有闭式解；这也是参数收缩的一个例子。
 
 \subsection{多重输出}\label{subsection:ch04-多重输出}
+
+某些应用需要预测 $K>1$ 个目标变量，用目标向量 $\boldsymbol{t}=(t_1,\cdots,t_K)^{\mathsf{T}}$ 表示。可以为每个分量引入一组不同的基函数，得到 $K$ 个独立回归问题；更常见的做法是用同一组基函数为所有分量建模。
 
 \begin{definition}[多重输出线性模型]\label{definition:ch04-多重输出}
 设 $D\geqslant1$，$K\geqslant2$，$M\geqslant1$，$\boldsymbol{W}\in\mathbb{R}^{M\times K}$，$\boldsymbol{\phi}$ 为\cref{definition:ch04-虚拟基函数}的基函数向量。称由
@@ -625,12 +671,14 @@ $\lambda\to0^{+}$ 时 \eqref{align:ch04-正则化解} 的右端连续地趋于�
 定义的映射 $\boldsymbol{y}:\mathbb{R}^{D}\times\mathbb{R}^{M\times K}\to\mathbb{R}^{K}$ 为\textbf{多重输出线性模型}（multiple-output linear model）；称 $\boldsymbol{W}$ 为\textbf{参数矩阵}，其第 $k$ 列记为 $\boldsymbol{w}_k$（$k=1,\cdots,K$）。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.56\textwidth]{ch04-fig4-4-multiple-outputs.png}
   \caption{多重输出线性模型表示为只有单层参数的神经网络。}
   \label{figure:ch04-多重输出}
 \end{figure}
+
+图 \ref{figure:ch04-多重输出} 中每个基函数对应一个输入节点，实心节点表示虚拟基函数 $\phi_0\equiv1$，每个输出分量 $y_k$ 对应一个输出节点；每条连接线对应参数矩阵 $\boldsymbol{W}$ 的一个元素。
 
 \begin{definition}[目标矩阵]\label{definition:ch04-目标矩阵}
 设 $N\geqslant1$，$K\geqslant2$，$\boldsymbol{t}_1,\cdots,\boldsymbol{t}_N\in\mathbb{R}^{K}$。称第 $n$ 行为 $\boldsymbol{t}_n^{\mathsf{T}}$（$n=1,\cdots,N$）的 $N\times K$ 实矩阵 $\boldsymbol{T}$ 为\textbf{目标矩阵}，其第 $k$ 列记为 $\boldsymbol{t}_k\in\mathbb{R}^{N}$。
@@ -691,7 +739,7 @@ $K$ 维高斯密度满足
 \end{proof}
 
 \begin{remark}\label{remark:ch04-多重输出}
-\eqref{align:ch04-多重输出列} 表明回归问题的解在不同目标变量之间解耦，只需计算一次被所有 $\boldsymbol{w}_k$ 共享的伪逆 $\boldsymbol{\Phi}^{\dagger}$。原书把一般协方差矩阵情形的推广留给\cref{exercise:ch04-07}：$\boldsymbol{W}$ 只定义噪声分布的均值，而多元高斯均值的最大似然解与协方差无关，故解仍解耦为 $K$ 个独立回归问题。
+式 \eqref{align:ch04-多重输出列} 表明，回归问题的解在不同目标变量之间解耦：只需计算一次被所有 $\boldsymbol{w}_k$ 共享的伪逆 $\boldsymbol{\Phi}^{\dagger}$。一般协方差矩阵 $\boldsymbol{\Sigma}$ 的情形见\cref{exercise:ch04-07}：$\boldsymbol{W}$ 只定义噪声分布的均值，而多元高斯均值的最大似然解与协方差无关，因此解仍解耦为 $K$ 个独立回归问题。
 \end{remark}
 
 \end{document}

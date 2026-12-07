@@ -6,6 +6,8 @@
 
 \subsection{过度平滑}\label{subsection:ch13-过度平滑}
 
+某些图神经网络会出现过度平滑（over-smoothing）问题：多次迭代地进行消息传递后，节点嵌入向量变得彼此非常相似，这实际上限制了网络的深度。
+
 \begin{definition}[过度平滑]\label{definition:ch13-过度平滑}
 设 $\{\bm{h}_n^{(l)}\}_{n\in\mathcal{V}}$ 为消息传递网络（\cref{definition:ch13-消息传递神经网络}）第 $l$ 层的节点嵌入，定义节点嵌入的直径
 \begin{align}
@@ -16,7 +18,7 @@ d_l:=\max_{n,m\in\mathcal{V}}\bigl\lVert\bm{h}_n^{(l)}-\bm{h}_m^{(l)}\bigr\rVert
 \end{definition}
 
 \begin{remark}
-原书对过度平滑只作定性描述：多次消息传递后节点嵌入变得彼此非常相似，这实际上限制了网络的深度。\cref{definition:ch13-过度平滑}以直径 $d_L$ 把“非常相似”形式化为 $d_L\leqslant\varepsilon$；$\varepsilon$ 与 $\bm{h}_n^{(0)}$ 的尺度有关，原书未给出具体取值。
+直径 $d_l$ 度量第 $l$ 层节点嵌入的分散程度：$d_L\leqslant\varepsilon$ 表示全部节点嵌入落在 $\mathbb{R}^{D_L}$ 中一个半径为 $\varepsilon$ 的球内。$\varepsilon$ 的尺度与初始嵌入 $\bm{h}_n^{(0)}$ 以及各层变换的尺度有关，需按数据选取。
 \end{remark}
 
 缓解过度平滑的一种方法是引入残差连接（\cref{section:ch09-残差连接}），即修改更新算子\eqref{align:ch13-通用节点更新}：
@@ -29,12 +31,12 @@ d_l:=\max_{n,m\in\mathcal{V}}\bigl\lVert\bm{h}_n^{(l)}-\bm{h}_m^{(l)}\bigr\rVert
 \eqref{align:ch13-残差}中的两项必须同维，故带残差连接的更新要求 $\bm{h}_n^{(l)}$ 与 $\bm{h}_n^{(l+1)}$ 的维数相同，即 $D_{l+1}=D_l$。
 \end{remark}
 
-减少过度平滑的另一种方法是让输出层不仅从最后一个卷积层获取信息，也从所有先前层获取信息，这可以通过拼接先前层的表示完成：
+减少过度平滑的另一种方法是让输出层不仅从网络的最后一个卷积层获取信息，也从所有先前层获取信息。这可以通过拼接先前层的表示完成：
 \begin{align}
 \bm{y}_n=f\bigl(\bm{h}_n^{(1)}\oplus\bm{h}_n^{(2)}\oplus\cdots\oplus\bm{h}_n^{(L)}\bigr),
 \label{align:ch13-拼接读出}
 \end{align}
-其中 $\bm{a}\oplus\bm{b}$ 表示对向量 $\bm{a}$ 与 $\bm{b}$ 的拼接。一个变体是用最大池化（max pooling）代替拼接，此时输出向量的每个元素由前几层中所有对应嵌入向量的元素的最大值决定。
+其中 $\bm{a}\oplus\bm{b}$ 表示对向量 $\bm{a}$ 与 $\bm{b}$ 的拼接。这种方法的一个变体是用最大池化（max pooling）代替拼接来组合向量，此时输出向量的每个元素由前几层中所有对应嵌入向量的元素的最大值决定。
 
 \begin{proposition}[拼接读出与最大池化读出的等变性]\label{proposition:ch13-拼接读出}
 设 $\bm{h}_n^{(l)}$ 对每个 $l=1,\cdots,L$ 在节点标号置换下等变，$f$ 为任意函数。
@@ -54,44 +56,50 @@ d_l:=\max_{n,m\in\mathcal{V}}\bigl\lVert\bm{h}_n^{(l)}-\bm{h}_m^{(l)}\bigr\rVert
 
 \subsection{正则化}\label{subsection:ch13-正则化}
 
-标准的正则化技术可用于图神经网络（\cref{chapter:ch09-正则化}），包括将惩罚项（例如参数值的平方和）添加到损失函数中；此外也有专门针对图神经网络开发的正则化方法。
+标准的正则化技术可以用于图神经网络（\cref{chapter:ch09-正则化}），包括将惩罚项（例如参数值的平方和）添加到损失函数中；此外也出现了一些专门针对图神经网络开发的正则化方法。
 
 图神经网络已通过权重共享实现置换的等变性与不变性，但通常每层有独立参数；权重与偏置也可以跨层共享，以减少独立参数的数量。
+
+在图神经网络的背景下，dropout 指在训练期间省略图节点的随机子集，并且对每次前向传播选择新的随机子集。这同样适用于图中的边：在训练过程中随机移除或掩盖邻接矩阵中的部分元素。
 
 \begin{definition}[图 dropout 与边 dropout]\label{definition:ch13-dropout}
 设 $p\in[0,1)$，$M_n$ 为独立同分布的 Bernoulli 随机变量，$\Pr(M_n=1)=1-p$，$n\in\mathcal{V}$。若训练时只用节点子集 $\{n\in\mathcal{V}:M_n=1\}$ 参与前向与反向传播，且每次前向传播重新抽取 $\{M_n\}$，则称该正则化方法为\textbf{图 dropout}；若对每条边独立抽取同分布的 Bernoulli 掩码并把相应元素从 $\bm{A}$ 中移除或掩盖，则称为\textbf{边 dropout}。
 \end{definition}
 
 \begin{remark}
-原书只说明 dropout 指在训练期间省略图节点的随机子集、对每次前向传播选择新的随机子集，并对边随机移除或掩盖邻接矩阵中的部分元素；\cref{definition:ch13-dropout}以独立 Bernoulli 掩码把“随机子集”形式化，原书未给出抽样分布与概率 $p$ 的取值。
+\cref{definition:ch13-dropout}用独立同分布的 Bernoulli 掩码描述随机子集：每个节点以概率 $p$ 被省略，每次前向传播的掩码相互独立；边 dropout 对每条边独立抽取掩码。
 \end{remark}
 
 \subsection{几何深度学习}\label{subsection:ch13-几何深度学习}
 
-排列对称性作为归纳偏置，在大幅减少数据需求的同时提高预测性能。在与空间属性相关的应用中，如图形网格、流体流动模拟或分子结构，还可以在网络架构中构建额外的等变性与不变性。
+在设计针对图结构数据的深度学习模型时，排列对称性是一个至关重要的因素。它作为一种归纳偏置，在大幅减少数据需求的同时提高预测性能。在与空间属性相关的应用中，如图形网格、流体流动模拟或分子结构，还可以在网络架构中构建额外的等变性与不变性。
 
 \begin{definition}[几何深度学习]\label{definition:ch13-几何深度学习}
 设 $G$ 为作用在数据表示空间上的群，例如 $\mathbb{R}^{3}$ 上的平移群、旋转群与反射，或节点标号的置换群。若模型的各层与 $G$ 的作用等变（\cref{definition:ch13-置换等变}），其图级输出与 $G$ 的作用不变（\cref{definition:ch13-置换不变}），且该等变性或不变量由层的函数形式保证而非由数据学习得到，则称以这种方式构造的模型属于\textbf{几何深度学习}（geometric deep learning）（Bronstein et al., 2017; Bronstein et al., 2021）。
 \end{definition}
 
 \begin{remark}
-原书未给出几何深度学习的形式定义，只把它描述为把结构化数据的对称性捕获在深度神经网络结构中的归纳偏置形式；\cref{definition:ch13-几何深度学习}按原书用法形式化。
+几何深度学习的核心是把结构化数据的对称性作为归纳偏置捕获在深度神经网络的结构中，而不是从数据中学习这种对称性。
 \end{remark}
 
-例如考虑预测分子属性的任务。分子可表示为一个列表，其中包括给定类型的原子（碳原子、氢原子、氮原子等）以及每个原子的空间坐标（三维列向量）。
+例如考虑预测分子属性的任务。分子可以表示为一个列表，其中包括给定类型的原子（碳原子、氢原子、氮原子等）以及每个原子的空间坐标（三维列向量）。
 
 \begin{definition}[坐标嵌入]\label{definition:ch13-坐标嵌入}
 设分子含 $N$ 个原子，原子 $n\in\mathcal{V}$ 的空间坐标为 $\bm{r}_n^{(0)}\in\mathbb{R}^{3}$。若每一层为每个原子 $n$ 关联列向量 $\bm{r}_n^{(l)}\in\mathbb{R}^{3}$，以 $\bm{r}_n^{(0)}$ 初始化、并由\eqref{align:ch13-几何坐标更新}更新，则称 $\bm{r}_n^{(l)}$ 为原子 $n$ 在第 $l$ 层的\textbf{坐标嵌入}。
 \end{definition}
 
-坐标嵌入的元素值取决于坐标系统的任意选择，而分子属性不依赖它：若分子在三维空间中旋转、相对坐标系统原点平移，或坐标系统反射得到镜像，则分子的溶解度不变；因此分子的属性也应在这些变换下不变。通过选择更新与聚合操作的函数形式（Satorras, Hoogeboom, and Welling, 2021），可把所需对称性纳入\eqref{align:ch13-边更新}～\eqref{align:ch13-边节点更新}：
+坐标嵌入的元素值取决于坐标系统的任意选择，而分子属性不依赖它：若分子在三维空间中旋转、相对坐标系统原点平移，或坐标系统反射得到镜像，则分子的溶解度不变；因此分子的属性也应在这些变换下不变。通过选择更新与聚合操作的函数形式（Satorras, Hoogeboom, and Welling, 2021），可以把所需对称性纳入\eqref{align:ch13-边更新}～\eqref{align:ch13-边节点更新}：
 \begin{align}
 \bm{e}_{nm}^{(l+1)}&=\operatorname{Update}_{\mathrm{edge}}\Bigl(\bm{e}_{nm}^{(l)},\bm{h}_n^{(l)},\bm{h}_m^{(l)},\bigl\lVert\bm{r}_n^{(l)}-\bm{r}_m^{(l)}\bigr\rVert^{2}\Bigr),\label{align:ch13-几何边更新}\\
 \bm{r}_n^{(l+1)}&=\bm{r}_n^{(l)}+C\sum_{(n,m)\in\mathcal{E}}\bigl(\bm{r}_n^{(l)}-\bm{r}_m^{(l)}\bigr)\phi\bigl(\bm{e}_{nm}^{(l+1)}\bigr),\label{align:ch13-几何坐标更新}\\
 \bm{z}_n^{(l+1)}&=\operatorname{Aggregate}_{\mathrm{node}}\Bigl(\bigl\{\bm{e}_{nm}^{(l+1)}:m\in\mathcal{N}(n)\bigr\}\Bigr),\label{align:ch13-几何聚合}\\
 \bm{h}_n^{(l+1)}&=\operatorname{Update}_{\mathrm{node}}\bigl(\bm{h}_n^{(l)},\bm{z}_n^{(l+1)}\bigr),\label{align:ch13-几何节点更新}
 \end{align}
-其中 $\lVert\bm{r}_n^{(l)}-\bm{r}_m^{(l)}\rVert^{2}$ 是坐标 $\bm{r}_n^{(l)}$ 与 $\bm{r}_m^{(l)}$ 之间的平方距离；$\phi$ 是边嵌入的一般标量函数，由神经网络表示；$C$ 通常取求和项数目的倒数。
+其中 $\lVert\bm{r}_n^{(l)}-\bm{r}_m^{(l)}\rVert^{2}$ 是坐标 $\bm{r}_n^{(l)}$ 与 $\bm{r}_m^{(l)}$ 之间的平方距离，它不依赖于平移、旋转或反射；坐标 $\bm{r}_n^{(l)}$ 通过相对差 $\bm{r}_n^{(l)}-\bm{r}_m^{(l)}$ 的线性组合更新；$\phi$ 是边嵌入的一般标量函数，由神经网络表示；$C$ 通常取求和项数目的倒数。
+
+\begin{remark}
+\eqref{align:ch13-几何坐标更新}的求和遍历与节点 $n$ 关联的全部边。由于 $\mathcal{E}$ 为无向边集（\cref{definition:ch13-简单图}），$(n,m)\in\mathcal{E}$ 等价于 $m\in\mathcal{N}(n)$，故该求和与 $\sum_{m\in\mathcal{N}(n)}$ 一致，每条边在和中出现一次。
+\end{remark}
 
 \begin{proposition}[平方距离在平移、旋转与反射下的不变性]\label{proposition:ch13-距离不变}
 设 $\bm{R}\in\mathbb{R}^{3\times3}$ 满足 $\bm{R}\bm{R}^{\mathsf T}=\bm{R}^{\mathsf T}\bm{R}=\bm{I}$，$\bm{c}\in\mathbb{R}^{3}$，$\widetilde{\bm{r}}_n:=\bm{R}\bm{r}_n+\bm{c}$，$n\in\mathcal{V}$。则
@@ -131,13 +139,9 @@ $\lVert\widetilde{\bm{r}}_n-\widetilde{\bm{r}}_m\rVert^{2}=(\bm{r}_n-\bm{r}_m)^{
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch13-几何坐标更新}的求和按原书写作 $\sum_{(n,m)\in\mathcal{E}}$。由于 $\mathcal{E}$ 为无向边集（\cref{definition:ch13-简单图}），该求和应理解为遍历与节点 $n$ 关联的全部边，即 $m\in\mathcal{N}(n)$，否则会出现与 $n$ 不相邻的边参与更新的情形；\cref{proposition:ch13-几何等变}对两种读法都成立。
-\end{remark}
-
-\begin{remark}
 $\bm{R}$ 为正交矩阵时既包含旋转（$\det\bm{R}=1$）也包含反射（$\det\bm{R}=-1$），\cref{proposition:ch13-距离不变}对两者统一成立；平移由加性项 $\bm{c}$ 表示，在坐标差中被消去。
 \end{remark}
 
-结构化数据中有许多对称性的例子，从图像中物体的平移与图中节点顺序的排列，到三维空间中分子的旋转与平移；把这些对称性捕获在深度神经网络的结构中是一种归纳偏置形式，也是几何深度学习研究的基础（Bronstein et al., 2017; Bronstein et al., 2021）。
+结构化数据中有许多对称性的例子：图像中物体的平移、图中节点顺序的排列，以及三维空间中分子的旋转与平移。把这些对称性捕获在深度神经网络的结构中是一种强大的归纳偏置形式，也是几何深度学习研究的基础（Bronstein et al., 2017; Bronstein et al., 2021）。
 
 \end{document}

@@ -72,7 +72,7 @@ import MathNote.PDE.Tools.Mollifier
    `|β| ≤ k-1` 用一阶结果并证明这些代表元来自同一个 `C^{k-1,1}` 函数。
 3. **局部层的 `⟸`**：由「u 局部 Lipschitz」推 `extMemWkpOnLoc ⊤ 1 U u` 并给出
    `‖Dᵢu‖_{L^∞(W)} ≤ Lip(u|_W)`；`U` 有界时这由 `Extension.lean` 的
-   `W1infty_iff_lipschitz_norm`（全局层）加 `extMemWkpOnLoc.of_memWkpOn` 覆盖，
+   `memWkpOn_of_locallyLip`（全局层）加 `extMemWkpOnLoc.of_memWkpOn` 覆盖，
    局部层则需要 `extHasWeakDerivOn` 的「只在 U 上 a.e. 相等」的同余。
 
 -/

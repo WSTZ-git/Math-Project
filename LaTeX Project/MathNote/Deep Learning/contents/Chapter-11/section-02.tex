@@ -6,7 +6,7 @@
 
 \section{条件独立性}\label{section:ch11-条件独立性}
 
-条件独立性（Dawid, 1980）使图模型能够直接从图的结构读出联合分布的一部分性质。
+条件独立性（Dawid, 1980）是联合分布的一类重要性质；图模型能够直接从图的结构读出它。条件独立性既简化模型的结构，也简化推理与学习所需的计算。
 
 \begin{definition}[条件独立性]\label{definition:ch11-条件独立性}
 设 $a,b,c$ 为同一概率空间上取值于 $\mathcal{A},\mathcal{B},\mathcal{C}$ 的随机变量，联合分布具有概率密度或概率质量函数 $p$。若对 $c$ 的每个使 $p(c)>0$ 的取值与 $b$ 的每个使 $p(b,c)>0$ 的取值，
@@ -42,6 +42,8 @@ p(a\mid b,c)=\frac{p(a,b\mid c)}{p(b\mid c)}=p(a\mid c),
 由条件分布的乘积判断条件独立性原则上只需反复应用加和法则与乘积法则，但计算量随变量数增长。d 分离（d-separation）给出直接从图读取条件独立性的判据，其中“d”代表“有向”（Pearl, 1988）；形式证明见 Lauritzen (1996)。
 
 \subsection{3 个示例图}\label{subsection:ch11-3个示例图}
+
+以下三个例子各含三个节点，它们共同说明 d 分离的关键情形：路径在中间节点处如何被阻塞或疏通。
 
 \begin{definition}[路径的相接类型]\label{definition:ch11-相接类型}
 设 $G=(V,E)$ 为有向图，$\pi=(v_0,\cdots,v_k)$ 为 $G$ 中的路径，$1\leqslant m\leqslant k-1$，$c:=v_m$，$a:=v_{m-1}$，$b:=v_{m+1}$。
@@ -82,17 +84,17 @@ a\not\perp b\mid\varnothing.
 \end{align}
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.32\textwidth]{ch11-fig11-14-tail-to-tail.png}
-  \caption{第 $1$ 个示例，用于讨论有向图的条件独立性。}
+  \caption{尾尾相接结构 $a\leftarrow c\rightarrow b$：未观测 $c$ 时 $a$ 与 $b$ 一般通过 $c$ 相关。}
   \label{figure:ch11-尾尾相接示例}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.32\textwidth]{ch11-fig11-15-tail-to-tail-given-c.png}
-  \caption{与\cref{figure:ch11-尾尾相接示例}相同，但以节点 $c$ 为条件。}
+  \caption{与\cref{figure:ch11-尾尾相接示例}相同，但以节点 $c$ 为条件：路径在 $c$ 处被阻塞，$a$ 与 $b$ 条件独立。}
   \label{figure:ch11-尾尾相接以c为条件}
 \end{figure}
 
@@ -121,17 +123,17 @@ a\not\perp b\mid\varnothing.
 \end{align}
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.32\textwidth]{ch11-fig11-16-head-to-tail.png}
-  \caption{第 $2$ 个示例，用于促进建立有向图的条件独立性框架。}
+  \caption{头尾相接结构 $a\rightarrow c\rightarrow b$：未观测 $c$ 时 $a$ 与 $b$ 一般通过 $c$ 相关。}
   \label{figure:ch11-头尾相接示例}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.32\textwidth]{ch11-fig11-17-head-to-tail-given-c.png}
-  \caption{与\cref{figure:ch11-头尾相接示例}相同，但以节点 $c$ 为条件。}
+  \caption{与\cref{figure:ch11-头尾相接示例}相同，但以节点 $c$ 为条件：路径在 $c$ 处被阻塞，$a$ 与 $b$ 条件独立。}
   \label{figure:ch11-头尾相接以c为条件}
 \end{figure}
 
@@ -156,17 +158,17 @@ p(a,b)=\sum_{c}p(a)\,p(b)\,p(c\mid a,b)=p(a)\,p(b).
 (ii) 取 $a,b$ 独立且服从 $\operatorname{Bernoulli}(1/2)$，$c=a\oplus b$（异或），$p(c\mid a,b)$ 为对应的退化条件分布。则 $p(a=0,b=0\mid c=0)=1/2$，而 $p(a=0\mid c=0)\,p(b=0\mid c=0)=1/4$，故 $a\not\perp b\mid c$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.30\textwidth]{ch11-fig11-18-head-to-head.png}
-  \caption{第 $3$ 个示例，它具有前两个示例截然不同的性质。}
+  \caption{头头相接结构 $a\rightarrow c\leftarrow b$：未观测 $c$ 时路径被阻塞，$a$ 与 $b$ 独立。}
   \label{figure:ch11-头头相接示例}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.26\textwidth]{ch11-fig11-19-head-to-head-given-c.png}
-  \caption{与\cref{figure:ch11-头头相接示例}相同，但以节点 $c$ 为条件。}
+  \caption{与\cref{figure:ch11-头头相接示例}相同，但以节点 $c$ 为条件：路径被疏通，$a$ 与 $b$ 一般变得相关。}
   \label{figure:ch11-头头相接以c为条件}
 \end{figure}
 
@@ -183,7 +185,9 @@ p(a,b)=\sum_{c}p(a)\,p(b)\,p(c\mid a,b)=p(a)\,p(b).
 (ii) 在\cref{proposition:ch11-头头相接}(ii)的反例中令 $d=c$（退化条件分布）。则 $a\not\perp b\mid d$。
 \end{proof}
 
-综合三个示例：头尾相接与尾尾相接的节点未被观测时路径畅通，被观测时路径阻塞；头头相接的节点未被观测时路径阻塞，该节点或其至少一个后代被观测时路径畅通。这一判据在\cref{definition:ch11-d分离}中形式化。
+观测碰撞节点的任一后代与观测该节点本身起相同作用：两者都使头头相接的路径畅通。
+
+综合三个示例：头尾相接与尾尾相接的节点未被观测时路径畅通，被观测时路径阻塞；头头相接的节点未被观测时路径阻塞，该节点或其至少一个后代被观测时路径畅通。这给出\cref{definition:ch11-d分离}中的阻塞条件。
 
 \begin{remark}\label{remark:ch11-偶然独立}
 \cref{proposition:ch11-尾尾相接,proposition:ch11-头尾相接}中的“存在这样的模型使 $a\not\perp b\mid\varnothing$”指模型类中存在使 $a,b$ 边缘不独立的分布；特定参数取值可使 $a\perp b\mid\varnothing$ 偶然成立，但这不是图结构所蕴涵的结论。
@@ -201,7 +205,7 @@ p(G=1\mid B=1,F=1)&=0.8,\qquad p(G=1\mid B=1,F=0)=0.2,\\
 p(G=1\mid B=0,F=1)&=0.2,\qquad p(G=1\mid B=0,F=0)=0.1.
 \end{align*}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.88\textwidth]{ch11-fig11-20-fuel-system.png}
   \caption{用于说明相消解释的 $3$ 节点图的示例，$3$ 个节点分别代表电池的状态 $B$、油箱的状态 $F$ 和电动燃油表的读数 $G$。}
@@ -246,7 +250,7 @@ p(F=0\mid G=0,B=0)=\frac{0.9\cdot0.1}{0.9\cdot0.1+0.8\cdot0.9}=\frac{0.09}{0.81}
 \end{proof}
 
 \begin{remark}\label{remark:ch11-相消解释}
-观测到 $G=0$ 使油箱为空的概率从 $0.1$ 升到 $0.257$；再观测到 $B=0$ 后该概率降到 $0.111$，即电池没电相消解释了燃油表读数为零这一证据。该图是头头相接结构 $B\to G\leftarrow F$：观测碰撞节点 $G$ 使其两个父节点 $B$ 与 $F$ 相互依赖。$0.111$ 仍大于先验 $0.1$，说明新证据只削弱先前的证据，不使其完全失效。
+观测到 $G=0$ 使油箱为空的概率从 $0.1$ 升到 $0.257$；再观测到 $B=0$ 后该概率降到 $0.111$，即电池没电相消解释了燃油表读数为零这一证据。该图是头头相接结构 $B\to G\leftarrow F$：观测碰撞节点 $G$ 使其两个父节点 $B$ 与 $F$ 相互依赖。$0.111$ 仍大于先验 $0.1$，说明新证据只削弱先前的证据，不使其完全失效。若不直接观测 $G$，而观测 $G$ 的某个后代（例如关于燃油表读数的目击者报告），也会产生同样的相消效果（见习题 11.14）。
 \end{remark}
 
 \subsection{d 分离}\label{subsection:ch11-d分离}
@@ -271,9 +275,9 @@ $A$ 或 $B$ 为空集时，从 $A$ 到 $B$ 的路径不存在，“所有路径�
 这是\cref{theorem:ch11-d分离定理}中 $\mathcal{D}_F=\mathcal{D}_I$ 的直接推论：$A$ 与 $B$ 被 $C$ d 分离时，$\mathcal{D}_I$ 中每个分布都满足 $A\perp B\mid C$，而有向图模型的分布属于 $\mathcal{D}_F=\mathcal{D}_I$。
 \end{proof}
 
-d 分离判据如\cref{figure:ch11-d分离示意图}所示。在图 (a) 中，从 $a$ 到 $b$ 的路径既没有被节点 $f$ 阻塞（$f$ 是尾尾相接节点且未被观测），也没有被节点 $e$ 阻塞（$e$ 是头头相接节点，但它在条件集中只有一个后代节点 $c$），故条件独立性 $A\perp B\mid C$ 不能由该图得出。在图 (b) 中，从 $a$ 到 $b$ 的路径被节点 $f$ 阻塞（$f$ 是被观测的尾尾相接节点），也被节点 $e$ 阻塞（$e$ 是头头相接节点，$e$ 及其子节点都不在条件集中）。
+d 分离判据如\cref{figure:ch11-d分离示意图}所示。在图 (a) 中，从 $a$ 到 $b$ 的路径既没有被节点 $f$ 阻塞（$f$ 是尾尾相接节点且未被观测），也没有被节点 $e$ 阻塞（$e$ 是头头相接节点，但 $e$ 的后代 $c$ 在条件集 $C$ 中，路径在 $e$ 处被疏通），故条件独立性 $A\perp B\mid C$ 不能由该图得出。在图 (b) 中，从 $a$ 到 $b$ 的路径被节点 $f$ 阻塞（$f$ 是被观测的尾尾相接节点），也被节点 $e$ 阻塞（$e$ 是头头相接节点，$e$ 及其后代都不在条件集中）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.80\textwidth]{ch11-fig11-21-d-separation.png}
   \caption{d 分离示意图：(a) 路径未被阻塞；(b) 路径在观测节点 $f$ 处被阻塞。}
@@ -327,6 +331,8 @@ p(x^{(i)},x^{(j)}\mid C_k)=p(x^{(i)}\mid C_k)\,p(x^{(j)}\mid C_k),
 由\cref{proposition:ch11-条件独立等价}得 $x^{(i)}\perp x^{(j)}\mid C$。
 \end{proof}
 
+从图上看，以 $C$ 为条件阻塞了 $x^{(i)}$ 与 $x^{(j)}$ 之间在 $C$ 处尾尾相接的路径；把 $C$ 边缘化后该路径不再受阻，因此边缘密度一般不对各个分量分解。
+
 \begin{proposition}[边缘密度一般不可分解]\label{proposition:ch11-朴素Bayes边缘不分解}
 在\cref{definition:ch11-朴素Bayes}下，
 \begin{align}
@@ -348,7 +354,7 @@ p(C_k\mid\bm{x})=\frac{p(\bm{x}\mid C_k)\,p(C_k)}{p(\bm{x})},
 \end{align}
 其中 $p(\bm{x}\mid C_k)$ 由\eqref{align:ch11-朴素Bayes分解}给出，$p(\bm{x})$ 由\eqref{align:ch11-朴素Bayes边缘}给出。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch11-fig11-22-naive-bayes.png}
   \caption{用于分类的朴素 Bayes 模型的图示，以类标签 $C_k$ 为条件，假设观测向量 $\bm{x}=(x^{(1)},\cdots,x^{(L)})$ 中的元素是独立的。}
@@ -375,7 +381,7 @@ L(\theta,\pi)=\sum_{k=1}^{K}\Bigl\{\sum_{n:k_n=k}\ln p(\bm{x}_n\mid C_k;\theta_k
 \end{proof}
 
 \begin{remark}\label{remark:ch11-朴素Bayes}
-\cref{definition:ch11-朴素Bayes}是二元特征情形\cref{definition:ch05-朴素Bayes}的推广：$L$ 个类-条件密度可以取任意参数化，不限于 Bernoulli。当 $N_k=0$ 时先验的最大值不唯一，$\theta_k$ 也不由数据确定；此时最大似然解退化。条件独立假设很强，可能使类-条件密度的表示较差，但即使假设不精确成立，决策边界仍可能对类-条件密度的某些细节不敏感。
+\cref{definition:ch11-朴素Bayes}是二元特征情形\cref{definition:ch05-朴素Bayes}的推广：$L$ 个类-条件密度可以取任意参数化，不限于 Bernoulli。当 $N_k=0$ 时先验的最大值不唯一，$\theta_k$ 也不由数据确定；此时最大似然解退化。条件独立假设很强，可能使类-条件密度的表示较差，但即使假设不精确成立，决策边界仍可能对类-条件密度的某些细节不敏感。当输入空间维数 $D$ 较高时，在整个 $D$ 维空间中估计密度更加困难，条件独立假设能显著减少所需参数；输入向量同时含离散变量与连续变量时，这一模型也适用，因为各分量可以分别取 Bernoulli 分布、Gauss 分布等适当的分布。在融合不同来源的数据（如医疗诊断中的血液检测与皮肤图像）时也会用到这一模型（见第 5 章）。
 \end{remark}
 
 作为二维数据空间的例子，设 $\bm{x}=(x_1,x_2)$，两个类的类-条件密度都是轴对齐的 Gauss 密度，则
@@ -390,7 +396,7 @@ p(\bm{x})=\sum_{k=1}^{K}p(\bm{x}\mid C_k)\,p(C_k),
 \end{align}
 它是 Gauss 混合分布，一般不对 $x_1$ 与 $x_2$ 分解。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.86\textwidth]{ch11-fig11-23-naive-bayes-2d.png}
   \caption{用于二维数据空间的朴素 Bayes 模型图解：(a) 两个类中每个类的类-条件密度 $p(\bm{x}\mid C_k)$；(b) 边缘密度 $p(\bm{x})$，其中假设了相等的类先验概率 $p(C_1)=p(C_2)=0.5$。}
@@ -399,7 +405,7 @@ p(\bm{x})=\sum_{k=1}^{K}p(\bm{x}\mid C_k)\,p(C_k),
 
 \subsection{生成式模型}\label{subsection:ch11-生成式模型}
 
-许多机器学习应用是逆问题（\cref{definition:ch09-逆问题}）：存在产生数据的底层过程，目标是学习其逆过程。
+许多机器学习应用是逆问题（\cref{definition:ch09-逆问题}）：存在产生数据的底层过程，目标是学习其逆过程。对象的图像可以看作一个生成过程的输出：对象的类别从类别分布中选出，位置与方向从先验分布中选出，然后生成图像。给定大量已标记对象类别、位置与大小的图像，目标是训练模型，对新的未标记图像检测对象的类别、位置与大小。
 
 \begin{definition}[生成过程与生成式图模型]\label{definition:ch11-生成过程}
 设 $(G,p)$ 为有向图模型，$\sigma$ 为 $G$ 的拓扑排序。按 $\sigma$ 的顺序对 $i$ 依次从 $p(x_i\mid x_{\mathrm{pa}(i)})$ 采样 $x_i$，称此过程为模型的\textbf{生成过程}（generative process），也称\textbf{祖先采样}（ancestral sampling）。若模型按此方式解释并用于生成新样本，则称其为\textbf{生成式图模型}。
@@ -416,11 +422,15 @@ p(\bm{x})=\sum_{k=1}^{K}p(\bm{x}\mid C_k)\,p(C_k),
 若模型直接给出后验概率 $p(C_k\mid\bm{x})$ 而不给出类-条件密度，则称其为\textbf{判别式模型}；若模型给出先验类概率与类-条件密度，则称其为\textbf{生成式模型}。
 \end{definition}
 
+判别式方法直接对逆问题建模：用深度神经网络（如卷积网络）把图像映射为描述对象类别、位置与大小的输出。只要标记图像足够多，这种方法就能达到很高的准确率；但实践中未标记图像往往很多，而标记过程需要耗费大量人力，判别模型在训练中无法直接利用未标记图像。
+
+生成式方法先对数据生成过程建模，再计算其逆过程。训练后模型可以生成合成图像：先从学习到的先验分布中选择对象的类别、位置与大小，再从条件分布中抽取图像样本。
+
 \begin{remark}\label{remark:ch11-生成式}
-\cref{definition:ch11-判别式模型}与\cref{definition:ch05-判别概率模型,definition:ch05-生成概率模型}一致；本小节强调图结构：生成式图模型的箭头方向与生成步骤的顺序一致，因而表示观测数据的因果生成过程（Pearl, 1988）。原书还指出潜变量不必有物理解释，可以只为从简单组件构造复杂联合分布而引入。
+\cref{definition:ch11-判别式模型}与\cref{definition:ch05-判别概率模型,definition:ch05-生成概率模型}一致。图结构强调生成步骤的顺序：生成式图模型的箭头方向与生成步骤的顺序一致，因而表示观测数据的因果生成过程（Pearl, 1988）。潜变量不必有物理解释，引入它们可能只是为了从更简单的组件构造出更复杂的联合分布。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.40\textwidth]{ch11-fig11-24-image-generation.png}
   \caption{表示创建对象图像过程的图模型，对象所属的类（离散变量）与对象的位置和方向（连续变量）具有独立的先验概率，图像的概率分布取决于对象所属的类及其位置和方向。}
@@ -444,6 +454,8 @@ p(c,\bm{l},s,\bm{x})=p(c)\,p(\bm{l})\,p(s)\,p(\bm{x}\mid c,\bm{l},s).
 (ii) 取 $c,\bm{l}$ 独立且服从 $\operatorname{Bernoulli}(1/2)$，令 $\bm{x}=c\oplus\bm{l}$（例如 $\bm{x}$ 只记录异或结果），条件分布 $p(\bm{x}\mid c,\bm{l},s)$ 取对应的退化分布。则 $p(c=0,\bm{l}=0\mid\bm{x}=0)=1/2$，而 $p(c=0\mid\bm{x}=0)\,p(\bm{l}=0\mid\bm{x}=0)=1/4$，故 $c\not\perp\bm{l}\mid\bm{x}$。
 \end{proof}
 
+观测到图像使这些路径畅通。这与直觉一致：知道图像中对象所属的类别，可以提供确定对象位置与大小的相关信息。
+
 在未观测到图像时，类、位置、大小变量相互独立；观测到图像后这些路径被疏通，$c,\bm{l},s$ 不再独立。归一化流、变分自编码器与扩散模型也引入潜变量，用深度网络把简单 Gauss 分布变换为数据空间中的复杂分布（\cref{chapter:ch18-标准化流}、\cref{chapter:ch20-扩散模型}）。
 
 \subsection{马尔可夫毯}\label{subsection:ch11-Markov毯}
@@ -460,7 +472,7 @@ p(c,\bm{l},s,\bm{x})=p(c)\,p(\bm{l})\,p(s)\,p(\bm{x}\mid c,\bm{l},s).
 为节点 $i$ 的\textbf{马尔可夫毯}（Markov blanket），也称\textbf{马尔可夫边界}（Markov boundary）。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch11-fig11-25-markov-blanket.png}
   \caption{节点 $x_i$ 的马尔可夫毯由该节点的父节点、子节点和共父节点组成；以图中所有其余节点为条件时，节点 $x_i$ 的条件分布只取决于马尔可夫毯中的变量。}
@@ -489,7 +501,7 @@ p\bigl(x_i\mid x_{V\setminus\{i\}}\bigr)=\frac{p(x_V)}{\int p(x_V)\,\mathrm{d}x_
 \end{proof}
 
 \begin{remark}\label{remark:ch11-Markov毯}
-原书把马尔可夫毯描述为把节点 $x_i$ 与图中其余节点隔离开的最小节点集。\cref{proposition:ch11-马尔可夫毯隔离}证明它是隔离集，\cref{proposition:ch11-共父节点必要}说明去掉共父节点一般失效；“最小”的严格含义需在模型类上另行定义，原书未给出，本笔记不另立命题。
+马尔可夫毯可以看作把 $x_i$ 与图中其余节点隔离开的最小节点集。\cref{proposition:ch11-马尔可夫毯隔离}证明以它为条件时隔离成立。仅取父节点与子节点不够：相消解释表明，观测到子节点并不阻塞通往共父节点的路径，因此共父节点也必须包含在内（\cref{proposition:ch11-共父节点必要}）。
 \end{remark}
 
 \subsection{作为过滤器的图}\label{subsection:ch11-作为过滤器的图}
@@ -510,10 +522,10 @@ p\bigl(x_i\mid x_{V\setminus\{i\}}\bigr)=\frac{p(x_V)}{\int p(x_V)\,\mathrm{d}x_
 \end{theorem}
 
 \begin{remark}\label{remark:ch11-d分离定理}
-d 分离定理的证明见 Lauritzen (1996)；原书只陈述等价性，未给出证明。该定理把建模与检验联系起来：设计模型时可以从有向分解出发写出局部因子，检验模型时可以从条件独立性出发检查 d 分离。由该定理，从 d 分离得到的条件独立性适用于该图所描述的任何概率模型，无论变量是离散的、连续的还是二者的组合。
+d 分离定理的证明见 Lauritzen (1996)。该定理把建模与检验联系起来：设计模型时可以从有向分解出发写出局部因子，检验模型时可以从条件独立性出发检查 d 分离。由该定理，从 d 分离得到的条件独立性适用于该图所描述的任何概率模型，无论变量是离散的、连续的还是二者的组合。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.82\textwidth]{ch11-fig11-26-graph-as-filter.png}
   \caption{把有向图模型看作过滤器，概率分布 $p(\bm{x})$ 只有在满足有向分解特性时才能通过；将允许通过的所有可能分布 $p(\bm{x})$ 的集合记为 $\mathcal{D}_F$，而按 d 分离特性过滤得到的是同一个集合。}

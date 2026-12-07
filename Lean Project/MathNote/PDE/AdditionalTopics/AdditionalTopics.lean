@@ -29,10 +29,10 @@ import MathNote.PDE.Inequalities.HardyInequalityP
 
 ## 状态
 
-**零 `sorry`**：`rademacher`、`MemHs.mono`、`poly_weight_equiv`、
+**已证**：`rademacher`、`MemHs.mono`、`poly_weight_equiv`、
 `poincareInequality`、`poincareInequality_sharp`、`poincareInequality_ball`。
 
-**本轮新闭合的 3 条**（原 `sorry`）：
+**以下三条的说明（偏差登记 / 补充定理，保留）**：
 
 * `poincareInequality`：取 `C = 1`。关键观察是**右端 `wkpENorm p 1 U u` 已经含
   `‖u‖_{L^p(U)}` 这一项**（`wkpENorm` 按 `listsUpTo 1 = {[]} ∪ {[i]}` 求和，
@@ -50,7 +50,7 @@ import MathNote.PDE.Inequalities.HardyInequalityP
   `-1 + (1-1/p) + 1/p = 0`。**不需要**线段公式、也不需要零边界条件。
   与经典球 Poincaré 的差别：常数是 `2/r` 而非 `C·r`（后者右端只含 `Du`）。
 
-**2026-11-27 新增（`sorry`-free）**：截面微分学 `at_pd`（方向偏导）、`at_sect`（沿第一坐标
+**2026-11-27 新增**：截面微分学 `at_pd`（方向偏导）、`at_sect`（沿第一坐标
 的截面）、`at_pd_sect`（`∂_j(u(t,·)) = ∂_{j+1}u(t,·)`）、`at_sect_sub_eq_integral`
 （沿第一坐标的一维微积分基本定理）；以及**方体强 Poincaré（`C¹` 情形）全套**：
 `bmoAe_scube`（`[0,L]^n ⊆ (Fin n → ℝ)`）、`bmoAe_volume_scube`（`|Q| = L^n`）、
@@ -66,7 +66,7 @@ import MathNote.PDE.Inequalities.HardyInequalityP
 后者用 `|h s - h t| ≤ ⨍_{Q'} ∫_I |∂_0 u|`；`L` 因子在每一步恰好抵消）。
 这是 `memBMO_of_memW1n` 唯一真正分析缺口的**已证形式**。
 
-**`memBMO_of_memW1n`：已于 2026-11-27 闭合（零 `sorry`）**。实现见 §5.8「步骤 3」：
+**`memBMO_of_memW1n`：已于 2026-11-27 闭合**。实现见 §5.8「步骤 3」：
 `bmoAe_set_poincare_wn`（一般集合 `K` 上的步骤 2）、`bmoAe_cube_poincare_tcube`
 （平移方体）、`bmoAe_ball_subset_tcube`、`bmoAe_ball_volume`；常数
 `C = 2^n Σ_i ‖g_i‖_{L^n}/ω_n`（`ω_n = √π^n/Γ(n/2+1)`，与 `r` 无关）。
@@ -80,10 +80,10 @@ import MathNote.PDE.Inequalities.HardyInequalityP
 `poincareInequality_ball` 是弱形式（右端含 `‖u‖_{L^p(B)}` 且常数 2，
 `n ≥ 2` 时该项使小球的平均振荡界发散）；`poincareInequality_sharp` 需零边界
 `W^{1,n}_0`。证明强形式所需的 ACL 线段公式已就绪
-（`LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`，**零 `sorry`**）；
+（`LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`）；
 已核对的算术见该定理 docstring（阶梯路径 + 混合坐标换元，多重度 `(2r)²`，
 不需要极坐标/余面积公式）。`n = 1` 时另有更粗的初等论证，见该定理 docstring。
-**`hardyInequality`：已于 2026-11-28 闭合（零 `sorry`）**。证明在新文件
+**`hardyInequality`：已于 2026-11-28 闭合**。证明在新文件
 `HardyInequalityP.lean`（主定理 `hardyP_hardyInequality`）中，路线：
 
 1. `hardyP_eps_limit`：由 `HardyGeneralP.hardyP_eps_inequality` 令 `ε → 0`
@@ -109,9 +109,9 @@ import MathNote.PDE.Inequalities.HardyInequalityP
 
 并**严格证明两个方向**（`fs_memSobolev_implies_memWkpOn` 为 (⇐)，
 `fourierCharacterizationHk_forward` 为 (⇒)，`fourierCharacterizationHk` 为完整刻画），
-零 `sorry`。此处不再保留重复陈述。
+此处不再保留重复陈述。
 
-**`ae_differentiable`：已于 2026-11-27 闭合（零 `sorry`）。**
+**`ae_differentiable`：已于 2026-11-27 闭合。**
 
 原陈述按字面为假（`1_N` 反例：`N` 为稠密 `G_δ` 零测集），已修复为「存在 a.e. 相等的
 代表元几乎处处可微」。装配只用到两条已就绪的砖块：
@@ -131,7 +131,7 @@ import MathNote.PDE.Inequalities.HardyInequalityP
 由 `γ + n/p = 1` 得 `|w y| = o(‖y-x‖)`，即 `HasFDerivAt`。
 **不需要**二进半径/可数交、极坐标或余面积公式。
 
-**2026-11-27 新增（`sorry`-free）**：`bmoAe_ae_tendsto_lintegral_abs_sub_pow`
+**2026-11-27 新增**：`bmoAe_ae_tendsto_lintegral_abs_sub_pow`
 （`L^p` 的 Lebesgue 点定理，`ae_differentiable` 的关键砖块）及 4 条配套引理
 `bmoAe_div_le_of_le_mul`、`bmoAe_le_mul_of_div_le`、
 `bmoAe_locallyIntegrable_abs_sub_pow`、`bmoAe_abs_sub_pow_le`、
@@ -163,9 +163,10 @@ variable {n : ℕ}
 不需任何解析估计即可取 `C = 1`：由 `wkpENorm_ge_choose`（任一弱导数代表的
 `L^p` 半范数不超过 `wkpENorm`）作用于 `[]` 分量即可。
 
-经典（强）形式 `‖u‖_{L^p} ≤ C‖Du‖_{L^p}` 在本文件中作为紧随其后的
-`poincareInequality_sharp` 给出：`p < n` 情形由已证明的
-`sobolevIneq.w1p0_estimate`（取 `q = p ≤ p*`）直接得到，右端是
+经典（强）形式 `‖u‖_{L^p} ≤ C‖Du‖_{L^p}` 在本文件中分两支给出：
+`p < n` 由紧随其后的 `poincareInequality_sharp` 给出（用
+`sobolevIneq.w1p0_estimate`，取 `q = p ≤ p*`）；`p ≥ n`（`n ≥ 2`）由
+`poincareInequality_sharp_ge` 给出。两支的右端都是
 `sobolevIneq.weakGradENorm`（纯梯度项）。
 
 原始证明纲要（历史记录，供 `p ≥ n` 的强形式参考；注意右端是完整 `W^{1,p}` 范数
@@ -181,11 +182,13 @@ variable {n : ℕ}
    (ii) `w1p0_estimate` 的 `weakGradENorm` 与 `wkpENorm` 使用**不同**的 `MemWkpOn`
    证明项，需用弱导数 a.e. 唯一性对齐 `eLpNorm`。
 
-2. **`p ≥ n`（`n ≥ 2`）段**：取 `q₀ = np/(n+p) < n`（此时 `q₀* = p`，且 `p ≥ n`
-   保证 `q₀ ≥ 1`）。由 1 得 `‖u‖_{L^p} ≤ C‖Du‖_{L^{q₀}}`，再用 Hölder
+2. **`p ≥ n`（`n ≥ 2`）段（已建立）**：取 `q₀ = np/(n+p) < n`（此时 `q₀* = p`，
+   且 `p ≥ n` 保证 `q₀ ≥ 1`）；由 1 得 `‖u‖_{L^p} ≤ C‖Du‖_{L^{q₀}}`，再用 Hölder
    （`eLpNorm_le_eLpNorm_mul_rpow_measure_univ`，`U` 有界给 `volume U < ⊤`）得
-   `‖Du‖_{L^{q₀}} ≤ |U|^{1/q₀-1/p}‖Du‖_{L^p}`。缺：`MemWkp0On (ofReal q₀) 1 U u`
-   的**指数下降**引理（同一 `uₘ`/`g` 见证，`L^p` 收敛 + 有限测度 ⟹ `L^{q₀}` 收敛）。
+   `‖Du‖_{L^{q₀}} ≤ |U|^{1/q₀-1/p}‖Du‖_{L^p}`。这一步原先缺的**指数下降**引理已由
+   `MemWkp0On.mono_exponent` 给出（同一 `uₘ`/`g` 见证，`L^p` 收敛 + 有限测度
+   ⟹ `L^{q₀}` 收敛），梯度范数的 Hölder 比较由 `weakGradENorm_mono_exponent` 给出；
+   两者合起来即 `poincareInequality_sharp_ge`（常数允许依赖 `U`）。
 
 3. **`n = 1` 段**：此时恒有 `p ≥ 1 = n`，第 2 段的 `q₀ = p/(1+p) < 1` 越界，
    必须走一维直接论证：`u ∈ W^{1,p}_0(U)` 取逼近序列 `uₘ ∈ C_c^∞(U)`，
@@ -218,11 +221,21 @@ theorem poincareInequality [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hU
 `p ≤ p* = sobolevIneq.conjugateExponent n p`，由
 `sobolevIneq.conjugateExponent_gt_self`）即得。
 
-`p ≥ n` 的强形式不在此给出：此时 `p* ≤ p`，GNS 不能直接给出 `L^p` 估计，
-需要先做**指数下降**（取 `q₀ = np/(n+p) < n`，`q₀* = p`，把 `w1p0_estimate` 用于
-`MemWkp0On q₀ 1 U u`，再用 Hölder 从 `L^{q₀}` 升到 `L^p`），而指数下降引理
-（同一逼近序列，`L^p` 收敛 + 有限测度 ⟹ `L^{q₀}` 收敛）尚未建立；
-`n = 1` 是特殊情形（恒有 `p ≥ 1 = n`），须走一维牛顿–莱布尼茨直接论证。 -/
+`p ≥ n`（`n ≥ 2`）的强形式由紧随其后的 `poincareInequality_sharp_ge` 给出。此时
+`p* ≤ p`，GNS 不能直接给出 `L^p` 估计，须先做**指数下降**：取 `q₀ = np/(n+p) < n`，
+则 `q₀* = p`；把 `w1p0_estimate` 用于降指数后的成员 `MemWkp0On q₀ 1 U u`，再用
+Hölder 把右端从 `‖Du‖_{L^{q₀}}` 升回 `‖Du‖_{L^p}`。指数下降引理是
+`MemWkp0On.mono_exponent`（同一试验函数列，有限测度上 `L^p` 收敛 ⟹ `L^q` 收敛），
+梯度范数的 Hölder 比较是 `weakGradENorm_mono_exponent`。
+
+`n = 1` 是特殊情形（恒有 `p ≥ 1 = n`）：`q₀ = p/(1+p) < 1` 越界，GNS 路线失效。
+笔记的 `corollary:ch05-Poincare不等式` 假设 `n ≥ 2`，`n = 1` 不在该推论要求之内，
+本文件亦未展开一维牛顿–莱布尼茨论证。
+
+另注：§5.6 的主声明 `s06PoincareSharp`（`Ch05/S06j_Poincare.lean:103`）对 `q ≥ n`
+给出常数与 `U` 无关的尖锐版本，它改走「对试验函数列用 GNS 再取 Fatou 极限」的等价
+路线，不需要指数下降引理；本文件处在 `Ch05` 的上游（不能 import `Ch05/S06j`），
+故在 `AdditionalTopics` 层给出常数允许依赖 `U` 的版本。 -/
 theorem poincareInequality_sharp [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
     (hUo : IsOpen U) (hUb : Bornology.IsBounded U) {p : ℝ} (hp1 : 1 ≤ p) (hpn : p < n) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
@@ -234,6 +247,190 @@ theorem poincareInequality_sharp [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n)
   refine ⟨C, hC, fun u h => ?_⟩
   exact hCb u h p hp1 (le_of_lt (sobolevIneq.conjugateExponent_gt_self
     (lt_of_lt_of_le zero_lt_one hp1) hpn))
+
+
+/-- **指数下降**：有限测度区域上 `W^{k,p}_0` 对指数单调，`q ≤ p` 时
+`W^{k,p}_0(Ω) ⊆ W^{k,q}_0(Ω)`。
+
+证明是 `MemWkp0On` 定义的直接操作：定义自带试验函数列 `uₘ`，使得对每个 `|α| ≤ k`
+有 `D^α uₘ → D^α u` 于 `L^p(Ω)`；同一个 `uₘ` 在 `L^q(Ω)` 中也收敛，因为有限测度上
+`L^p ⊆ L^q`（`eLpNorm_le_eLpNorm_mul_rpow_measure_univ`：
+`‖f‖_{L^q} ≤ ‖f‖_{L^p}·|Ω|^{1/q-1/p}`），再用 `ε/|Ω|^{1/q-1/p}` 的
+`atTop` 刻画（`ENNReal.tendsto_atTop_zero`）取极限。
+
+`hq0 : q ≠ 0` 与 `hp : p ≠ ⊤` 只用于 `toReal` 的非退化性；应用中是有限正指数。 -/
+theorem MemWkp0On.mono_exponent {p q : ℝ≥0∞} {k : ℕ}
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    [IsFiniteMeasure (volume.restrict Ω)] (hpq : q ≤ p) (hq0 : q ≠ 0) (hp : p ≠ ⊤)
+    (h : MemWkp0On p k Ω u) : MemWkp0On q k Ω u := by
+  obtain ⟨h1, um, htest, happrox⟩ := h
+  refine ⟨h1.mono_exponent hpq, um, htest, fun α hα => ?_⟩
+  obtain ⟨g, hg, ht⟩ := happrox α hα
+  obtain ⟨gp, hgp, hgpLp⟩ := h1 α hα
+  have hg_eq : g =ᵐ[volume] gp := HasWeakDerivMulti.ae_eq hg hgp
+  have hfun : ∀ m, eLpNorm (fun x => iterDeriv (um m) α x - g x) p (volume.restrict Ω)
+      = eLpNorm (fun x => iterDeriv (um m) α x - gp x) p (volume.restrict Ω) := by
+    intro m
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [ae_restrict_of_ae hg_eq] with x hx
+    rw [hx]
+  have ht' : Filter.Tendsto (fun m => eLpNorm (fun x => iterDeriv (um m) α x - gp x) p
+      (volume.restrict Ω)) Filter.atTop (𝓝 0) := by
+    simpa only [hfun] using ht
+  have hcle : 0 ≤ 1 / q.toReal - 1 / p.toReal := by
+    have hqt : 0 < q.toReal := ENNReal.toReal_pos hq0 (ne_top_of_le_ne_top hp hpq)
+    have hpt : q.toReal ≤ p.toReal := ENNReal.toReal_mono hp hpq
+    have h1 : 1 / p.toReal ≤ 1 / q.toReal := one_div_le_one_div_of_le hqt hpt
+    linarith
+  set c : ℝ≥0∞ := (volume Ω) ^ (1 / q.toReal - 1 / p.toReal) with hcdef
+  have hbase : volume Ω ≠ ⊤ := by
+    rw [← Measure.restrict_apply_univ (μ := volume) Ω]
+    exact (IsFiniteMeasure.measure_univ_lt_top (μ := volume.restrict Ω)).ne
+  have hcfin : c ≠ ⊤ := by
+    rw [hcdef]
+    exact (ENNReal.rpow_lt_top_of_nonneg hcle hbase).ne
+  have hbound : ∀ m, eLpNorm (fun x => iterDeriv (um m) α x - gp x) q (volume.restrict Ω)
+      ≤ eLpNorm (fun x => iterDeriv (um m) α x - gp x) p (volume.restrict Ω) * c := by
+    intro m
+    have hmeas : AEStronglyMeasurable (fun x => iterDeriv (um m) α x - gp x)
+        (volume.restrict Ω) :=
+      ((contDiff_iterDeriv (htest m).contDiff α).continuous.aestronglyMeasurable).sub
+        hgpLp.aestronglyMeasurable
+    have hb := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := volume.restrict Ω)
+      (f := fun x => iterDeriv (um m) α x - gp x) hpq hmeas
+    simpa [Measure.restrict_apply_univ, hcdef] using hb
+  refine ⟨gp, hgp, ?_⟩
+  refine (ENNReal.tendsto_atTop_zero).mpr fun ε hε => ?_
+  by_cases hc0 : c = 0
+  · refine ⟨0, fun m _ => ?_⟩
+    calc eLpNorm (fun x => iterDeriv (um m) α x - gp x) q (volume.restrict Ω)
+        ≤ eLpNorm (fun x => iterDeriv (um m) α x - gp x) p (volume.restrict Ω) * c := hbound m
+      _ = 0 := by rw [hc0, mul_zero]
+      _ ≤ ε := zero_le
+  · obtain ⟨N, hN⟩ := (ENNReal.tendsto_atTop_zero).mp ht' (ε / c) (ENNReal.div_pos hε.ne' hcfin)
+    refine ⟨N, fun m hm => ?_⟩
+    calc eLpNorm (fun x => iterDeriv (um m) α x - gp x) q (volume.restrict Ω)
+        ≤ eLpNorm (fun x => iterDeriv (um m) α x - gp x) p (volume.restrict Ω) * c := hbound m
+      _ ≤ (ε / c) * c := mul_le_mul_left (hN m hm) c
+      _ = ε := ENNReal.div_mul_cancel hc0 hcfin
+
+/-- **弱梯度半范数的 Hölder 比较**：有限测度区域上 `q ≤ p` 时
+`‖Du‖_{L^q(Ω)} ≤ |Ω|^{1/q-1/p}‖Du‖_{L^p(Ω)}`，按 `sobolevIneq.weakGradENorm`
+（逐坐标 `eLpNorm` 之和）的口径陈述。
+
+两个成员性证明给出的弱导数代表只差一个零测集（`HasWeakDerivMulti.ae_eq`），
+故 `eLpNorm` 可直接比较；再对坐标求和并把常数提出。 -/
+theorem weakGradENorm_mono_exponent {p q : ℝ≥0∞}
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → ℝ}
+    [IsFiniteMeasure (volume.restrict Ω)] (hpq : q ≤ p)
+    (h : MemWkpOn p 1 Ω u) (hq : MemWkpOn q 1 Ω u) :
+    sobolevIneq.weakGradENorm q Ω u hq ≤
+      (volume Ω) ^ (1 / q.toReal - 1 / p.toReal) * sobolevIneq.weakGradENorm p Ω u h := by
+  simp only [sobolevIneq.weakGradENorm]
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have hq_i := (Classical.choose_spec (hq [i] (by simp))).1
+  have hp_i := (Classical.choose_spec (h [i] (by simp))).1
+  have hLp := (Classical.choose_spec (h [i] (by simp))).2
+  have hae : Classical.choose (hq [i] (by simp)) =ᵐ[volume]
+      Classical.choose (h [i] (by simp)) := HasWeakDerivMulti.ae_eq hq_i hp_i
+  have heq : eLpNorm (Classical.choose (hq [i] (by simp))) q (volume.restrict Ω)
+      = eLpNorm (Classical.choose (h [i] (by simp))) q (volume.restrict Ω) :=
+    eLpNorm_congr_ae (ae_restrict_of_ae hae)
+  rw [heq]
+  have hmeas : AEStronglyMeasurable (Classical.choose (h [i] (by simp)))
+      (volume.restrict Ω) := hLp.aestronglyMeasurable
+  have hb := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := volume.restrict Ω)
+    (f := Classical.choose (h [i] (by simp))) hpq hmeas
+  simpa [Measure.restrict_apply_univ, mul_comm] using hb
+
+/-- **Poincaré 不等式（强形式，`p ≥ n`，`n ≥ 2`）**：`W^{1,p}_0(U)` 上
+`‖u‖_{L^p(U)} ≤ C‖Du‖_{L^p(U)}`，右端只含**梯度**项（`sobolevIneq.weakGradENorm`）。
+
+对应笔记 `corollary:ch05-Poincare不等式`（`section-06.tex` 452–517 行）的
+`q ≥ n` 分支；该环境的主声明是 §5.6 的 `s06_poincareInequality` /
+`s06_poincareSharp`（`Ch05/S06j_Poincare.lean`），本条是 `AdditionalTopics` 层的
+独立重证（常数允许依赖 `U`）：
+
+* `q₀ := np/(n+p)`，则 `1 ≤ q₀ < n`、`q₀* = p`（`hden`、`hq1`、`hq_lt_n`、`hconj`）；
+* 指数下降：`MemWkp0On.mono_exponent` 给出 `u ∈ W^{1,q₀}_0(U)`；
+* GNS：`sobolevIneq.w1p0_estimate` 取目标指数 `q = p = q₀*`，得
+  `‖u‖_{L^p} ≤ C₁‖Du‖_{L^{q₀}}`；
+* Hölder：`weakGradENorm_mono_exponent` 把 `‖Du‖_{L^{q₀}}` 升到 `‖Du‖_{L^p}`，
+  因子 `|U|^{1/q₀-1/p}` 吸收进常数。
+
+`n = 1` 不在本条范围（GNS 要求 `q₀ < n`，而 `n = 1` 时 `q₀` 必小于 1）；
+笔记的该推论本身也要求 `n ≥ 2`。 -/
+theorem poincareInequality_sharp_ge [NeZero n] (hn : 2 ≤ n)
+    {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U) (hUb : Bornology.IsBounded U)
+    {p : ℝ} (hp1 : 1 ≤ p) (hpn : (n : ℝ) ≤ p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
+      (h : MemWkp0On (ENNReal.ofReal p) 1 U u),
+      eLpNorm u (ENNReal.ofReal p) (volume.restrict U) ≤
+        ENNReal.ofReal C *
+          sobolevIneq.weakGradENorm (ENNReal.ofReal p) U u h.toMemWkpOn := by
+  classical
+  have hnR : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
+  have hp0 : (0 : ℝ) < p := lt_of_lt_of_le zero_lt_one hp1
+  have hden : (0 : ℝ) < (n : ℝ) + p := by linarith
+  have hnm1 : (1 : ℝ) ≤ (n : ℝ) - 1 := by linarith
+  have hpm1 : (1 : ℝ) ≤ p - 1 := by linarith
+  have hprod : (1 : ℝ) ≤ ((n : ℝ) - 1) * (p - 1) := by
+    calc (1 : ℝ) = 1 * 1 := by ring
+      _ ≤ ((n : ℝ) - 1) * (p - 1) :=
+          mul_le_mul hnm1 hpm1 (by linarith) (by linarith)
+  set q : ℝ := (n : ℝ) * p / ((n : ℝ) + p) with hqdef
+  have hq1 : 1 ≤ q := by
+    rw [hqdef, le_div_iff₀ hden]
+    nlinarith [hprod]
+  have hq_lt_n : q < (n : ℝ) := by
+    rw [hqdef, div_lt_iff₀ hden]
+    nlinarith [hn0]
+  have hqp : q ≤ p := by
+    rw [hqdef, div_le_iff₀ hden]
+    nlinarith [hp0]
+  have hq0 : (0 : ℝ) < q := lt_of_lt_of_le zero_lt_one hq1
+  have hconj : sobolevIneq.conjugateExponent n q = p := by
+    rw [sobolevIneq.conjugateExponent, hqdef]
+    field_simp
+    ring_nf
+    simp [hn0.ne']
+  haveI : IsFiniteMeasure (volume.restrict U) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hUb.measure_lt_top⟩
+  obtain ⟨C, hC, hCb⟩ := sobolevIneq.w1p0_estimate (n := n) hq1 hq_lt_n hUo hUb
+  set c : ℝ := (volume U).toReal ^ (1 / q - 1 / p) with hcdef
+  have hc0 : 0 ≤ c := Real.rpow_nonneg ENNReal.toReal_nonneg _
+  refine ⟨C * c, mul_nonneg hC hc0, fun u h => ?_⟩
+  have hqmem : MemWkp0On (ENNReal.ofReal q) 1 U u :=
+    MemWkp0On.mono_exponent (ENNReal.ofReal_le_ofReal hqp)
+      (ENNReal.ofReal_pos.mpr hq0).ne' ENNReal.ofReal_ne_top h
+  have h1 : eLpNorm u (ENNReal.ofReal p) (volume.restrict U) ≤
+      ENNReal.ofReal C * sobolevIneq.weakGradENorm (ENNReal.ofReal q) U u hqmem.toMemWkpOn :=
+    hCb u hqmem p hp1 (le_of_eq hconj.symm)
+  have h2 : sobolevIneq.weakGradENorm (ENNReal.ofReal q) U u hqmem.toMemWkpOn ≤
+      ENNReal.ofReal c * sobolevIneq.weakGradENorm (ENNReal.ofReal p) U u h.toMemWkpOn := by
+    have hh := weakGradENorm_mono_exponent (n := n) (Ω := U) (u := u)
+      (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
+      (ENNReal.ofReal_le_ofReal hqp) h.toMemWkpOn hqmem.toMemWkpOn
+    rw [ENNReal.toReal_ofReal hq0.le, ENNReal.toReal_ofReal hp0.le] at hh
+    have hexp : 0 ≤ 1 / q - 1 / p := by
+      have h1 : 1 / p ≤ 1 / q := one_div_le_one_div_of_le hq0 hqp
+      linarith
+    have hbase : volume U = ENNReal.ofReal (volume U).toReal :=
+      (ENNReal.ofReal_toReal hUb.measure_lt_top.ne).symm
+    rw [hbase, ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hexp] at hh
+    simpa only [hcdef] using hh
+  calc eLpNorm u (ENNReal.ofReal p) (volume.restrict U)
+      ≤ ENNReal.ofReal C * sobolevIneq.weakGradENorm (ENNReal.ofReal q) U u hqmem.toMemWkpOn := h1
+    _ ≤ ENNReal.ofReal C * (ENNReal.ofReal c *
+          sobolevIneq.weakGradENorm (ENNReal.ofReal p) U u h.toMemWkpOn) :=
+        mul_le_mul_right h2 (ENNReal.ofReal C)
+    _ = ENNReal.ofReal (C * c) *
+          sobolevIneq.weakGradENorm (ENNReal.ofReal p) U u h.toMemWkpOn := by
+        rw [ENNReal.ofReal_mul hC]
+        ring
+
 
 /-- **球上的 Poincaré 不等式**（`theorem:ch05-球Poincare`）。
 
@@ -255,8 +452,8 @@ theorem poincareInequality_sharp [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n)
 
 因此 `C = 2/r`（`2/r · r = 2`）。注意常数依赖于 `r`，这与经典陈述
 `‖u - (u)_B‖_{L^p} ≤ C r ‖Du‖_{L^p}` 中的 `C r` 不同——后者（右端只含 `Du`）才是
-真正的 Poincaré 型估计，其证明所需的「沿线段的中值公式」
-（`LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`）目前仍是 `sorry`。 -/
+真正的 Poincaré 型估计。其强形式（右端只含 `Du`）由 `Ch05/S08j_BallHardy.lean` 的 `ch05_ballPoincareInequality`
+证明，见 `Ch05/ENV_AUDIT.md` §8 #3。 -/
 theorem poincareInequality_ball [NeZero n] {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤)
     {x : EuclideanSpace ℝ (Fin n)} {r : ℝ} (hr : 0 < r) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : EuclideanSpace ℝ (Fin n) → ℝ)
@@ -370,7 +567,7 @@ def MemBMO (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
 
 /-! ## 方体上的强 Poincaré 不等式：已就绪的基础设施
 
-本节为 `memBMO_of_memW1n`（`theorem:W1n嵌入BMO`）准备两条**零 `sorry`** 的砖块：
+本节为 `memBMO_of_memW1n`（`theorem:W1n嵌入BMO`）准备两条砖块：
 
 * `bmoAe_scube`、`bmoAe_volume_scube`、`bmoAe_setIntegral_scube_split` 等：
   标准方体 `[0,L]^n ⊆ (Fin n → ℝ)` 上的 Tonelli/Fubini 分解（沿第一个坐标拆开），
@@ -378,12 +575,12 @@ def MemBMO (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
 * `at_pd`、`at_sect`、`at_pd_sect`、`at_sect_sub_eq_integral` 等：
   截面的方向导数链式法则 `∂_j(u(t,·)) = ∂_{j+1}u(t,·)` 与沿第一个坐标的一维微积分基本定理。
 
-**本节的成果（零 `sorry`）**：方体强 Poincaré 的 `C¹` 情形 `bmoAe_cube_poincare_c1`
+**本节的成果**：方体强 Poincaré 的 `C¹` 情形 `bmoAe_cube_poincare_c1`
 （证明见下），即 `∫_Q |u - ⨍_Q u| ≤ L Σ_i ∫_Q |∂_i u|`，`Q = [0,L]^n`。
 
 **`memBMO_of_memW1n` 的三步计划**（陈述本身已核实为真，`n = 1` 亦真）：
 
-**进度（2026-11-27）**：步骤 (a)(b)(c) 全部完成（零 `sorry`）。(a) 由 §5.8「步骤 1」
+**进度（2026-11-27）**：步骤 (a)(b)(c) 全部完成。(a) 由 §5.8「步骤 1」
 的 `bmoAe_cube_poincare_euclid`；(b) 由「步骤 2」的 `bmoAe_set_poincare_wn`（一般
 集合 `K` 的版本）与 `bmoAe_cube_poincare_wn`；(c) 由「步骤 3」的
 `bmoAe_cube_poincare_tcube`（平移方体）、`bmoAe_ball_subset_tcube`（球包含于方体）
@@ -570,7 +767,7 @@ theorem at_sect_sub_eq_integral {u : (Fin (n + 1) → ℝ) → ℝ} (hu : ContDi
 /-! ## 方体上的强 Poincaré 不等式（`C¹` 情形）
 
 以下 `bmoAe_*` / `at_*` 砖块把 `bmoAe_cube_poincare_c1`（方体 `[0,L]^n` 上的强 Poincaré
-不等式 `∫_Q |u - ⨍_Q u| ≤ L Σ_i ∫_Q |∂_i u|`，`u` 为 `C¹`）完整证出（零 `sorry`）。
+不等式 `∫_Q |u - ⨍_Q u| ≤ L Σ_i ∫_Q |∂_i u|`，`u` 为 `C¹`）完整证出。
 证明对方体维数归纳：沿第一坐标把 `u` 与 `⨍_Q u` 之差拆成「截面振荡 + 截面均值的振荡」，
 前者用归纳假设逐截面估计，后者用 `|h s - h t| ≤ ⨍_{Q'} ∫_I |∂_0 u|` 估计；
 每一步的 `L` 因子恰好抵消。
@@ -1946,7 +2143,7 @@ theorem bmoAe_ball_volume [NeZero n] (x : EuclideanSpace ℝ (Fin n)) {r : ℝ} 
 set_option maxHeartbeats 2000000 in
 /-- **`W^{1,n}` 嵌入 `BMO`**（`theorem:W1n嵌入BMO`）。
 
-**状态（2026-11-27）**：**已闭合（零 `sorry`）**。原缺口只有**一条**引理，即球上
+**状态（2026-11-27）**：**已闭合**。原缺口只有**一条**引理，即球上
 「带均值、右端只含 `Du`」的强 Poincaré 不等式；实现见 §5.8「步骤 3」。
 
 `∫_B |u - (u)_B| ≤ C r ∫_B |Du|`（`B = B(x,r)`，常数与 `r` 无关）。
@@ -1971,7 +2168,7 @@ set_option maxHeartbeats 2000000 in
 
 **强形式的可行路线**（所需砖块已全部就绪）：对 `x, y ∈ B`，沿「阶梯路径」
 （逐坐标从 `x` 走到 `y`）用 ACL 线段公式
-`LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv`（**零 `sorry`**）得
+`LineIntegral.lineIntegral_sub_eq_integral_of_hasWeakDeriv` 得
 
 `|u(x) - u(y)| ≤ Σ_i ∫_{seg_i} |g_i|`（`g_i` 为沿方向 `i` 的弱导数）。
 
@@ -2022,11 +2219,11 @@ set_option maxHeartbeats 2000000 in
   真正的工作量在于：（a）定义 `u_k` 并证明其可测与 `u_k → u`；
   （b）对每个 `k` 用一维牛顿–莱布尼兹与 Fubini 得
   `∫_Q |u_k - u_{k+1}| ≤ L ∫_Q |g_k|`；（c）磨光过渡与 `weakGradENorm` 对齐。
-  估计需 400–800 行。
+  工作量不小。
 
 注意：**不需要**极坐标、余面积公式或 Riesz 势的精确形式，只需 `B × B` 上的 Fubini；
-这正是 `p = n`（临界指数）下 `W^{1,n} ↪ BMO` 相对容易的一面的来源。剩余工作全是
-簿记：`B × B` 上的 Fubini、`u` 的弱导数代表的对齐（`HasWeakDerivMulti.ae_eq`）、
+这正是 `p = n`（临界指数）下 `W^{1,n} ↪ BMO` 相对容易的一面的来源。当时剩下的
+工作全是簿记：`B × B` 上的 Fubini、`u` 的弱导数代表的对齐（`HasWeakDerivMulti.ae_eq`）、
 以及把 `Σ_i‖g_i‖_{L^n}` 换成 `weakGradENorm`/`wkpENorm` 那一侧的对齐。
 
 **关于 `n = 1`**：结论为真，且有更粗的初等论证
@@ -2488,14 +2685,13 @@ theorem bmoAe_forall_le_of_ae {f : EuclideanSpace ℝ (Fin n) → ℝ} {K : ℝ}
   不连续则不可微，所以 `u` **处处**不可微。
 问题出在代表元：`MemWkpOn` 只约束 a.e. 等价类，而「可微」是逐点性质。
 
-**证明缺口（修复后陈述，为真；缺两步）**
+**原证明缺口（修复后陈述为真；下列两步当时缺失，后已补齐）**
 
 **(1) 连续代表元。** `p > n` 时 `u` 有 `v =ᵐ u` 且 `v` 连续（实为 `C^{0,1-n/p}`）。
 库内没有对 `Set.univ` 可直接调用的包装：`sobolevIneq.morrey` 只覆盖 `ContDiff` 的
 `u`；`sobolevIneq.w1p_bounded_estimate` 需 `HasExtension p 1 U`，而它对 `U = univ`
 为**假**（`W^{1,p}(ℝⁿ)` 含非紧支撑函数，见 `SobolevInequality.lean` 末的说明）；
-`sobolevIneq.general_sobolev_gt`（`k = 1` 时正好给出 `MemCkGamma 0 γ univ v`）仍为
-`sorry`，且该文件属并发范围。
+`sobolevIneq.general_sobolev_gt`（`k = 1` 时正好给出 `MemCkGamma 0 γ univ v`）当时仍未证明。
 **可在本文件内自建的路线**：取磨光 `v_ε = mollify u`（`C^∞`）；对差
 `v_ε - v_δ` 用 `sobolevIneq.morrey` 的 `supNormOn` 估计
 `‖v_ε-v_δ‖_{L^∞} ≤ C(‖v_ε-v_δ‖_{L^p} + ‖∇v_ε-∇v_δ‖_{L^p})`，
@@ -2520,15 +2716,15 @@ Lebesgue 点（`VitaliFamily.ae_tendsto_average_norm_sub`，a.e. `x` 成立）�
 注意：仅「a.e. 等于连续函数」**不能**推出「该代表元 a.e. 可微」（上面 `1_N` 的例子
 就是 a.e. 等于 `0` 但处处不可微），故必须对连续代表元本身作上述 (2) 的论证。
 
-**2026-11-27 状态更新：上述两个缺口已不再是缺口，只剩纯装配工作。**
+**2026-11-27 状态更新：上述两个缺口已补齐。**
 
 * 缺口 (1) **已消除**：`si_morrey_global`（`SobolevInequality.lean`，
-  `sorry`-free）直接给出 `p > n`、`u ∈ W^{1,p}(ℝⁿ)` 时的连续代表元 `v =ᵐ u`
+  ）直接给出 `p > n`、`u ∈ W^{1,p}(ℝⁿ)` 时的连续代表元 `v =ᵐ u`
   与逐点 Hölder 估计，无需再走「磨光 + 一致收敛」路线。
 * 缺口 (2) 的**关键砖块已在本文件证明**：`bmoAe_ae_tendsto_lintegral_abs_sub_pow`
   （`L^p` 的 Lebesgue 点定理：`⨍_{B(x,r)} |g y - g x|^p → 0`），
   由此得 `‖g - g x‖_{L^p(B(x,ρ))} = o(ρ^{n/p})`。
-* **剩余工作（无新的解析输入，只有簿记）**：
+* **当时的剩余工作（无新的解析输入，只有簿记）**：
   (a) 把 `MemWkpOn` 从 `univ` 局部化到球（`MemWkpOn.mono_set`），
       并把「a.e. 相等」搬运过去（`HasWeakDeriv.congr`）；
   (b) 减去仿射函数 `L_x(y) = v x + g(x)·(y-x)`：其弱导数为常数 `g(x)`
@@ -2543,7 +2739,7 @@ Lebesgue 点（`VitaliFamily.ae_tendsto_average_norm_sub`，a.e. `x` 成立）�
       由 `γ + n/p = 1` 得 `|v y - v x - g(x)·(y-x)| = o(ρ)`，
       即 `HasFDerivAt v (∑ i, g_i(x) • dualBasis n i) x`（`hasFDerivAt_iff_isLittleO_nhds_zero`）。
 
-**2026-11-27 已闭合（零 `sorry`）**：上述 (a)–(e) 全部实现。实际实现比原计划更短：
+**2026-11-27 已闭合**：上述 (a)–(e) 全部实现。实际实现比原计划更短：
 不需要「二进半径 + 可数交」，直接对**每个**半径 `r = ρ` 用一次 `morrey_local`
 （球 `B(x,2ρ)` 单调，故 `y ∈ B(x,ρ) ⊆ B(x,2ρ)` 时可直接取 `r = 2ρ`），
 再用新增的 `bmoAe_forall_le_of_ae`（连续函数 + 开球上 a.e. 的闭条件 ⟹ 处处成立）
@@ -3043,7 +3239,7 @@ theorem rademacher [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOp
 
 （右端是完整 `wkpENorm`，含 `‖u‖_{L^p}` 项；否则 `u ≡ 1` 即反例。）
 
-**证明缺口**（`TODO(proof)`）：标准路线（Evans §5.8.2）分两步，都不需要极坐标：
+**证明路线**：标准路线（Evans §5.8.2）分两步，都不需要极坐标：
 1. **全空间 Hardy 不等式**：对 `u ∈ C_c^∞(ℝⁿ)`（`u ≥ 0`），在散度定理中取向量场
    `x|x|^{-p}`：`div(x|x|^{-p}) = (n-p)|x|^{-p}`，得
    `(n-p)∫ u^p |x|^{-p} = -∫ ∇(u^p)·x|x|^{-p} = -p∫ u^{p-1}|x|^{-p} x·∇u`，
@@ -3052,13 +3248,13 @@ theorem rademacher [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOp
    `χu ∈ W^{1,p}_0(B(0,1))`（用 `HasWeakDeriv.mul_left` 与 `MemWkp0On` 的逼近序列），
    对 `χu` 用第 1 步；在 `{|x| > \frac{1}{2}}` 上 `|x|^{-p} ≤ 2^p`，故
    `‖u/|x|‖_{L^p(B)} ≤ C(‖Du‖_{L^p} + ‖u‖_{L^p})`。
-**主要缺口（2026-11-28 复核，仍未关）**：第 1 步的散度定理/分部积分目前只有 `C¹`
+**当时的缺口（已由 `HardyGeneralP.lean` 关闭）**：第 1 步的散度定理/分部积分目前只有 `C¹`
 版本（`BoundaryTools.bnd_halfspace_divergence`）；对 `W^{1,p}_0` 需先用试验函数逼近
 （`MemWkp0On` 的定义即给逼近序列），再对权 `|x|^{-p}`（`p < n` 时在 `B` 上可积）
 用控制收敛把分部积分过极限。此外还要 `u ≥ 0 ⟹ ∇(u^p)` 与弱导数的相容性
 （`u^p` 的弱导数链式法则）。
 
-复核后的精确阻塞（按重要性排序）：
+当时复核出的阻塞（均已关闭，按重要性排序）：
 
 * **`p = 2` 的全空间情形已经闭合**，见 `Exercises.exercise12_hardy`（`n ≥ 3`、
   `MemWkpOn 2 1 univ`、右端是 `(wkpENorm 2 1 univ u)²`）。但它的路线
@@ -3080,7 +3276,7 @@ theorem rademacher [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOp
   （球面通量估计本库尚无）。
 
 **2026-11-28 复核（新增 `HardyGeneralP.lean`）**：确认「已有 `L²` 引擎推不出 `p > 2`」，
-并交付两块与 `p` 无关的散度定理砖块（`HardyGeneralP.lean`，均零 `sorry`）：
+并交付两块与 `p` 无关的散度定理砖块（`HardyGeneralP.lean`）：
 
 * `hardyP_integral_fderiv_single_eq_zero`：**全空间散度定理** `∫ ∂ᵢf = 0`（`f ∈ C_c^∞(ℝⁿ)`），
   **去掉了** `Hardy.integral_fderiv_single_eq_zero` 中的 `hδ`（「`f` 在原点附近为零」）假设，
@@ -3102,7 +3298,7 @@ theorem rademacher [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOp
 `∫(u/|x|)^{p-2}|Du|²`（`p-2 < 0`）所需的是**反向** Hölder，不成立。
 **结论**：`1 ≤ p < n` 全域只能走 `x|x|^{-p}` 散度定理路线（下述三步）。
 
-**剩余缺口（精确）**：
+**当时定位的缺口（精确）（已于 2026-11-28 全部关闭）**：
 
 1. `V_i = u^p φ_ε x_i` 的 Leibniz 法则与散度恒等式
    `∑ᵢ∂ᵢVᵢ = p u^{p-1}(x·Du)φ_ε + u^p((n-p)‖x‖² + nε²)(‖x‖²+ε²)^{-p/2-1}`；
@@ -3116,7 +3312,7 @@ theorem rademacher [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOp
    再用 `MemWkp0On.exists_testFunction_approx` + Fatou；`{|x| ≥ \frac{1}{2}}` 上用 `|x|^{-p} ≤ 2^p`。
 
 **2026-11-28 已闭合**：上述缺口全部清除，实现见 `HardyInequalityP.lean`
-（主定理 `hardyP_hardyInequality`，零 `sorry`，只依赖
+（主定理 `hardyP_hardyInequality`，只依赖
 `propext, Classical.choice, Quot.sound`）。四步分别对应
 `hardyP_eps_limit`（`ε → 0`）、`hardyP_holder_step` + `hardyP_fullspace_contDiff`
 （Hölder + 除法）、`hardyP_fullspace_memWkp`（磨光 + Fatou）、
@@ -3157,7 +3353,7 @@ mathlib v4.36 自带 `Mathlib/Analysis/Distribution/Sobolev.lean` 的 Bessel 位
 （`TemperedDistribution.besselPotential`、`TemperedDistribution.MemSobolev`、
 `MemSobolev.lineDerivOp`、`MemSobolev.fourierMultiplierCLM_of_bounded` 等），因此下面这个
 以参数 `𝓕` 和公理化的 `IsFourierTransform` 陈述的版本应当替换为 `MemSobolev` 版本。
-已在 `FourierSobolev.lean` 中严格证明的部分（无 `sorry`）：
+已在 `FourierSobolev.lean` 中严格证明的部分：
 
 * 弱导数 ↔ 分布导数的桥接：
   `FourierSobolev.hasWeakDeriv_iff_lineDerivOp`，
@@ -3168,8 +3364,7 @@ mathlib v4.36 自带 `Mathlib/Analysis/Distribution/Sobolev.lean` 的 Bessel 位
 * `H^k` 的 Fourier 刻画的 **(⇐) 方向**：
   `fs_memSobolev_implies_memWkpOn`，即 `MemSobolev k 2 (u : 𝓢') → MemWkpOn 2 k univ u`。
 
-剩余的 (⇒) 方向（`MemWkpOn 2 k univ u → MemSobolev k 2 (u : 𝓢')`）需对偶数/奇数 `k`
-分别给出 `(1+‖ξ‖²)^{k/2}` 的有界可测符号分解，细节见 `FourierSobolev.lean` 文件头。 -/
+两个方向均已在 `FourierSobolev.lean` 中证明（`fourierCharacterizationHk`）。 -/
 
 /-! **`H^k` 的 Fourier 刻画（已迁移到 `FourierSobolev.lean`）**
 
@@ -3177,7 +3372,7 @@ mathlib v4.36 自带 `Mathlib/Analysis/Distribution/Sobolev.lean` 的 Bessel 位
 `TemperedDistribution.MemSobolev` 对接。现按上面的 `TODO(statement fixed)` 改用
 `MemSobolev` 框架重述并证明，见 `FourierSobolev.fourierCharacterizationHk`：
 `u ∈ W^{k,2}(ℝⁿ) ↔ TemperedDistribution.MemSobolev k 2 (u : 𝓢')`
-（两个方向均已严格证明，零 `sorry`）。 -/
+（两个方向均已严格证明）。 -/
 
 
 /-- **`H^k` 与多项式权**（`lemma:多项式等价`）：权函数 `(1+|ξ|²)^{k/2}` 与

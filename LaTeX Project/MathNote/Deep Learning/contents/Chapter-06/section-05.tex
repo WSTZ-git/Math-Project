@@ -6,28 +6,30 @@
 
 \section{混合密度网络}\label{section:ch06-混合密度网络}
 
+到目前为止，我们已经讨论了输出表示简单概率分布的神经网络，包括连续变量的 Gauss 分布以及离散变量的二元分布。在本节中，我们将展示神经网络如何通过将网络的输出视为更复杂分布（如 Gauss 混合分布）的参数来表示更一般的条件概率。这样的网络称为混合密度网络（mixture density network）；下面定义相关的误差函数和相应的输出单元激活函数。
+
 \subsection{机器人运动学示例}\label{subsection:ch06-机器人运动学示例}
+
+监督学习的目标是建模条件分布 $p(t\mid\boldsymbol{x})$。对于许多简单的回归问题，选择 Gauss 分布较为常见。然而，实际的机器学习问题往往具有明显的非 Gauss 分布特征。例如，在分布可能是多模态的逆问题（inverse problem）中，Gauss 假设可能导致非常糟糕的预测。作为逆问题的简单说明，考虑\cref{figure:ch06-机械臂}所示的机械臂运动学。
 
 \begin{definition}[正问题与逆问题]\label{definition:ch06-正逆问题}
 设 $\Theta\subseteq\mathbb{R}^{m}$，$\mathcal{X}\subseteq\mathbb{R}^{n}$，$F:\Theta\to\mathcal{X}$ 为映射。称由 $\boldsymbol{\theta}\in\Theta$ 计算 $\boldsymbol{x}=F(\boldsymbol{\theta})$ 的问题为\textbf{正问题}（forward problem）；称给定 $\boldsymbol{x}\in\mathcal{X}$ 求 $\boldsymbol{\theta}\in\Theta$ 使 $F(\boldsymbol{\theta})=\boldsymbol{x}$ 的问题为\textbf{逆问题}（inverse problem），称 $F^{-1}(\boldsymbol{x})=\{\boldsymbol{\theta}\in\Theta:F(\boldsymbol{\theta})=\boldsymbol{x}\}$ 为逆问题的解集。
 \end{definition}
 
-\begin{remark}
-正问题通常对应物理系统中的因果关系，并且通常具有唯一解；若正问题涉及多对一映射，则逆问题将有许多解，例如多种不同疾病可能导致相同的症状。\cref{figure:ch06-机械臂}的机械臂运动学是逆问题的简单说明：正问题在给定关节角度时求末端执行器的位置，具有唯一解；逆问题在给定末端执行器位置时求关节角度，有两个解（\cref{exercise:ch06-16}）。运动学由几何方程定义时多模态性显而易见；许多机器学习问题中多模态的存在却可能不明显，特别是涉及高维空间的问题。
-\end{remark}
+正问题（forward problem）涉及在给定关节角度的情况下找到末端执行器的位置，并具有唯一解。然而在实践中，我们希望将末端执行器移动到特定位置；为此必须设置适当的关节角度，即求解一个逆问题，该问题有两个解（\cref{exercise:ch06-16}）。
 
-\begin{figure}[htbp]
+正问题通常对应于物理系统中的因果关系，并且通常具有唯一解。例如，人体的特定症状可能是由于存在特定疾病引起的。然而，在机器学习中，我们通常需要求解一个逆问题，例如尝试在给定一组症状的情况下预测疾病的存在。如果正问题涉及多对一映射，则逆问题将具有许多解；例如多种不同疾病可能导致相同的症状。在机器人运动学中，运动学由几何方程定义，其多模态性显而易见。然而，在许多机器学习问题中，多模态的存在可能不太明显，特别是涉及高维空间的问题。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{ch06-fig6-16-robot.png}
-\caption{双连杆机械臂的正运动学 (a) 与逆运动学 (b)：给定末端执行器的笛卡儿坐标 $(x_{1},x_{2})$，关节角 $(\theta_{1},\theta_{2})$ 有两组解。}
+\caption{双连杆机械臂的正运动学 (a) 与逆运动学 (b)：末端执行器的笛卡儿坐标由关节角与连杆长度唯一确定；给定末端执行器坐标，关节角有两组解，分别对应“肘部向上”与“肘部向下”。}
 \label{figure:ch06-机械臂}
 \end{figure}
 
-\begin{remark}
-一个可把多模态性可视化的小问题：在区间 $(0,1)$ 上均匀采样变量 $x$，得到一组值 $\{x_{n}\}$；计算 $x_{n}+0.3\sin(2\pi x_{n})$ 并加上在区间 $(-0.1,0.1)$ 上均匀采样产生的噪声，得到相应的目标值 $t_{n}$。\cref{figure:ch06-逆问题数据}给出正问题与逆问题的数据集，以及通过最小化平方和误差函数得到的两层神经网络（$6$ 个隐藏单元、一个线性输出单元）的结果；最小二乘对应于 Gauss 假设下的最大似然，它对该正问题是很好的模型，但对高度非 Gauss 的逆问题是极差的模型。
-\end{remark}
+下面考虑一个简单的小问题，它可以很容易实现多模态的可视化。该问题的数据是通过在区间 $(0,1)$ 上均匀采样变量 $x$ 而产生的，得到一组值 $\{x_{n}\}$。通过计算函数 $x_{n}+0.3\sin(2\pi x_{n})$，然后添加在区间 $(-0.1,0.1)$ 上均匀采样时产生的噪声，得到相应的目标值 $t_{n}$。\cref{figure:ch06-逆问题数据}显示了正问题和逆问题的数据集，以及通过最小化平方和误差函数得到的两层神经网络的结果，该网络具有 $6$ 个隐藏单元和一个线性输出单元。最小二乘法对应于 Gauss 假设下的最大似然。可以看到，它对于正问题是一个很好的模型，但它对于高度非 Gauss 性的逆问题却是一个很差的模型。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.80\textwidth]{ch06-fig6-17-inverse.png}
 \caption{左图为简单的正问题的数据集与两层网络的最小平方和拟合（红色曲线），右图为交换 $x$ 与 $t$ 的角色所得的逆问题数据及同样训练的网络的拟合结果。}
@@ -35,6 +37,10 @@
 \end{figure}
 
 \subsection{条件混合分布}\label{subsection:ch06-条件混合分布}
+
+我们想要找到建模条件概率分布的一般框架。这可以通过使用专为建模 $p(\boldsymbol{t}\mid\boldsymbol{x})$ 设计的混合模型来实现，其中混合系数和分量密度都是输入向量 $\boldsymbol{x}$ 的灵活函数，从而得到混合密度网络。对于任何给定的 $\boldsymbol{x}$ 值，混合模型为建模条件密度函数 $p(\boldsymbol{t}\mid\boldsymbol{x})$ 提供了一般形式。如果有一个足够灵活的网络，我们就有了一个可以近似任意条件概率分布的框架。
+
+在这里，我们显式地为 Gauss 分量设计模型如下：
 
 \begin{definition}[条件混合分布]\label{definition:ch06-条件混合分布}
 设 $K,L,D\in\mathbb{N}$，$\mathcal{X}\subseteq\mathbb{R}^{D}$，$\boldsymbol{t}\in\mathbb{R}^{L}$，混合系数 $\pi_{k}:\mathcal{X}\to[0,1]$ 与分量均值 $\boldsymbol{\mu}_{k}:\mathcal{X}\to\mathbb{R}^{L}$、分量方差 $\sigma_{k}^{2}:\mathcal{X}\to(0,\infty)$ 对 $k=1,\cdots,K$ 给定。若
@@ -59,10 +65,12 @@ p(\boldsymbol{t}\mid\boldsymbol{x})=\sum_{k=1}^{K}\pi_{k}(\boldsymbol{x})\,\math
 \end{remark}
 
 \begin{remark}
-混合密度网络与混合专家模型（Jacobs et al.，1991）密切相关：混合专家模型对自身的每个分量模型都有独立的参数，而在混合密度网络中，同一个函数用来预测所有分量密度的参数与混合系数，于是非线性隐藏单元在依赖于输入的函数之间共享。原书还称足够灵活的混合模型可以近似任意条件概率分布；这是定性陈述，精确版本需对混合模型类与网络宽度加假设，本章不展开。
+混合密度网络与混合专家模型（Jacobs et al.，1991）密切相关。它们的主要区别在于，混合专家模型对自身的每个分量模型都有独立的参数；而在混合密度网络中，我们使用相同的函数来预测所有分量密度的参数和混合系数，于是非线性隐藏单元在依赖于输入的函数之间共享。
 \end{remark}
 
-\begin{figure}[htbp]
+例如，\cref{figure:ch06-混合密度网络}中的神经网络可以是具有 S 形 $\tanh$ 隐藏单元的两层网络。如果混合模型 \eqref{align:ch06-混合密度模型} 中有 $K$ 个分量，并且 $\boldsymbol{t}$ 有 $L$ 个分量，则网络将具有 $K$ 个输出单元预激活，这些输出单元用 $a_{k}^{\pi}$ 表示，用于确定混合系数 $\pi_{k}(\boldsymbol{x})$；用 $a_{k}^{\sigma}$ 表示的 $K$ 个输出用于确定 Gauss 标准差 $\sigma_{k}(\boldsymbol{x})$；$K\times L$ 个用 $a_{kj}^{\mu}$ 表示的输出则用于确定 Gauss 均值 $\boldsymbol{\mu}_{k}(\boldsymbol{x})$ 的分量 $\mu_{kj}(\boldsymbol{x})$。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.58\textwidth]{ch06-fig6-18-mdn.png}
 \caption{混合密度网络通过考虑 $\boldsymbol{t}$ 分布的参数化混合模型来表示一般的条件概率密度 $p(\boldsymbol{t}\mid\boldsymbol{x})$，其参数由以 $\boldsymbol{x}$ 为输入向量的神经网络的输出决定。}
@@ -82,7 +90,7 @@ K+K+KL=K(L+2).
 \end{proof}
 
 \begin{remark}
-原书把网络输出总数写作 $L+2K$；但按同一段列举的 $K$ 个混合系数、$K$ 个标准差与 $K\times L$ 个均值输出，正确数目为 $K(L+2)$。\cref{figure:ch06-混合密度结果}的模型有 $K=3$、$L=1$，其 $9$ 个输出与 $K(L+2)=9$ 一致，而与 $L+2K=7$ 不一致。
+\cref{proposition:ch06-MDN输出数} 给出的输出总数 $K(L+2)$ 与具有 $L$ 个输出、用来预测目标变量条件均值的网络不同。
 \end{remark}
 
 \begin{definition}[混合密度网络的输出参数化]\label{definition:ch06-MDN参数化}
@@ -95,22 +103,26 @@ K+K+KL=K(L+2).
 定义混合系数、标准差与均值分量；均值输出单元取恒等激活函数 $f(a)=a$。
 \end{definition}
 
+混合系数满足约束 \eqref{align:ch06-混合系数约束} 由 softmax 输出 \eqref{align:ch06-混合系数softmax} 实现；方差的正性由指数表示 \eqref{align:ch06-分量标准差} 实现；均值具有实分量，故由恒等激活 \eqref{align:ch06-分量均值} 直接表示。
+
 \begin{proposition}[输出参数化满足混合约束]\label{proposition:ch06-MDN参数化约束}
 设 $\pi_{k}$、$\sigma_{k}$ 与 $\mu_{kj}$ 如\cref{definition:ch06-MDN参数化}。则对一切 $\boldsymbol{x}$：
 \begin{enumerate}[(i)]
-\item $0<\pi_{k}(\boldsymbol{x})<1$ 且 $\sum_{k=1}^{K}\pi_{k}(\boldsymbol{x})=1$；
+\item $0<\pi_{k}(\boldsymbol{x})\leqslant1$ 且 $\sum_{k=1}^{K}\pi_{k}(\boldsymbol{x})=1$；当 $K\geqslant2$ 时 $\pi_{k}(\boldsymbol{x})<1$；
 \item $\sigma_{k}(\boldsymbol{x})>0$；
 \item $\mu_{kj}(\boldsymbol{x})\in\mathbb{R}$。
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-(i) 即\cref{proposition:ch06-softmax性质}，取 $a_{k}=a_{k}^{\pi}$。
+(i) 由\cref{proposition:ch06-softmax性质}(i)，取 $a_{k}=a_{k}^{\pi}$ 得 $0<\pi_{k}\leqslant1$ 与 $\sum_{k}\pi_{k}=1$；当 $K\geqslant2$ 时同一命题给出 $\pi_{k}<1$。
 
 (ii) 指数函数取正值。
 
 (iii) $a_{kj}^{\mu}\in\mathbb{R}$ 由假设给出。
 \end{proof}
+
+混合密度网络的可学习参数包括神经网络中的权重和偏置向量 $\boldsymbol{w}$，它可以通过最大似然来确定，也可以等价地通过最小化定义为似然负对数的误差函数来确定。对于彼此独立的数据，误差函数采用如下形式。
 
 \begin{definition}[混合密度网络的误差函数]\label{definition:ch06-MDN误差}
 设 $K,L,N\in\mathbb{N}$，训练集 $\{(\boldsymbol{x}_{n},\boldsymbol{t}_{n})\}_{n=1}^{N}$ 的观测彼此独立，混合密度网络的可学习参数为 $\boldsymbol{w}$。称
@@ -123,6 +135,10 @@ E(\boldsymbol{w})=-\sum_{n=1}^{N}\ln\Bigl\{\sum_{k=1}^{K}\pi_{k}(\boldsymbol{x}_
 
 \subsection{梯度优化}\label{subsection:ch06-梯度优化}
 
+为了最小化误差函数，需要计算误差 $E(\boldsymbol{w})$ 关于参数 $\boldsymbol{w}$ 的导数。稍后我们将看到如何自动计算这些导数（\cref{chapter:ch08-反向传播}）。然而，显式地为输出单元预激活的误差导数推导出合适的表达式是很有帮助的，因为这强调了这些量的概率解释。由于误差函数 \eqref{align:ch06-混合密度误差} 由一些项的和组成，其中每一项对应一个训练数据点，因此我们可以考虑特定输入向量 $\boldsymbol{x}_{n}$ 与相关目标向量 $\boldsymbol{t}_{n}$ 的导数。总误差 $E$ 的导数是通过对所有数据点求和获得的，每个数据点自身的梯度也可以直接用于基于梯度的优化算法（\cref{chapter:ch07-梯度下降}）。
+
+引入以下变量将有助于推导。
+
 \begin{definition}[分量责任度]\label{definition:ch06-责任度}
 设 $K,L\in\mathbb{N}$，$S_{n}=\sum_{l=1}^{K}\pi_{l}(\boldsymbol{x}_{n},\boldsymbol{w})\,\mathcal{N}\bigl(\boldsymbol{t}_{n}\mid\boldsymbol{\mu}_{l}(\boldsymbol{x}_{n},\boldsymbol{w}),\sigma_{l}^{2}(\boldsymbol{x}_{n},\boldsymbol{w})\boldsymbol{I}_{L}\bigr)>0$。由
 \begin{align}
@@ -131,6 +147,8 @@ E(\boldsymbol{w})=-\sum_{n=1}^{N}\ln\Bigl\{\sum_{k=1}^{K}\pi_{k}(\boldsymbol{x}_
 \end{align}
 定义的 $\gamma_{nk}$ 称为第 $k$ 个分量对第 $n$ 个观测的\textbf{责任度}（responsibility）。
 \end{definition}
+
+这些量可被自然地解释为混合分布分量的后验概率，其中混合系数 $\pi_{k}(\boldsymbol{x})$ 可以视为与 $\boldsymbol{x}$ 相关的先验概率（\cref{exercise:ch06-17}）。
 
 \begin{proposition}[责任度是分量后验概率]\label{proposition:ch06-责任度后验}
 在\cref{definition:ch06-责任度}的记号下，把 $\pi_{k}(\boldsymbol{x}_{n},\boldsymbol{w})$ 视为分量 $k$ 的先验概率、把第 $k$ 个分量密度视为给定 $k$ 时 $\boldsymbol{t}_{n}$ 的条件密度。则
@@ -191,11 +209,9 @@ p(k\mid\boldsymbol{t}_{n},\boldsymbol{x}_{n},\boldsymbol{w})
 \end{align*}
 \end{proof}
 
-\begin{remark}
-原书\eqref{align:ch06-均值导数}把残差的下标写作 $\mu_{kj}-t_{nl}$；该式是对第 $k$ 个分量的第 $j$ 个均值求导，$\boldsymbol{t}_{n}$ 与 $\boldsymbol{\mu}_{k}$ 的分量须逐一对应，故此处记为 $\mu_{kj}-t_{nj}$。
-\end{remark}
-
 \subsection{预测分布}\label{subsection:ch06-预测分布}
+
+让我们回到\cref{figure:ch06-逆问题数据}所示的逆问题示例来说明混合密度网络的使用方法。\cref{figure:ch06-混合密度结果}显示了混合系数 $\pi_{k}(\boldsymbol{x})$、均值 $\boldsymbol{\mu}_{k}(\boldsymbol{x})$ 和对应于 $p(\boldsymbol{t}\mid\boldsymbol{x})$ 的条件密度等值线。神经网络的输出，即混合模型中的参数，必然是输入变量的连续单值函数。然而，从\cref{figure:ch06-混合密度结果}(c) 中可以看到，该模型能够通过调制混合分量 $\pi_{k}(\boldsymbol{x})$ 的振幅来产生条件密度，该密度对 $\boldsymbol{x}$ 的某些值是单峰的，而对其他值是三峰的。
 
 \begin{proposition}[条件均值与条件方差]\label{proposition:ch06-条件矩}
 设 $K,L\in\mathbb{N}$，条件密度由\eqref{align:ch06-混合密度模型}给出，$\pi_{k}(\boldsymbol{x})\geqslant0$、$\sum_{k}\pi_{k}(\boldsymbol{x})=1$、$\boldsymbol{\mu}_{k}(\boldsymbol{x})\in\mathbb{R}^{L}$、$\sigma_{k}^{2}(\boldsymbol{x})>0$，且 $\mathbb{E}[\|\boldsymbol{t}\|^{2}\mid\boldsymbol{x}]<\infty$。则条件均值
@@ -229,8 +245,10 @@ s^{2}(\boldsymbol{x})=\sum_{k=1}^{K}\pi_{k}(\boldsymbol{x})\Bigl\{L\,\sigma_{k}^
 \end{proof}
 
 \begin{remark}
-原书条件方差公式\eqref{align:ch06-条件方差}的括号内第一项写作 $\sigma_{k}^{2}$；在 $L$ 维各向同性分量的约定下，分量内期望为 $L\sigma_{k}^{2}$，故此处取 $L\sigma_{k}^{2}$，$L=1$ 时两式相同。若分量协方差为一般矩阵 $\boldsymbol{\Sigma}_{k}$，则 $L\sigma_{k}^{2}$ 应换成 $\operatorname{tr}\boldsymbol{\Sigma}_{k}$。该结果比相应的最小二乘结果更普遍，因为方差是关于 $\boldsymbol{x}$ 的函数。
+在 $L$ 维各向同性分量的约定下，分量内的期望为 $L\sigma_{k}^{2}$，故\eqref{align:ch06-条件方差} 的括号内取 $L\sigma_{k}^{2}$；$L=1$ 时它等于 $\sigma_{k}^{2}$。该结果比相应的最小二乘结果更普遍，因为方差是关于 $\boldsymbol{x}$ 的函数。
 \end{remark}
+
+混合密度网络训练好后，给定任意输入向量值，就可以预测目标数据的条件密度函数。就预测输出向量值的问题而言，该条件密度表示对数据生成器的完整描述。从这个密度函数中，我们可以计算出不同应用可能关注的更具体的量。其中最简单的一个量是平均值，它对应于目标数据的条件平均值，由 \eqref{align:ch06-条件均值} 给出。由于使用最小二乘法训练的标准网络会近似条件均值，因此混合密度网络可以作为一个特例再现传统的最小二乘结果。当然，正如已经指出的，对于多峰分布，条件均值的值是有限的。我们可以类似地评估关于条件均值的密度函数的方差（\cref{exercise:ch06-21}）。
 
 \begin{definition}[条件众数]\label{definition:ch06-条件众数}
 设 $L\in\mathbb{N}$，条件密度 $p(\boldsymbol{t}\mid\boldsymbol{x})$ 给定。若最大值存在，称集合
@@ -249,14 +267,10 @@ s^{2}(\boldsymbol{x})=\sum_{k=1}^{K}\pi_{k}(\boldsymbol{x})\Bigl\{L\,\sigma_{k}^
 其效果见\cref{figure:ch06-混合密度结果}(d)。这不是\cref{definition:ch06-条件众数}的精确解。
 \end{remark}
 
-\begin{remark}
-使用最小二乘法训练的标准网络近似条件均值，故混合密度网络可以作为一个特例再现传统的最小二乘结果；对多峰分布，条件均值的值是有限的（\cref{proposition:ch06-条件矩}）。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.76\textwidth]{ch06-fig6-19-mdn-results.png}
-\caption{在\cref{figure:ch06-逆问题数据}的数据上训练的 $3$ 分量混合密度网络（两层网络、$5$ 个 S 形 $\tanh$ 隐藏单元、$9$ 个输出）：(a) 混合系数 $\pi_{k}(\boldsymbol{x})$，(b) 均值 $\mu_{k}(\boldsymbol{x})$，(c) 条件密度等值线，(d) 红点表示的近似条件众数。}
+\caption{在\cref{figure:ch06-逆问题数据}的数据上训练的 $3$ 分量混合密度网络（两层网络、$5$ 个 S 形 $\tanh$ 隐藏单元、$9$ 个输出）：(a) 混合系数 $\pi_{k}(\boldsymbol{x})$，(b) 均值 $\mu_{k}(\boldsymbol{x})$，(c) 条件密度等值线，(d) 红点表示的近似条件众数。在 $x$ 取小值或大值时，目标数据的条件概率密度是单峰的，只有一个高斯分量的先验概率很高；而在 $x$ 取中间值时，条件概率密度是三峰的，三个混合系数具有差不多的值。}
 \label{figure:ch06-混合密度结果}
 \end{figure}
 

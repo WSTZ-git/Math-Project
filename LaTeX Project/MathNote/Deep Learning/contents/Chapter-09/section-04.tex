@@ -18,7 +18,7 @@ w_{i}=\bar{w}_{k},\qquad i\in\mathcal{W}_{k},\ k=1,\cdots,K,
 \end{definition}
 
 \begin{remark}\label{remark:ch09-权重共享}
-$K=M$ 时每组只含一个权重，\eqref{align:ch09-权重共享约束}不施加任何约束，这是退化情形；$K=1$ 时全部权重相等。原书指出，权重共享意味着自由度的数量少于网络中连接的数量，通常用于把归纳偏置编码到网络中、表达已知的不变性；评估此类网络的误差函数梯度可以通过稍微修改反向传播完成（\cref{exercise:ch09-07}），实践中由自动微分隐式处理。参数共享只适用于可以预先指定约束形式的特定问题，并将在卷积神经网络中广泛使用（\cref{chapter:ch10-卷积网络}）。
+$K=M$ 时每组只含一个权重，\eqref{align:ch09-权重共享约束}不施加任何约束，这是退化情形；$K=1$ 时全部权重相等。权重共享意味着自由度的数量少于网络中连接的数量，它通常用于把归纳偏置编码到网络中、表达已知的不变性。评估此类网络的误差函数梯度可以通过稍微修改反向传播完成（\cref{exercise:ch09-07}），实践中由自动微分隐式处理。参数共享只适用于可以预先指定约束形式的特定问题，并将在卷积神经网络中广泛使用（\cref{chapter:ch10-卷积网络}）。
 \end{remark}
 
 \begin{proposition}[权重共享后的自由度]\label{proposition:ch09-权重共享自由度}
@@ -38,7 +38,7 @@ $K=M$ 时每组只含一个权重，\eqref{align:ch09-权重共享约束}不施�
 \end{proof}
 
 \begin{remark}\label{remark:ch09-权重共享自由度}
-原书说“自由度的数量少于网络中连接的数量”，\cref{proposition:ch09-权重共享自由度}把它精确化为：约束后的独立参数个数为 $K$，原来的权重个数为 $M$，且 $K\leqslant M$。$K=M$ 时维数不减少；$K<M$ 时确实减少。
+\cref{proposition:ch09-权重共享自由度}把“自由度的数量少于网络中连接的数量”精确化为：约束后的独立参数个数为 $K$，原来的权重个数为 $M$，且 $K\leqslant M$。$K=M$ 时维数不减少；$K<M$ 时确实减少。
 \end{remark}
 
 \subsection{软权重共享}\label{subsection:ch09-软权重共享}
@@ -65,7 +65,7 @@ p(\boldsymbol{w})=\prod_{i=1}^{M}\left(\sum_{j=1}^{K}\pi_{j}\mathcal{N}\left(w_{
 \end{definition}
 
 \begin{remark}\label{remark:ch09-软权重共享}
-$K=1$ 时\eqref{align:ch09-软共享正则}化为以 $\mu_{1}$ 为中心、方差 $\sigma_{1}^{2}$ 的二次正则项，即权重的 Gauss 先验负对数；此时软权重共享退化为带均值与方差参数的权重衰减。$\pi_{j}=0$ 的分量在\eqref{align:ch09-Gauss混合先验}中不出现，这是退化情形。原书指出，与简单权重衰减促使所有权重收敛到 $0$ 不同，混合分布促使权重形成若干组。
+$K=1$ 时\eqref{align:ch09-软共享正则}化为以 $\mu_{1}$ 为中心、方差 $\sigma_{1}^{2}$ 的二次正则项，即权重的 Gauss 先验负对数；此时软权重共享退化为带均值与方差参数的权重衰减。$\pi_{j}=0$ 的分量在\eqref{align:ch09-Gauss混合先验}中不出现，这是退化情形。简单权重衰减促使所有权重收敛到 $0$，而混合分布促使权重形成若干组。
 \end{remark}
 
 该误差关于权重 $\boldsymbol{w}$ 和混合参数 $\{\pi_{j},\mu_{j},\sigma_{j}\}$ 联合最小化。若用梯度下降，需要计算 $\Omega(\boldsymbol{w})$ 对所有可学习参数的导数。为此把 $\{\pi_{j}\}$ 视为生成权重的第 $j$ 个分量的先验概率，并引入相应的后验概率。
@@ -91,7 +91,7 @@ p(j\mid w_{i})=\frac{p(j)p(w_{i}\mid j)}{p(w_{i})}
 \end{proof}
 
 \begin{remark}\label{remark:ch09-软共享后验}
-\eqref{align:ch09-后验概率}即原书式(9.24)，也是\cref{exercise:ch09-08}的结论。$\gamma_{j}(w_{i})$ 度量第 $j$ 个分量对权重 $w_{i}$ 的“责任”；当某个 $\pi_{j}=0$ 时 $\gamma_{j}\equiv0$，该分量不参与。
+\eqref{align:ch09-后验概率}即\cref{exercise:ch09-08}的结论。$\gamma_{j}(w_{i})$ 度量第 $j$ 个分量对权重 $w_{i}$ 的“责任”；当某个 $\pi_{j}=0$ 时 $\gamma_{j}\equiv0$，该分量不参与。
 \end{remark}
 
 \begin{proposition}[软权重共享的权重梯度]\label{proposition:ch09-软共享权重梯度}
@@ -190,7 +190,7 @@ p(j\mid w_{i})=\frac{p(j)p(w_{i}\mid j)}{p(w_{i})}
 \end{proof}
 
 \begin{remark}\label{remark:ch09-软共享梯度}
-\eqref{align:ch09-权重梯度}、\eqref{align:ch09-均值梯度}与\eqref{align:ch09-方差参数梯度}分别是原书式(9.25)、式(9.26)与式(9.28)，也是\cref{exercise:ch09-09,exercise:ch09-10,exercise:ch09-11}的结论。\eqref{align:ch09-权重梯度}表明正则化项把每个权重拉向第 $j$ 个分量的中心，力度与后验概率 $\gamma_{j}(w_{i})$ 成正比；\eqref{align:ch09-方差参数梯度}的驻点条件使 $\sigma_{j}^{2}$ 趋向以 $\gamma_{j}(w_{i})$ 为权的偏差平方加权平均。
+\eqref{align:ch09-权重梯度}、\eqref{align:ch09-均值梯度}与\eqref{align:ch09-方差参数梯度}分别是\cref{exercise:ch09-09,exercise:ch09-10,exercise:ch09-11}的结论。\eqref{align:ch09-权重梯度}表明正则化项把每个权重拉向第 $j$ 个分量的中心，力度与后验概率 $\gamma_{j}(w_{i})$ 成正比，这正是软权重共享所需的效果；\eqref{align:ch09-方差参数梯度}的驻点条件使 $\sigma_{j}^{2}$ 趋向以 $\gamma_{j}(w_{i})$ 为权的偏差平方加权平均。
 \end{remark}
 
 混合系数 $\pi_{j}$ 的约束条件为
@@ -258,7 +258,9 @@ $\widetilde{E}=E+\lambda\Omega$ 中只有 $\Omega$ 依赖 $\pi$。由\eqref{alig
 \end{proof}
 
 \begin{remark}\label{remark:ch09-软共享混合系数梯度}
-\eqref{align:ch09-混合系数梯度}即原书式(9.31)，也是\cref{exercise:ch09-12}的结论。其驻点条件 $\sum_{i}\gamma_{j}(w_{i})=M\pi_{j}$ 表明 $\pi_{j}$ 趋向混合分量 $j$ 的平均后验概率。原书还描述了软权重共享的另一种应用（Lasserre，Bishop and Minka，2006）：把生成式模型的无监督训练与相应判别模型的有监督训练通过参数软捆绑结合，以在有大量未标记数据而标记数据短缺时改善泛化；这属于模型设定的讨论，这里不把它写成命题。
+\eqref{align:ch09-混合系数梯度}即\cref{exercise:ch09-12}的结论。其驻点条件 $\sum_{i}\gamma_{j}(w_{i})=M\pi_{j}$ 表明 $\pi_{j}$ 趋向混合分量 $j$ 的平均后验概率。
 \end{remark}
+
+软权重共享的另一种应用（Lasserre，Bishop and Minka，2006）把生成式模型的无监督训练与相应判别模型的有监督训练通过参数软捆绑结合起来。生成式模型可以利用全部数据（包括未标记数据）来确定参数，判别模型则只有标记数据直接为其提供参数。当存在模型设定误差、即模型未能准确描述生成数据的真实分布时（通常如此），判别模型具有更好的泛化能力；软捆绑给出一个良定的生成式--判别式混合方法，从而可以稳健地对模型设定误差建模，并受益于在未标记数据上的训练。
 
 \end{document}

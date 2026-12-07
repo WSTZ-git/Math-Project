@@ -10,7 +10,7 @@
 设 $p$ 为状态空间 $\mathcal{Z}$ 上的目标分布。若采样算法构造一个以 $p$ 为不变分布（\cref{definition:ch14-不变分布}）的马尔可夫链 $\bm{z}^{(1)},\bm{z}^{(2)},\cdots$，并以链的状态作为样本，则称该算法为\textbf{马尔可夫链蒙特卡洛采样}（Markov chain Monte Carlo，MCMC）。
 \end{definition}
 
-MCMC 以提议分布 $q\left(\bm{z}\mid\bm{z}^{(\tau)}\right)$ 生成候选样本，并保持当前状态 $\bm{z}^{(\tau)}$ 的记录，样本序列构成马尔可夫链。设 $p(\bm{z})=\widetilde{p}(\bm{z})/Z_{p}$，$\widetilde{p}(\bm{z})$ 对每个给定的 $\bm{z}$ 可计算，$Z_{p}$ 可以未知；提议分布可直接采样。
+马尔可夫链蒙特卡洛采样起源于物理学（Metropolis and Ulam, 1949），直至 20 世纪 80 年代末期才开始在统计学领域产生显著影响。它适用于多种分布，并能很好地扩展到高维样本空间。与拒绝采样和重要性采样一样，样本仍然取自提议分布；不同之处在于算法保持当前状态 $\bm{z}^{(\tau)}$ 的记录，提议分布 $q\left(\bm{z}\mid\bm{z}^{(\tau)}\right)$ 以当前状态为条件，因此样本序列构成马尔可夫链（\cref{subsection:ch14-markov链}）。设 $p(\bm{z})=\widetilde{p}(\bm{z})/Z_{p}$，$\widetilde{p}(\bm{z})$ 对每个给定的 $\bm{z}$ 可计算，$Z_{p}$ 可以未知；提议分布可直接采样。在每次迭代中，从提议分布生成候选样本 $\bm{z}^{\star}$，再按适当的准则决定是否接受它。
 
 \subsection{Metropolis 算法}\label{subsection:ch14-Metropolis算法}
 
@@ -60,14 +60,14 @@ $z_{\mathrm{prev}}\leftarrow z^{(0)}$\\
 \textbf{return} $z_{\mathrm{prev}}$\quad // $z^{(T)}$
 \end{quote}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.42\textwidth]{ch14-fig14.9-metropolis-traj.png}
-\caption{用 Metropolis 算法从高斯分布采样：椭圆为一个标准差等高线，提议分布是标准差为 $0.2$ 的各向同性高斯分布；共生成 $150$ 个候选样本，其中 $43$ 个被拒绝。}\label{figure:ch14-metropolis轨迹}
+\caption{用 Metropolis 算法从高斯分布采样：椭圆为一个标准差等高线，提议分布是标准差为 $0.2$ 的各向同性高斯分布；接受的候选样本以绿线显示，拒绝的候选样本以红线显示，共生成 $150$ 个候选样本，其中 $43$ 个被拒绝。}\label{figure:ch14-metropolis轨迹}
 \end{figure}
 
 \begin{remark}
-拒绝时 $\bm{z}^{(\tau+1)}=\bm{z}^{(\tau)}$，故输出序列含重复状态，且相邻样本高度相关。若需近似独立的样本，可每隔 $M$ 个样本保留一个。当 $q\left(\bm{z}_{A}\mid\bm{z}_{B}\right)>0$ 对一切 $\bm{z}_{A},\bm{z}_{B}$ 成立（充分而非必要条件）时，$\bm{z}^{(\tau)}$ 的分布当 $\tau\to\infty$ 时收敛到 $p(\bm{z})$；证明见\cref{proposition:ch14-MH收敛性}。\eqref{align:ch14-metropolis接受概率}不依赖 $Z_{p}$。
+当候选被接受时 $\bm{z}^{(\tau+1)}=\bm{z}^{\star}$；被拒绝时 $\bm{z}^{(\tau+1)}=\bm{z}^{(\tau)}$，前一状态再次出现在样本列表中，故输出序列含重复状态。实际实现中每个保留的样本只存一份，并附带一个整数权重记录该状态出现的次数。相邻样本高度相关；若需近似独立的样本，可每隔 $M$ 个样本保留一个。若从 $\bm{z}^{(\tau)}$ 到 $\bm{z}^{\star}$ 的转移使 $\widetilde{p}$ 的值增大，则 $A=1$，候选必被接受。当 $q\left(\bm{z}_{A}\mid\bm{z}_{B}\right)>0$ 对一切 $\bm{z}_{A},\bm{z}_{B}$ 成立（充分而非必要条件）时，$\bm{z}^{(\tau)}$ 的分布当 $\tau\to\infty$ 时收敛到 $p(\bm{z})$；证明见\cref{proposition:ch14-MH收敛性}。\eqref{align:ch14-metropolis接受概率}只用到 $\widetilde{p}$ 的比值，不依赖 $Z_{p}$。
 \end{remark}
 
 \begin{definition}[整数上的简单随机游走]\label{definition:ch14-简单随机游走}
@@ -94,6 +94,8 @@ $z^{(\tau)}=\sum_{s=1}^{\tau}\xi^{(s)}$。由 $\mathbb{E}\left[\xi^{(s)}\right]=
 \end{remark}
 
 \subsection{马尔可夫链}\label{subsection:ch14-markov链}
+
+在详细讨论马尔可夫链蒙特卡洛采样之前，先研究马尔可夫链的一般性质，特别是链在什么条件下收敛到期望的分布。
 
 \begin{definition}[一阶马尔可夫链]\label{definition:ch14-markov链}
 设 $M\geqslant2$，$\bm{z}^{(1)},\cdots,\bm{z}^{(M)}$ 为随机变量序列。若对每个 $m\in\{1,\cdots,M-1\}$，
@@ -183,7 +185,7 @@ p^{\star}(z)T\left(z,z'\right)=p^{\star}\left(z'\right)T\left(z',z\right)\label{
 \end{proof}
 
 \begin{remark}
-原书以“从任意初始分布收敛到不变分布”定义遍历性；此含义强于马尔可夫链理论中通常的“不可约且非周期”定义，本稿按原书定义。原书指出，同质马尔可夫链的遍历性只需对不变分布与转移概率施加较弱条件（Neal, 1993），但未给出这些条件。
+遍历性要求从任意初始分布出发都收敛到同一个不变分布。不可约、非周期且存在不变概率分布的马尔可夫链具有这一性质。对同质马尔可夫链，遍历性也可以由对不变分布与转移概率施加的较弱条件推出（Neal, 1993）。
 \end{remark}
 
 \begin{definition}[混合转移]\label{definition:ch14-混合转移}
@@ -349,14 +351,14 @@ T\left(\bm{z},B\right)\geqslant\int_{B}q_{k}\left(\bm{z}'\mid\bm{z}\right)A_{k}\
 \end{proof}
 
 \begin{remark}
-提议分布的选择影响算法性能。连续状态空间上常取以当前状态为中心的高斯分布：方差小时接受率高但链呈缓慢随机游走，相关时间长；方差大时拒绝率高，因为许多候选落在 $p$ 较小的区域。
+\eqref{align:ch14-mh接受概率}只用到 $\widetilde{p}$ 的比值，故不需要知道归一化常数 $Z_{p}$。提议分布的选择影响算法性能。连续状态空间上常取以当前状态为中心的高斯分布：方差小时接受率高，但链在状态空间中的移动表现为缓慢的随机游走，相关时间长；方差大时拒绝率高，因为许多候选落在 $p$ 较小的区域。
 \end{remark}
 
 \begin{remark}
-对具有强相关分量的多元分布（\cref{figure:ch14-各向同性提议}），提议分布的尺度 $\rho$ 应与最小长度尺度 $\sigma_{\min}$ 同阶；此时链沿较长方向随机游走，到达与初始状态近似独立的状态所需步数为 $\left(\sigma_{\max}/\sigma_{\min}\right)^{2}$ 阶，其中 $\sigma_{\max}$ 为最大标准差。原书正文把该步数写作 $\left(\sigma_{\max}/\sigma_{2}\right)^{2}$ 并称 $\sigma_{2}$ 为第二小的标准差，与\cref{figure:ch14-各向同性提议}的说明不一致；按同一论证应为 $\left(\sigma_{\max}/\sigma_{\min}\right)^{2}$。长度尺度在各方向差异很大时，Metropolis-Hastings 算法收敛很慢。
+对具有强相关分量的多元分布（\cref{figure:ch14-各向同性提议}），提议分布的尺度 $\rho$ 应与最小长度尺度 $\sigma_{\min}$ 同阶：$\rho$ 太大则拒绝率过高，太小则沿长方向的进展过慢。此时链沿较长方向表现为随机游走，到达与初始状态近似独立的状态所需步数为 $\left(\sigma_{\max}/\sigma_{\min}\right)^{2}$ 阶，其中 $\sigma_{\max}$ 与 $\sigma_{\min}$ 分别为最大与最小标准差（Neal, 1993）。在二维问题中，$\rho$ 增大引起的拒绝率增加会被接受转移的更大步长抵消。长度尺度在各方向差异很大时，Metropolis--Hastings 算法收敛很慢。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.42\textwidth]{ch14-fig14.10-mh-anisotropic.png}
 \caption{用各向同性的提议分布（蓝色圆圈）从相关多元高斯分布（红色椭圆）作 Metropolis-Hastings 采样：提议分布尺度 $\rho$ 应与最小标准差 $\sigma_{\min}$ 同阶，独立状态之间相隔的步数是 $\left(\sigma_{\max}/\sigma_{\min}\right)^{2}$ 阶。}\label{figure:ch14-各向同性提议}
@@ -413,6 +415,10 @@ $T_{i}$ 的转移密度为 $T_{i}\left(\bm{z},\bm{z}'\right)=p\left(z_{i}'\mid\b
 一轮更新是 $M$ 个单步核的复合 $T=T_{1}T_{2}\cdots T_{M}$。由\cref{proposition:ch14-吉布斯单步不变}，$p$ 对每个 $T_{i}$ 不变；由\cref{proposition:ch14-复合转移不变}，$p$ 对复合转移不变。
 \end{proof}
 
+\begin{remark}
+不变性的直观理由如下：更新第 $i$ 个分量时，其余分量的值保持不变，故边缘分布 $p\left(\bm{z}_{\setminus i}\right)$ 不变；新值取自正确的条件分布 $p\left(z_{i}\mid\bm{z}_{\setminus i}\right)$。条件分布与边缘分布共同确定联合分布，因此联合分布不变。
+\end{remark}
+
 \begin{proposition}[吉布斯单步的细致平衡]\label{proposition:ch14-吉布斯细致平衡}
 设 $p$ 为联合密度，$T_{i}$ 为只更新第 $i$ 个分量的吉布斯转移核。则 $p$ 与 $T_{i}$ 满足细致平衡。
 \end{proposition}
@@ -444,7 +450,7 @@ A\left(\bm{z}^{\star},\bm{z}\right)&=\frac{p\left(\bm{z}^{\star}\right)q_{k}\lef
 \end{proof}
 
 \begin{remark}
-若某些条件分布存在零概率区域，遍历性（若成立）必须单独证明。\cref{figure:ch14-双峰分布}给出的分布是反例：两个分离的均匀区域使某些条件分布退化，标准吉布斯采样不是遍历的，因而不能正确地从该分布采样（\cref{exercise:ch14-13}）。
+初始状态的分布在多次迭代后对样本分布的影响消失；连续抽取的样本高度相关，要获得近似独立的样本需对序列作子采样。若某些条件分布存在零概率区域，遍历性（若成立）必须单独证明。\cref{figure:ch14-双峰分布}给出的分布是反例：两个分离的均匀区域使某些条件分布退化，标准吉布斯采样不是遍历的，因而不能正确地从该分布采样（\cref{exercise:ch14-13}）。
 \end{remark}
 
 \begin{definition}[超松弛更新]\label{definition:ch14-超松弛}
@@ -456,7 +462,7 @@ z_{i}'=\mu_{i}+\alpha_{i}\left(z_{i}-\mu_{i}\right)+\sigma_{i}\left(1-\alpha_{i}
 \end{definition}
 
 \begin{remark}
-\eqref{align:ch14-超松弛}中 $\alpha_{i}=0$ 时等同于标准吉布斯采样；$\alpha_{i}<0$ 时更新偏向均值的相反侧。
+\eqref{align:ch14-超松弛}中 $\alpha_{i}=0$ 时等同于标准吉布斯采样；$\alpha_{i}<0$ 时更新偏向均值的相反侧。超松弛在变量高度相关时鼓励状态空间中的定向运动。条件分布为高斯的分布族比多元高斯分布族更广：例如联合分布 $p(z,y)\propto\exp\left(-z^{2}y^{2}-z^{2}-y^{2}\right)$ 不是高斯分布，但它的每个条件分布都是高斯分布。
 \end{remark}
 
 \begin{proposition}[超松弛保持条件高斯分布]\label{proposition:ch14-超松弛矩}
@@ -475,7 +481,7 @@ z_{i}'=\mu_{i}+\alpha_{i}\left(z_{i}-\mu_{i}\right)+\sigma_{i}\left(1-\alpha_{i}
 \end{proof}
 
 \begin{remark}
-\cref{exercise:ch14-14} 只要求验证 $z_{i}'$ 的均值与方差。对非高斯条件分布，仅均值与方差相同不足以保证不变性；\cref{proposition:ch14-超松弛矩}的结论适用于条件分布为高斯的情形，这也是原书所述“条件分布为高斯分布”的范围。有序超松弛（Neal, 1999）把该方法推广到非高斯分布。
+\cref{proposition:ch14-超松弛矩}使用了条件分布为高斯这一条件，\cref{exercise:ch14-14}验证的正是其中的均值与方差。对一般的非高斯条件分布，均值与方差相同并不足以保证 $z_{i}'$ 与 $z_{i}$ 的条件分布相同。有序超松弛（ordered over-relaxation, Neal, 1999）把该方法推广到非高斯分布。
 \end{remark}
 
 \begin{definition}[分块吉布斯采样]\label{definition:ch14-分块吉布斯}
@@ -483,26 +489,28 @@ z_{i}'=\mu_{i}+\alpha_{i}\left(z_{i}-\mu_{i}\right)+\sigma_{i}\left(1-\alpha_{i}
 \end{definition}
 
 \begin{remark}
-基本吉布斯采样一次只更新一个变量，连续样本相关性强；直接从联合分布采样时连续样本独立。分块吉布斯采样在两者之间取折中，降低样本相关性。对两个变量的相关高斯分布，条件分布的宽度为 $l$，边缘分布的宽度为 $L$，则典型步长为 $O(l)$，获得独立样本所需的步数为 $O\left(L^{2}/l^{2}\right)$（\cref{figure:ch14-gibbs采样}）。若条件分布为高斯，可以旋转坐标系使变量不相关；一般情形下找不到这样的变换。
+基本吉布斯采样一次只更新一个变量，连续样本相关性强；直接从联合分布采样时连续样本独立。分块吉布斯采样（blocking Gibbs sampling, Jensen, Kong, and Kjaerulff, 1995）在两者之间取折中，降低样本相关性。对两个变量的相关高斯分布，条件分布的宽度为 $l$，边缘分布的宽度为 $L$，则典型步长为 $O(l)$，获得独立样本所需的步数为 $O\left(L^{2}/l^{2}\right)$（\cref{figure:ch14-gibbs采样}）。若条件分布为高斯，可以旋转坐标系使变量不相关；在实际应用中通常不可能找到这样的变换。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.48\textwidth]{ch14-fig14.11-gibbs.png}
 \caption{交替更新两个变量的吉布斯采样：步长由条件分布（绿色曲线）的标准差控制，为 $O(l)$，沿联合分布（红色椭圆）拉长方向的进展缓慢，获得独立样本所需的步数为 $O\left(L^{2}/l^{2}\right)$。}\label{figure:ch14-gibbs采样}
 \end{figure}
 
 \begin{remark}
-对用有向图模型表示的概率分布，单个节点的条件分布只依赖其马尔可夫毯中的变量（父节点、子节点与共同父节点，\cref{figure:ch14-markov毯}）。原书指出，若各节点基于父节点的条件分布选择得当，吉布斯采样的条件分布是对数凹的，从而可用\cref{subsection:ch14-适应性拒绝采样}的自适应拒绝采样作为子程序。
+吉布斯采样的实用性取决于从条件分布 $p\left(z_{i}\mid\bm{z}_{\setminus i}\right)$ 抽样的难度。对用有向图模型表示的概率分布，单个节点的条件分布只依赖其马尔可夫毯中的变量（父节点、子节点与共同父节点，\cref{figure:ch14-markov毯}）。若各节点基于父节点的条件分布选择得当，吉布斯采样的条件分布是对数凹的，从而可用\cref{subsection:ch14-适应性拒绝采样}的自适应拒绝采样作为子程序；这为有向图模型的蒙特卡洛采样提供了适用面很广的框架。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.32\textwidth]{ch14-fig14.12-markov-blanket.png}
-\caption{吉布斯采样需要从变量 $z$ 关于其余变量的条件分布采样；对有向图模型，该条件分布只是马尔可夫毯中节点状态的函数。}\label{figure:ch14-markov毯}
+\caption{吉布斯采样需要从变量 $z$ 关于其余变量的条件分布采样；对有向图模型，该条件分布只是马尔可夫毯中节点状态的函数，马尔可夫毯在图中以蓝色阴影显示，包括父节点、子节点与共同父节点。}\label{figure:ch14-markov毯}
 \end{figure}
 
 \subsection{祖先采样}\label{subsection:ch14-祖先采样}
+
+许多模型的联合分布可以方便地用图模型表示。对于没有观测变量的有向图，联合分布由各节点以其父节点为条件的条件分布给出，可直接用祖先采样生成样本。
 
 \begin{definition}[祖先采样]\label{definition:ch14-祖先采样}
 设有向无环图的节点为 $1,\cdots,M$，节点 $i$ 关联变量组 $\bm{z}_{i}$，$\mathrm{pa}(i)$ 为节点 $i$ 的父节点关联的变量组，联合分布由
@@ -524,7 +532,7 @@ p(\bm{z})=\prod_{i=1}^{M}p\left(\bm{z}_{i}\mid\mathrm{pa}(i)\right)\label{align:
 \end{definition}
 
 \begin{definition}[逻辑采样]\label{definition:ch14-逻辑采样}
-设证据集为 $\varepsilon$。按祖先顺序采样时，对 $i\in\varepsilon$ 把 $\bm{z}_{i}$ 与观测值比较：若一致则保留并继续；若不一致则丢弃整个样本并从第一个节点重新开始。称此方法为\textbf{逻辑采样}（logic sampling）。
+设证据集为 $\varepsilon$，并设证据变量取有限多个值。按祖先顺序采样时，对 $i\in\varepsilon$ 把 $\bm{z}_{i}$ 与观测值比较：若一致则保留并继续；若不一致则丢弃整个样本并从第一个节点重新开始。称此方法为\textbf{逻辑采样}（logic sampling, Henrion, 1988），它是重要性采样的一个特例。
 \end{definition}
 
 \begin{proposition}[逻辑采样的正确性]\label{proposition:ch14-逻辑采样正确性}
@@ -537,16 +545,15 @@ p(\bm{z})=\prod_{i=1}^{M}p\left(\bm{z}_{i}\mid\mathrm{pa}(i)\right)\label{align:
 \begin{definition}[似然加权采样]\label{definition:ch14-似然加权采样}
 设证据集为 $\varepsilon$。对 $i\in\varepsilon$ 把 $\bm{z}_{i}$ 固定为观测值 $\bm{z}_{i}^{\mathrm{obs}}$；对 $i\notin\varepsilon$ 按祖先顺序从条件分布 $p\left(\bm{z}_{i}\mid\mathrm{pa}(i)\right)$ 抽取，其中父变量取其当前值。所得样本 $\bm{z}$ 的权重取
 \begin{align}
-r(\bm{z})&=\prod_{z_{i}\notin\varepsilon}\frac{p\left(z_{i}\mid\mathrm{pa}(i)\right)}{p\left(z_{i}\mid\mathrm{pa}(i)\right)}\prod_{z_{i}\in\varepsilon}\frac{p\left(z_{i}\mid\mathrm{pa}(i)\right)}{1}\nonumber\\
-&=\prod_{z_{i}\in\varepsilon}p\left(z_{i}\mid\mathrm{pa}(i)\right).\label{align:ch14-似然加权权重}
+r(\bm{z})=\prod_{i\in\varepsilon}p\left(\bm{z}_{i}\mid\mathrm{pa}(i)\right).\label{align:ch14-似然加权权重}
 \end{align}
-称此方法为\textbf{似然加权采样}（likelihood weighted sampling）。
+称此方法为\textbf{似然加权采样}（likelihood weighted sampling, Fung and Chang, 1990; Shachter and Peot, 1990），它把祖先采样与重要性采样结合起来。
 \end{definition}
 
 \begin{proposition}[似然加权的权重]\label{proposition:ch14-似然加权权重}
 设 $q$ 为\cref{definition:ch14-似然加权采样}中样本的采样分布，即非证据变量按祖先顺序从条件分布抽取、证据变量固定为观测值；以非证据变量上的 Lebesgue 测度与证据变量上的计数测度之积为参考测度。则对与证据一致的 $\bm{z}$，
 \begin{align}
-r(\bm{z})=\prod_{z_{i}\in\varepsilon}p\left(z_{i}\mid\mathrm{pa}(i)\right)=\frac{p(\bm{z})}{q(\bm{z})},\label{align:ch14-似然加权比}
+r(\bm{z})=\prod_{i\in\varepsilon}p\left(\bm{z}_{i}\mid\mathrm{pa}(i)\right)=\frac{p(\bm{z})}{q(\bm{z})},\label{align:ch14-似然加权比}
 \end{align}
 且 $p\left(\bm{z}_{\varepsilon}=\bm{z}_{\varepsilon}^{\mathrm{obs}}\right)=\mathbb{E}_{q}[r(\bm{z})]$。
 \end{proposition}

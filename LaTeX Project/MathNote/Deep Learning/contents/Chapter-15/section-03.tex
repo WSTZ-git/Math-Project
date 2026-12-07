@@ -6,8 +6,10 @@
 
 \section{EM算法}\label{section:ch15-em算法}
 
+本节讨论更一般的 EM 算法，特别关注隐变量的作用。用 $\bm{X}$ 表示所有观测数据点的集合，用 $\bm{Z}$ 表示相应的隐变量；若每个数据点 $\bm{x}_n$ 对应一个隐变量 $\bm{z}_n$，则 $\bm{Z}$ 可排成矩阵，其第 $n$ 行为 $\bm{z}_n^{\mathsf T}$。若数据点独立抽取，则可用\cref{figure:ch15-gmm-plate}的有向图表示该独立同分布数据集的高斯混合模型。所有模型参数的集合记为 $\theta$。不完整数据对数似然函数定义如下。
+
 \begin{definition}[不完整数据对数似然]\label{definition:ch15-不完整数据}
-设 $N\geqslant1$，$D\geqslant1$，$K\geqslant1$，$\bm{X}=(\bm{x}_1,\cdots,\bm{x}_N)$ 为观测数据集，$\bm{Z}=(\bm{z}_1,\cdots,\bm{z}_N)$ 为相应的隐变量，联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$ 由参数 $\theta\in\Theta$ 控制。称
+设 $N\geqslant1$，$D\geqslant1$，$K\geqslant1$，$\bm{X}$ 为观测数据集（第 $n$ 行为 $\bm{x}_n^{\mathsf T}$ 的 $N\times D$ 矩阵），$\bm{Z}=(\bm{z}_1,\cdots,\bm{z}_N)$ 为相应的隐变量，联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$ 由参数 $\theta\in\Theta$ 控制。称
 \begin{align}
 \ln p(\bm{X}\,|\,\theta)=\ln\left\{\sum_{\bm{Z}}p(\bm{X},\bm{Z}\,|\,\theta)\right\}
 \label{align:ch15-general-nll}
@@ -16,10 +18,10 @@
 \end{definition}
 
 \begin{remark}
-求和 $\sum_{\bm{Z}}$ 出现在对数内部：即使联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$ 属于指数族，边缘分布 $p(\bm{X}\,|\,\theta)$ 通常也不属于指数族，故对数不能直接作用于联合分布。原书对连续隐变量的情形只要求把求和换为积分，其余结论不变。
+求和 $\sum_{\bm{Z}}$ 出现在对数内部。即使联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$ 属于指数族，边缘分布 $p(\bm{X}\,|\,\theta)$ 通常也不属于指数族，故对数不能直接作用于联合分布；这使最大似然解的表达式复杂化。当 $\bm{Z}$ 含连续变量或离散与连续变量的组合时，只需把求和换为相应的积分，其余结论不变。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.22\textwidth]{ch15-fig15.9-gmm-graph.png}
 \caption{$N$ 个独立同分布数据点 $\bm{x}_n$ 及对应隐变量 $\bm{z}_n$ 的高斯混合模型的图模型表示。}
@@ -29,6 +31,8 @@
 \begin{definition}[完整数据集]\label{definition:ch15-完整数据}
 设 $\bm{X}$ 为观测数据集，$\bm{Z}$ 为相应的隐变量。若每个数据点 $\bm{x}_n$ 及其隐变量 $\bm{z}_n$ 的取值都已知，则称 $\{\bm{X},\bm{Z}\}$ 为\textbf{完整数据集}（complete data set），称 $\ln p(\bm{X},\bm{Z}\,|\,\theta)$ 为\textbf{完整数据对数似然函数}；此时称仅由观测值组成的 $\bm{X}$ 为\textbf{不完整的}（incomplete）。
 \end{definition}
+
+若完整数据集已知，则其对数似然 $\ln p(\bm{X},\bm{Z}\,|\,\theta)$ 的最大化通常比不完整数据的情形简单。实际中只有不完整数据 $\bm{X}$；隐变量 $\bm{Z}$ 的状态信息由后验分布 $p(\bm{Z}\,|\,\bm{X},\theta)$ 给出。由于无法直接使用完整数据对数似然，转而考虑它在隐变量后验分布下的期望，并在下一步最大化这个期望。这就是 EM 算法的 E 步与 M 步。
 
 \begin{definition}[$\mathcal{Q}$ 函数]\label{definition:ch15-Q函数}
 设 $\theta^{\text{old}}\in\Theta$ 满足 $p(\bm{X}\,|\,\theta^{\text{old}})>0$，$p(\bm{Z}\,|\,\bm{X},\theta^{\text{old}})$ 为隐变量的后验分布。对 $\theta\in\Theta$ 定义
@@ -49,7 +53,7 @@ $\arg\max$ 不唯一时按固定规则选取。称由 $\theta^{(t)}$ 计算后�
 \end{definition}
 
 \begin{remark}
-E 步中对数直接作用于联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$，故 M 步是最大化一个在对数内不含量子求和的函数；原书据此指出 M 步“根据假设是可行的”。\cref{subsection:ch15-em回顾}证明每个完整循环都不减小不完整数据对数似然。
+E 步中对数直接作用于联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$，故 M 步是最大化一个在对数内不含求和的函数；在完整数据对数似然容易最大化的假设下，M 步是可行的。\cref{subsection:ch15-em回顾}证明每个完整循环都不减小不完整数据对数似然。EM 算法通过选择参数的某个起始值 $\theta^{(0)}$ 初始化；期望的使用将在\cref{subsection:ch15-em回顾}中得到解释。
 \end{remark}
 
 \begin{center}
@@ -65,7 +69,7 @@ E 步中对数直接作用于联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$，故 M 
 \textbf{repeat}\\
 \hspace*{1.5em}$\mathcal{Q}(\theta,\theta^{\text{old}})\leftarrow\sum_{\bm{Z}}p(\bm{Z}\,|\,\bm{X},\theta^{\text{old}})\ln p(\bm{X},\bm{Z}\,|\,\theta)$ \quad // E 步\\
 \hspace*{1.5em}$\theta^{\text{new}}\leftarrow\arg\max_{\theta}\mathcal{Q}(\theta,\theta^{\text{old}})$ \quad // M 步\\
-\hspace*{1.5em}$\mathcal{L}\leftarrow p(\bm{X}\,|\,\theta^{\text{new}})$ \quad // 计算对数似然\\
+\hspace*{1.5em}$\mathcal{L}\leftarrow\ln p(\bm{X}\,|\,\theta^{\text{new}})$ \quad // 计算对数似然\\
 \hspace*{1.5em}$\theta^{\text{old}}\leftarrow\theta^{\text{new}}$ \quad // 更新参数\\
 \textbf{until} 收敛\\
 \textbf{return} $\theta^{\text{new}}$
@@ -78,12 +82,14 @@ E 步中对数直接作用于联合分布 $p(\bm{X},\bm{Z}\,|\,\theta)$，故 M 
 \end{remark}
 
 \begin{remark}
-当未观测变量对应数据集中缺失的值时，也可用 EM 算法：观测值的分布等于联合分布对缺失变量边缘化，再对相应的似然函数做 EM。若数据随机缺失（导致缺失的机制不依赖未观测值），则推断有效；原书指出许多情形并非如此，例如传感器在测量值超过阈值时无法返回值。
+当未观测变量对应数据集中缺失的值时，也可用 EM 算法：观测值的分布等于联合分布对缺失变量边缘化，再对相应的似然函数做 EM。若数据随机缺失（导致缺失的机制不依赖未观测值），则推断有效；但许多情形并非如此，例如传感器在测量值超过阈值时无法返回值。
 \end{remark}
 
 \subsection{高斯混合模型}\label{subsection:ch15-Gauss混合em}
 
-\begin{figure}[htbp]
+现在把隐变量视角的 EM 算法应用于高斯混合模型。目标是最大化对数似然\eqref{align:ch15-nll}；由于对数内部对 $k$ 求和，这比单个高斯分布困难得多。假设除观测数据集 $\bm{X}$ 外，还已知相应的离散变量 $\bm{Z}$ 的值。\cref{figure:ch15-responsibility}(a) 显示一个完整数据集（含标签，表明每个数据点由哪个分量生成），(b) 显示相应的不完整数据集；\cref{figure:ch15-complete-graph}展示完整数据的图模型。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.22\textwidth]{ch15-fig15.10-complete-graph.png}
 \caption{与\cref{figure:ch15-gmm-plate}相同的图模型，但假设离散变量 $\bm{z}_n$ 与 $\bm{x}_n$ 都可观测。}
@@ -106,7 +112,7 @@ p(\bm{x}_n,\bm{z}_n)=\prod_{k=1}^{K}\pi_k^{z_{nk}}\prod_{k=1}^{K}\mathcal{N}(\bm
 \end{proof}
 
 \begin{remark}
-与不完整数据对数似然\eqref{align:ch15-nll}相比，\eqref{align:ch15-complete-nll}中关于 $k$ 的求和与对数交换了位置：对数直接作用于高斯分量。因每个 $\bm{z}_n$ 只有一个非零分量，\eqref{align:ch15-complete-nll}是 $K$ 个独立贡献之和，每个分量只涉及被分配给它的数据点子集。完整数据集 $\{\bm{X},\bm{Z}\}$ 对应\cref{figure:ch15-responsibility}(a)，不完整数据集 $\bm{X}$ 对应\cref{figure:ch15-responsibility}(b)。高斯分布属于指数族，故对数直接作用于分量使 M 步的计算简化。
+与不完整数据对数似然\eqref{align:ch15-nll}相比，\eqref{align:ch15-complete-nll}中关于 $k$ 的求和与对数交换了位置：对数直接作用于高斯分量。因每个 $\bm{z}_n$ 只有一个非零分量，\eqref{align:ch15-complete-nll}是 $K$ 个独立贡献之和，每个分量只涉及被分配给它的数据点子集。高斯分布属于指数族，故对数直接作用于分量使 M 步的计算简化。混合系数 $\pi_k$ 受约束\eqref{align:ch15-pi-sum}耦合，其最大化需用拉格朗日乘子。
 \end{remark}
 
 \begin{proposition}[完整数据情形的最大似然解]\label{proposition:ch15-完整数据MLE}
@@ -126,11 +132,11 @@ p(\bm{x}_n,\bm{z}_n)=\prod_{k=1}^{K}\pi_k^{z_{nk}}\prod_{k=1}^{K}\mathcal{N}(\bm
 \begin{proof}
 \eqref{align:ch15-complete-nll}中 $\pi$ 的部分为 $\sum_{k}\left(\sum_n z_{nk}\right)\ln\pi_k$。在约束\eqref{align:ch15-pi-sum}下用拉格朗日乘子 $\lambda$，对 $\pi_k$ 求偏导得 $N_k/\pi_k+\lambda=0$，乘以 $\pi_k$ 并对 $k$ 求和得 $N+\lambda=0$，故 $\pi_k=N_k/N$。
 
-$\bm{\mu}_k,\bm{\Sigma}_k$ 的部分为 $\sum_{n}z_{nk}\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)=\sum_{\bm{x}_n\in C_k}\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$，即 $N_k$ 个点的单个高斯对数似然，按\cref{proposition:ch03-Gauss最大似然}其驻点为样本均值与样本协方差，即\eqref{align:ch15-complete-param}。当该协方差正定时，二阶条件给出局部最大值。
+$\bm{\mu}_k,\bm{\Sigma}_k$ 的部分为 $\sum_{n}z_{nk}\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$。记 $C_k:=\{\bm{x}_n:z_{nk}=1\}$，则这部分等于 $\sum_{\bm{x}_n\in C_k}\ln\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$，即 $N_k$ 个点的单个高斯对数似然，按\cref{proposition:ch03-Gauss最大似然}其驻点为样本均值与样本协方差，即\eqref{align:ch15-complete-param}。当该协方差正定时，二阶条件给出局部最大值。
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch15-完整数据MLE}表明完全数据情形下各分量的均值与协方差分别拟合于对应数据点组，混合系数等于该组点数占全部点数的比例（\cref{exercise:ch15-08}）。与\cref{proposition:ch15-奇异性}相同，若某组点数不足以使样本协方差正定，\eqref{align:ch15-complete-nll}无上界，\eqref{align:ch15-complete-param}只是驻点而非最大值点。
+\cref{proposition:ch15-完整数据MLE}表明完全数据情形下各分量的均值与协方差分别拟合于对应数据点组，混合系数等于该组点数占全部点数的比例（\cref{exercise:ch15-08}）。若某组点数 $N_k=1$，其样本协方差为零，\eqref{align:ch15-complete-nll}无上界，\eqref{align:ch15-complete-param}只是驻点而非最大值点；若 $N_k=0$，该分量的参数不出现在似然中，最大似然解不唯一。
 \end{remark}
 
 \begin{proposition}[隐变量后验的分解]\label{proposition:ch15-后验分解}
@@ -154,6 +160,10 @@ p(\bm{z}_n=\bm{e}_k\,|\,\bm{x}_n)=\frac{\pi_k\mathcal{N}(\bm{x}_n\,|\,\bm{\mu}_k
 \end{align*}
 即\eqref{align:ch15-posterior-factor}。
 \end{proof}
+
+\begin{remark}
+后验分布关于 $n$ 的分解也可由\cref{figure:ch15-gmm-plate}的有向图与 d 分离准则（\cref{chapter:ch11-结构化分布}）得到（\cref{exercise:ch15-06}）；\cref{proposition:ch15-后验分解}的证明只用贝叶斯定理与乘积结构，不依赖图模型。该分解表明，在这个后验分布下 $\bm{z}_1,\cdots,\bm{z}_N$ 相互独立。
+\end{remark}
 
 \begin{proposition}[指示变量的期望]\label{proposition:ch15-z期望}
 设后验由\eqref{align:ch15-posterior-factor}给出。则对 $n=1,\cdots,N$、$k=1,\cdots,K$，
@@ -198,18 +208,14 @@ $(\bm{\mu},\bm{\Sigma})$ 部分为 $\sum_k\sum_n\gamma(z_{nk})\ln\mathcal{N}(\bm
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch15-Q最大化}说明：对高斯混合模型，\cref{definition:ch15-EM算法}的 M 步给出的更新与\cref{subsection:ch15-最大似然}中以驻点条件得到的更新完全相同（\cref{exercise:ch15-09}、\cref{exercise:ch15-10}）。原书由此指出，EM 算法为高斯混合模型的最大似然问题提供了一个统一的迭代方案。
+\cref{proposition:ch15-Q最大化}说明：对高斯混合模型，\cref{definition:ch15-EM算法}的 M 步给出的更新与\cref{subsection:ch15-最大似然}中以驻点条件得到的更新完全相同（\cref{exercise:ch15-09}、\cref{exercise:ch15-10}）。因此 EM 算法为高斯混合模型的最大似然问题提供了一个统一的迭代方案：先以当前参数计算责任，再以责任更新均值、协方差与混合系数。
 \end{remark}
 
 \begin{remark}
-原书以\cref{figure:ch15-gmm-plate}的有向图与 d 分离准则给出同一分解的图模型论证（\cref{chapter:ch11-结构化分布}），并列为\cref{exercise:ch15-06}；\cref{proposition:ch15-后验分解}的证明只用贝叶斯定理与乘积结构，不依赖图模型。
+本章假设观测值独立同分布。对形成序列的有序观测值，可把隐变量连接成马尔可夫链，得到隐马尔可夫模型（\cref{figure:ch15-hmm}）；EM 算法可扩展到该模型，其 E 步是沿隐变量链的顺序计算，信息沿链传递（Bishop, 2006）。
 \end{remark}
 
-\begin{remark}
-本章假设观测值独立同分布。对形成序列的有序观测值，可把隐变量连接成马尔可夫链，得到隐马尔可夫模型（\cref{figure:ch15-hmm}）；EM 算法可扩展到该模型，其 E 步是沿隐变量链的顺序计算（Bishop, 2006）。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.75\textwidth]{ch15-fig15.11-hmm.png}
 \caption{对应于隐马尔可夫模型的序列数据的概率图模型，离散隐变量形成马尔可夫链。}
@@ -217,6 +223,8 @@ $(\bm{\mu},\bm{\Sigma})$ 部分为 $\sum_k\sum_n\gamma(z_{nk})\ln\mathcal{N}(\bm
 \end{figure}
 
 \subsection{EM算法与K均值算法的关系}\label{subsection:ch15-em与kmeans}
+
+K 均值算法与 EM 算法有很大的相似性。K 均值算法把数据点硬分配到聚类中，每个数据点唯一地与一个聚类相关联；EM 算法基于后验概率进行软分配。事实上，可以从 EM 算法推导出 K 均值算法：把高斯混合模型的分量协方差取为 $\varepsilon\bm{I}$，并令 $\varepsilon\to0$，责任趋于硬分配，均值更新趋于 K 均值的均值更新。
 
 \begin{definition}[软分配]\label{definition:ch15-软分配}
 设 $N\geqslant1$，$K\geqslant1$。若 $\Gamma=(\gamma_{nk})\in[0,1]^{N\times K}$ 满足
@@ -293,10 +301,12 @@ $j=l$ 时指数为 $1$；$j\neq l$ 时 $d_j-d_l>0$，故 $\exp\{-(d_j-d_l)/(2\va
 \end{proof}
 
 \begin{remark}
-原书式 (15.33) 写成 $\mathcal{Q}\to-\frac{1}{2}\sum_n\sum_k r_{nk}\lVert\bm{x}_n-\bm{\mu}_k\rVert^{2}+\text{const}$，遗漏了因子 $1/\varepsilon$；由\cref{proposition:ch15-Q极限}，二次项前的系数应为 $\frac{1}{2\varepsilon}$。$\varepsilon>0$ 固定时该因子为正，不影响“最大化 $\mathcal{Q}$ 等价于最小化 $J$”的结论（\cref{exercise:ch15-12}）。K 均值算法不估计协方差，只估计均值；混合系数的重估\eqref{align:ch15-pi-update}只是把 $\pi_k$ 重置为分配给聚类 $k$ 的数据点的比例，这些参数在算法中已不再起积极作用。
+由\cref{proposition:ch15-em极限}，在 $\varepsilon\to0$ 的极限下，责任趋于硬分配，且该极限与 $\pi$ 的取值无关，只要每个 $\pi_j$ 都为正。\cref{proposition:ch15-em均值极限}与\cref{proposition:ch15-Q极限}表明：对固定的 $\varepsilon>0$，$\mathcal{Q}=-\frac{1}{2\varepsilon}J+C(\varepsilon,\bm{\pi})$，故最大化完整数据对数似然的期望等价于最小化 K 均值误差 $J$（\cref{exercise:ch15-12}）。K 均值算法不估计协方差，只估计均值；混合系数的重估\eqref{align:ch15-pi-update}只是把 $\pi_k$ 重置为分配给聚类 $k$ 的数据点的比例，这些参数在算法中已不再起积极作用。
 \end{remark}
 
 \subsection{混合伯努利分布}\label{subsection:ch15-混合bernoulli}
+
+前面主要讨论连续变量的高斯混合模型。为说明 EM 算法在不同情境中的应用，现在讨论由伯努利分布描述的离散二元变量混合模型。这个模型也称潜在类别分析模型（Lazarsfeld and Henry, 1968; McLachlan and Peel, 2000）。
 
 \begin{definition}[多元伯努利分布]\label{definition:ch15-多元伯努利}
 设 $D\geqslant1$，$\bm{\mu}=(\mu_1,\cdots,\mu_D)^{\mathsf T}\in[0,1]^{D}$，$\bm{x}=(x_1,\cdots,x_D)^{\mathsf T}\in\{0,1\}^{D}$。由
@@ -351,7 +361,7 @@ p(\bm{x}\,|\,\bm{\mu}_k)&=\prod_{i=1}^{D}\mu_{ki}^{x_i}(1-\mu_{ki})^{1-x_i}\labe
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-bmm-cov}一般不是对角矩阵，故混合伯努利分布能刻画分量之间的相关性，而单个多元伯努利分布（\eqref{align:ch15-bernoulli-cov}）不能。原书把这两族矩公式的验证列为\cref{exercise:ch15-13}与\cref{exercise:ch15-14}。
+\eqref{align:ch15-bmm-cov}一般不是对角矩阵，故混合伯努利分布能刻画分量之间的相关性，而单个多元伯努利分布（\eqref{align:ch15-bernoulli-cov}）不能。这两个矩公式的验证见\cref{exercise:ch15-13}与\cref{exercise:ch15-14}。
 \end{remark}
 
 \begin{proposition}[混合伯努利分布的对数似然]\label{proposition:ch15-bmm似然}
@@ -374,7 +384,7 @@ p(\bm{x}\,|\,\bm{\mu}_k)&=\prod_{i=1}^{D}\mu_{ki}^{x_i}(1-\mu_{ki})^{1-x_i}\labe
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-bmm-bound}说明混合伯努利分布的似然没有\cref{proposition:ch15-奇异性}型的奇异性：当某个分量坍缩到某数据点时，似然不趋于无穷（\cref{exercise:ch15-19}）。使似然为零的参数设置存在，但 EM 算法每步不减小似然，故只要初始点不病态，就不会收敛到这样的点。对数内的求和仍使最大似然解没有闭式解。
+\eqref{align:ch15-bmm-nll}中对数内部仍有求和，因此最大似然解没有闭式解。\eqref{align:ch15-bmm-bound}说明混合伯努利分布的似然没有\cref{proposition:ch15-奇异性}型的奇异性：当某个分量坍缩到某数据点时，似然不趋于无穷（\cref{exercise:ch15-19}）。使似然为零的参数设置存在，但 EM 算法每步不减小似然，故只要初始点不病态，就不会收敛到这样的点。
 \end{remark}
 
 \begin{proposition}[潜变量表示与边缘化]\label{proposition:ch15-bmm边缘}
@@ -404,7 +414,7 @@ p(\bm{x}\,|\,\bm{\mu},\bm{\pi})=\sum_{k=1}^{K}p(\bm{z}=\bm{e}_k\,|\,\bm{\pi})p(\
 \mathbb{E}_{\bm{Z}}\left[\ln p(\bm{X},\bm{Z}\,|\,\bm{\mu},\bm{\pi})\right]=\sum_{n=1}^{N}\sum_{k=1}^{K}\gamma(z_{nk})\left\{\ln\pi_k+\sum_{i=1}^{D}\left[x_{ni}\ln\mu_{ki}+(1-x_{ni})\ln(1-\mu_{ki})\right]\right\},
 \label{align:ch15-bmm-q}
 \end{align}
-其中 $\gamma(z_{nk})=\mathbb{E}[z_{nk}]$ 为责任。
+其中 $\gamma(z_{nk})=\mathbb{E}[z_{nk}\,|\,\bm{X}]$ 为责任。
 \end{proposition}
 \begin{proof}
 由\eqref{align:ch15-bmm-conditional}与\eqref{align:ch15-bmm-prior}，$p(\bm{X},\bm{Z}\,|\,\cdot)=\prod_n\prod_k[\pi_kp(\bm{x}_n\,|\,\bm{\mu}_k)]^{z_{nk}}$；取对数，用 $p(\bm{x}_n\,|\,\bm{\mu}_k)=\prod_i\mu_{ki}^{x_{ni}}(1-\mu_{ki})^{1-x_{ni}}$，即得\eqref{align:ch15-bmm-complete}。对后验取期望：$z_{nk}$ 只取 $0,1$，故 $\mathbb{E}[z_{nk}\,|\,\bm{X}]=p(z_{nk}=1\,|\,\bm{X})=\gamma(z_{nk})$；代入\eqref{align:ch15-bmm-complete}并交换有限求和与期望，得\eqref{align:ch15-bmm-q}。
@@ -423,6 +433,7 @@ p(\bm{x}\,|\,\bm{\mu},\bm{\pi})=\sum_{k=1}^{K}p(\bm{z}=\bm{e}_k\,|\,\bm{\pi})p(\
 后验 $p(\bm{z}_n\,|\,\bm{x}_n)$ 正比于 $\prod_k[\pi_kp(\bm{x}_n\,|\,\bm{\mu}_k)]^{z_{nk}}$，归一化常数为 $\sum_{\bm{z}_n}\prod_j[\pi_jp(\bm{x}_n\,|\,\bm{\mu}_j)]^{z_{nj}}=\sum_j\pi_jp(\bm{x}_n\,|\,\bm{\mu}_j)$。期望 $\mathbb{E}[z_{nk}\,|\,\bm{x}_n]=p(z_{nk}=1\,|\,\bm{x}_n)$ 等于分子中只有第 $k$ 个状态非零的项，即 $\pi_kp(\bm{x}_n\,|\,\bm{\mu}_k)$ 除以归一化常数。
 \end{proof}
 
+\needspace{8\baselineskip}
 \begin{definition}[有效点数与加权均值]\label{definition:ch15-bmm有效点数}
 设 $\gamma(z_{nk})$ 为\cref{proposition:ch15-bmm责任}的责任。称
 \begin{align}
@@ -470,10 +481,10 @@ $\pi$ 的部分为 $\sum_k N_k\ln\pi_k$，与\cref{proposition:ch15-完整数据
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-bmm-mu}说明分量 $k$ 的参数等于数据的加权均值，权重为分量 $k$ 对每个数据点的责任；\eqref{align:ch15-bmm-pi}说明混合系数等于该分量解释的数据点的有效比例。原书在此指出：与高斯混合不同，这里不存在使似然趋于无穷的奇异点，因为 $0\leqslant p(\bm{x}_n\,|\,\bm{\mu}_k)\leqslant1$（\cref{proposition:ch15-bmm似然}）。
+\eqref{align:ch15-bmm-mu}说明分量 $k$ 的参数等于数据的加权均值，权重为分量 $k$ 对每个数据点的责任；\eqref{align:ch15-bmm-pi}说明混合系数等于该分量解释的数据点的有效比例。与高斯混合不同，这里不存在使似然趋于无穷的奇异点，因为 $0\leqslant p(\bm{x}_n\,|\,\bm{\mu}_k)\leqslant1$（\cref{proposition:ch15-bmm似然}）。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{ch15-fig15.12-digits.png}
 \caption{用伯努利混合模型建模手写数字：顶行为样本（以 $0.5$ 为阈值转为二元向量），底行前三个图像为各分量参数 $\mu_{ki}$，最后一个为单一多元伯努利分布的最大似然拟合。}

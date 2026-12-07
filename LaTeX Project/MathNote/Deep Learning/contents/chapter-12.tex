@@ -6,7 +6,13 @@
 
 \chapter{Transformer}\label{chapter:ch12-Transformer与注意力机制}
 
-Transformer 是一类以注意力为核心的神经网络模型：它把某个表示空间中的一组向量变换为同一维度的另一组向量，使新表示更适合下游任务；其输入可以是非结构化的向量集、有序序列或更一般的表示形式。Transformer 最初用于自然语言处理，此后视觉 Transformer 用于图像判别任务，结合文本、图像、音频与视频的多模态 Transformer 则是本书涉及的最强模型之一。
+Transformer 是深度学习领域最重要的进展之一。它基于一种称为注意力（attention）的机制：网络对不同的输入赋予不同的权重，而这些加权系数本身又取决于输入值，从而获得与序列数据及其他形式数据相关的强大归纳偏差。
+
+这类模型之所以称为 Transformer，是因为它们能把某个表示空间中的一组向量变换为同一维度、位于新空间中的一组向量，使新空间具有更丰富的内部表示，更适合下游任务。对 Transformer 而言，输入可以是非结构化的向量集、有序序列或其他更一般的表示形式，因此具有广泛的适用性。
+
+Transformer 最初用于自然语言处理（Natural Language Processing, NLP），其性能超过了此前基于递归神经网络（Recurrent Neural Network, RNN）的最先进方法。此后视觉 Transformer 在图像判别任务中往往优于卷积神经网络，而结合文本、图像、音频与视频等多种数据的多模态 Transformer 是最强大的深度学习模型之一。
+
+Transformer 的一大优势是迁移学习效果显著：它可以先在大量数据上训练，再通过微调应用于众多下游任务。一个大规模模型若先经预训练、随后可调整为解决多个不同的任务，就称为\textbf{基础模型}（foundation model）。Transformer 还能以自监督方式使用无标签数据训练，这对语言模型尤其有效，因为它可以利用来自互联网及其他来源的海量文本。
 
 \begin{definition}[基础模型]\label{definition:ch12-基础模型}
 设 $\Theta\subseteq\mathbb{R}^{P}$ 为参数空间，$f_\theta:\mathcal{X}\to\mathcal{Y}$（$\theta\in\Theta$）为参数化模型，$\mathcal{D}$ 为无标签数据集，$\mathcal{T}$ 为下游任务集合。若
@@ -18,14 +24,14 @@ Transformer 是一类以注意力为核心的神经网络模型：它把某个�
 \end{definition}
 
 \begin{remark}\label{remark:ch12-基础模型}
-原书未显式定义基础模型，只说明它可在大量数据上预训练并针对特定任务微调。\cref{definition:ch12-基础模型}把“预训练—微调”形式化为预训练参数与微调算法的二元组；原书未规定 $\mathcal{T}$ 与 $P$ 的取值范围。
+基础模型的关键是“预训练—微调”的两阶段结构：预训练参数 $\theta_0$ 由无标签数据得到，不针对任何具体任务；每个下游任务只提供自己的微调算法与有标签数据集 $\mathcal{D}_t$。任务集 $\mathcal{T}$ 的大小与参数维数 $P$ 的取值不受限制。
 \end{remark}
 
 \begin{remark}\label{remark:ch12-缩放假设}
-缩放假设（scaling hypothesis）断言：固定架构而扩大可学习参数数量并相应扩大训练集，性能显著提高。这是经验性断言，本章不把它作为命题使用；原书以 GPT 系列各代的性能提升与训练算力的经验增长（倍增时间约 $3.4$ 个月）为依据。
+缩放假设（scaling hypothesis）断言：固定架构而扩大可学习参数的数量，并在相应扩大的数据集上训练，性能会显著提高。GPT 系列各代模型的性能提升，以及训练最先进模型所需计算量的经验增长（倍增时间约 $3.4$ 个月），为这一假设提供了支持。该假设是经验性论断，本章不把它作为命题使用。
 \end{remark}
 
-Transformer 适合图形处理单元等大规模并行硬件，因而可在合理时间内训练参数数量达 $10^{12}$ 量级的模型；原书把这类模型的某些能力称为通用人工智能的早期迹象（Bubeck et al., 2023），这是经验描述。
+Transformer 特别适用于图形处理单元（Graphics Processing Unit, GPU）等大规模并行硬件，因而能在合理时间内训练参数数量达 $10^{12}$ 量级的模型。这类模型具有非凡的能力，其某些表现被描述为通用人工智能的早期迹象（Bubeck et al., 2023）。
 
 \subfile{Chapter-12/section-01.tex}
 \subfile{Chapter-12/section-02.tex}

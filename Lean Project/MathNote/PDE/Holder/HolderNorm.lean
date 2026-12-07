@@ -13,10 +13,10 @@ import MathNote.PDE.WeakDeriv.MultiIndex
 
 ## 本文件解决的问题
 
-`Holder.lean` 的 `MemCkGamma.banach` 带两个 `TODO(statement fixed)`：
-
-1. 结论必须限制在 `U` 上（原「`∀ x : ℝⁿ`」为假，反例见该定理 docstring）——这一点无法回避；
-2. 证明需要附加假设 `Convex ℝ U`（凸性只用于从「导数一致有界」推出「等度连续」）。
+`Holder.lean` 的 `MemCkGamma.banach` 是**凸区域的加强版**：多出 `Convex ℝ U` 与
+`Bornology.IsBounded U`，结论只给逐点收敛。它不是笔记 `theorem:ch05-holder空间Banach`
+的对应声明——笔记只要求 `U` 开，且要求「Cauchy 列按范数收敛」。该环境的忠实声明是
+`Ch05/S01_Holder.lean:1521` 的 `MemCkGamma.banach_of_cauchy`。
 
 本文件给出**去掉凸性**的版本：把 Cauchy 条件按 `C^{k,γ}` 范数的**逐项**形式陈述
 （各阶导数的上确界部分一致 Cauchy、最高阶导数的 Hölder 半范数部分 Cauchy），
@@ -136,7 +136,7 @@ Cauchy」。二者合起来就是 `{u_m}` 在 `‖·‖_{C^{k,γ}}` 下 Cauchy�
 * 最高阶导数的 Hölder 半范数 `[D^α(u₀ - u_m)] → 0`。
 
 这正是「每个 Cauchy 列在范数下收敛」，即 `C^{k,γ}(Ū)` 的完备性。
-`Holder.lean` 的 `MemCkGamma.banach` 在同一结论上加了 `Convex ℝ U`，本定理去掉了它。 -/
+`Holder.lean` 的 `MemCkGamma.banach` 在多出 `Convex ℝ U` 的假设下只给出逐点收敛；本定理不要求凸性，且结论是范数收敛。 -/
 theorem MemCkGamma.banach_of_uniformCauchy {k : ℕ} {γ : ℝ} (hγ : 0 < γ)
     {U : Set (Euclid n)} (hUo : IsOpen U)
     {u : ℕ → Euclid n → ℝ} (hu : ∀ m, MemCkGamma k γ U (u m))

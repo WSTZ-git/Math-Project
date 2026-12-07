@@ -5,17 +5,19 @@
 \begin{document}
 
 % 单章编译时章计数器为 0；置为 19 使 \chapter 递增后显示为第 20 章。
-% 全书编译时此处计数器已为 19，条件不成立，故不影响全书编号。
+% 全书编译时计数器已为 19，条件不成立，故不影响全书编号。
 \ifnum\value{chapter}=0
   \setcounter{chapter}{19}
 \fi
 
 \chapter{扩散模型}\label{chapter:ch20-扩散模型}
 
-构建生成式模型的一种方法是引入潜变量 $\bm{z}$ 上的分布 $p(\bm{z})$，再用深度神经网络把 $\bm{z}$ 变换到数据空间 $\bm{x}$。取 $p(\bm{z})$ 为固定分布，例如 $\mathcal{N}(\bm{z}\mid\bm{0},\bm{I})$，网络即可把它变换为关于 $\bm{x}$ 的灵活分布。生成对抗网络、变分自编码器与标准化流都属于这一框架（\cref{section:ch16-概率潜变量}）。
+构建丰富的生成式模型的一种行之有效的方法是引入潜变量 $\bm{z}$ 上的分布 $p(\bm{z})$，再用深度神经网络把 $\bm{z}$ 变换到数据空间 $\bm{x}$。只需取 $p(\bm{z})$ 为一个简单的固定分布，例如 Gauss 分布 $\mathcal{N}(\bm{z}\mid\bm{0},\bm{I})$，神经网络的通用性就能把它变换为关于 $\bm{x}$ 的高度灵活的分布。生成对抗网络、变分自编码器与标准化流都属于这一框架（\cref{section:ch16-概率潜变量}）。扩散模型是这一框架下的第 4 类模型，也称\textbf{去噪扩散概率模型}（Denoising Diffusion Probabilistic Model, DDPM）（Sohl-Dickstein et al., 2015; Ho, Jain, and Abbeel, 2020），在许多应用领域已成为最先进的技术。尽管该框架有更广泛的适用性，本章仍以图像数据为例讲述。
+
+这类模型的核心思想是：对每一个训练图像 $\bm{x}$，用多步噪声损坏它，使其转变为 Gauss 分布的样本；然后训练一个深度神经网络逆转这一过程。训练完成后，该网络从 Gauss 分布的样本出发，生成新的图像（\cref{figure:ch20-前向过程}）。
 
 \begin{definition}[扩散模型]\label{definition:ch20-扩散模型}
-设 $D,T\in\mathbb{N}$，$D\geqslant1$，$T\geqslant2$，$\bm{x}\in\mathbb{R}^{D}$，$\bm{z}_1,\cdots,\bm{z}_T\in\mathbb{R}^{D}$。设条件密度 $q(\bm{z}_1\mid\bm{x})$、$q(\bm{z}_t\mid\bm{z}_{t-1})$（$t=2,\cdots,T$）以及含参数 $\bm{w}\in\mathbb{R}^{m}$ 的条件密度 $p(\bm{z}_T)$、$p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$（$t=2,\cdots,T$）、$p(\bm{x}\mid\bm{z}_1,\bm{w})$ 均为概率密度，且
+设 $D,T\in\mathbb{N}$，$D\geqslant1$，$T\geqslant2$，$\bm{x}\in\mathbb{R}^{D}$，$\bm{z}_1,\cdots,\bm{z}_T\in\mathbb{R}^{D}$。设条件密度 $q(\bm{z}_1\mid\bm{x})$、$q(\bm{z}_t\mid\bm{z}_{t-1})$（$t=2,\cdots,T$）以及含参数 $\bm{w}\in\mathbb{R}^{m}$ 的条件密度 $p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$（$t=2,\cdots,T$）、$p(\bm{x}\mid\bm{z}_1,\bm{w})$ 均为概率密度，并设 $p(\bm{z}_T)=\mathcal{N}(\bm{z}_T\mid\bm{0},\bm{I})$，且
 \begin{align*}
 q(\bm{z}_1,\cdots,\bm{z}_T\mid\bm{x})&=q(\bm{z}_1\mid\bm{x})\prod_{t=2}^{T}q(\bm{z}_t\mid\bm{z}_{t-1}),\\
 p(\bm{x},\bm{z}_1,\cdots,\bm{z}_T\mid\bm{w})&=p(\bm{z}_T)\prod_{t=2}^{T}p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})\,p(\bm{x}\mid\bm{z}_1,\bm{w}).
@@ -24,17 +26,13 @@ p(\bm{x},\bm{z}_1,\cdots,\bm{z}_T\mid\bm{w})&=p(\bm{z}_T)\prod_{t=2}^{T}p(\bm{z}
 \end{definition}
 
 \begin{remark}
-原书未显式给出扩散模型的形式定义；此处按原书用法形式化：前向条件链固定且不含可学习参数，反向条件链由 $\bm{w}$ 参数化。编码器固定、解码器学习的结构使扩散模型成为层次化变分自编码器的一个特例（\cref{section:ch19-变分自编码器}）。
+扩散模型可视为一种层次化的变分自编码器：编码器分布是固定的，由噪声过程定义；只有生成分布是学习得来的（Luo, 2022）（\cref{section:ch19-变分自编码器}）。它们易于训练，在并行硬件上具有良好的可扩展性；在避免对抗训练带来的挑战与不稳定性的同时，可以产生与生成对抗网络相当或更优的结果。然而，生成新样本需要让解码器网络进行多次前向传播，计算成本高昂（Dhariwal and Nichol, 2021）。
 \end{remark}
 
-\begin{remark}
-原书指出：扩散模型易于训练，在并行硬件上可扩展，生成质量可与生成对抗网络相当或更优；但生成新样本需多次网络前向，计算成本高（Dhariwal and Nichol, 2021）。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch20-fig20-1-forward.png}
-  \caption{扩散模型的前向编码：图像 $\bm{x}$ 经多步叠加 Gauss 噪声后与 $\mathcal{N}(\bm{0},\bm{I})$ 的样本无法区分。}
+  \caption{扩散模型的前向编码：图像 $\bm{x}$ 经多步叠加 Gauss 噪声后得到一系列越来越嘈杂的图像，最终与 $\mathcal{N}(\bm{0},\bm{I})$ 的样本无法区分；需要训练深度神经网络逆转这一过程。}
   \label{figure:ch20-前向过程}
 \end{figure}
 

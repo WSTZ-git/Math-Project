@@ -35,12 +35,14 @@ Lean 侧直接使用 mathlib 的 `TemperedDistribution.MemSobolev`（Bessel 位�
 * `memHkComplex`、`memHkComplex_ofReal` ↔ `definition:ch05-Hk-复值`（配合 `eq:ch05-Hk-范数`）
 * `tendsto_fourierWeight_atTop_zero`、`one_add_rpow_unbounded_of_neg`
   ↔ `remark:ch05-Hs-负指数`（LaTeX 侧已同步改正，见下）
-* `orderGrouping_counterexample`（在 `PolyEquiv.lean`）↔ `remark:ch05-阶数分组` 的数值反例
+* `orderGrouping_counterexample`（在 `PolyEquiv.lean`）：`|y|^{2k} ≠ ∑_{|α|=k}|y^α|²`
+  的数值反例（`n=2`、`k=2`、`y=(1,1)`：`3 < 4`）。笔记中**没有**
+  `remark:ch05-阶数分组` 这一环境；对应的不等式是 `eq:齐次控制`
+  （`section-08.tex:423`，`lemma:多项式等价` 证明的 Step 2）
 
-**文档性 remark：`remark:ch05-Fourier-Lean对照`**。LaTeX 第 312 行的「本节陈述与 Lean 声明
-对照表」是**一张 24 行的对照表**，不承载新的 Lean 定理——它对应的就是本模块
-docstring 上面那一节「Lean 声明 ↔ LaTeX 标签」。故本项只作文档标注（`\label` 字符串
-就在本行），不新增任何 Lean 声明。
+**关于对照表**：笔记里**没有** `remark:ch05-Fourier-Lean对照` 这一环境（`.tex` 中不出现
+关于 Lean / mathlib 的任何讨论）。本模块 docstring 上面那一节「Lean 声明 ↔ LaTeX 标签」
+是本文件自带的对照表，只为阅读方便，不对应笔记的任何环境或 label。
 -/
 
 open MeasureTheory Filter

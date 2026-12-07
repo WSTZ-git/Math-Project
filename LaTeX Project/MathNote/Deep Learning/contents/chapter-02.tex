@@ -6,21 +6,30 @@
 
 \chapter{概率}\label{chapter:ch02-概率}
 
+几乎所有机器学习应用场景都需要处理不确定性。例如，区分皮肤病变是良性还是恶性的图像分类系统，在实际中不可能万无一失。不确定性可以分为两种。
+
 \begin{definition}[两类不确定性]\label{definition:ch02-两类不确定性}
 设 $\mathcal{D}$ 为确定预测模型所用的数据集，$y$ 为待预测的目标值。称由 $\lvert\mathcal{D}\rvert<\infty$ 引起的不确定性为\textbf{认知不确定性}（epistemic uncertainty），也称系统不确定性（systematic uncertainty）；称即使 $\lvert\mathcal{D}\rvert=\infty$ 也不消失、由只能观测到关于世界的部分信息所决定的不确定性为\textbf{偶然不确定性}（aleatoric uncertainty），也称内在（intrinsic）不确定性或随机（stochastic）不确定性，简称噪声（noise）。
 \end{definition}
 
-\begin{remark}\label{remark:ch02-两类不确定性}
-两类不确定性的判据是不确定性在 $\lvert\mathcal{D}\rvert\to\infty$ 时是否消失，而不是其数值大小：增加同类观测只减小认知不确定性，改变观测的种类（例如在图像之外增加活检数据）才可能减小偶然不确定性。\cref{figure:ch02-不确定性示例}的回归示例中，图 (b) 未观测到输入 $x_2$，其噪声水平高于图 (c) 中 $x_2$ 可观测的情形。
-\end{remark}
+认知不确定性源自有限的数据集大小。随着观测数据的增多，例如获得更多良性和恶性皮肤病变图像样本，系统可以更好地预测新样本的类别。然而，即使数据集无限大，也仍然无法达到完美的准确率，因为存在第二种不确定性，即偶然不确定性。一般来说，噪声源自人们只能观察到关于世界的部分信息；因此，一种从源头减小这种不确定性的方法是收集不同类型的数据。\cref{figure:ch02-不确定性示例}用扩展到二维的正弦曲线说明了这一点：数据由 $y(x_1,x_2)=\sin(2\pi x_1)\sin(2\pi x_2)$ 加高斯噪声生成，图 (b) 中 $x_2$ 未被观测到，显示出较高的噪声水平，图 (c) 中 $x_2$ 固定为 $\pi/2$，显示出明显较低的噪声水平。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch02-fig2-1-sin-regression.png}
-  \caption{二维正弦回归：数据由 $y(x_1,x_2)=\sin(2\pi x_1)\sin(2\pi x_2)$ 加高斯噪声生成，图 (b) 中 $x_2$ 未观测，图 (c) 中 $x_2$ 固定为 $\pi/2$。}
+  \caption{二维正弦回归：图 (b) 中 $x_2$ 未被观测，图 (c) 中 $x_2$ 固定为 $\pi/2$，噪声水平明显较低。}
   \label{figure:ch02-不确定性示例}
 \end{figure}
 
+在实际的例子中，皮肤病变的活检样本比图像本身的信息量要大得多，这有可能极大提升判断新恶性病变的准确性。如果同时考虑图像和活检数据，则不确定性可能非常小；而通过进一步收集较大的训练数据集，或许能将系统不确定性降到一个较低的水平，从而以较高的准确率预测病变类别。
+
+\begin{remark}\label{remark:ch02-两类不确定性}
+两类不确定性的判据是不确定性在 $\lvert\mathcal{D}\rvert\to\infty$ 时是否消失，而不是其数值大小：增加同类观测只减小认知不确定性，改变观测的种类（例如在图像之外增加活检数据）才可能减小偶然不确定性。
+\end{remark}
+
+这两种不确定性都可以用概率论的框架来处理，它为不确定性的量化和操作提供了统一的范式，因此成为机器学习的核心之一。概率可以由两个简单的公式控制（\cref{section:ch02-概率法则}），即加和法则与乘积法则。结合决策论（\cref{section:ch05-决策理论}），这些规则理论上允许我们在给定的已知信息上做出最优预测，尽管获得的信息可能是不完整的或模糊的。
+
+\needspace{13\baselineskip}
 \begin{definition}[概率]\label{definition:ch02-概率}
 设 $\Omega$ 为非空集合（样本空间），$\mathcal{F}\subseteq 2^{\Omega}$ 满足 $\Omega\in\mathcal{F}$，且对任意 $A,B\in\mathcal{F}$ 有 $A\cup B\in\mathcal{F}$ 与 $\Omega\setminus A\in\mathcal{F}$。若映射 $p:\mathcal{F}\to[0,1]$ 满足
 \begin{align}
@@ -35,17 +44,19 @@ p(A\cup B)&=p(A)+p(B),\qquad A,B\in\mathcal{F},\ A\cap B=\varnothing,\label{alig
 \end{definition}
 
 \begin{remark}\label{remark:ch02-概率解释}
-原书用\cref{figure:ch02-弯曲硬币}的弯曲硬币说明两种解释的差别：“凹面朝上”是可重复事件，其概率 $0.6$ 由频率解释给出；“凹面是正面”不是可重复事件，其概率只能取为可信程度，由对称性取 $0.5$。频率解释要求极限存在，这是该解释的假设而非定理；在贝叶斯解释下频率解释是特例，且观测数据增多时关于不可重复命题的不确定性下降（见\cref{exercise:ch02-40}）。
+频率解释以可重复事件为前提，它要求极限 $\lim_{N\to\infty}\frac{n_N}{N}$ 存在；这是该解释的假设，而不是可以证明的结论。贝叶斯解释把概率用于不可重复的命题，其数值表示在已有信息下的可信程度；当事件可重复时，两种解释给出相同的数值，而观测数据增多时，贝叶斯解释下关于不可重复命题的不确定性下降（见\cref{exercise:ch02-40}）。
 \end{remark}
 
-\begin{figure}[htbp]
+概率通常根据可重复事件的频率引入。以\cref{figure:ch02-弯曲硬币}中的弯曲硬币为例：假设硬币的形状如此，并被多次抛掷，则落地时有 $60\%$ 的可能性凹面朝上，有 $40\%$ 的可能性凸面朝上。因此称弯曲硬币落地时凹面朝上的概率是 $0.6$。严格来说，这时的概率是在无限次试验或抛掷的极限情况下得出的。因为硬币要么凹面朝上，要么凸面朝上，所以这两种情况的概率之和为 $1$。根据可重复事件的频率来定义概率，是频率学派（frequentist）视角下统计学的基础。
+
+现在假设即使知道硬币落地时凹面朝上的概率是 $0.6$，但不允许看硬币，也不知道哪一面是正面、哪一面是反面。此时如果让人猜一下硬币抛掷后落地时正面朝上还是反面朝上，那么硬币的对称性指示猜测应基于看到正面的概率是 $0.5$。更细致的分析表明，在没有任何附加信息的情况下，这的确是一个理性的选择。这里使用的是更一般意义上的概率，而不仅仅是事件发生的频率：定义硬币的凸面是正面还是反面，本身并不是一个可重复的事件，它是未知的。使用概率对不确定性进行量化是贝叶斯学派（Bayesian）的观点（\cref{section:ch02-Bayes概率}）。这一观点更普遍，而频率学派的概率只是这一观点下的一种特殊情况。如果可以得到一系列抛掷硬币的结果，就可以通过贝叶斯推理知道硬币的哪一面是正面（见\cref{exercise:ch02-40}）；观测到的结果越多，关于硬币哪一面朝上的不确定性就越低。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch02-fig2-2-bent-coin.png}
   \caption{弯曲硬币：凹面朝上的频率为 $0.6$，而“凹面是正面”这一不可重复命题的概率只能解释为不确定性的量化。}
   \label{figure:ch02-弯曲硬币}
 \end{figure}
-
-概率的运算由加和法则与乘积法则（\cref{subsection:ch02-加和法则和乘积法则}）确定；结合\cref{section:ch05-决策理论}，这两个法则给出在已知信息下作出最优预测的框架。
 
 \subfile{Chapter-02/section-01.tex}
 \subfile{Chapter-02/section-02.tex}

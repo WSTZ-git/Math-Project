@@ -6,40 +6,42 @@
 
 \section{图像的生成对抗网络}\label{section:ch17-图像GAN}
 
+GAN 的基本概念催生了大量的研究工作，涵盖了许多算法和众多应用，其中应用广泛且成功的是图像生成。早期的 GAN 使用全连接网络作为生成器网络和判别器网络。然而，使用卷积网络有许多好处，尤其是对于更高分辨率的图像：判别器网络将图像作为输入，并提供一个标量概率作为输出，因此使用标准的卷积网络非常合适；生成器网络需要将低维潜空间映射成高分辨率图像，因此使用基于转置卷积的网络（\cref{figure:ch17-DCGAN}）。
+
 \begin{definition}[深度卷积 GAN]\label{definition:ch17-深度卷积GAN}
 若 GAN 的生成器与判别器均由卷积神经网络实现，则称其为\textbf{深度卷积 GAN}（deep convolutional GAN，DCGAN）。
 \end{definition}
 
-\begin{remark}
-判别器以图像为输入、输出标量概率；生成器把低维潜向量映为高分辨率图像，常用转置卷积实现上采样。平均池化用于下采样，批量归一化与残差块是网络构件。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch17-fig488-dcgan.png}
-  \caption{深度卷积 GAN 的示例架构：生成器用转置卷积逐级把 $100$ 维潜向量扩展为 $64\times64\times3$ 的图像。}
+  \caption{深度卷积 GAN 的示例架构，这里展示了如何在网络的连续模块中使用转置卷积来扩展维度：生成器把 $100$ 维潜向量逐级扩展为 $64\times64\times3$ 的图像。}
   \label{figure:ch17-DCGAN}
 \end{figure}
 
-从低分辨率开始，随着训练进行逐步添加新的卷积层，可以生成越来越精细的细节（Karras et al., 2017）。这种方法从 $4\times4$ 的图像开始，最终合成 $1024\times1024$ 的高分辨率图像。
+从低分辨率开始，随着训练的进行逐步添加新的卷积层，就能模拟越来越精细的细节（Karras et al., 2017）。这种方法不仅加速了训练过程，而且能够从 $4\times4$ 大小的图像开始，最终合成 $1024\times1024$ 大小的高分辨率图像。\cref{figure:ch17-BigGAN}展示了用于类别条件图像生成的 GAN 模型 BigGAN，这是体现 GAN 架构的规模和复杂性的一个典型例子。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch17-fig489-biggan.png}
-  \caption{(a) BigGAN 生成器网络的架构；(b) 生成器中每个残差块的细节（基于 Brock, Donahue, and Simonyan, 2018）。}
+  \caption{(a) BigGAN 模型中生成器网络的架构，它拥有超过 $7000$ 万个参数。(b) 生成器网络中每个残差块的细节。拥有 $8800$ 万个参数的判别器网络具有类似的架构，不同之处在于判别器网络使用平均池化层来降低维度，而不是通过上采样来增加维度（基于 Brock, Donahue, and Simonyan, 2018）。}
   \label{figure:ch17-BigGAN}
 \end{figure}
 
 \subsection*{CycleGAN}
 
-\begin{figure}[htbp]
+作为 GAN 多样性的一个例子，考虑一种称为 CycleGAN（Zhu et al., 2017）的 GAN 架构，它展示了深度学习技术如何用于解决分类和密度估计等传统任务之外的不同类型的问题。考虑如下问题：如何将一张照片转换为同一场景下的莫奈风格的画作（或者反之）？\cref{figure:ch17-CycleGAN示例}展示了从一个经过训练的 CycleGAN 中得到的成对图像示例，该 CycleGAN 已经学会执行此类图像到图像的转换。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch17-fig490-cyclegan.png}
-  \caption{CycleGAN 的图像转换示例：由莫奈风格画作合成摄影风格照片（上排），以及由照片合成莫奈风格画作（下排）（Zhu et al., 2017）。}
+  \caption{使用 CycleGAN 进行图像转换的示例：由莫奈风格画作合成摄影风格照片（上排），以及由照片合成莫奈风格画作（下排）（Zhu et al., 2017）。}
   \label{figure:ch17-CycleGAN示例}
 \end{figure}
 
-设照片域 $X\subseteq\mathbb{R}^{D}$、画作域 $Y\subseteq\mathbb{R}^{D}$ 为非空集合，$X$ 与 $Y$ 上取 $L_{1}$ 范数 $\lVert\cdot\rVert_{1}$。设
+CycleGAN 的目标是学习两个双射（一对一映射），一个是从照片的域 $X$ 到莫奈风格画作的域 $Y$，另一个则相反。为了实现这一点，CycleGAN 利用了两个条件生成器 $g_X$ 与 $g_Y$ 以及两个判别器 $d_X$ 与 $d_Y$。生成器 $g_X(\bm{y},\bm{w}_X)$ 以一幅画作 $\bm{y}\in Y$ 为输入，并生成相应的合成照片，判别器 $d_X(\bm{x},\bm{\phi}_X)$ 则区分合成照片和真实照片。类似地，生成器 $g_Y(\bm{x},\bm{w}_Y)$ 以一张照片 $\bm{x}\in X$ 为输入并生成一幅合成画作，判别器 $d_Y(\bm{y},\bm{\phi}_Y)$ 则区分合成画作和真实画作。因此，对判别器 $d_X$ 的训练需要结合 $g_X$ 生成的合成照片和真实照片来进行，而判别器 $d_Y$ 则是在 $g_Y$ 生成的合成画作和真实画作的组合上进行训练。
+
+设照片域 $X\subseteq\mathbb{R}^{D}$、画作域 $Y\subseteq\mathbb{R}^{D}$ 为非空集合，$X$ 与 $Y$ 上取 $L_{1}$ 范数 $\lVert\cdot\rVert_{1}$，并设
 \begin{align}
 g_X:Y\times\mathcal{W}_X\to X,\qquad &g_Y:X\times\mathcal{W}_Y\to Y,\label{align:ch17-CycleGAN生成器}\\
 d_X:X\times\Phi_X\to(0,1),\qquad &d_Y:Y\times\Phi_Y\to(0,1),\label{align:ch17-CycleGAN判别器}
@@ -50,14 +52,27 @@ d_X:X\times\Phi_X\to(0,1),\qquad &d_Y:Y\times\Phi_Y\to(0,1),\label{align:ch17-Cy
 设 $X,Y$ 为非空集合，$f:X\to Y$ 为映射。若对一切 $x_1,x_2\in X$，$f(x_1)=f(x_2)$ 蕴含 $x_1=x_2$，则称 $f$ 为\textbf{单射}；若 $f(X)=Y$，则称 $f$ 为\textbf{满射}；若 $f$ 既是单射又是满射，则称 $f$ 为\textbf{双射}（bijection）。
 \end{definition}
 
+在 CycleGAN 中，两个生成器应当互为逆映射，这一要求表述如下。
+
 \begin{definition}[循环一致性]\label{definition:ch17-循环一致性}
 设 $g_X:Y\to X$ 与 $g_Y:X\to Y$ 为映射。若
 \begin{align}
-g_X\circ g_Y=\mathrm{id}_Y,\qquad g_Y\circ g_X=\mathrm{id}_X,
+g_X\circ g_Y=\mathrm{id}_X,\qquad g_Y\circ g_X=\mathrm{id}_Y,
 \label{align:ch17-循环一致性定义}
 \end{align}
 则称 $(g_X,g_Y)$ 满足\textbf{循环一致性}（cycle consistency）。$X$ 或 $Y$ 为单点集时等式仍按映射的复合定义。
 \end{definition}
+
+如果使用标准的 GAN 损失函数来训练这种架构，CycleGAN 就能学会生成逼真的合成画作和合成照片，但没有什么机制能确保生成的画作看起来像对应的照片，反之亦然。因此，在损失函数中引入一个额外的项，称为\textbf{循环一致性误差}（cycle consistency error）。它包含两项，其构建过程如\cref{figure:ch17-循环一致性}所示。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.47\textwidth]{ch17-fig490-cycle.png}
+  \caption{为示例照片 $\bm{x}_n$ 计算循环一致性误差：首先使用生成器 $g_Y$ 将照片映射到画作域，然后使用生成器 $g_X$ 将得到的向量映射回照片域。结果照片与原始照片 $\bm{x}_n$ 之间的差异由循环一致性误差贡献。类似地，使用 $g_X$ 将一幅画作 $\bm{y}_n$ 映射成一张照片，然后使用 $g_Y$ 再映射回一幅画作，即可计算这个方向上循环一致性误差的贡献。}
+  \label{figure:ch17-循环一致性}
+\end{figure}
+
+这一过程的目标是确保当一张照片先被转换成一幅画、再被转换回照片后，结果与原始照片接近，从而确保生成的画作保留了足以恢复原始照片的初始信息。同样，当一幅画作先被转换成一张合成照片、再被转换回一幅画作时，结果也应该与原始画作接近。把这个理念应用到训练集中的所有照片和画作，就得到形式如下的循环一致性误差：
 
 \begin{definition}[循环一致性误差]\label{definition:ch17-循环一致性误差}
 设 $N_X,N_Y\geqslant1$，训练照片 $\bm{x}_n\in X$（$n=1,\cdots,N_X$）与训练画作 $\bm{y}_n\in Y$（$n=1,\cdots,N_Y$），$g_X,g_Y$ 如\eqref{align:ch17-CycleGAN生成器}。称
@@ -67,7 +82,7 @@ E_{\mathrm{cyc}}(\bm{w}_X,\bm{w}_Y)
 &+\frac{1}{N_Y}\sum_{n=1}^{N_Y}\left\|g_Y\bigl(g_X(\bm{y}_n,\bm{w}_X),\bm{w}_Y\bigr)-\bm{y}_n\right\|_1
 \label{align:ch17-循环一致性}
 \end{align}
-为\textbf{循环一致性误差}（cycle consistency error）。
+为\textbf{循环一致性误差}（cycle consistency error），其中 $\lVert\cdot\rVert_1$ 表示 $L_{1}$ 范数。
 \end{definition}
 
 \begin{proposition}[循环一致性误差的非负性与零点]\label{proposition:ch17-循环误差性质}
@@ -82,6 +97,8 @@ g_Y\bigl(g_X(\bm{y}_n,\bm{w}_X),\bm{w}_Y\bigr)=\bm{y}_n,\quad &n=1,\cdots,N_Y.
 \eqref{align:ch17-循环一致性}右端是 $N_X+N_Y$ 个非负数之和，故 $E_{\mathrm{cyc}}\geqslant0$。每个加项形如 $\lVert\bm{u}\rVert_1$，而 $\lVert\bm{u}\rVert_1=0$ 当且仅当 $\bm{u}=\bm{0}$。因此 $E_{\mathrm{cyc}}=0$ 当且仅当\eqref{align:ch17-循环零点}成立。
 \end{proof}
 
+将循环一致性误差添加到 GAN 损失函数\eqref{align:ch17-GAN损失}中，便得到总的损失函数。
+
 \begin{definition}[CycleGAN 总损失]\label{definition:ch17-CycleGAN总损失}
 设 $\eta>0$。称
 \begin{align}
@@ -92,29 +109,22 @@ E_{\mathrm{GAN}}(\bm{w}_X,\bm{\phi}_X)+E_{\mathrm{GAN}}(\bm{w}_Y,\bm{\phi}_Y)+\e
 \end{definition}
 
 \begin{remark}
-$\eta$ 控制 GAN 误差与循环一致性误差的相对重要性。\eqref{align:ch17-总损失}中 $E_{\mathrm{GAN}}(\bm{w}_X,\bm{\phi}_X)$ 表示以 $X$ 为真实域、以 $g_X(Y)$ 为合成域的 GAN 损失；$E_{\mathrm{GAN}}(\bm{w}_Y,\bm{\phi}_Y)$ 类似。
+其中系数 $\eta$ 决定了 GAN 误差和循环一致性误差的相对重要性。\eqref{align:ch17-总损失}中 $E_{\mathrm{GAN}}(\bm{w}_X,\bm{\phi}_X)$ 表示以 $X$ 为真实域、以 $g_X(Y)$ 为合成域的 GAN 损失；$E_{\mathrm{GAN}}(\bm{w}_Y,\bm{\phi}_Y)$ 类似。在计算一个图像和一幅画作的损失函数时，通过 CycleGAN 的信息流如\cref{figure:ch17-信息流}所示：数据点 $\bm{x}_n$ 和 $\bm{y}_n$ 的总误差是其 4 个组成部分误差的总和。
 \end{remark}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{ch17-fig491-info-flow.png}
+  \caption{通过 CycleGAN 的信息流。数据点 $\bm{x}_n$ 和 $\bm{y}_n$ 的总误差是其 4 个组成部分误差的总和。}
+  \label{figure:ch17-信息流}
+\end{figure}
 
 \begin{definition}[CycleGAN]\label{definition:ch17-CycleGAN}
 设 $X,Y\subseteq\mathbb{R}^{D}$，$g_X,g_Y$ 如\eqref{align:ch17-CycleGAN生成器}，$d_X,d_Y$ 如\eqref{align:ch17-CycleGAN判别器}，$\eta>0$。若 $(g_X,d_X)$ 与 $(g_Y,d_Y)$ 按\cref{definition:ch17-对抗训练}训练，且训练目标为\cref{definition:ch17-CycleGAN总损失}的总损失，则称四元组 $(g_X,g_Y,d_X,d_Y)$ 为\textbf{CycleGAN}。$\eta=0$ 时循环一致性误差不参与训练，退化为两个独立的 GAN。
 \end{definition}
 
 \begin{remark}
-原书称 CycleGAN 学习照片域与画作域之间的两个双射（\cref{definition:ch17-双射}）。\eqref{align:ch17-循环一致性}只约束复合映射在有限训练样本上的偏差，不保证 $g_X,g_Y$ 全局为双射或互为逆映射。例如取 $X=Y=\mathbb{R}$，训练样本为 $\{0,1\}$，固定参数并令 $g_X(\cdot,\bm{w}_X)=g_Y(\cdot,\bm{w}_Y)=g$，其中 $g(0)=0$、$g(1)=1$、$g(x)=0$（$x\notin\{0,1\}$）；则 $E_{\mathrm{cyc}}=0$，但对固定参数 $g_X(\cdot,\bm{w}_X)$ 不是单射。
+CycleGAN 的目标是学习两个双射，但\eqref{align:ch17-循环一致性}只约束复合映射在有限训练样本上的偏差，\eqref{align:ch17-循环零点}成立并不保证 $g_X,g_Y$ 全局为双射或互为逆映射。例如取 $X=Y=\mathbb{R}$，训练样本为 $\{0,1\}$，固定参数并令 $g_X(\cdot,\bm{w}_X)=g_Y(\cdot,\bm{w}_Y)=g$，其中 $g(0)=0$、$g(1)=1$、$g(x)=0$（$x\notin\{0,1\}$）；则 $E_{\mathrm{cyc}}=0$，但对固定参数 $g_X(\cdot,\bm{w}_X)$ 不是单射。
 \end{remark}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.47\textwidth]{ch17-fig490-cycle.png}
-  \caption{为照片 $\bm{x}_n$ 计算循环一致性误差：$g_Y$ 把 $\bm{x}_n$ 映射到画作域，$g_X$ 再把它映射回照片域。}
-  \label{figure:ch17-循环一致性}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{ch17-fig491-info-flow.png}
-  \caption{CycleGAN 的信息流：数据点 $\bm{x}_n$ 与 $\bm{y}_n$ 的总误差是四个组成部分误差之和。}
-  \label{figure:ch17-信息流}
-\end{figure}
 
 \end{document}

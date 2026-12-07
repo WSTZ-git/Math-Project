@@ -44,7 +44,7 @@ y(x,\boldsymbol{w})=w_0+\sum_{j=1}^{M}w_j\sigma\Bigl(\frac{x-\mu_j}{s}\Bigr)
 y(x,\boldsymbol{u})=u_0+\sum_{j=1}^{M}u_j\tanh\Bigl(\frac{x-\mu_j}{2s}\Bigr),
 \label{align:ch04-习题tanh组合}
 \end{align}
-最后找到将新参数 $\{u_1,\cdots,u_M\}$ 与原始参数 $\{w_1,\cdots,w_M\}$ 关联起来的表达式。
+最后找到将新参数 $\{u_1,\cdots,u_M\}$ 与参数 $\{w_1,\cdots,w_M\}$ 关联起来的表达式。
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch04-04}
@@ -53,7 +53,7 @@ y(x,\boldsymbol{u})=u_0+\sum_{j=1}^{M}u_j\tanh\Bigl(\frac{x-\mu_j}{2s}\Bigr),
 \boldsymbol{\Phi}\bigl(\boldsymbol{\Phi}^{\mathsf{T}}\boldsymbol{\Phi}\bigr)^{-1}\boldsymbol{\Phi}^{\mathsf{T}}
 \label{align:ch04-习题投影矩阵}
 \end{align}
-可将任何向量 $\boldsymbol{v}$ 投影到 $\boldsymbol{\Phi}$ 的列所张成的空间中。使用此结果证明，最小二乘解式\eqref{align:ch04-最小二乘解}对应向量 $\boldsymbol{t}$ 在流形 $S$ 上的正交投影（见\cref{figure:ch04-最小二乘几何}）。
+可将任何向量 $\boldsymbol{v}$ 投影到 $\boldsymbol{\Phi}$ 的列所张成的空间中。使用此结果证明，最小二乘解式\eqref{align:ch04-最小二乘解}对应向量 $\boldsymbol{t}$ 在子空间 $S$ 上的正交投影（见\cref{figure:ch04-最小二乘几何}）。
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch04-05}
@@ -121,7 +121,7 @@ p(x\mid\sigma^{2},q)=\frac{q}{2(2\sigma^{2})^{1/q}\Gamma(1/q)}\exp\Bigl(-\frac{\
 \Gamma(x)=\int_{0}^{\infty}u^{x-1}\mathrm{e}^{-u}\,\mathrm{d}u.
 \label{align:ch04-习题伽马函数}
 \end{align}
-（原书此处积分下限印作 $-\infty$，应为 $0$。）证明此分布已经归一化，从而有
+证明此分布已经归一化，从而有
 \begin{align}
 \int_{-\infty}^{\infty}p(x\mid\sigma^{2},q)\,\mathrm{d}x=1,
 \label{align:ch04-习题归一化}
@@ -133,11 +133,16 @@ p(x\mid\sigma^{2},q)=\frac{q}{2(2\sigma^{2})^{1/q}\Gamma(1/q)}\exp\Bigl(-\frac{\
 -\frac{N}{q}\ln(2\sigma^{2})+\text{const},
 \label{align:ch04-习题广义对数似然}
 \end{align}
-其中 $\text{const}$ 表示独立于 $\boldsymbol{w}$ 和 $\sigma^{2}$ 的常数项。注意，作为 $\boldsymbol{w}$ 的函数，该对数似然函数是\cref{section:ch04-决策理论}中的 $L_{q}$ 误差函数。
+其中 $\text{const}$ 表示独立于 $\boldsymbol{w}$ 和 $\sigma^{2}$ 的常数项。注意，作为 $\boldsymbol{w}$ 的函数，该对数似然等于
+\begin{align}
+-\frac{1}{2\sigma^{2}}\sum_{n=1}^{N}L_{q}\bigl(t_n,y(\boldsymbol{x}_n,\boldsymbol{w})\bigr)
+\label{align:ch04-习题广义损失}
+\end{align}
+加上不依赖 $\boldsymbol{w}$ 的项，其中 $L_{q}$ 是\cref{definition:ch04-Minkowski损失}的闵可夫斯基损失。
 \end{exercise}
 
 \begin{exercise}\label{exercise:ch04-12}
-（★★）考虑由 $L_{q}$ 损失函数定义的回归问题的期望损失式\eqref{align:ch04-Minkowski损失}。写出在最小化 $\mathbb{E}[L_{q}]$ 时，$y(\boldsymbol{x})$ 必须满足的条件。证明当 $q=1$ 时，该解表示条件中位数，即函数 $y(\boldsymbol{x})$ 满足 $t<y(\boldsymbol{x})$ 的概率与 $t\geqslant y(\boldsymbol{x})$ 的概率相同；并证明当 $q\to0$ 时最小期望损失 $L_{q}$ 由条件众数给出，即函数 $y(\boldsymbol{x})$ 等于对每个 $\boldsymbol{x}$ 而言，能使 $p(t\mid\boldsymbol{x})$ 最大化的 $t$ 值。
+（★★）考虑由 $L_{q}$ 损失函数定义的回归问题的期望损失式\eqref{align:ch04-Minkowski损失}。写出在最小化 $\mathbb{E}[L_{q}]$ 时，$y(\boldsymbol{x})$ 必须满足的条件。证明当 $q=1$ 时，该解表示条件中位数，即函数 $y(\boldsymbol{x})$ 满足 $t<y(\boldsymbol{x})$ 的概率与 $t\geqslant y(\boldsymbol{x})$ 的概率相同；并证明当 $q\to0$ 时，最小化 $\mathbb{E}[L_{q}]$ 的 $y(\boldsymbol{x})$ 由条件众数给出，即函数 $y(\boldsymbol{x})$ 等于对每个 $\boldsymbol{x}$ 而言，能使 $p(t\mid\boldsymbol{x})$ 最大的 $t$ 值。
 \end{exercise}
 
 \end{document}

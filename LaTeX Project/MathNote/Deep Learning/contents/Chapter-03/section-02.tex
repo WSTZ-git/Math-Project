@@ -6,7 +6,7 @@
 
 \section{多元高斯分布}\label{section:ch03-多元Gauss分布}
 
-一元高斯分布的密度为
+高斯分布又称正态分布，已广泛用于建模连续变量的分布。一元高斯分布的密度为
 \begin{align}
 \mathcal{N}(x\mid\mu,\sigma^{2})=\frac{1}{(2\pi\sigma^{2})^{1/2}}\exp\Bigl\{-\frac{1}{2\sigma^{2}}(x-\mu)^{2}\Bigr\},\label{align:ch03-一元Gauss}
 \end{align}
@@ -47,10 +47,10 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch03-高斯中心极限}
-对单个实变量，使熵最大化的分布是高斯分布；这一性质对多元高斯分布同样成立（\cref{exercise:ch03-08}）。中心极限定理指出，在适当条件下，$N$ 个独立同分布随机变量之和的分布随 $N$ 增大而趋于高斯分布；\eqref{align:ch03-二项分布}的二项分布在 $N\to\infty$ 时也趋于高斯分布。\cref{figure:ch03-中心极限直方图}给出 $N$ 个 $[0,1]$ 上均匀分布变量之均值的直方图。
+对单个实变量，使熵最大化的分布是高斯分布；这一性质对多元高斯分布同样成立（\cref{exercise:ch03-08}）。中心极限定理指出，在适当条件下，$N$ 个独立同分布随机变量之和的分布随 $N$ 增大而趋于高斯分布（Walker, 1969）。例如，$N$ 个 $[0,1]$ 上均匀分布变量之均值的分布随 $N$ 增大迅速接近高斯分布，如\cref{figure:ch03-中心极限直方图}所示；二项分布\eqref{align:ch03-二项分布}是 $N$ 个伯努利变量之和的分布，故 $N\to\infty$ 时也趋于高斯分布。高斯分布因此可以从最大熵、中心极限定理等多个角度理解。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch03-fig3-2-clt-hist.png}
   \caption{$N$ 个 $[0,1]$ 上均匀分布变量之均值的直方图，$N$ 增大时分布趋于高斯分布。}
@@ -58,6 +58,8 @@
 \end{figure}
 
 \subsection{高斯几何}\label{subsection:ch03-Gauss几何}
+
+高斯分布对 $\boldsymbol{x}$ 的依赖通过指数中的二次型体现；该二次型定义了马哈拉诺比斯距离，等密度面的几何形状由协方差矩阵的特征结构决定。
 
 \begin{definition}[马哈拉诺比斯距离]\label{definition:ch03-马氏距离}
 设 $\boldsymbol{\Sigma}$ 为 $D\times D$ 实对称正定矩阵，$\boldsymbol{\mu},\boldsymbol{x}\in\mathbb{R}^{D}$。称
@@ -75,7 +77,7 @@
 因此 \eqref{align:ch03-多元Gauss} 的指数只依赖 $\boldsymbol{\Sigma}$ 的对称部分，协方差矩阵可假设为对称。
 \end{proposition}
 \begin{proof}
-$\boldsymbol{x}^{\mathsf{T}}\boldsymbol{A}\boldsymbol{x}$ 是实数，等于其转置 $\boldsymbol{x}^{\mathsf{T}}\boldsymbol{A}^{\mathsf{T}}\boldsymbol{x}$，故等于两者之和的一半，即 \eqref{align:ch03-对称化}。（本命题即原书习题 3.11。）
+$\boldsymbol{x}^{\mathsf{T}}\boldsymbol{A}\boldsymbol{x}$ 是实数，等于其转置 $\boldsymbol{x}^{\mathsf{T}}\boldsymbol{A}^{\mathsf{T}}\boldsymbol{x}$，故等于两者之和的一半，即 \eqref{align:ch03-对称化}。
 \end{proof}
 
 \begin{proposition}[实对称矩阵的谱分解]\label{proposition:ch03-谱分解}
@@ -151,6 +153,10 @@ p(\boldsymbol{y})=p(\boldsymbol{x})\lvert\boldsymbol{J}\rvert=\prod_{j=1}^{D}\fr
 由 $\boldsymbol{x}=\boldsymbol{\mu}+\boldsymbol{U}^{\mathsf{T}}\boldsymbol{y}$ 得 $x_i=\mu_i+\sum_j U_{ji}y_j$，故 $\partial x_i/\partial y_j=U_{ji}$，即 \eqref{align:ch03-Jacobi矩阵}。由 $\boldsymbol{U}$ 正交得 $\lvert\boldsymbol{J}\rvert^{2}=\lvert\boldsymbol{U}^{\mathsf{T}}\rvert\lvert\boldsymbol{U}\rvert=\lvert\boldsymbol{U}^{\mathsf{T}}\boldsymbol{U}\rvert=1$，即 \eqref{align:ch03-Jacobi行列式}，故 $\lvert\boldsymbol{J}\rvert=1$。对 \eqref{align:ch03-谱行列式} 开平方即得 \eqref{align:ch03-协方差行列式}。最后，把 \eqref{align:ch03-协方差行列式}、\eqref{align:ch03-二次型对角} 与 $\lvert\boldsymbol{J}\rvert=1$ 代入 \eqref{align:ch03-多元Gauss} 并按分量写出，即得 \eqref{align:ch03-旋转Gauss积}。
 \end{proof}
 
+\begin{remark}\label{remark:ch03-旋转坐标}
+坐标 $y_i=\boldsymbol{u}_i^{\mathsf{T}}(\boldsymbol{x}-\boldsymbol{\mu})$ 定义了一个新坐标系：它由 $\boldsymbol{x}$ 的坐标经过平移 $\boldsymbol{x}\mapsto\boldsymbol{x}-\boldsymbol{\mu}$ 与旋转 $\boldsymbol{x}\mapsto\boldsymbol{U}\boldsymbol{x}$ 得到。在这一坐标系下，马哈拉诺比斯距离对角化为 $\sum_i y_i^{2}/\lambda_i$，联合密度分解为 $D$ 个独立一元高斯密度之积，其方差分别为 $\lambda_1,\cdots,\lambda_D$。
+\end{remark}
+
 \begin{proposition}[等密度面与椭球]\label{proposition:ch03-Gauss椭球}
 设 $\boldsymbol{x}\sim\mathcal{N}(\boldsymbol{\mu},\boldsymbol{\Sigma})$，$c>0$。
 \begin{enumerate}[(i)]
@@ -172,7 +178,7 @@ p(\boldsymbol{y})=p(\boldsymbol{x})\lvert\boldsymbol{J}\rvert=\prod_{j=1}^{D}\fr
 \begin{align*}
 \operatorname{vol}(E_c)=V_D\prod_{i=1}^{D}\lambda_i^{1/2}c=V_D\lvert\boldsymbol{\Sigma}\rvert^{1/2}c^{D},
 \end{align*}
-其中用到 \eqref{align:ch03-协方差行列式}。（本命题即原书习题 3.17。）
+其中用到 \eqref{align:ch03-协方差行列式}。
 \end{proof}
 
 \begin{proposition}[多元高斯分布的归一化]\label{proposition:ch03-Gauss归一化}
@@ -186,12 +192,12 @@ p(\boldsymbol{y})=p(\boldsymbol{x})\lvert\boldsymbol{J}\rvert=\prod_{j=1}^{D}\fr
 \end{proof}
 
 \begin{remark}\label{remark:ch03-奇异协方差}
-使 \eqref{align:ch03-多元Gauss} 成为良定概率密度，需要 $\boldsymbol{\Sigma}$ 的特征值全为严格正数，即 $\boldsymbol{\Sigma}$ 正定；否则 $\lvert\boldsymbol{\Sigma}\rvert=0$，归一化常数无定义。原书在隐变量模型中会遇到部分特征值为零的情形：此时分布是奇异的，集中在 $\mathbb{R}^{D}$ 的一个低维仿射子空间上。特征值全非负的对称矩阵称为半正定矩阵。
+使 \eqref{align:ch03-多元Gauss} 成为良定概率密度，需要 $\boldsymbol{\Sigma}$ 的特征值全为严格正数，即 $\boldsymbol{\Sigma}$ 正定；否则 $\lvert\boldsymbol{\Sigma}\rvert=0$，归一化常数无定义。隐变量模型中会遇到部分特征值为零的情形：此时分布是奇异的，集中在 $\mathbb{R}^{D}$ 的一个低维仿射子空间上。特征值全非负的对称矩阵称为半正定矩阵。
 \end{remark}
 
 \cref{figure:ch03-Gauss椭球}给出二维情形下的等密度椭圆。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.78\textwidth]{ch03-fig3-3-gauss-ellipse.png}
   \caption{二维高斯分布的等密度椭圆：椭圆轴由协方差矩阵的特征向量 $\boldsymbol{u}_i$ 给出，半轴长为 $\lambda_i^{1/2}$；$\Delta=1$ 的椭圆上的密度是 $\boldsymbol{x}=\boldsymbol{\mu}$ 处密度的 $e^{-1/2}$ 倍。}
@@ -279,6 +285,10 @@ $(\boldsymbol{z}+\boldsymbol{\mu})(\boldsymbol{z}+\boldsymbol{\mu})^{\mathsf{T}}
 设 $\boldsymbol{\Sigma}$ 为 $D\times D$ 实对称正定矩阵。若存在 $\sigma_1,\cdots,\sigma_D>0$ 使 $\boldsymbol{\Sigma}=\operatorname{diag}(\sigma_1^{2},\cdots,\sigma_D^{2})$，则称 $\boldsymbol{\Sigma}$ 为\textbf{对角协方差矩阵}；若存在 $\sigma>0$ 使 $\boldsymbol{\Sigma}=\sigma^{2}\boldsymbol{I}$，则称 $\boldsymbol{\Sigma}$ 为\textbf{各向同性}（isotropic）协方差矩阵。
 \end{definition}
 
+\begin{remark}\label{remark:ch03-协方差限制}
+限制协方差矩阵为对角或各向同性形式，可以减少自由参数并使求逆更快，但同时也极大限制了概率密度的形式，削弱模型从数据中捕获相关性的能力。\cref{figure:ch03-协方差等值线}比较了三种情形：一般协方差矩阵的等密度线为任意方向的椭圆；对角协方差矩阵的等密度线与坐标轴对齐；各向同性协方差矩阵的等密度线为同心圆。
+\end{remark}
+
 \begin{definition}[众数与单峰密度]\label{definition:ch03-单峰}
 设 $p$ 为 $\mathbb{R}^{D}$ 上的概率密度。若 $\boldsymbol{x}^{*}$ 满足 $p(\boldsymbol{x}^{*})=\max_{\boldsymbol{x}\in\mathbb{R}^{D}}p(\boldsymbol{x})$，则称 $\boldsymbol{x}^{*}$ 为 $p$ 的\textbf{众数}（mode）。若众数唯一，则称 $p$ 为\textbf{单峰}（unimodal）的；若 $p$ 不是单峰的，则称 $p$ 为\textbf{多峰}（multimodal）的。
 \end{definition}
@@ -295,12 +305,10 @@ $(\boldsymbol{z}+\boldsymbol{\mu})(\boldsymbol{z}+\boldsymbol{\mu})^{\mathsf{T}}
 \end{proof}
 
 \begin{remark}\label{remark:ch03-单峰局限}
-高斯分布是单峰的，故不能为多峰分布提供良好近似。另一方面，一般协方差矩阵的参数个数随 $D$ 平方增长（\cref{proposition:ch03-参数计数}），故高维时模型又过于灵活。原书指出两条改进途径：引入离散潜变量得到高斯混合，可表示一大类多峰分布（\cref{subsection:ch03-Gauss混合}）；引入连续潜变量可使自由参数个数独立于数据维数 $D$，同时保留捕获主要相关性的能力（\cref{chapter:ch16-连续潜变量}）。
+高斯分布是单峰的，故不能为多峰分布提供良好近似。另一方面，一般协方差矩阵的参数个数随 $D$ 平方增长（\cref{proposition:ch03-参数计数}），故高维时模型又过于灵活；而受限协方差又使模型过于局限。引入潜变量可以同时缓解这两个问题：引入离散潜变量得到高斯混合，可表示一大类多峰分布（\cref{subsection:ch03-Gauss混合}）；引入连续潜变量可使自由参数个数独立于数据维数 $D$，同时保留捕获主要相关性的能力（\cref{chapter:ch16-连续潜变量}）。
 \end{remark}
 
-\cref{figure:ch03-协方差等值线}比较三种协方差矩阵的等密度线。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch03-fig3-4-cov-contours.png}
   \caption{二维高斯分布的概率密度等值线：(a) 一般协方差矩阵；(b) 对角协方差矩阵；(c) 各向同性协方差矩阵。}
@@ -436,7 +444,7 @@ $\boldsymbol{x}_a$ 的线性项为（用 $\boldsymbol{\Lambda}_{ba}^{\mathsf{T}}
 $\boldsymbol{\mu}_{a\mid b}=\boldsymbol{\mu}_a+\boldsymbol{\Sigma}_{ab}\boldsymbol{\Sigma}_{bb}^{-1}(\boldsymbol{x}_b-\boldsymbol{\mu}_b)$，即 \eqref{align:ch03-条件均值}。
 \end{proof}
 
-由 \eqref{align:ch03-条件均值}，条件均值是 $\boldsymbol{x}_b$ 的线性函数；由 \eqref{align:ch03-条件协方差}，条件协方差与 $\boldsymbol{x}_b$ 无关。这一结构在\cref{subsection:ch03-Bayes定理}中作为线性高斯模型的一般形式处理。
+由 \eqref{align:ch03-条件均值}，条件均值是 $\boldsymbol{x}_b$ 的线性函数；由 \eqref{align:ch03-条件协方差}，条件协方差与 $\boldsymbol{x}_b$ 无关。这一结构在\cref{subsection:ch03-Bayes定理}中作为线性高斯模型的一般形式处理。条件分布的均值和协方差用分量精度矩阵表达最简洁，而用分量协方差矩阵表达则较复杂。
 
 \subsection{边缘分布}\label{subsection:ch03-边缘分布}
 
@@ -518,9 +526,11 @@ p(\boldsymbol{x}_a)=\mathcal{N}\bigl(\boldsymbol{x}_a\mid\boldsymbol{\mu}_a,\bol
 即\cref{proposition:ch03-条件Gauss,proposition:ch03-边缘Gauss}。
 \end{proof}
 
+对于边缘分布，均值和协方差用分量协方差矩阵表达最简单；对于条件分布，均值和协方差用分量精度矩阵表达最简单。
+
 \cref{figure:ch03-边缘与条件}用两个变量的例子说明边缘分布与条件分布。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch03-fig3-5-marg-cond.png}
   \caption{(a) 二元高斯分布 $p(x_a,x_b)$ 的等值线；(b) 边缘分布 $p(x_a)$（蓝色曲线）与 $x_b=0.7$ 时的条件分布 $p(x_a\mid x_b)$（红色曲线）。}
@@ -528,6 +538,8 @@ p(\boldsymbol{x}_a)=\mathcal{N}\bigl(\boldsymbol{x}_a\mid\boldsymbol{\mu}_a,\bol
 \end{figure}
 
 \subsection{贝叶斯定理}\label{subsection:ch03-Bayes定理}
+
+条件分布的均值是 $\boldsymbol{x}_b$ 的线性函数、协方差与 $\boldsymbol{x}_b$ 无关，这是线性高斯模型的一个例子。下面考虑更一般的情形：$\boldsymbol{x}$ 有高斯边缘分布，给定 $\boldsymbol{x}$ 时 $\boldsymbol{y}$ 的条件分布为均值线性、协方差与 $\boldsymbol{x}$ 无关的高斯分布。这种结构出现在多种生成式模型中（第 16 章）。
 
 \begin{definition}[线性高斯模型]\label{definition:ch03-线性Gauss}
 设 $\boldsymbol{x}\in\mathbb{R}^{M}$，$\boldsymbol{y}\in\mathbb{R}^{D}$，$\boldsymbol{\mu}\in\mathbb{R}^{M}$，$\boldsymbol{A}\in\mathbb{R}^{D\times M}$，$\boldsymbol{b}\in\mathbb{R}^{D}$，$\boldsymbol{\Lambda}$ 与 $\boldsymbol{L}$ 分别为 $M\times M$ 与 $D\times D$ 实对称正定矩阵。若
@@ -604,7 +616,7 @@ p(\boldsymbol{x}\mid\boldsymbol{y})&=\mathcal{N}\bigl(\boldsymbol{x}\mid\boldsym
 \end{proof}
 
 \begin{remark}\label{remark:ch03-Bayes解释}
-\eqref{align:ch03-Bayes总结后验}是贝叶斯定理的实例：$p(\boldsymbol{x})$ 是 $\boldsymbol{x}$ 的先验密度，观测到 $\boldsymbol{y}$ 后 $p(\boldsymbol{x}\mid\boldsymbol{y})$ 是后验密度，且联合密度可分解为 $p(\boldsymbol{x},\boldsymbol{y})=p(\boldsymbol{x}\mid\boldsymbol{y})p(\boldsymbol{y})$。当 $\boldsymbol{A}=\boldsymbol{I}$ 时，\eqref{align:ch03-Bayes总结边缘}表明 $\boldsymbol{y}$ 是两个独立高斯随机向量之和，其均值为均值之和、协方差为协方差之和。
+\eqref{align:ch03-Bayes总结后验}是贝叶斯定理的实例：$p(\boldsymbol{x})$ 是 $\boldsymbol{x}$ 的先验密度，观测到 $\boldsymbol{y}$ 后 $p(\boldsymbol{x}\mid\boldsymbol{y})$ 是后验密度，且联合密度可分解为 $p(\boldsymbol{x},\boldsymbol{y})=p(\boldsymbol{x}\mid\boldsymbol{y})p(\boldsymbol{y})$。这一结构称为线性高斯模型（Roweis and Ghahramani, 1999）。当 $\boldsymbol{A}=\boldsymbol{I}$ 时，\eqref{align:ch03-Bayes总结边缘}表明 $\boldsymbol{y}$ 是两个独立高斯随机向量之和，其均值为均值之和、协方差为协方差之和。
 \end{remark}
 
 \subsection{最大似然}\label{subsection:ch03-最大似然}
@@ -686,11 +698,17 @@ $\ln\lvert\boldsymbol{\Sigma}\rvert+\operatorname{tr}(\boldsymbol{\Sigma}^{-1}\b
 见\cref{exercise:ch03-29}。由 \eqref{align:ch03-协方差ML期望} 与 \eqref{align:ch03-Gauss协方差ML}，$\mathbb{E}[\tilde{\boldsymbol{\Sigma}}]=\frac{N}{N-1}\mathbb{E}[\boldsymbol{\Sigma}_{\mathrm{ML}}]=\boldsymbol{\Sigma}$。
 \end{proof}
 
+\begin{remark}\label{remark:ch03-有偏}
+\eqref{align:ch03-协方差ML期望}表明均值估计是无偏的，而协方差的最大似然估计的期望为 $\frac{N-1}{N}\boldsymbol{\Sigma}$，小于真实协方差，因此是有偏的。以 $N-1$ 代替 $N$ 得到的 $\tilde{\boldsymbol{\Sigma}}$ 消除了这一偏差。
+\end{remark}
+
 \begin{remark}\label{remark:ch03-样本协方差奇异}
 \eqref{align:ch03-Gauss协方差ML}要求样本协方差 $\boldsymbol{S}$ 非奇异。若 $N<D$，或数据位于 $\mathbb{R}^{D}$ 的低维仿射子空间中，则 $\boldsymbol{S}$ 奇异，此时对数似然在 $\boldsymbol{\Sigma}$ 上无上界，\eqref{align:ch03-Gauss协方差ML}不给出良定的概率密度；习题 3.28 在样本协方差非奇异的假设下讨论该解。
 \end{remark}
 
 \subsection{序贯估计}\label{subsection:ch03-序贯估计}
+
+最大似然的批处理（batch processing）方法一次性考虑整个训练集。序贯（sequential）方法则每次处理一个数据点，处理完即可丢弃该点；这对于在线应用和大数据很重要，因为一次性批量处理全部数据在这些场合不可行。
 
 \begin{proposition}[均值的序贯更新]\label{proposition:ch03-序贯}
 设 $\boldsymbol{x}_1,\cdots,\boldsymbol{x}_N\in\mathbb{R}^{D}$，$N\geqslant2$，$\boldsymbol{\mu}_{\mathrm{ML}}^{(N)}:=\frac{1}{N}\sum_{n=1}^{N}\boldsymbol{x}_n$。则
@@ -705,11 +723,13 @@ $\ln\lvert\boldsymbol{\Sigma}\rvert+\operatorname{tr}(\boldsymbol{\Sigma}^{-1}\b
 \end{align*}
 \end{proof}
 
+\eqref{align:ch03-序贯更新}表明，观测到 $N-1$ 个数据点后得到估计 $\boldsymbol{\mu}_{\mathrm{ML}}^{(N-1)}$；再观测到 $\boldsymbol{x}_N$ 后，新估计等于旧估计沿“误差信号” $\boldsymbol{x}_N-\boldsymbol{\mu}_{\mathrm{ML}}^{(N-1)}$ 的方向移动一个小量，移动幅度与 $1/N$ 成正比。随着 $N$ 增大，来自后续数据点的贡献越来越小。
+
 \subsection{高斯混合}\label{subsection:ch03-Gauss混合}
 
-\cref{figure:ch03-老忠实数据}(a) 的 Old Faithful 数据集包含 $272$ 个观测值，每个观测值给出一次喷发的持续时间与下一次喷发的持续时间；数据形成两个主要的簇，单一高斯分布无法刻画这一结构。
+尽管高斯分布具有重要的分析性质，但在用于对真实数据集建模时存在很大的局限性。\cref{figure:ch03-老忠实数据}(a) 的 Old Faithful 数据集包含美国黄石国家公园老忠实喷泉的 $272$ 个观测值，每个观测值给出一次喷发的持续时间与下一次喷发的持续时间；数据形成两个主要的簇，单一高斯分布无法刻画这一结构，并且会把大部分概率质量放在两个簇之间的稀疏区域。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.82\textwidth]{ch03-fig3-6-old-faithful.png}
   \caption{Old Faithful 数据的等概率密度线：(a) 单一高斯分布的最大似然拟合；(b) 两个高斯分布的线性组合的最大似然拟合。}
@@ -745,14 +765,14 @@ p(\boldsymbol{x})=\sum_{k=1}^{K}\pi_k\mathcal{N}(\boldsymbol{x}\mid\boldsymbol{\
 
 \cref{figure:ch03-一维混合}与\cref{figure:ch03-混合等值线}给出混合分布的例子。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch03-fig3-7-mixture-1d.png}
   \caption{一维高斯混合：蓝色曲线为 $3$ 个按混合系数缩放的高斯分布，红色曲线为它们的叠加。}
   \label{figure:ch03-一维混合}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch03-fig3-8-mixture-2d.png}
   \caption{$3$ 个二元高斯分量的混合：(a) 各分量的密度等值线与混合系数；(b) 混合密度的等值线；(c) 混合密度的曲面图。}
@@ -794,7 +814,7 @@ p(\boldsymbol{x})=\sum_{k=1}^{K}p(k)p(\boldsymbol{x}\mid k),\label{align:ch03-�
 \end{proof}
 
 \begin{remark}\label{remark:ch03-混合无闭式}
-\eqref{align:ch03-混合对数似然}在对数内对 $k$ 求和，故其驻点方程不给出参数的闭式解；极大化需用迭代数值优化或期望最大化框架（\cref{chapter:ch15-离散潜变量}）。混合模型也可以由其他分布的分量组成，例如伯努利分量的混合。另外，原书称分量个数足够多时可把连续分布近似到任意精度，本稿不证明这一逼近结论。
+\eqref{align:ch03-混合对数似然}在对数内对 $k$ 求和，故其驻点方程不给出参数的闭式解；极大化需用迭代数值优化或期望最大化框架（\cref{chapter:ch15-离散潜变量}）。混合模型的分量也可以是其他分布，例如伯努利分量的混合。分量个数足够多时，通过调整各分量的均值、协方差与混合系数，高斯混合可以把几乎任何连续分布近似到任意精度。
 \end{remark}
 
 \end{document}

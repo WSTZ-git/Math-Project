@@ -6,23 +6,21 @@
 
 \section{判别函数}\label{section:ch05-判别函数}
 
+判别函数把输入向量 $\boldsymbol{x}$ 归入 $K$ 个类中的一个。本节只讨论决策面为超平面的判别式，即线性判别式。
+
 \begin{definition}[线性判别式]\label{definition:ch05-线性判别式}
 设 $D\geqslant1$，$K\geqslant2$，$\mathcal{C}=\{C_1,\cdots,C_K\}$。设对每个 $k\in\{1,\cdots,K\}$ 给定 $\boldsymbol{w}_k\in\mathbb{R}^{D}$ 与 $w_{k0}\in\mathbb{R}$，且对 $k\neq j$ 有 $(\boldsymbol{w}_k,w_{k0})\neq(\boldsymbol{w}_j,w_{j0})$。记
 \begin{align}
 y_k(\boldsymbol{x}):=\boldsymbol{w}_k^{\mathsf{T}}\boldsymbol{x}+w_{k0},\qquad k=1,\cdots,K.
 \label{align:ch05-多类判别}
 \end{align}
-定义分类规则
+定义归属集映射
 \begin{align}
-\mathcal{A}(\boldsymbol{x}):=\bigl\{C_k:y_k(\boldsymbol{x})\geqslant y_j(\boldsymbol{x})\ \text{对一切}\ j\in\{1,\cdots,K\}\bigr\}.
+\mathcal{A}(\boldsymbol{x}):=\bigl\{C_k:y_k(\boldsymbol{x})>y_j(\boldsymbol{x})\ \text{对一切}\ j\in\{1,\cdots,K\}\bigr\}.
 \label{align:ch05-argmax规则}
 \end{align}
-称 $\mathcal{A}$ 为 $K$ 类\textbf{线性判别式}（linear discriminant），称 $y_k$ 为第 $k$ 个\textbf{线性函数}，$\boldsymbol{w}_k$ 为第 $k$ 个\textbf{权重向量}，$w_{k0}$ 为第 $k$ 个\textbf{偏置}。
+称 $\mathcal{A}$ 为 $K$ 类\textbf{线性判别式}（linear discriminant），称 $y_k$ 为第 $k$ 个\textbf{线性函数}，$\boldsymbol{w}_k$ 为第 $k$ 个\textbf{权重向量}，$w_{k0}$ 为第 $k$ 个\textbf{偏置}。当最大值在至少两个类上同时取到时，$\mathcal{A}(\boldsymbol{x})=\varnothing$，称 $\boldsymbol{x}$ 为\textbf{平局点}；此时不把 $\boldsymbol{x}$ 归入任何类。
 \end{definition}
-
-\begin{remark}\label{remark:ch05-线性判别式}
-原书先讨论二分类、再讨论多分类；\cref{definition:ch05-线性判别式}给出多分类的一般形式，二分类形式在\cref{definition:ch05-二分类线性判别函数}中单独定义。原书把 $y_k$ 与 $y$ 都称为判别函数；本稿把直接给出类标签的映射称为判别函数（\cref{definition:ch05-判别函数}），把这里的 $y_k$ 称为线性函数，以免同名。原书按严格不等式 $y_k(\boldsymbol{x})>y_j(\boldsymbol{x})$ 判定归属；\cref{definition:ch05-线性判别式}在平局处保留全部最大类，两种约定只在平局集上不同。
-\end{remark}
 
 \subsection{二分类}\label{subsection:ch05-二分类}
 
@@ -65,6 +63,7 @@ y(\boldsymbol{x}):=\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}+w_0
 \end{enumerate}
 \end{proposition}
 \begin{proof}
+
 (i) 由\eqref{align:ch05-二分类规则}与\cref{definition:ch05-决策区域}直接得到。
 
 (ii) $y$ 连续。$\mathcal{R}_1=\{y\geqslant0\}$ 是闭集，$\mathcal{R}_2=\{y<0\}$ 是开集。设 $y(\boldsymbol{x})=0$。对任意 $\varepsilon>0$，由 $\boldsymbol{w}\neq\boldsymbol{0}$ 得
@@ -99,7 +98,7 @@ r(\boldsymbol{p}):=\frac{\boldsymbol{w}^{\mathsf{T}}\boldsymbol{p}+w_0}{\lVert\b
 \end{definition}
 
 \begin{proposition}[点到决策面的带号距离]\label{proposition:ch05-点到决策面距离}
-设 $y$ 为二分类线性判别函数，$H_y=S_y$，$r$ 由\eqref{align:ch05-带号距离}给出（取 $\boldsymbol{w}$ 与 $w_0$ 为 $y$ 的权重与偏置）。则对每个 $\boldsymbol{p}\in\mathbb{R}^{D}$，存在唯一的 $\boldsymbol{p}_{\perp}\in H_y$ 使
+设 $y$ 为二分类线性判别函数，$H_y=S_y$，取 $\boldsymbol{w}$ 与 $w_0$ 为 $y$ 的权重与偏置，则对每个 $\boldsymbol{p}\in\mathbb{R}^{D}$，存在唯一的 $\boldsymbol{p}_{\perp}\in H_y$ 使
 \begin{align}
 \boldsymbol{p}=\boldsymbol{p}_{\perp}+r(\boldsymbol{p})\frac{\boldsymbol{w}}{\lVert\boldsymbol{w}\rVert},
 \label{align:ch05-正交分解}
@@ -140,18 +139,19 @@ r(\boldsymbol{p}):=\frac{\boldsymbol{w}^{\mathsf{T}}\boldsymbol{p}+w_0}{\lVert\b
 \boldsymbol{x}_{\perp}^{(0)}=-\frac{w_0}{\lVert\boldsymbol{w}\rVert}\frac{\boldsymbol{w}}{\lVert\boldsymbol{w}\rVert}.
 \label{align:ch05-原点距离}
 \end{align}
-因此从原点到 $H_y$ 的位移沿 $\boldsymbol{w}$ 的带号分量为 $-w_0/\lVert\boldsymbol{w}\rVert$，原点到 $H_y$ 的距离为 $\lvert w_0\rvert/\lVert\boldsymbol{w}\rVert$。
+因此从原点到 $H_y$ 的位移沿 $\boldsymbol{w}$ 的带号分量(法向距离)为 $-\frac{w_0}{\left\| \boldsymbol{w} \right\|}$，原点到 $H_y$ 的距离为 $\frac{\left| w_0 \right|}{\left\| \boldsymbol{w} \right\|}$。
 \end{proposition}
 \begin{proof}
-在\cref{proposition:ch05-点到决策面距离}中取 $\boldsymbol{p}=\boldsymbol{0}$，得 $r(\boldsymbol{0})=w_0/\lVert\boldsymbol{w}\rVert$ 与
+
+在\cref{proposition:ch05-点到决策面距离}中取 $\boldsymbol{p}=\boldsymbol{0}$，得 $r(\boldsymbol{0})=\frac{w_0}{\left\| \boldsymbol{w} \right\|}$ 与
 \begin{align*}
 \boldsymbol{0}=\boldsymbol{x}_{\perp}^{(0)}+r(\boldsymbol{0})\frac{\boldsymbol{w}}{\lVert\boldsymbol{w}\rVert},
 \end{align*}
-即 $\boldsymbol{x}_{\perp}^{(0)}=-r(\boldsymbol{0})\frac{\boldsymbol{w}}{\lVert\boldsymbol{w}\rVert}=-\frac{w_0}{\lVert\boldsymbol{w}\rVert^{2}}\boldsymbol{w}$。又 $\lVert\boldsymbol{0}-\boldsymbol{x}_{\perp}^{(0)}\rVert=\lvert r(\boldsymbol{0})\rvert=\lvert w_0\rvert/\lVert\boldsymbol{w}\rVert$。
+即 $\boldsymbol{x}_{\perp}^{(0)}=-r(\boldsymbol{0})\frac{\boldsymbol{w}}{\lVert\boldsymbol{w}\rVert}=-\frac{w_0}{\lVert\boldsymbol{w}\rVert^{2}}\boldsymbol{w}$。又 $\lVert\boldsymbol{0}-\boldsymbol{x}_{\perp}^{(0)}\rVert=\lvert r(\boldsymbol{0})\rvert=\frac{\left| w_0 \right|}{\left\| \boldsymbol{w} \right\|}$。
 \end{proof}
 
-\begin{remark}\label{remark:ch05-原点距离}
-原书把 \eqref{align:ch05-原点距离} 中的 $-w_0/\lVert\boldsymbol{w}\rVert$ 称为原点到决策面的法向距离。该量是带号的：当 $w_0>0$ 时为负，其绝对值才是距离；它是从原点到决策面的位移在 $\boldsymbol{w}$ 方向上的分量。
+\begin{remark}\label{remark:ch05-决策面几何}
+$\boldsymbol{w}$ 与决策面内的每个向量正交，故决定决策面的朝向；偏置 $w_0$ 决定决策面离原点的位移（\cref{proposition:ch05-原点到决策面距离}）。$y(\boldsymbol{x})$ 的值是 $\boldsymbol{x}$ 到决策面的垂直距离的带号测度（\cref{proposition:ch05-点到决策面距离}）。
 \end{remark}
 
 \begin{definition}[增广输入与增广权重]\label{definition:ch05-增广}
@@ -173,6 +173,7 @@ r(\boldsymbol{p}):=\frac{\boldsymbol{w}^{\mathsf{T}}\boldsymbol{p}+w_0}{\lVert\b
 \end{enumerate}
 \end{proposition}
 \begin{proof}
+
 (i) $\tilde{\boldsymbol{w}}^{\mathsf{T}}\tilde{\boldsymbol{x}}=w_0\cdot1+\boldsymbol{w}^{\mathsf{T}}\boldsymbol{x}=y(\boldsymbol{x})$。
 
 (ii) $\tilde{\boldsymbol{w}}\neq\boldsymbol{0}$，故 $\tilde{H}=\ker(\tilde{\boldsymbol{w}}^{\mathsf{T}})$ 是 $D+1$ 维空间中的 $D$ 维线性子空间，即过原点的 $D$ 维超平面。
@@ -182,18 +183,18 @@ r(\boldsymbol{p}):=\frac{\boldsymbol{w}^{\mathsf{T}}\boldsymbol{p}+w_0}{\lVert\b
 
 \cref{figure:ch05-线性判别几何} 给出 $D=2$ 的情形。
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.56\textwidth]{ch05-fig5-1-linear-discriminant.png}
-  \caption{二维线性判别函数的几何图解：决策面垂直于 $\boldsymbol{w}$，它离原点的位移由偏置 $w_0$ 控制，点 $\boldsymbol{x}$ 到决策面的带号正交距离为 $y(\boldsymbol{x})/\lVert\boldsymbol{w}\rVert$。}
-  \label{figure:ch05-线性判别几何}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.56\textwidth]{ch05-fig5-1-linear-discriminant.png}
+\caption{二维线性判别函数的几何图解：决策面垂直于 $\boldsymbol{w}$，它离原点的位移由偏置 $w_0$ 控制，点 $\boldsymbol{x}$ 到决策面的带号正交距离为 $y(\boldsymbol{x})/\lVert\boldsymbol{w}\rVert$。}
+\label{figure:ch05-线性判别几何}
 \end{figure}
 
 \subsection{多分类}\label{subsection:ch05-多分类}
 
-把二分类判别函数组合成多分类判别式会产生归属不明确的区域。取 $K-1$ 个“一类对其余”判别函数，或取 $K(K-1)/2$ 个“一对一”判别函数并按多数票判定，都可能使某些输入不属于任何类或同时属于多个类，\cref{figure:ch05-多分类歧义} 给出两例。原书对此只作定性说明；\cref{definition:ch05-线性判别式} 的 $K$ 类线性判别式则对每个 $\boldsymbol{x}$ 给出非空的归属集。
+把二分类判别函数组合成多分类判别式会产生归属不明确的区域。取 $K-1$ 个“一类对其余”判别函数时，每个判别函数把某个类中的点与其余点分开；取 $K(K-1)/2$ 个“一对一”判别函数时，每一对类有一个判别函数，再按多数票对每个点进行分类。这两种构造都可能使某些输入不属于任何类或同时属于多个类，\cref{figure:ch05-多分类歧义} 给出两例。改用 $K$ 个线性函数组成的单个 $K$ 类判别式可以避免这些困难：\cref{definition:ch05-线性判别式} 对每个 $\boldsymbol{x}$ 比较 $K$ 个线性函数，把 $\boldsymbol{x}$ 归入函数值最大的类；当最大值在至少两个类上同时取到时，归属集为空集，该点不属于任何决策区域。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch05-fig5-2-multiclass-ambiguity.png}
   \caption{由一组二分类判别函数构造 $K$ 类判别式时出现的归属不明确区域（绿色）：左图为“一类对其余”，右图为“一对一”。}
@@ -207,51 +208,49 @@ H_{kj}:=\{\boldsymbol{x}:y_k(\boldsymbol{x})=y_j(\boldsymbol{x})\}
 =\{\boldsymbol{x}:(\boldsymbol{w}_k-\boldsymbol{w}_j)^{\mathsf{T}}\boldsymbol{x}+(w_{k0}-w_{j0})=0\}
 \label{align:ch05-多类边界}
 \end{align}
-是 $\mathbb{R}^{D}$ 中的 $(D-1)$ 维超平面，其法向量为 $\boldsymbol{w}_k-\boldsymbol{w}_j$。若 $\boldsymbol{x}\in H_{kj}$ 且 $y_k(\boldsymbol{x})\geqslant y_l(\boldsymbol{x})$ 对一切 $l$ 成立，则 $\boldsymbol{x}\in\partial\mathcal{R}_k\cap\partial\mathcal{R}_j$。
+是 $\mathbb{R}^{D}$ 中的 $(D-1)$ 维超平面，其法向量为 $\boldsymbol{w}_k-\boldsymbol{w}_j$。若 $\boldsymbol{x}\in H_{kj}$ 且 $y_k(\boldsymbol{x})=y_j(\boldsymbol{x})>y_l(\boldsymbol{x})$ 对一切 $l\notin\{k,j\}$ 成立，则 $\boldsymbol{x}\in\partial\mathcal{R}_k\cap\partial\mathcal{R}_j$。
 \end{proposition}
 \begin{proof}
 由 $\boldsymbol{w}_k-\boldsymbol{w}_j\neq\boldsymbol{0}$，\cref{proposition:ch05-超平面表示}给出 $H_{kj}$ 是超平面且 $\boldsymbol{w}_k-\boldsymbol{w}_j$ 是法向量。
 
-设 $\boldsymbol{x}\in H_{kj}$ 且 $y_k(\boldsymbol{x})\geqslant y_l(\boldsymbol{x})$ 对一切 $l$ 成立，则 $\boldsymbol{x}\in\mathcal{R}_k\cap\mathcal{R}_j$。对 $t>0$ 令 $\boldsymbol{z}_t:=\boldsymbol{x}+t(\boldsymbol{w}_k-\boldsymbol{w}_j)$，则
+设 $\boldsymbol{x}\in H_{kj}$ 且 $y_k(\boldsymbol{x})=y_j(\boldsymbol{x})>y_l(\boldsymbol{x})$ 对一切 $l\notin\{k,j\}$ 成立。记 $\boldsymbol{v}:=\boldsymbol{w}_k-\boldsymbol{w}_j$，对 $t>0$ 令 $\boldsymbol{z}_t^{+}:=\boldsymbol{x}+t\boldsymbol{v}$，$\boldsymbol{z}_t^{-}:=\boldsymbol{x}-t\boldsymbol{v}$。则
 \begin{align*}
-y_k(\boldsymbol{z}_t)-y_j(\boldsymbol{z}_t)
-=(y_k(\boldsymbol{x})-y_j(\boldsymbol{x}))+t\lVert\boldsymbol{w}_k-\boldsymbol{w}_j\rVert^{2}
-=t\lVert\boldsymbol{w}_k-\boldsymbol{w}_j\rVert^{2}>0,
+y_k(\boldsymbol{z}_t^{+})-y_j(\boldsymbol{z}_t^{+})
+=(y_k(\boldsymbol{x})-y_j(\boldsymbol{x}))+t\lVert\boldsymbol{v}\rVert^{2}
+=t\lVert\boldsymbol{v}\rVert^{2}>0.
 \end{align*}
-故 $\boldsymbol{z}_t\notin\mathcal{R}_j$，而 $\boldsymbol{z}_t\to\boldsymbol{x}$，于是 $\boldsymbol{x}\in\operatorname{cl}(\mathcal{X}\setminus\mathcal{R}_j)$。对 $\boldsymbol{x}-t(\boldsymbol{w}_k-\boldsymbol{w}_j)$ 作同样计算得 $y_k-y_j<0$，即该点不属于 $\mathcal{R}_k$，令 $t\downarrow0$ 得 $\boldsymbol{x}\in\operatorname{cl}(\mathcal{X}\setminus\mathcal{R}_k)$。结合 $\boldsymbol{x}\in\operatorname{cl}(\mathcal{R}_k)\cap\operatorname{cl}(\mathcal{R}_j)$ 得 $\boldsymbol{x}\in\partial\mathcal{R}_k\cap\partial\mathcal{R}_j$。
+对 $l\notin\{k,j\}$，由 $y_k(\boldsymbol{x})-y_l(\boldsymbol{x})>0$ 与连续性，存在 $t_0>0$ 使 $0<t<t_0$ 时 $y_k(\boldsymbol{z}_t^{+})>y_l(\boldsymbol{z}_t^{+})$，故 $\boldsymbol{z}_t^{+}\in\mathcal{R}_k$。同理 $y_j(\boldsymbol{z}_t^{-})-y_k(\boldsymbol{z}_t^{-})=t\lVert\boldsymbol{v}\rVert^{2}>0$，且 $0<t<t_0$ 时 $y_j(\boldsymbol{z}_t^{-})>y_l(\boldsymbol{z}_t^{-})$，故 $\boldsymbol{z}_t^{-}\in\mathcal{R}_j$。令 $t\downarrow0$ 得 $\boldsymbol{x}\in\operatorname{cl}(\mathcal{R}_k)\cap\operatorname{cl}(\mathcal{R}_j)$。
+
+另一方面，$\boldsymbol{z}_t^{+}\notin\mathcal{R}_j$、$\boldsymbol{z}_t^{-}\notin\mathcal{R}_k$，且两者都趋于 $\boldsymbol{x}$，故 $\boldsymbol{x}\in\operatorname{cl}(\mathbb{R}^{D}\setminus\mathcal{R}_j)\cap\operatorname{cl}(\mathbb{R}^{D}\setminus\mathcal{R}_k)$。因此 $\boldsymbol{x}\in\partial\mathcal{R}_k\cap\partial\mathcal{R}_j$。
 \end{proof}
 
 \begin{proposition}[决策区域的凸性]\label{proposition:ch05-多类决策区域凸性}
 设 $K\geqslant2$，$y_k$ 与 $\mathcal{A}$ 如\cref{definition:ch05-线性判别式}，$\mathcal{R}_k$ 为
 \begin{align}
-\mathcal{R}_k=\{\boldsymbol{x}\in\mathbb{R}^{D}:y_k(\boldsymbol{x})\geqslant y_j(\boldsymbol{x})\ \text{对一切}\ j\neq k\}
+\mathcal{R}_k=\{\boldsymbol{x}\in\mathbb{R}^{D}:y_k(\boldsymbol{x})>y_j(\boldsymbol{x})\ \text{对一切}\ j\neq k\}
 \label{align:ch05-多类决策区域}
 \end{align}
-给出的决策区域。则 $\mathcal{R}_k$ 是 $\mathbb{R}^{D}$ 中的闭凸集。
+给出的决策区域。则 $\mathcal{R}_k$ 是 $\mathbb{R}^{D}$ 中的凸集，进而也是单连通的。
 \end{proposition}
 \begin{proof}
-闭性：$\mathcal{R}_k=\bigcap_{j\neq k}\{\boldsymbol{x}:y_k(\boldsymbol{x})-y_j(\boldsymbol{x})\geqslant0\}$ 是有限个闭半空间的交，故为闭集。
-
-凸性：设 $\boldsymbol{x}_A,\boldsymbol{x}_B\in\mathcal{R}_k$，$\lambda\in[0,1]$，$\hat{\boldsymbol{x}}:=\lambda\boldsymbol{x}_A+(1-\lambda)\boldsymbol{x}_B$。对每个 $j\neq k$，由 $y_k,y_j$ 的仿射性，
+设 $\boldsymbol{x}_A,\boldsymbol{x}_B\in\mathcal{R}_k$，$\lambda\in[0,1]$，$\hat{\boldsymbol{x}}:=\lambda\boldsymbol{x}_A+(1-\lambda)\boldsymbol{x}_B$。若 $\lambda=0$ 或 $\lambda=1$，则 $\hat{\boldsymbol{x}}$ 等于 $\boldsymbol{x}_B$ 或 $\boldsymbol{x}_A$，结论成立。设 $0<\lambda<1$。对每个 $j\neq k$，由 $y_k,y_j$ 的仿射性，
 \begin{align*}
 y_k(\hat{\boldsymbol{x}})&=\lambda y_k(\boldsymbol{x}_A)+(1-\lambda)y_k(\boldsymbol{x}_B)\\
-&\geqslant\lambda y_j(\boldsymbol{x}_A)+(1-\lambda)y_j(\boldsymbol{x}_B)=y_j(\hat{\boldsymbol{x}}),
+&>\lambda y_j(\boldsymbol{x}_A)+(1-\lambda)y_j(\boldsymbol{x}_B)=y_j(\hat{\boldsymbol{x}}),
 \end{align*}
-其中不等号由 $y_k(\boldsymbol{x}_A)\geqslant y_j(\boldsymbol{x}_A)$、$y_k(\boldsymbol{x}_B)\geqslant y_j(\boldsymbol{x}_B)$ 及 $\lambda,1-\lambda\geqslant0$ 得到。故 $\hat{\boldsymbol{x}}\in\mathcal{R}_k$，$\mathcal{R}_k$ 凸。
+其中不等号由 $y_k(\boldsymbol{x}_A)>y_j(\boldsymbol{x}_A)$、$y_k(\boldsymbol{x}_B)>y_j(\boldsymbol{x}_B)$ 及 $\lambda,1-\lambda>0$ 得到。故 $\hat{\boldsymbol{x}}\in\mathcal{R}_k$，$\mathcal{R}_k$ 凸。凸集关于其中任一点星形，故可缩；$\mathbb{R}^{D}$ 中的可缩空间单连通，因此 $\mathcal{R}_k$ 也单连通。
 \end{proof}
-
-\begin{remark}\label{remark:ch05-多类凸性}
-原书称决策区域“单连且凸出”。\cref{proposition:ch05-多类决策区域凸性}证明凸性；凸集是星形的，从而是可缩空间，故单连通。决策区域可以为空集，此时没有输入归入该类；按原书用严格不等式的约定，平局点不属于任何决策区域。二分类时令 $y_1=y$、$y_2=-y$，则 $\arg\max\{y_1,y_2\}$ 与 $y$ 的符号一致，故\cref{definition:ch05-线性判别式}与\cref{definition:ch05-二分类线性判别函数}在 $\{y\neq0\}$ 上给出相同的归属；在 $y=0$ 上前者给出 $\{C_1,C_2\}$，后者按原书约定给出 $\{C_1\}$。改用“一对一”或“一类对其余”的组合时，决策区域一般不是凸的。
-\end{remark}
 
 \cref{figure:ch05-决策区域凸性} 给出 $K=3$ 时的决策区域。
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.42\textwidth]{ch05-fig5-3-decision-regions.png}
-  \caption{$K$ 类线性判别式的决策区域：若 $\boldsymbol{x}_A,\boldsymbol{x}_B$ 同属一个决策区域，则连接它们的线段仍在该区域内。}
-  \label{figure:ch05-决策区域凸性}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\textwidth]{ch05-fig5-3-decision-regions.png}
+\caption{$K$ 类线性判别式的决策区域：若 $\boldsymbol{x}_A,\boldsymbol{x}_B$ 同属一个决策区域，则连接它们的线段仍在该区域内。}
+\label{figure:ch05-决策区域凸性}
 \end{figure}
+
+二分类问题既可以采用两个判别函数 $y_1,y_2$ 的形式，也可以采用\cref{definition:ch05-二分类线性判别函数}的单个判别函数 $y$ 的等价形式。
 
 \subsection{1-of-$K$ 编码方案}\label{subsection:ch05-1ofK编码}
 
@@ -265,7 +264,7 @@ y_k(\hat{\boldsymbol{x}})&=\lambda y_k(\boldsymbol{x}_A)+(1-\lambda)y_k(\boldsym
 \end{definition}
 
 \begin{remark}\label{remark:ch05-1ofK}
-$K=2$ 时标量目标 $t\in\{0,1\}$ 与 1-of-$2$ 编码的对应为 $t=1\iff C_1$，即取 $\boldsymbol{t}=(1,0)^{\mathsf{T}}$ 表示 $C_1$、$(0,1)^{\mathsf{T}}$ 表示 $C_2$。每个 $\boldsymbol{t}_n$ 的各分量之和为 $1$。
+对于二分类问题，最方便的是单目标变量 $t\in\{0,1\}$ 的二进制表示：$t=1$ 表示 $C_1$ 类，$t=0$ 表示 $C_2$ 类。对于 $K>2$ 的多分类问题，1-of-$K$ 编码用长度为 $K$ 的向量：若类为 $C_k$，则 $\boldsymbol{t}$ 除第 $k$ 个分量为 $1$ 外其余分量全为 $0$；例如 $K=5$ 时 $C_2$ 类对应 $\boldsymbol{t}=(0,1,0,0,0)^{\mathsf{T}}$。$\boldsymbol{t}$ 的分量可理解为其类是相应类的概率，取值只有 $0$ 和 $1$ 两个极端。每个 $\boldsymbol{t}_n$ 的各分量之和为 $1$。
 \end{remark}
 
 \subsection{最小二乘分类}\label{subsection:ch05-最小二乘分类}
@@ -372,10 +371,12 @@ $\boldsymbol{t}$ 的第 $k$ 个分量为 $t_k=\bm{1}\{C=C_k\}$，故 $\mathbb{E}
 \end{proof}
 
 \begin{remark}\label{remark:ch05-最小二乘分类}
-\cref{corollary:ch05-1ofK求和} 只给出输出之和为 $1$，不能推出 $y_k(\boldsymbol{x})\in(0,1)$，故这些输出不能解释为概率。最小二乘解等价于高斯噪声假设下的最大似然解，而二值目标向量的分布远非 Gauss 分布；平方和误差对远离决策面的点赋予过高权重，因此对离群值敏感。\cref{figure:ch05-最小二乘与logistic} 对比了最小二乘与 logistic 回归的决策边界。
+使用最小二乘分类的一个理由是：它近似给定 $\boldsymbol{x}$ 时目标的条件期望 $\mathbb{E}[\boldsymbol{t}\mid\boldsymbol{x}]$，而由\cref{proposition:ch05-目标条件期望}，二值编码下该条件期望正是后验概率向量。但近似值通常很低，且可能超出 $(0,1)$，所以这些输出不能解释为概率；\cref{corollary:ch05-1ofK求和} 只给出输出之和为 $1$，也不足以把输出限制在 $(0,1)$ 内。尽管有这些局限，研究这一简单模型并弄清局限的来源仍有意义。
+
+最小二乘解等价于高斯噪声假设下的最大似然解，而二值目标向量的分布远非 Gauss 分布；如果真实分布明显不同于 Gauss 分布，最小二乘的结果就会很差。即使仅把最小二乘解当作判别函数，也存在严重问题：平方和误差对远离决策面的点赋予过高权重，即使这些点被正确分类，因此最小二乘对离群值敏感。离群值可能来自罕见事件，也可能来自数据集中的错误；对极少数点敏感的技术缺乏鲁棒性。\cref{figure:ch05-最小二乘与logistic} 对比了最小二乘与 logistic 回归的决策边界。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch05-fig5-4-least-squares-logistic.png}
   \caption{最小二乘（洋红色）与 logistic 回归（绿色）的决策边界：右图加入一个离群点后，最小二乘的边界显著移动，logistic 回归几乎不变。}

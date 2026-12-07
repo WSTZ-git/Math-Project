@@ -42,8 +42,11 @@ import MathNote.PDE.Approximation.CompositionSobolev
   （开集 `Ω` 的紧子集之外）范数可任意小（内正则性；Evans 定理 2 组装的关键砖块）
 * `exists_isCompact_forall_eLpNorm_restrict_sdiff_le`：**已证**——上一引理的**有限族**版本
   （对有限多个 `L^p(Ω)` 函数取公共紧集；对角线组装需要它对弱导数族使用）
-* `hasWeakDeriv_comp_one`（`proposition:一阶弱导数链式法则`，**光滑情形已证**；
-  `W^{1,1}_loc` 情形仍未证，缺口见其 docstring 的 `TODO(proof)`）
+* `hasWeakDeriv_comp_one`（`proposition:ch05-复合Wkp` 的一阶公式 `eq:ch05-复合一阶`
+  的**整体光滑情形**；本文件因导入锥限制只保留这一形式。Evans 强度的完整版
+  ——`u ∈ W^{1,p}`、`Φ` 仅 `C¹` 微分同胚——已另行证成，见
+  `Approximation/CompositionWkp.lean:242` 的 `extMemWkpOnLoc.comp_one_of_memWkp`
+  与 `Ch05/S03g_CompAll.lean:160`/`:204`）
 * `orthogonalAffine_isometry`（`lemma:正交平移变换为等距双射`）
 * `approxBoundary`（`theorem:ch05-直到边界光滑的函数整体逼近定理`）
 
@@ -71,9 +74,10 @@ import MathNote.PDE.Approximation.CompositionSobolev
   `MemWkp0On.exists_testFunction_approx`（定理 3：`C_c^∞(Ω)` 在 `W^{k,p}_0(Ω)` 中稠密）。
 * `hasWeakDeriv_comp_one`：原文把**弱导数**与 `iterDeriv`（`fderiv` 的
   junk 值版本，在不可微点为 `0`）混为一谈，对 `W^{1,n}` 中「每个开集上都无界」
-  的函数取 `Φ = id` 即为假。已把假设 `LocallyIntegrable (iterDeriv u [l])`
-  换成 `HasWeakDeriv u (iterDeriv u [l]) l`，并按 LaTeX 的「`C^1` 微分同胚」
-  补上逆映射的 `C^1` 假设。
+  的函数取 `Φ = id` 即为假。现按 `proposition:ch05-复合Wkp` 的 `C^1` 微分同胚
+  设定把 `u`、`Φ` 都加强为整体 `C^∞`，并加上 `Φ.source = univ`
+  （否则 `Φ` 在 `source` 外是 junk 值，整体 `HasWeakDeriv` 无从谈起）；
+  `iterDeriv u [l]` 此时就是经典导数，故旧假设 `huf` 已删除。
 
 `approxBoundary` 的陈述字面上只要求 `ContDiffOn ℝ ⊤ · U`（`U` 上的光滑性，
 而非 `Ū` 上的），因此它由 `approxGlobal` 直接推出；真正「直到边界」的版本需要
@@ -1301,12 +1305,46 @@ theorem exists_isCompact_forall_eLpNorm_restrict_sdiff_le {p : ℝ≥0∞} (hp0 
 
 /-! ## 一阶弱导数的链式法则 -/
 
-/-- **一阶弱导数链式法则**（`proposition:一阶弱导数链式法则`，**整体光滑情形**）。
+/-- **一阶弱导数链式法则**（`proposition:ch05-复合Wkp` 的 `eq:ch05-复合一阶`，
+`section-03.tex:1819`；**整体光滑情形**）。
 
-设 `Φ` 为整体 `C^∞` 微分同胚、`u ∈ C^∞`，则
+设 `Φ` 为整体 `C^∞` 微分同胚（`Φ.source = univ`）、`u` 整体 `C^∞`，则
 `D_i(u∘Φ)(x) = Σ_l (D_l u)(Φ x) · ∂_i Φ_l(x)`（弱导数意义）。
+（声明名沿用旧名；它讲的是微分同胚复合，不是标量链式法则。）
 
-## TODO(statement fixed)
+## 与笔记的对应
+
+本条对应 `proposition:ch05-复合Wkp`（`section-03.tex:1793`）中 `eq:ch05-复合一阶` 的
+`k = 1` 公式，**不是** `proposition:一阶弱导数链式法则`（`section-03.tex:921`）：
+后者是标量复合 `F(u)`（`F ∈ C¹`、`|F'| ≤ M`、`u ∈ W^{1,p}`），与微分同胚 `Φ` 无关，
+其忠实声明是 `Ch05/S03f_ChainRule.lean:299` 的 `proposition_ch05_weak_chain_rule`
+与 `Tools/ScalarChainWkp.lean:93` 的 `memWkpOn_comp_scalar`。
+
+## Evans 强度（`u ∈ W^{1,p}`、`Φ` 仅 `C¹`）已证成——不在本文件
+
+Evans 强度的完整版本已在本库别处证成：
+
+* `Approximation/CompositionWkp.lean:242` 的 `extMemWkpOnLoc.comp_one_of_memWkp`：
+  `Φ`、`Φ⁻¹` 均只要求 `C¹`，`1 ≤ p < ∞`，`u ∈ W^{1,p}(Φ.target)`（**不要求光滑**），
+  结论 `u∘Φ ∈ W^{1,p}_loc(Φ.source)` 并给出 `D_i(u∘Φ) = Σ_k (D_k u)(Φ·)·D_iΦ_k`；
+  取 `p = 1` 即 Evans 的 `W^{1,1}_loc` 情形；
+* `Ch05/S03g_CompAll.lean:160`（`ext_exists_wkpENormLoc_comp_le_k_all`）与
+  `:204`（`ext_comp_memWkpOnLoc_all`）把同一结论推广到 `1 ≤ p ≤ ∞`、`Φ` 仅 `C^k`
+  （`k ≥ 1`），即笔记 `proposition:ch05-复合Wkp` 的完整陈述。
+
+本文件保留「整体光滑 + 整体 `HasWeakDeriv`」这一形式有两条理由：
+
+1. **载体不同**：`HasWeakDeriv` 是**全空间**陈述；而 `Φ : OpenPartialHomeomorph` 的
+   强制转型在 `source` 外取无用值，`C¹` 卡也只控制 `source` 内的行为，故 Evans 强度的
+   结论只能用局部载体 `extMemWkpOnLoc` 陈述（`CompositionWkp.lean` 文件头有说明）。
+   本文件的辅助引理链只需、也只能陈述这个整空间光滑形式。
+2. **导入锥限制**：`Approximation/CompositionWkp.lean` 经
+   `WeakDeriv.WeakDerivOn → Extension.Extension → Approximation.Approximation`
+   反过来依赖本文件，故本文件不能 import 它；`Tools/ScalarChainWkp.lean` 同样在本文件
+   下游。要直接引用上面两条更强的结论，必须把调用点移到 `CompositionWkp.lean` 的下游
+   （例如 `Ch05/S03*`），不能写在本文件里。
+
+## 陈述修正（原陈述为假）
 
 原陈述有三处缺陷，均已修复：
 
@@ -1318,21 +1356,7 @@ theorem exists_isCompact_forall_eLpNorm_restrict_sdiff_le {p : ℝ≥0∞} (hp0 
 2. **`huf` 把弱导数与 `iterDeriv` 混为一谈**：`iterDeriv` 用 `fderiv`，在不可微点取
    junk 值 `0`，一般不是弱导数。修复：把 `u` 加强为整体 `C^∞`（此时 `iterDeriv u [l]`
    处处是经典导数，`huf` 成为可推出的结论，故删除该假设）。
-3. 原陈述的 `hΦsymm`（逆映射 `C^1`）在本证明中不需要，删除。
-
-## TODO(proof)
-
-Evans 命题的原始强度（`u ∈ W^{1,1}_loc`、`Φ` 仅 `C^1` 微分同胚）**仍未证明**，缺口是：
-
-1. `C^∞` 在 `W^{1,1}_loc` 中的稠密性：`approxLocal` 只给出弱导数部分的磨光收敛，
-   对 `u` 本身（`MemLp u 1 volume` 不成立）需另建 `L¹_loc` 磨光收敛；
-2. `C^1` 微分同胚的换元公式（`ChangeOfVariables.lean` 有 `lintegral_target_eq_…`，
-   但尚未包装成「`uₖ → u` 于 `L¹_loc` ⟹ `uₖ∘Φ → u∘Φ` 于 `L¹_loc`」）；
-3. 弱导数在 `L¹_loc` 极限下的封闭性（`Completeness.lean` 的
-   `MemWkpOn.one_of_tendsto_l1` 只覆盖整体 `L¹` 极限）。
-
-当前版本用 `hasWeakDeriv_comp_of_contDiff`（`WeakDeriv.lean`）加上
-`fderiv_eq_sum_single`（`CompositionSobolev.lean`）把导数写成基展开，只需一行代数。 -/
+3. 原陈述的 `hΦsymm`（逆映射 `C^1`）在本证明中不需要，删除。 -/
 theorem hasWeakDeriv_comp_one (Φ : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n)))
     (hΦsrc : Φ.source = Set.univ)
@@ -1417,8 +1441,10 @@ theorem approx_testFunction_mollify {Ω : Set (EuclideanSpace ℝ (Fin n))}
 设 `Ω` 开、`1 ≤ p < ∞`、`u ∈ W^{k,p}(Ω)`、`u` 具紧支撑且 `tsupport u ⊆ Ω`，
 `u` 局部可积（`hLI`；当 `u ∈ W^{k,p}_{loc}(Ω)` 且 `tsupport u ⋐ Ω` 时自动成立），
 并设 `u` 的各阶弱导数 `g` 都在**全空间** `L^p` 中
-（`hMem`；当 `u` 紧支撑时这可由「弱导数在 `tsupport u` 外 a.e. 为零」推出，
-本库尚未形式化该局部性）。则存在试验函数列 `uₘ ∈ C_c^∞(Ω)`，使
+（`hMem`；当 `u` 紧支撑时这可由「弱导数在 `tsupport u` 外 a.e. 为零」推出。
+该局部性已在 `Inequalities/SobolevInequality.lean` 的
+`HasWeakDeriv.ae_eq_zero_of_eq_zero_on_open` 中证明，但本文件的导入锥不能引用它，
+故此处仍把 `hMem` 列为假设）。则存在试验函数列 `uₘ ∈ C_c^∞(Ω)`，使
 `‖D^α uₘ - g‖_{L^p(Ω)} → 0`（对每个 `|α| ≤ k`）。
 
 这是 Evans 定理 3 的「紧支撑部分」：与一般情形的差别仅在于
@@ -2842,6 +2868,20 @@ theorem exists_contDiff_approx_memWkp {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p �
 /-- **Evans 定理 2**（与 `exists_contDiff_approx_memWkp` 同一陈述，保留此名与 LaTeX 的
 `theorem:ch05-光滑函数的整体逼近定理` 对应）。
 
+## 与笔记 `theorem:ch05-光滑函数的整体逼近定理` 的对应
+
+`section-03.tex` 第 641--919 行的 `theorem:ch05-光滑函数的整体逼近定理`（有界开集上的整体
+逼近）是本声明对应的笔记环境，其 Lean 对偶为 `approxGlobal`：`approxGlobal` 直接由本声明得到
+（其 `hUb` 在证明中未被使用），故除「`Ω` 有界」这一多余假设外两者陈述相同（见 `approxGlobal` 的 docstring）。
+`proposition:ch05-复合Wkp` 的 Step 5（`section-03.tex` 第 1951--1953 行）引用的正是该定理。
+
+- 假设：笔记的 `u ∈ W^{k,p}(Ω)` ↔ `hu : MemWkpOn p k Ω u`（`MemWkpOn` 即本库的
+  $W^{k,p}$ 载体，见上文 `TODO(statement fixed)` 的说明）；
+- 结论：笔记的 `uₘ ∈ C^∞(Ω) ∩ W^{k,p}(Ω)` ↔ `ContDiffOn ℝ ⊤ (uₘ m) Ω` 加
+  `∀ α, α.length ≤ k → MemLp (iterDeriv (uₘ m) α) p (volume.restrict Ω)`；
+- 收敛：笔记的 `‖uₘ − u‖_{W^{k,p}(Ω)} → 0` ↔ 对每个 `α.length ≤ k`，`iterDeriv (uₘ m) α`
+  依 `eLpNorm` 收敛于 `u` 的 `α` 阶弱导数。
+
 对照（见文件头 `TODO(statement fixed)`）：把 `C^∞(Ω)` 换成 `C_c^∞(Ω)` 是**假的**
 （会推出 `W^{k,p}_0 = W^{k,p}`，反例 `Ω = B(0,1)`、`u ≡ 1`）；
 `C_c^∞` 的正确结论是定理 3（`MemWkp0On.exists_testFunction_approx`，
@@ -2908,9 +2948,11 @@ docstring 的原始意图（Evans 定理 3(iii)）是把 `C^∞(U)` 换成 `C^�
 * `cbApprox_of_isC1Boundary`：`U` 有界开、`∂U` 为 `C¹` 时，把上述全局延拓
   作为假设的完整定理。
 
-因此一般 `C¹` 区域只剩**一个**输入：全局延拓的存在性，即本库的
-`Extension.extension_exists`（仍未证明；它需要的 `C^k` 微分同胚范数估计
-`k ≥ 2` 尚未实现）。本定理 `approxBoundary` 保留为无边界假设的较弱形式。 -/
+因此一般 `C¹` 区域不再缺少输入：全局延拓由扩张定理
+`Ch05/S04aa_PInfExt.extension_exists_norm_all`（`1 ≤ p ≤ ∞`、`k ≥ 1`，含范数估计；
+见 `Ch05/ENV_AUDIT.md` §4 #18）给出，「直到边界」的逼近由
+`Ch05/S04p_Bridge.cbApprox_of_isC1Boundary_uncond` 无条件证明。本定理 `approxBoundary`
+保留为无边界假设的较弱形式。 -/
 theorem approxBoundary {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
     (hUb : Bornology.IsBounded U) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ⊤) {k : ℕ}
     {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : MemWkpOn p k U u) :

@@ -18,7 +18,7 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch09-学习曲线}
-原书以“性能指标关于迭代次数的变化”描述学习曲线；\cref{definition:ch09-学习曲线}把训练集与验证集两条曲线都显式写出。$T=0$ 是退化情形，曲线只有一个点。原书通常取性能指标为训练集误差与验证集误差。
+$T=0$ 是退化情形，曲线只有一个点。性能指标通常取训练集误差与验证集误差；验证误差的曲线是早停法的依据。学习曲线既提供对训练进程的洞察，也提供控制模型有效复杂度的一种实用方法。
 \end{remark}
 
 \subsection{早停法}\label{subsection:ch09-早停法}
@@ -34,18 +34,20 @@
 并在 $\tau^{*}$ 处停止训练、以 $\boldsymbol{w}^{(\tau^{*})}$ 作为最终模型；称这一策略为\textbf{早停法}（early stopping）。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{ch09-fig9-7-learning-curves.png}
 \caption{正弦数据集上训练误差（左）与验证误差（右）随迭代次数的变化，竖直虚线标出验证误差的最小处。}
 \label{figure:ch09-学习曲线}
 \end{figure}
 
+学习曲线的这种现象可以从网络中有效参数数量的角度定性解释：该数量开始时很少，然后在训练过程中增长，对应模型有效复杂度的稳定增加。在训练误差达到最小值之前停止训练，是限制网络有效复杂度的一种方法。
+
 \begin{remark}\label{remark:ch09-早停法}
-\eqref{align:ch09-早停}的极小点可能不唯一；此时约定取最小的 $\tau^{*}$，或按预先给定的规则选取。$\tau^{*}=0$ 表示不训练，$\tau^{*}=T$ 表示训练到最后一轮，二者都是退化情形。早停法不修改误差函数，验证误差本来就需要监控，因此几乎不增加计算成本；代价是停止轮次成为依赖验证集划分的超参数。原书指出，从有效参数数量的角度看，该数量在训练中增长，在训练误差达到最小值之前停止训练是限制网络有效复杂度的一种方法。
+\eqref{align:ch09-早停}的极小点可能不唯一；此时约定取最小的 $\tau^{*}$，或按预先给定的规则选取。$\tau^{*}=0$ 表示不训练，$\tau^{*}=T$ 表示训练到最后一轮，二者都是退化情形。早停法不修改误差函数，验证误差本来就需要监控，因此几乎不增加计算成本；代价是停止轮次成为依赖验证集划分的超参数。
 \end{remark}
 
-可以在二次误差函数上精确验证这一解释。设
+可以在二次误差函数上精确验证早停与权重衰减的这种相似性。设
 \begin{align}
 E(\boldsymbol{w})=E_{0}+\frac{1}{2}\left(\boldsymbol{w}-\boldsymbol{w}^{*}\right)^{\mathsf T}\boldsymbol{H}\left(\boldsymbol{w}-\boldsymbol{w}^{*}\right),
 \label{align:ch09-早停二次误差}
@@ -88,7 +90,7 @@ w_{j}^{(\tau)}
 \end{proof}
 
 \begin{remark}\label{remark:ch09-早停分量}
-\eqref{align:ch09-早停分量解}表明，小特征值 $\eta_{j}$ 对应的分量收敛慢，在有限 $\tau$ 处仍被压得较小；大特征值对应的分量很快接近 $w_{j}^{*}$。这正是早停与权重衰减相似的来源。条件 $0<\rho<2/\eta_{\max}$ 是梯度下降在二次误差上收敛的充要条件（对本命题的一阶递推而言）；学习率更大时递推不再收敛。
+\eqref{align:ch09-早停分量解}表明，小特征值 $\eta_{j}$ 对应的分量收敛慢，在有限 $\tau$ 处仍被压得较小；大特征值对应的分量很快接近 $w_{j}^{*}$。这正是早停与权重衰减相似的来源。条件 $0<\rho<2/\eta_{\max}$ 是梯度下降在二次误差上收敛的充要条件；学习率更大时递推不再收敛。
 \end{remark}
 
 \begin{proposition}[早停与权重衰减的对应]\label{proposition:ch09-早停权重衰减}
@@ -124,12 +126,12 @@ w_{j}^{\lambda}=\frac{\eta_{j}}{\eta_{j}+\lambda}w_{j}^{*}.
 \end{proof}
 
 \begin{remark}\label{remark:ch09-早停权重衰减}
-原书用 $\approx$ 与 $\ll$ 陈述 $\eta_{j}\gg(\rho\tau)^{-1}$ 与 $\eta_{j}\ll(\rho\tau)^{-1}$ 两种情形（\cref{exercise:ch09-06}的式(9.60)与式(9.61)），并把严格推导放在\cref{exercise:ch09-06}；\cref{proposition:ch09-早停权重衰减}先给出联合极限\eqref{align:ch09-早停极限}，再给出这两个渐近情形。由这两个渐近情形，$(\rho\tau)^{-1}$ 在早停中起正则化参数 $\lambda$ 的作用。极限要求 $\rho\to0$（小学习率）与 $\rho\tau\to\lambda^{-1}$（迭代次数与学习率成反比），这正是原书“学习率较小”的条件。
+\cref{proposition:ch09-早停权重衰减}说明 $(\rho\tau)^{-1}$ 在早停中起正则化参数 $\lambda$ 的作用：\eqref{align:ch09-早停极限}与\eqref{align:ch09-早停权重衰减解}在小 $\eta_{j}/\lambda$ 与大 $\eta_{j}/\lambda$ 两种情形下渐近一致。极限要求 $\rho\to0$（学习率较小）与 $\rho\tau\to\lambda^{-1}$（迭代次数与学习率成反比）。
 \end{remark}
 
 \cref{figure:ch09-早停}说明了早停与权重衰减的几何关系。权重空间中的轴已经旋转以与 Hessian 矩阵的特征向量平行。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.52\textwidth]{ch09-fig9-8-early-stopping.png}
 \caption{二次误差下从原点出发的梯度下降轨迹；在 $\widehat{\boldsymbol{w}}$ 附近停止训练与权重衰减的收缩效果相近。}
@@ -137,14 +139,14 @@ w_{j}^{\lambda}=\frac{\eta_{j}}{\eta_{j}+\lambda}w_{j}^{*}.
 \end{figure}
 
 \begin{remark}\label{remark:ch09-早停图}
-若权重向量从原点开始，并在无权重衰减的情况下沿局部负梯度方向移动，则其路径由误差曲面的形状决定，与 Hessian 矩阵的特征值密切相关：小特征值方向移动慢，大特征值方向移动快。因此在未正则化误差函数的最小值 $\widehat{\boldsymbol{w}}$ 附近某点停止训练，等价于让小特征值方向的分量仍处于较小的值，这与权重衰减的收缩效果相似。原书指出早停与权重衰减的关系可以量化（\cref{exercise:ch09-06}），并由此说明网络的有效参数数量在训练期间增长。
+若权重向量从原点开始，并在无权重衰减的情况下沿局部负梯度方向移动，则其路径由误差曲面的形状决定，与 Hessian 矩阵的特征值密切相关：小特征值方向移动慢，大特征值方向移动快。因此在未正则化误差函数的最小值 $\widehat{\boldsymbol{w}}$ 附近某点停止训练，等价于让小特征值方向的分量仍处于较小的值，这与权重衰减的收缩效果相似；\cref{proposition:ch09-早停权重衰减}把这一关系量化，并由此说明网络的有效参数数量在训练期间增长。
 \end{remark}
 
 \subsection{双重下降}\label{subsection:ch09-双重下降}
 
 偏差--方差权衡为泛化能力随模型参数数量变化提供了解释（\cref{section:ch04-偏差方差权衡}）：参数太少的模型因表现能力有限（高偏差）而有较大的测试误差；随着参数数量增加，测试误差预期降低；参数数量进一步增加时，由于过拟合（高方差），测试误差再次上升。这引出经典统计学的一个观念：模型中参数的数量需要根据数据集的大小进行限制，对于给定的训练集，非常大的模型预期表现不佳。
 
-然而对于现代深度神经网络，即使参数数量远远超过对训练数据完美拟合所需，也可以表现出色（Zhang et al.，2016）。这些看似矛盾的观点可以通过检查学习曲线与其他模型复杂度对泛化能力的图表来解释，这些图表揭示了一种称为双重下降的现象（Belkin et al.，2019）。
+然而对于现代深度神经网络，即使参数数量远远超过对训练数据完美拟合所需，也可以表现出色（Zhang et al.，2016）。深度学习社区的普遍看法是更大的模型表现更好：虽然有时提前停止训练，模型也可以被训练到零误差，并且在测试数据上表现良好。这些看似矛盾的观点可以通过检查学习曲线与其他模型复杂度对泛化能力的图表来解释，这些图表揭示了一种称为双重下降（double descent）的现象（Belkin et al.，2019）。
 
 \begin{definition}[双重下降]\label{definition:ch09-双重下降}
 设模型族由复杂度参数 $\gamma$ 索引，$\Gamma\subseteq\mathbb{R}$ 为区间，测试误差为 $E_{\mathrm{test}}:\Gamma\to[0,\infty)$。若存在 $\gamma_{1}<\gamma_{2}$，使 $E_{\mathrm{test}}$ 在 $\Gamma\cap(-\infty,\gamma_{1})$ 上严格递减、在 $\Gamma\cap(\gamma_{1},\gamma_{2})$ 上严格递增、在 $\Gamma\cap(\gamma_{2},\infty)$ 上严格递减，且三段均非空，则称测试误差呈现\textbf{双重下降}（double descent）。
@@ -154,7 +156,7 @@ w_{j}^{\lambda}=\frac{\eta_{j}}{\eta_{j}+\lambda}w_{j}^{*}.
 设模型族由复杂度参数 $\gamma\in\Gamma$ 索引，训练集 $\mathcal{D}_{N}$ 含 $N\geqslant1$ 个数据点。若存在 $\gamma\in\Gamma$ 使模型在 $\mathcal{D}_{N}$ 上的训练误差为零，则称该模型\textbf{可插值} $\mathcal{D}_{N}$；称使模型可插值 $\mathcal{D}_{N}$ 的 $\gamma$ 的下确界为\textbf{插值阈值}。若不存在这样的 $\gamma$，约定插值阈值为 $+\infty$。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.82\textwidth]{ch09-fig9-9-double-descent.png}
 \caption{ResNet18 的训练误差与测试误差随模型复杂度的变化，竖直虚线为插值阈值（Nakkiran et al.，2019）。}
@@ -164,7 +166,7 @@ w_{j}^{\lambda}=\frac{\eta_{j}}{\eta_{j}+\lambda}w_{j}^{*}.
 \cref{figure:ch09-双重下降}显示了一个名为 ResNet18 的大型神经网络（He et al.，2015a）中训练误差和测试误差与模型复杂度的关系。该网络有 $18$ 层参数，在图像分类任务上训练；通过改变控制每层隐藏单元数量的宽度参数，网络中的权重和偏置数量可以变化。训练误差随模型复杂度增加而单调减小；测试误差最初下降，然后再次上升，最后再次下降。虽然训练误差已经达到零，测试误差仍旧持续减小。
 
 \begin{remark}\label{remark:ch09-双重下降}
-\cref{definition:ch09-双重下降}只刻画测试误差曲线的形状，不声称该形状对某个模型族必然出现；\cref{figure:ch09-双重下降}是经验观察（Belkin et al.，2019）。原书指出，两种拟合模式之间的过渡大约发生在参数数量足够多以至于能够精确拟合训练数据时，即插值阈值处；曲线在插值阈值附近可能出现的尖峰是临界阶段的表现。
+\cref{definition:ch09-双重下降}只刻画测试误差曲线的形状，不声称该形状对某个模型族必然出现；\cref{figure:ch09-双重下降}是经验观察（Belkin et al.，2019）。两种拟合模式之间的过渡大约发生在参数数量足够多以至于能够精确拟合训练数据时，即插值阈值处；曲线在插值阈值附近可能出现的尖峰是临界阶段的表现。
 \end{remark}
 
 这种令人惊讶的现象呈现出两种不同的模型拟合模式：对应于小到中等复杂度的经典偏差--方差权衡，以及随后进入大型模型阶段时测试误差的进一步减小。Nakkiran et al.（2019）把模型有效复杂度定义为模型可以在上面达到零训练误差的最大训练集大小，因此当模型有效复杂度超过训练集中数据点的数量时，就会出现双重下降。
@@ -179,12 +181,12 @@ N_{\mathrm{eff}}:=\sup\left\{N\geqslant1:N\ \text{可插值}\right\}
 \end{definition}
 
 \begin{remark}\label{remark:ch09-模型有效复杂度}
-\cref{definition:ch09-模型有效复杂度}即 Nakkiran et al.（2019）的定义。有效复杂度依赖模型类、训练算法与所允许的训练集族，不等于参数个数；同一网络在不同训练轮次下有效复杂度不同，训练越久，能够插值的样本越多。原书用“有效复杂度超过训练集大小”描述双重下降的过渡点；这是对\cref{figure:ch09-双重下降}中插值阈值的解释，不是定理。
+\cref{definition:ch09-模型有效复杂度}来自 Nakkiran et al.（2019）。有效复杂度依赖模型类、训练算法与所允许的训练集族，不等于参数个数；同一网络在不同训练轮次下有效复杂度不同，训练越久，能够插值的样本越多。当有效复杂度超过训练集大小时，模型进入过参数化区域，这正是\cref{figure:ch09-双重下降}中插值阈值之后的阶段。
 \end{remark}
 
-\cref{figure:ch09-双重下降轮次}显示了使用早停法控制模型复杂度时的类似现象：增加训练轮次会增加模型有效复杂度，对于足够大的模型，再次观察到双重下降。对于这样的模型存在许多可能的解，包括过度拟合数据的解；因此原书把良好的泛化能力归因于随机梯度下降引入的隐性偏见。
+\cref{figure:ch09-双重下降轮次}显示了使用早停法控制模型复杂度时的类似现象：增加训练轮次会增加模型有效复杂度，对于足够大的模型，再次观察到双重下降。对于这样的模型存在许多可能的解，包括过度拟合数据的解；因此良好的泛化能力可以归因于随机梯度下降引入的隐性偏见。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.82\textwidth]{ch09-fig9-10-double-descent-epoch.png}
 \caption{ResNet18 的测试误差随训练轮次的变化；足够大的模型上出现双重下降（Nakkiran et al.，2019）。}
@@ -195,7 +197,7 @@ N_{\mathrm{eff}}:=\sup\left\{N\geqslant1:N\ \text{可插值}\right\}
 
 双重下降的一个结果是，增加训练集的大小在临界阶段可能降低性能。对于\cref{figure:ch09-双重下降}中处于临界阶段的模型，增加训练集的大小可以把插值阈值向右推，导致更高的测试误差。\cref{figure:ch09-双重下降样本量}显示了 Transformer 模型的测试误差关于输入空间维度（称为嵌入维度）的函数（\cref{chapter:ch12-Transformer与注意力机制}）；增加嵌入维度会增加模型中权重和偏置的数量，从而增加模型复杂度。将训练集中数据点的数量从 $4000$ 增加到 $18\,000$ 可以得到整体上更低的曲线；然而对于一定范围内的嵌入维度（对应处于临界复杂度阶段的模型），增加数据集的大小反而可能降低模型的泛化能力。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{ch09-fig9-11-transformer.png}
 \caption{Transformer 的测试误差随嵌入维度的变化；训练集从 $4000$ 增至 $18\,000$ 通常降低测试误差，但对部分中等复杂度模型反而升高（Nakkiran et al.，2019）。}

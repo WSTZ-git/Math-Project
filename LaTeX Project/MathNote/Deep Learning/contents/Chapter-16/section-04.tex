@@ -6,7 +6,7 @@
 
 \section{非线性潜变量模型}\label{section:ch16-非线性潜变量模型}
 
-此前的潜变量模型基于从潜空间到数据空间的线性变换。本节把线性映射换成由深度神经网络给出的非线性映射，并讨论由此产生的密度、流形与训练问题。
+此前的潜变量模型基于从潜空间到数据空间的线性变换。本节把线性映射换成由深度神经网络给出的非线性映射，并讨论由此产生的密度、流形与训练问题。核心问题是：能否利用深度神经网络的灵活性表示更复杂的变换，同时利用其学习能力让所得分布适配一个数据集？
 
 \begin{definition}[非线性生成模型]\label{definition:ch16-非线性生成模型}
 设 $M\geqslant1$，$D\geqslant1$，$K\geqslant1$，$\bm{w}\in\mathbb{R}^{K}$，$g(\cdot,\bm{w}):\mathbb{R}^{M}\to\mathbb{R}^{D}$ 为可测映射，$p_z$ 为 $\mathbb{R}^{M}$ 上的概率密度。定义 $\bm{z}\sim p_z$ 与 $\bm{x}=g(\bm{z},\bm{w})$。称由该映射给出的 $\bm{x}$ 的分布为\textbf{非线性生成模型}，称 $g(\cdot,\bm{w})$ 为\textbf{生成映射}。
@@ -31,15 +31,19 @@ p_x(\bm{x})=p_z(\bm{z}(\bm{x}))\,\lvert\det\bm{J}(\bm{x})\rvert.\label{align:ch1
 其中第二个等号用了 $g$ 为 $\mathcal{C}^{1}$ 微分同胚时 $\bm{J}$ 处处非奇异。故\eqref{align:ch16-变量变换}是 $\bm{x}$ 的密度。
 \end{proof}
 
+变量变换公式要求 $g$ 可逆。大多数神经网络不满足这一要求：网络可能实现多对一的函数关系，不同的输入被映射到相同的输出，此时公式不给出良好定义的密度；若潜空间维数与数据空间维数不同，变换也不可逆。限制 $g$ 为可逆映射要求 $\bm{z}$ 与 $\bm{x}$ 具有相同的维数，由此得到标准化流（normalizing flow）。
+
 \begin{definition}[标准化流]\label{definition:ch16-标准化流}
 设 $M=D$，$g(\cdot,\bm{w}):\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为 $\mathcal{C}^{1}$ 微分同胚，$p_z$ 为连续概率密度。若非线性生成模型的密度由\eqref{align:ch16-变量变换}给出，则称该模型为\textbf{标准化流}（normalizing flow），称 $g(\cdot,\bm{w})$ 为\textbf{流映射}。
 \end{definition}
 
 \begin{remark}\label{remark:ch16-流}
-标准化流要求 $g$ 可逆且潜空间与数据空间维数相同，其似然无须近似即可计算。原书只在此处引入该名称并指向\cref{chapter:ch18-标准化流}；本章不展开其构造。
+标准化流要求 $g$ 可逆且潜空间与数据空间维数相同，其似然无须近似即可计算，也能高效采样；构造见\cref{chapter:ch18-标准化流}。要求 $M=D$ 是重大的限制，下面讨论 $M<D$ 的情形。
 \end{remark}
 
 \subsection{非线性流形}\label{subsection:ch16-非线性流形}
+
+当 $M<D$ 时，$\bm{x}$ 的分布局限于 $g(\mathbb{R}^{M})$ 上，通常称 $g(\mathbb{R}^{M})$ 为维数为 $M$ 的流形或子空间。低维流形广泛出现在机器学习应用中，例如模拟自然图像的分布。非线性潜变量模型（nonlinear latent variable model）在建模此类数据时表达了一个强的归纳偏置：数据并不填满数据空间，而是被限制在一个流形上，尽管该流形的形状与维数通常未知。
 
 \begin{proposition}[低维像的零测度]\label{proposition:ch16-低维零测度}
 设 $M<D$，$g(\cdot,\bm{w}):\mathbb{R}^{M}\to\mathbb{R}^{D}$ 为 $\mathcal{C}^{1}$ 映射。则 $g(\mathbb{R}^{M})$ 的 $D$ 维 Lebesgue 测度为零。特别地，若 $\bm{x}=g(\bm{z},\bm{w})$ 且 $\bm{z}$ 有密度，则 $\bm{x}$ 的分布关于 $D$ 维 Lebesgue 测度没有密度。
@@ -56,17 +60,17 @@ m_D\bigl(g(K_j)\bigr)\leqslant C_j\varepsilon^{-M}\cdot C_D(L_j\sqrt{M})^{D}\var
 \end{proof}
 
 \begin{remark}\label{remark:ch16-流形}
-原书把 $g(\mathbb{R}^{M})$ 称为维数为 $M$ 的流形或子空间，并指出数据并不填满数据空间而是被限制在流形上；\cref{proposition:ch16-低维零测度}给出这一说法的测度论依据。原书未给出“流形”的形式定义。
+$g(\mathbb{R}^{M})$ 称为维数为 $M$ 的流形或子空间。\cref{proposition:ch16-低维零测度}说明它关于 $D$ 维 Lebesgue 测度为零，因此模型把零概率密度赋予任何不完全位于流形上的数据向量。对真实数据集，似然在每一个数据点处均为零，并且对 $\bm{w}$ 的小变化保持不变。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.8\textwidth]{ch16-fig16.11-latent-manifold.png}
   \caption{神经网络 $\bm{x}=g(\bm{z},\bm{w})$ 把二维潜空间映射到三维数据空间中的二维流形。}
   \label{figure:ch16-潜空间到数据空间}
 \end{figure}
 
-零测度使似然在数据点处为零并对 $\bm{w}$ 的小变化保持不变，基于梯度的学习无法进行。解决方法是定义整个数据空间上的条件分布，其参数由神经网络的输出决定。
+解决方法与回归、分类问题中相同：定义整个数据空间上的条件分布，其参数由神经网络的输出决定。
 
 \begin{definition}[非线性潜变量模型]\label{definition:ch16-非线性潜变量模型}
 设 $M\geqslant1$，$D\geqslant1$，$K\geqslant1$，$\bm{z}\in\mathbb{R}^{M}$，$\bm{x}\in\mathbb{R}^{D}$，$\bm{w}\in\mathbb{R}^{K}$，$g(\cdot,\bm{w}):\mathbb{R}^{M}\to\mathbb{R}^{D}$ 为可测映射，$\sigma^{2}>0$。定义
@@ -81,7 +85,7 @@ p(\bm{x}\mid\bm{z},\bm{w})&=\mathcal{N}\bigl(\bm{x}\mid g(\bm{z},\bm{w}),\sigma^
 \cref{definition:ch16-非线性潜变量模型}中 $g$ 的输出单元取线性激活函数，$\sigma^{2}$ 为各向同性噪声方差。生成样本的步骤是：从\eqref{align:ch16-非线性先验}抽取 $\bm{z}$，计算 $g(\bm{z},\bm{w})$，再从\eqref{align:ch16-非线性条件}抽取 $\bm{x}$；该过程不涉及迭代。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.16\textwidth]{ch16-fig16.12-generative-graph.png}
   \caption{联合分布 $p(\bm{x},\bm{z})=p(\bm{x}\mid\bm{z})p(\bm{z})$ 的图模型。}
@@ -98,7 +102,7 @@ p(\bm{x}\mid\bm{w})=\int_{\mathbb{R}^{M}}p(\bm{z})\,p(\bm{x}\mid\bm{z},\bm{w})\,
 由边缘密度的定义，对联合密度 $p(\bm{x},\bm{z}\mid\bm{w})=p(\bm{x}\mid\bm{z},\bm{w})p_z(\bm{z})$ 关于 $\bm{z}$ 积分。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.78\textwidth]{ch16-fig16.13-nonlinear-lvm.png}
   \caption{一维潜空间、二维数据空间的非线性潜变量模型：先验 $p(z)$、条件分布 $p(x\mid z)$ 与边缘分布 $p(x)$，其中 $g_1(z)=\sin z$、$g_2(z)=\cos z$、$\sigma=0.3$。}
@@ -119,10 +123,10 @@ p(\bm{x}\mid\bm{w})&=\int p(\bm{x}\mid\bm{z},\bm{w})\,p(\bm{z})\,\mathrm{d}\bm{z
 \end{proof}
 
 \begin{remark}\label{remark:ch16-非线性似然}
-\eqref{align:ch16-非线性似然}中的两个因子都是 Gauss 密度，但 $g(\cdot,\bm{w})$ 是非线性神经网络，积分没有解析表达式。原书用\cref{figure:ch16-三个手写数字}说明：若 $\sigma^{2}$ 足够小使损坏图像 (b) 具有低似然，则平移 $0.5$ 像素的图像 (c) 的似然更低；要找到一个接近原图 (a) 的样本需要极大量的 $\bm{z}$ 样本，因此采样估计不可行。
+\eqref{align:ch16-非线性似然}中的两个因子都是 Gauss 密度，但 $g(\cdot,\bm{w})$ 是非线性神经网络，积分没有解析表达式。用从 $p(\bm{z})$ 抽取的样本近似该积分，等价于把 $\bm{z}$ 的分布表示为混合系数固定为 $1/K$ 的 Gauss 混合；$K\to\infty$ 时它收敛到真实似然，但实际训练所需的 $K$ 通常大得不切实际。\cref{figure:ch16-三个手写数字}给出一个说明：设 (a) 是待计算似然的图像。生成 (b) 的模型较差，因为 (b) 不是数字“2”的良好表示，应赋予较低似然； (c) 是把 (a) 向下、向右各平移 $0.5$ 像素得到的图像，是“2”的良好表示，应赋予较高似然。但 Gauss 似然与网络输出和 $\bm{x}$ 之间负平方距离的指数成正比：若 $\sigma^{2}$ 足够小使 (b) 的似然很低，则 (c) 的似然更低。即使模型生成数字的效果很好，也必须抽取极大量的 $\bm{z}$ 样本，才能找到一个足够接近 (a) 的图像；因此采样估计似然在实际中不可行，需要更精细的训练方法。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch16-fig16.14-sampling-digits.png}
   \caption{三个手写数字图像：原始图像 (a)、损坏图像 (b) 与平移 $0.5$ 像素的图像 (c)，用于说明采样估计似然需要大量样本。}
@@ -147,6 +151,8 @@ p(\bm{x}\mid\bm{w})&=\int p(\bm{x}\mid\bm{z},\bm{w})\,p(\bm{z})\,\mathrm{d}\bm{z
 \end{proof}
 
 \subsection{离散数据}\label{subsection:ch16-离散数据}
+
+若观测数据集包含独立的二值变量，条件分布可取逐分量 Bernoulli 形式；对独热编码的分类变量，可取多项分布。
 
 \begin{definition}[逻辑斯谛 sigmoid 函数]\label{definition:ch16-sigmoid}
 定义
@@ -213,10 +219,10 @@ p(\bm{x}\mid\bm{z},\bm{w})=\prod_{i=1}^{D}g_i(\bm{z},\bm{w})^{x_i}.\label{align:
 \end{definition}
 
 \begin{remark}\label{remark:ch16-去量化}
-原书只说噪声“在连续离散值之间的区域内通常均匀分布”，未指定区间；\cref{definition:ch16-去量化}取相邻间隔的一半作为噪声支撑，属于最小严格化。去量化的作用是避免连续密度坍塌到离散值上使似然变为零。\cref{figure:ch16-去量化}给出单变量上的离散分布与相应的连续去量化分布。
+去量化用来自与离散值 $\kappa_j$ 相关联的连续分布的随机样本替换观测值 $\kappa_j$，噪声在相邻离散值之间的区域内取均匀分布。若连续密度坍塌到一个或多个离散值上，似然函数可能变为零并导致异常解；去量化降低这种可能。\cref{figure:ch16-去量化}给出单变量上的离散分布与相应的连续去量化分布。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.52\textwidth]{ch16-fig16.15-dequantization.png}
   \caption{去量化：单变量上的离散分布 (a) 与相应的连续去量化分布 (b)。}
@@ -225,7 +231,7 @@ p(\bm{x}\mid\bm{z},\bm{w})=\prod_{i=1}^{D}g_i(\bm{z},\bm{w})^{x_i}.\label{align:
 
 \subsection{构建生成式模型的 4 种方法}\label{subsection:ch16-四种生成模型}
 
-基于深度神经网络的非线性潜变量模型提供灵活的生成式建模框架：原则上能以高精度近似任何期望的分布，训练好后可用非迭代过程生成样本。原书把训练此类模型的方法分为以下 4 类。
+基于深度神经网络的非线性潜变量模型提供了灵活的生成式建模框架：由于神经网络变换的普适性，这些模型原则上能以高精度近似任何期望的分布；训练好之后，还可以用高效的非迭代过程从分布中生成样本。训练此类模型面临与线性模型不同的挑战，已有方法大致分为以下 4 类。
 
 \begin{enumerate}[(1)]
 \item 生成对抗网络（generative adversarial network，GAN）放宽“网络映射必须可逆”的要求，允许潜空间维数低于数据空间维数；放弃似然函数，引入第二个神经网络为生成网络提供训练信号。缺乏明确定义的似然函数使训练可能不稳定，但训练完成后容易生成样本，结果质量也高（\cref{chapter:ch17-生成对抗网络}）。
@@ -235,7 +241,7 @@ p(\bm{x}\mid\bm{z},\bm{w})=\prod_{i=1}^{D}g_i(\bm{z},\bm{w})^{x_i}.\label{align:
 \end{enumerate}
 
 \begin{remark}\label{remark:ch16-四种生成模型}
-原书在本章只对这 4 类方法作定性介绍，其形式定义、训练目标与算法分别在\cref{chapter:ch17-生成对抗网络}、\cref{chapter:ch19-自编码器}、\cref{chapter:ch18-标准化流}与\cref{chapter:ch20-扩散模型}中给出；本章不重复定义。变分自编码器的摊销推理与重参数化技巧见\cref{definition:ch19-摊销推理}与\cref{subsection:ch19-重参数化}。
+这 4 类方法的形式定义、训练目标与算法分别见\cref{chapter:ch17-生成对抗网络}、\cref{chapter:ch19-自编码器}、\cref{chapter:ch18-标准化流}与\cref{chapter:ch20-扩散模型}。变分自编码器的摊销推理与重参数化技巧见\cref{definition:ch19-摊销推理}与\cref{subsection:ch19-重参数化}。
 \end{remark}
 
 \end{document}

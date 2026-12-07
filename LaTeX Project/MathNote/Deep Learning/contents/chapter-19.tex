@@ -6,16 +6,18 @@
 
 \chapter{自编码器}\label{chapter:ch19-自编码器}
 
+深度学习的一个核心目标是发现数据的表示方法，为后续应用提供价值。自联想神经网络（auto-associative neural network）或自编码器（autoencoder）是被广泛采用的学习数据内部表示的方法：网络的输入单元与输出单元数量相同，训练目的是使输出 $\bm{y}$ 尽可能接近输入 $\bm{x}$。训练完成后，网络中的一个内部层为每个新输入给出一个表示 $\bm{z}(\bm{x})$。这样的网络分为两部分：编码器把输入 $\bm{x}$ 映射到隐表示 $\bm{z}(\bm{x})$，解码器把隐表示映射到输出 $\bm{y}(\bm{z})$。
+
 \begin{definition}[自编码器]\label{definition:ch19-自编码器}
 设 $D,M\in\mathbb{N}$，$D\geqslant1$，$M\geqslant1$。设输入 $\bm{x}\in\mathbb{R}^{D}$，编码器 $f\colon\mathbb{R}^{D}\to\mathbb{R}^{M}$，解码器 $g\colon\mathbb{R}^{M}\to\mathbb{R}^{D}$，记 $\bm{z}=f(\bm{x})$ 与 $\bm{y}=g(\bm{z})$。若神经网络的输入单元与输出单元均为 $D$ 个，且训练时以输入向量 $\bm{x}$ 本身为目标向量、使输出 $\bm{y}$ 逼近 $\bm{x}$，则称该网络为\textbf{自联想神经网络}（auto-associative neural network）或\textbf{自编码器}（autoencoder）；称 $f$ 为\textbf{编码器}（encoder），$g$ 为\textbf{解码器}（decoder），$\bm{z}$ 为 $\bm{x}$ 的\textbf{隐表示}（latent representation），$\bm{x}\mapsto g(f(\bm{x}))$ 为\textbf{自联想映射}（auto-associative mapping）。
 \end{definition}
 
 \begin{remark}
-若不加约束，取可逆映射 $f$ 与 $g=f^{-1}$，则 $\bm{y}=\bm{x}$ 且误差为零，这是平凡解。原书列出的约束有三类：$\bm{z}$ 的维数小于 $\bm{x}$ 的维数；$\bm{z}$ 具有稀疏表示；以被损坏的输入训练网络，使网络纠正输入中的错误（\cref{subsection:ch19-去噪自编码器}）。$D=1$ 时 $\bm{x}$ 与 $\bm{y}$ 均为一维，$\bm{z}$ 的维数仍为 $M$。
+一个网络把自己的输入复制到输出，就是很一般的自编码器，它不解决任何实际问题。若不加约束，取可逆映射 $f$ 与 $g=f^{-1}$，则 $\bm{y}=\bm{x}$ 且误差为零，这是平凡解。为使自编码器找到非平凡解，需要引入约束。常见的约束有三类：隐表示 $\bm{z}$ 的维数小于输入 $\bm{x}$ 的维数；要求 $\bm{z}$ 具有稀疏表示；改变训练方式，迫使网络纠正输入向量中的错误，例如清除加入的噪声或填补遗漏的信息。这类限制促使网络挖掘数据内部有价值的结构，从而获得更好的训练效果（\cref{subsection:ch19-去噪自编码器}）。
 \end{remark}
 
 \begin{remark}
-简单自编码器不直接用于从数据分布生成新样本；其概率化推广是\cref{section:ch19-变分自编码器}的变分自编码器。
+简单的自编码器在现代深度学习中很少直接使用，因为它们在潜空间中既不能提供语义上有意义的表示，也不能直接从数据分布中生成新的样本；但它们为变分自编码器等更强大的深度生成模型提供了重要的概念基础（\cref{section:ch19-变分自编码器}）。
 \end{remark}
 
 \subfile{Chapter-19/section-01.tex}

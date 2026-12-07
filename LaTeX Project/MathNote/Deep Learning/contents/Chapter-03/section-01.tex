@@ -6,7 +6,11 @@
 
 \section{离散变量}\label{section:ch03-离散变量}
 
+首先考虑离散变量的简单分布，以二元变量为起点，随后扩展到多状态变量。
+
 \subsection{伯努利分布}\label{subsection:ch03-Bernoulli分布}
+
+二元随机变量最典型的例子是抛掷硬币：$x=1$ 表示正面、$x=0$ 表示反面，参数 $\mu$ 表示正面朝上的概率。若硬币不均匀，正面与反面的概率可以不相等。
 
 \begin{definition}[伯努利分布]\label{definition:ch03-Bernoulli分布}
 设 $(\Omega,\mathcal{F},\mathbb{P})$ 为概率空间，$x:\Omega\to\{0,1\}$ 为随机变量，$\mu\in[0,1]$。若 $x$ 关于计数测度的概率质量函数为
@@ -72,10 +76,12 @@ p(\mathcal{D}\mid\mu)&=\prod_{n=1}^{N}\mu^{x_n}(1-\mu)^{1-x_n},\label{align:ch03
 \end{proof}
 
 \begin{remark}\label{remark:ch03-Bernoulli充分统计量}
-由\eqref{align:ch03-Bernoulli对数似然}，对数似然只通过 $m=\sum_{n=1}^{N}x_n$ 依赖数据，故 $m$ 是伯努利分布的充分统计量（\cref{definition:ch03-充分统计量}）；\eqref{align:ch03-Bernoulli均值估计}即样本均值。原书在正文中先使用“充分统计量”一词、后在 3.4 节定义，本稿保持这一顺序。
+由\eqref{align:ch03-Bernoulli对数似然}，对数似然只通过 $m=\sum_{n=1}^{N}x_n$ 依赖数据，故 $m$ 是伯努利分布的充分统计量（\cref{definition:ch03-充分统计量}）；\eqref{align:ch03-Bernoulli均值估计}即样本均值。若观测到 $x=1$ 的次数为 $m$，则最大似然估计 $\mu_{\mathrm{ML}}=m/N$ 就是数据中正面出现的比例。
 \end{remark}
 
 \subsection{二项分布}\label{subsection:ch03-二项分布}
+
+在 $N$ 个独立伯努利观测中，恰有 $m$ 个取值为 $1$ 的概率与 $\mu^{m}(1-\mu)^{N-m}$ 成比例。为把它归一化，需要计算从 $N$ 个观测中选出 $m$ 个的方法数，即组合数。
 
 \begin{definition}[组合数]\label{definition:ch03-组合数}
 设 $N\geqslant1$，$m\in\{0,1,\cdots,N\}$。称
@@ -105,7 +111,7 @@ p(m=k\mid N,\mu)=\binom{N}{k}\mu^{k}(1-\mu)^{N-k}.\label{align:ch03-二项计数
 
 \cref{figure:ch03-二项分布直方图}展示 $N=10$、$\mu=0.25$ 的二项分布。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch03-fig3-1-binomial-hist.png}
   \caption{$N=10$、$\mu=0.25$ 时二项分布\eqref{align:ch03-二项分布}关于 $m$ 的直方图。}
@@ -191,16 +197,18 @@ $f$ 是多项式，故 $f'=f''=0$。记 $p_m:=\operatorname{Bin}(m\mid N,\mu)$�
 \end{proof}
 
 \begin{remark}\label{remark:ch03-二项矩}
-\cref{proposition:ch03-二项矩}的结论也可由\cref{proposition:ch03-二项计数}与独立性得到：$m=\sum_{n}x_n$，故均值与方差分别为各 $x_n$ 的均值与方差之和。原书以这一独立性论证给出结论，并把微积分证明列为习题 3.4。
+\cref{proposition:ch03-二项矩}的结论也可由\cref{proposition:ch03-二项计数}与独立性得到：$m=\sum_{n=1}^{N}x_n$，独立随机变量之和的均值等于均值之和、方差等于方差之和，而每个 $x_n$ 的均值与方差由\eqref{align:ch03-Bernoulli均值}与\eqref{align:ch03-Bernoulli方差}给出，故 $\mathbb{E}[m]=N\mu$、$\operatorname{var}[m]=N\mu(1-\mu)$。以 $\mu$ 为变量的微积分证明见习题 3.4。
 \end{remark}
 
 \subsection{多项分布}\label{subsection:ch03-多项分布}
+
+二元变量只能描述两种可能取值的量。一般情况下，离散变量可以取 $K$ 个互不相同的状态。表示这种变量的一种便捷方案是 1-of-$K$ 编码，也称独热编码：把变量表示为 $K$ 维向量 $\boldsymbol{x}$，其中一个分量为 $1$、其余分量为 $0$。这种表示把伯努利分布自然地推广到 $K$ 个状态。
 
 \begin{definition}[1-of-$K$ 编码]\label{definition:ch03-1ofK编码}
 设 $K\geqslant2$，$\mathcal{E}_K:=\bigl\{\boldsymbol{x}\in\{0,1\}^{K}:\sum_{k=1}^{K}x_k=1\bigr\}$。称 $\mathcal{E}_K$ 的元素为 \textbf{1-of-$K$ 编码}，也称\textbf{独热编码}（one-hot encoding）；对 $k\in\{1,\cdots,K\}$，记 $\boldsymbol{e}_k\in\mathcal{E}_K$ 为第 $k$ 个分量为 $1$、其余分量为 $0$ 的向量，称为第 $k$ 个\textbf{标准基向量}。
 \end{definition}
 
-例如 $K=6$ 且观测对应状态 $x_3=1$ 时，
+例如 $K=6$ 且观测对应第 $3$ 个状态（即 $x_3=1$）时，
 \begin{align}
 \boldsymbol{x}=(0,0,1,0,0,0)^{\mathsf{T}}.\label{align:ch03-独热编码}
 \end{align}
@@ -248,6 +256,7 @@ p(\mathcal{D}\mid\boldsymbol{\mu})&=\prod_{n=1}^{N}\prod_{k=1}^{K}\mu_k^{x_{nk}}
 \begin{align}
 \mu_k^{\mathrm{ML}}=\frac{m_k}{N},\qquad k=1,\cdots,K.\label{align:ch03-多项ML}
 \end{align}
+即状态 $k$ 在 $N$ 个观测中出现的比例。
 \end{proposition}
 \begin{proof}
 记 $S:=\{k:m_k>0\}$。由 $N\geqslant1$ 得 $S\neq\varnothing$。
@@ -320,7 +329,7 @@ p(m_1=n_1,\cdots,m_K=n_K\mid\boldsymbol{\mu},N)=\binom{N}{n_1\cdots n_K}\prod_{k
 \end{proof}
 
 \begin{remark}\label{remark:ch03-K2情形}
-$K=2$ 时 $\mathcal{E}_2=\{\boldsymbol{e}_1,\boldsymbol{e}_2\}$，类别分布与参数为 $\mu_1$ 的伯努利分布一致，多项分布与参数为 $N$、$\mu_1$ 的二项分布一致。原书以这一观察结束 3.1.3 小节。
+$K=2$ 时 $\mathcal{E}_2=\{\boldsymbol{e}_1,\boldsymbol{e}_2\}$，类别分布与参数为 $\mu_1$ 的伯努利分布一致，多项分布与参数为 $N$、$\mu_1$ 的二项分布一致。因此，二项分布与类别分布都是同一类计数分布的特例：前者计数两种结果，后者计数 $K$ 种结果。
 \end{remark}
 
 \end{document}

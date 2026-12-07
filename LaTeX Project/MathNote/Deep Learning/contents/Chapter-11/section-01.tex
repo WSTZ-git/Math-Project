@@ -6,7 +6,16 @@
 
 \section{概率图模型}\label{section:ch11-概率图模型}
 
-概率的加和法则与乘积法则（\eqref{align:ch02-加和法则}、\eqref{align:ch02-乘积法则}）是本章全部代数操作的依据。
+概率的加和法则与乘积法则（\eqref{align:ch02-加和法则}、\eqref{align:ch02-乘积法则}）是本章全部代数操作的依据：本章讨论的概率操作，无论多么复杂，都相当于重复应用这两个法则，因此原则上可以纯粹通过代数操作建立和使用复杂的概率模型。把图示法加入分析有三项作用：
+\begin{enumerate}[(1)]
+\item 给出概率模型结构的可视化，用于设计和构思新模型；
+\item 由图上读取模型的性质，包括条件独立性；
+\item 把推理与学习中的计算表示为图上的局部操作（如消息传递），其中隐式地进行了基本的数学运算。
+\end{enumerate}
+
+\begin{remark}\label{remark:ch11-图表示的作用}
+本章使用前两项；第三项在树状图上给出精确算法、在有环图上给出近似迭代算法，详见 Bishop (2006)。
+\end{remark}
 
 \subsection{有向图}\label{subsection:ch11-有向图}
 
@@ -23,7 +32,7 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch11-图}
-原书只使用图而未给出形式定义。\cref{definition:ch11-图}按标准图论定义形式化：节点集有限非空，排除自环，因为自环使节点成为自身的父节点，条件分布 $p(x_i\mid x_i)$ 无定义。有向路径要求节点两两不同，故有向环的长度至少为 $2$。
+本章的图均有限、非空且不含自环。自环会使节点成为自身的父节点，条件分布 $p(x_i\mid x_i)$ 无从定义。有向路径要求节点两两不同，故有向环的长度至少为 $2$。有向无环图的限制可以等价地表述为：存在节点排序，使每条边都从较低编号的节点指向较高编号的节点（\cref{proposition:ch11-DAG拓扑序}）。
 \end{remark}
 
 \begin{definition}[有向图模型]\label{definition:ch11-有向图模型}
@@ -68,6 +77,8 @@ p(x_V):=\frac{1}{Z}\prod_{s\in F}f_s\bigl(x_{N(s)}\bigr)
 
 \subsection{分解}\label{subsection:ch11-分解}
 
+以下考虑三个变量 $a,b,c$ 的任意联合分布 $p(a,b,c)$，暂不说明它们是离散变量还是连续变量。图模型的一个特点是，同一个图可以为多个分布类别做出概率说明：节点变量是离散的还是连续的，并不影响图所表达的分解。
+
 \begin{proposition}[乘积法则的链式分解]\label{proposition:ch11-链式分解}
 设 $K\geqslant2$，$X_1,\cdots,X_K$ 的联合分布具有密度或质量函数 $p$。则对使各条件密度有定义的 $x_1,\cdots,x_K$，
 \begin{align}
@@ -90,7 +101,7 @@ p(x_1,\cdots,x_K)=p(x_K\mid x_1,\cdots,x_{K-1})\,p(x_1,\cdots,x_{K-1}),
 
 对\eqref{align:ch11-三变量分解2}的右端，为每个变量引入一个节点，为每个因子 $p(x_i\mid x_{\mathrm{pa}(i)})$ 添加从 $\mathrm{pa}(i)$ 中每个节点到 $i$ 的有向边，得到\cref{figure:ch11-三变量有向图}。因子 $p(a)$ 没有传入边。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.34\textwidth]{ch11-fig11-01-three-var-dag.png}
   \caption{用于表示变量 $a,b,c$ 的联合概率分布的有向图模型，对应\eqref{align:ch11-三变量分解2}右侧的分解。}
@@ -114,14 +125,14 @@ p(x_1,\cdots,x_K)=p(x_K\mid x_1,\cdots,x_{K-1})\,p(x_1,\cdots,x_{K-1}),
 取 $G$ 的边集为 $\{(i,j):1\leqslant i<j\leqslant K\}$，条件分布取 $p(x_k\mid x_1,\cdots,x_{k-1})$（$k\geqslant2$）与 $p(x_1)$。由\cref{proposition:ch11-链式分解}即得\eqref{align:ch11-有向图联合分布}。
 \end{proof}
 
-\cref{figure:ch11-七变量有向图}的图不是全连接的：从节点 $x_1$ 到 $x_2$、从节点 $x_3$ 到 $x_7$ 都不存在连接。由\eqref{align:ch11-有向图联合分布}读出
+图中没有的连接与存在的连接同样重要：缺少连接表示相应的条件分布不依赖该变量，从而刻画了分布类所受的约束。\cref{figure:ch11-七变量有向图}的图不是全连接的：从节点 $x_1$ 到 $x_2$、从节点 $x_3$ 到 $x_7$ 都不存在连接。由\eqref{align:ch11-有向图联合分布}读出
 \begin{align}
 p(x_1,\cdots,x_7)&=p(x_1)\,p(x_2)\,p(x_3)\,p(x_4\mid x_1,x_2,x_3)\nonumber\\
 &\qquad\times p(x_5\mid x_1,x_3)\,p(x_6\mid x_4)\,p(x_7\mid x_4,x_5).
 \label{align:ch11-7变量分解}
 \end{align}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.44\textwidth]{ch11-fig11-02-seven-var-dag.png}
   \caption{描述变量 $x_1,\cdots,x_7$ 的联合分布的有向图，其联合分布由\eqref{align:ch11-7变量分解}给出。}
@@ -152,6 +163,8 @@ p(x_1,\cdots,x_7)&=p(x_1)\,p(x_2)\,p(x_3)\,p(x_4\mid x_1,x_2,x_3)\nonumber\\
 
 \subsection{离散变量}\label{subsection:ch11-离散变量}
 
+作为指数族分布的成员，离散分布与 Gauss 分布是构建更复杂概率分布的常用组件；图模型则表达这些组件如何相互连接。本小节先讨论离散变量。
+
 设 $K\geqslant2$，$x$ 为取 $K$ 个状态的离散变量，采用 1-of-$K$ 编码（\cref{definition:ch03-1ofK编码}），$\bm{x}\in\mathcal{E}_K$。其分布由参数 $\bm{\mu}=(\mu_1,\cdots,\mu_K)^{\mathsf{T}}\in[0,1]^K$、$\sum_{k=1}^{K}\mu_k=1$ 控制（\cref{definition:ch03-类别分布}）：
 \begin{align}
 p(x\mid\bm{\mu})=\prod_{k=1}^{K}\mu_k^{x_k},
@@ -177,12 +190,14 @@ p(x_1,x_2\mid\bm{\mu})=\prod_{k=1}^{K}\prod_{l=1}^{K}\mu_{kl}^{x_{1k}x_{2l}},\qq
 (ii) 每个 $K$ 状态分布有 $K-1$ 个独立参数；独立性使联合分布等于边缘分布之积，各参数互不重合，故为 $M(K-1)$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch11-fig11-03-two-var-compare.png}
   \caption{(a) 全连接图描述两个 $K$ 状态离散变量的一般分布，共 $K^{2}-1$ 个参数；(b) 放弃节点之间的连接后，参数数量减少至 $2(K-1)$。}
   \label{figure:ch11-两变量连接对比}
 \end{figure}
+
+放弃连接使参数数量减少，但代价是分布类受到限制。
 
 若联合分布为链 $p(x_1)\prod_{i=2}^{M}p(x_i\mid x_{i-1})$，且每个条件分布以完整条件概率表给出，则参数个数由下一命题给出；\cref{figure:ch11-离散节点链}是 $M$ 个节点的链。
 
@@ -207,14 +222,14 @@ p(x_i\mid x_{i-1})=q(x_i\mid x_{i-1}),\qquad i=2,\cdots,M,
 (ii) 由\cref{definition:ch11-共享参数}，$M-1$ 个条件分布共用 $K(K-1)$ 个参数，加上 $p(x_1)$ 的 $K-1$ 个，合计 $K(K-1)+K-1=K^2-1$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch11-fig11-04-discrete-chain.png}
-  \caption{具有 $M$ 个离散节点（每个节点有 $K$ 个状态）的节点链需要指定 $K-1+(M-1)K(K-1)$ 个参数，参数的数量随节点链长度 $M$ 的增加呈线性增长。}
+  \caption{具有 $M$ 个离散节点（每个节点有 $K$ 个状态）的节点链需要指定 $K-1+(M-1)K(K-1)$ 个参数，参数的数量随节点链长度 $M$ 的增加呈线性增长；由 $M$ 个节点组成的全连接图则需要 $K^{M}-1$ 个参数，随 $M$ 的增加呈指数增长。}
   \label{figure:ch11-离散节点链}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch11-fig11-05-tied-params.png}
   \caption{与\cref{figure:ch11-离散节点链}相似，但所有条件分布 $p(x_i\mid x_{i-1})$ 都共享一组参数 $\bm{\mu}$。}
@@ -248,10 +263,10 @@ $p(y=0\mid x_1,\cdots,x_M):=1-p(y=1\mid x_1,\cdots,x_M)$ 为\textbf{逻辑斯谛
 \end{proof}
 
 \begin{remark}\label{remark:ch11-逻辑斯谛条件分布}
-\eqref{align:ch11-逻辑斯谛条件分布}与完整条件概率表形成对照：同一个图配完整条件概率表需要 $2^{M}$ 个参数，配逻辑斯谛参数化只需 $M+1$ 个，代价是条件分布被限制在随 $\bm{w}^{\mathsf{T}}\bm{x}$ 变化的一类函数之内。原书把这种限制与在多元 Gauss 分布中选择协方差矩阵的限制形式（如对角矩阵）相类比。
+\eqref{align:ch11-逻辑斯谛条件分布}与完整条件概率表形成对照：同一个图配完整条件概率表需要 $2^{M}$ 个参数，配逻辑斯谛参数化只需 $M+1$ 个，代价是条件分布被限制在随 $\bm{w}^{\mathsf{T}}\bm{x}$ 变化的一类函数之内。这种限制与在多元 Gauss 分布中选择协方差矩阵的限制形式（如对角矩阵）类似：两者都以线性增长的参数数量换取更小的分布类。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.55\textwidth]{ch11-fig11-06-many-parents.png}
   \caption{由 $M$ 个父变量 $x_1,\cdots,x_M$ 和一个子变量 $y$ 组成的图，用于说明离散变量参数化条件分布的概念。}
@@ -260,7 +275,7 @@ $p(y=0\mid x_1,\cdots,x_M):=1-p(y=1\mid x_1,\cdots,x_M)$ 为\textbf{逻辑斯谛
 
 \subsection{Gauss 变量}\label{subsection:ch11-Gauss变量}
 
-节点 $i$ 的 Gauss 分布以其父节点的取值为条件；本节取该分布的均值为父变量状态的线性函数。由此得到的线性 Gauss 模型包括概率主成分分析（\cref{definition:ch16-概率PCA}）、因子分析与线性动态系统等特例（Roweis and Ghahramani, 1999）。
+节点 $i$ 的 Gauss 分布以其父节点的取值为条件。父变量影响条件分布的方式有多种，本节只讨论一种特定选择：条件分布的均值是父变量状态的线性函数。由此得到的线性 Gauss 模型包括概率主成分分析（\cref{definition:ch16-概率PCA}）、因子分析与线性动态系统等特例（Roweis and Ghahramani, 1999）。
 
 \begin{definition}[线性 Gauss 模型]\label{definition:ch11-线性Gauss模型}
 设 $D\geqslant1$，$G=(V,E)$ 为 $D$ 个节点的 DAG，节点 $i$ 对应连续随机变量 $x_i\in\mathbb{R}$。若对每个 $i\in V$ 存在 $w_{ij}\in\mathbb{R}$（$j\in\mathrm{pa}(i)$）、$b_i\in\mathbb{R}$、$v_i>0$，使
@@ -318,7 +333,7 @@ p\bigl(x_i\mid x_{\mathrm{pa}(i)}\bigr)=\mathcal{N}\Bigl(x_i\,\Bigm|\, \sum_{j\i
 \end{proof}
 
 \begin{remark}\label{remark:ch11-协方差递推}
-原书把\eqref{align:ch11-协方差递推}写成对一切 $i,j$ 成立，但该式只对 $i\leqslant j$ 成立：$i>j$ 时 $x_i$ 可能是 $x_j$ 的后代，$\operatorname{cov}[x_i,\varepsilon_j]\neq0$ 一般不为零。本笔记补上条件 $i\leqslant j$，$i>j$ 由对称性处理；原书式中的 $I_{ij}$ 即此处的 $\delta_{ij}$。
+递推式\eqref{align:ch11-协方差递推}的条件 $i\leqslant j$ 不可省略：$i>j$ 时 $x_i$ 可能是 $x_j$ 的后代，$\operatorname{cov}[x_i,\varepsilon_j]$ 一般不为零，而递推式的右端没有这一项。按拓扑排序从低编号节点开始计算时，$i\leqslant j$ 恰好保证 $\varepsilon_j$ 与 $x_i$ 独立，从而使这一项消失。
 \end{remark}
 
 \begin{proposition}[两种极端图]\label{proposition:ch11-线性Gauss极端情形}
@@ -352,12 +367,16 @@ w_{32}w_{21}v_1 & w_{32}\bigl(v_2+w_{21}^{2}v_1\bigr) & v_3+w_{32}^{2}\bigl(v_2+
 由\eqref{align:ch11-协方差递推}并注意 $i\leqslant j$：$\Sigma_{11}=v_1$；$\Sigma_{12}=w_{21}\Sigma_{11}=w_{21}v_1$；$\Sigma_{22}=w_{21}\Sigma_{21}+v_2=w_{21}^{2}v_1+v_2$；$\Sigma_{13}=w_{32}\Sigma_{12}=w_{32}w_{21}v_1$；$\Sigma_{23}=w_{32}\Sigma_{22}=w_{32}(v_2+w_{21}^{2}v_1)$；$\Sigma_{33}=w_{32}\Sigma_{32}+v_3=w_{32}^{2}(v_2+w_{21}^{2}v_1)+v_3$。对称性给出其余元素。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.30\textwidth]{ch11-fig11-07-three-gaussians.png}
-  \caption{$3$ 个 Gauss 变量的有向图，其中缺少一个连接。}
+  \caption{$3$ 个 Gauss 变量的有向图 $1\to2\to3$，其中缺少连接 $1\to3$。}
   \label{figure:ch11-三Gauss变量链}
 \end{figure}
+
+\begin{remark}\label{remark:ch11-中等连通性}
+连通性居中的图对应协方差矩阵的元素之间满足约束的联合 Gauss 分布。以\cref{figure:ch11-三Gauss变量链}的三节点链为例，缺少连接 $1\to3$ 并不使 $\operatorname{cov}[x_1,x_3]$ 为零：由\eqref{align:ch11-三变量协方差}，$\operatorname{cov}[x_1,x_3]=w_{32}w_{21}v_1$；约束表现为协方差矩阵元素之间的关系 $\Sigma_{13}\Sigma_{22}=\Sigma_{12}\Sigma_{23}$。图所编码的约束体现在条件独立结构上，而不体现为协方差矩阵的零元。
+\end{remark}
 
 \begin{definition}[多元线性 Gauss 模型]\label{definition:ch11-多元线性Gauss模型}
 设 $D\geqslant1$，$G=(V,E)$ 为 $D$ 个节点的 DAG，节点 $i$ 对应取值于 $\mathbb{R}^{d_i}$ 的随机向量 $\bm{x}_i$（$d_i\geqslant1$）。若对每个 $i\in V$ 存在矩阵 $\bm{W}_{ij}\in\mathbb{R}^{d_i\times d_j}$（$j\in\mathrm{pa}(i)$）、$\bm{b}_i\in\mathbb{R}^{d_i}$ 与对称正定矩阵 $\bm{\Sigma}_i\in\mathbb{R}^{d_i\times d_i}$，使
@@ -395,21 +414,21 @@ p(\bm{w}\mid\lambda)&=\mathcal{N}(\bm{w}\mid\bm{0},\lambda\bm{I}),\label{align:c
 \end{definition}
 
 \begin{remark}\label{remark:ch11-噪声方差}
-原书在\eqref{align:ch11-二元分类联合}之后称模型还包含噪声方差 $\sigma^{2}$，但\eqref{align:ch11-二元分类联合}、\eqref{align:ch11-权重Gauss先验}与\eqref{align:ch11-二元分类条件分布}中均不出现 $\sigma^{2}$；该量属于回归模型（\cref{definition:ch02-回归模型}）。本模型中不被视为随机变量的量是超参数 $\lambda$；不视为随机变量的量在图上用浮动变量表示。
+该模型的随机变量是 $t_1,\cdots,t_N$ 与 $\bm{w}$；不被视为随机变量的是超参数 $\lambda$，它在图上用浮动变量表示。噪声方差 $\sigma^{2}$ 属于回归模型的输出分布（\cref{definition:ch02-回归模型}），二元分类模型中不出现：给定 $\bm{w}$ 与 $\bm{x}_n$，$t_n$ 的分布已由 $y(\bm{x}_n,\bm{w})$ 完全确定。
 \end{remark}
 
 \begin{definition}[板块]\label{definition:ch11-板块}
 设 $N\geqslant1$，$G_0=(V_0,E_0)$ 为有向图，$S\subseteq V_0$。在 $G_0$ 的图形表示中，把 $S$ 的节点画在一个标有 $N$ 的方框内，称为\textbf{板块}（plate）。板块的语义是：对每个 $i\in S$ 与 $n=1,\cdots,N$ 取节点 $i^{(n)}$，把 $G_0$ 的每条边按端点是否属于 $S$ 复制为相应的边，所得图称为板块的\textbf{展开}（unrolling）；展开图中 $S$ 的 $N$ 个副本在给定其父节点的条件下相互独立。$N=1$ 时展开与 $G_0$ 同构。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.30\textwidth]{ch11-fig11-08-binary-classifier.png}
   \caption{二元分类器的有向图模型，该模型仅显示随机变量 $t_1,\cdots,t_N$ 和 $\bm{w}$。}
   \label{figure:ch11-二元分类器有向图}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.40\textwidth]{ch11-fig11-09-plate.png}
   \caption{把\cref{figure:ch11-二元分类器有向图}的图模型改用板块表示，标为 $N$ 的方框表示有 $N$ 个节点，这里仅明确展现了一个示例节点 $t_n$。}
@@ -419,17 +438,21 @@ p(\bm{w}\mid\lambda)&=\mathcal{N}(\bm{w}\mid\bm{0},\lambda\bm{I}),\label{align:c
 \subsection{参数和观测值}\label{subsection:ch11-参数和观测值}
 
 \begin{definition}[观测变量与潜变量]\label{definition:ch11-潜变量与观测变量}
-设 $(G,p)$ 为图模型，$X_V$ 为节点变量。若 $X_i$ 的取值被固定为已知值 $x_i^{\ast}$，则称节点 $i$ 与 $X_i$ 为\textbf{观测的}（observed），否则称\textbf{未观测的}（unobserved）。未观测的随机变量称\textbf{潜变量}（latent variable），也称\textbf{隐变量}（hidden variable）。全部节点都观测或都未观测的情形不排除；前者使联合分布退化为一个点质量，后者即原模型。
+设 $(G,p)$ 为图模型，$X_V$ 为节点变量。若 $X_i$ 的取值被固定为已知值 $x_i^{\ast}$，则称节点 $i$ 与 $X_i$ 为\textbf{观测的}（observed），否则称\textbf{未观测的}（unobserved）。未观测的随机变量称\textbf{潜变量}（latent variable），也称\textbf{隐变量}（hidden variable）。全部节点都观测或都未观测的情形不排除；前者使联合分布退化为一个点质量，后者即模型本身。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{remark}\label{remark:ch11-图记号}
+图模型的图形表示按如下约定区分三类量：未观测的随机变量用红色圆圈表示，观测到的随机变量用蓝色阴影的红圈表示，非随机的确定性参数用浮动变量表示、不加圆圈。参数与观测值都是模型的一部分；固定观测节点的取值后，其余未观测变量的分布由条件分布给出。
+\end{remark}
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.34\textwidth]{ch11-fig11-10-params-observed.png}
   \caption{与\cref{figure:ch11-板块表示}相同的图模型，但确定性参数用浮动变量明确表示。}
   \label{figure:ch11-参数与观测值图}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.32\textwidth]{ch11-fig11-11-shaded-observed.png}
   \caption{与\cref{figure:ch11-参数与观测值图}相同的图模型，但节点 $t_n$ 被添加阴影，以表示相应的随机变量已设置为训练集中给出的观测值。}
@@ -463,10 +486,10 @@ p(\hat t,\bm{w}\mid\hat{\bm{x}},\bm{t},\bm{X},\lambda)=p(\hat t\mid\bm{w},\hat{\
 \end{proof}
 
 \begin{remark}\label{remark:ch11-MAP}
-\cref{proposition:ch11-预测分布}的积分是精确的贝叶斯预测。原书指出实践中常以后验众数 $\bm{w}_{\mathrm{MAP}}$ 处的单一值 $p(\hat t\mid\bm{w}_{\mathrm{MAP}},\hat{\bm{x}})$ 近似该积分（\cref{definition:ch02-map}）；这是近似，不是恒等式。
+\cref{proposition:ch11-预测分布}的积分是精确的贝叶斯预测。对参数的这种积分在实践中很少使用，尤其是在深度神经网络中；常用后验众数 $\bm{w}_{\mathrm{MAP}}$ 处的单一值 $p(\hat t\mid\bm{w}_{\mathrm{MAP}},\hat{\bm{x}})$ 近似该积分（\cref{definition:ch02-map}）。这是近似，不是恒等式。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.44\textwidth]{ch11-fig11-12-prediction-model.png}
   \caption{与\cref{figure:ch11-观测变量阴影图}对应的分类模型，显示了新输入值 $\hat{\bm{x}}$ 和相应的模型预测值 $\hat{t}$。}
@@ -491,7 +514,7 @@ p(x\mid y)&=\frac{p(y\mid x)\,p(x)}{p(y)},\label{align:ch11-Bayes后验}
 由加和法则与乘积法则，$p(y)=\sum_{x'}p(x',y)=\sum_{x'}p(y\mid x')p(x')$，即\eqref{align:ch11-边缘分布}。由\cref{theorem:ch02-Bayes定理}得\eqref{align:ch11-Bayes后验}。反向分解由乘积法则 $p(x,y)=p(x\mid y)p(y)$ 得到。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.46\textwidth]{ch11-fig11-13-bayes-theorem.png}
   \caption{贝叶斯定理的图示：(a) 以分解形式表示的两个变量 $x$ 和 $y$ 的联合分布；(b) $y$ 设为观测值的情况；(c) 贝叶斯定理给出的 $x$ 的后验分布。}

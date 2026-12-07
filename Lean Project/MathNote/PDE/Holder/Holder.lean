@@ -63,7 +63,21 @@ theorem UniformContinuousOnBdd.neg {U : Set (EuclideanSpace ℝ (Fin n))}
 /-! ## Hölder 连续 -/
 
 /-- **Hölder 连续**：存在常数 `C ≥ 0` 使 `|u x - u y| ≤ C * ‖x - y‖^γ`
-（`align:ch05-holder`）。 -/
+（`align:ch05-holder`）。
+
+**常数约定与笔记的差别（等价，非弱化）**：笔记 `align:ch05-holder` 写
+`|u x - u y| \le C \|x-y\|^\gamma`，其中 `C \in \mathbb{R}`；Lean 写 `∃ C, 0 ≤ C`。
+两者等价：
+
+* Lean 的 `C` 也是实数，故 `∃ C, 0 ≤ C` 蕴含笔记的 `C \in \mathbb{R}`；
+* 反之设笔记的 `C \in \mathbb{R}` 满足上式。取 `C' := max C 0`，则 `0 ≤ C'`。
+  若 `C ≥ 0`，则 `C' = C`，不等式不变。若 `C < 0`，则对 `x ≠ y` 有
+  `C \|x-y\|^\gamma < 0 \le |u x - u y|`，而不等式要求 `|u x - u y| ≤ C\|x-y\|^\gamma`，
+  故必有 `|u x - u y| = 0`；对 `x = y` 两端同为 `0`。于是 `u` 在 `U` 上为常数，
+  `|u x - u y| = 0 ≤ C'\|x-y\|^\gamma` 仍成立。
+
+故两种写法定义出同一个谓词；Lean 取 `0 ≤ C` 只是为了后续估计中省去讨论
+`C` 的符号，并让「`C` 非负」这一常用事实随定义一起给出。 -/
 def HolderOn (U : Set (EuclideanSpace ℝ (Fin n))) (γ : ℝ)
     (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ U, ∀ y ∈ U, |u x - u y| ≤ C * ‖x - y‖ ^ γ
@@ -256,14 +270,27 @@ theorem MemCkGamma.toMemCkClosure {k : ℕ} {γ : ℝ} {U : Set (EuclideanSpace 
   h.1
 
 
-/-! ## 补充：C^{k,γ}(Ū) 完备性在 U 凸时的完整证明
+/-! ## 补充：`C^{k,γ}(Ū)` 完备性的**凸区域加强版**
 
-以下为实现 MemCkGamma.banach 所需的技术引理，并在附加假设 Convex ℝ U 下
-完整证明该定理（MemCkGamma.banach_of_convex）。
+本节的 `MemCkGamma.banach_of_convex` 与文件末尾的 `MemCkGamma.banach` 都多出假设
+`Convex ℝ U`（`banach` 还多 `Bornology.IsBounded U`），结论只给逐点收敛。
+它们**不是**笔记 `theorem:ch05-holder空间Banach`（`section-01.tex` 388–390，证明 391–516）
+的对应声明 —— 笔记只要求 `U` 开，且要求的是「Cauchy 列按范数收敛」。这两条是
+**凸区域的加强版**（多出凸性假设；结论只到逐点收敛，不给范数收敛），只作参考，
+引用笔记环境时不要用它们。
 
-主定理 MemCkGamma.banach 的一般（非凸 U）情形仍缺一步：极限
-iterDeriv u₀ α（|α| < k）在 U 的有界子集上的一致连续性；该性质不能由
-逐点收敛 + 等度有界的导数直接得到（需要关于 ∂U 几何的紧性论证）。 -/
+笔记环境的忠实声明是 `Ch05/S01_Holder.lean:1521` 的 `MemCkGamma.banach_of_cauchy`
+（假设只有 `IsOpen U`，Cauchy 条件按 `‖·‖_{C^{k,γ}}` 逐项展开，结论含范数收敛）；
+另有 `Holder/HolderNorm.lean:140` 的 `MemCkGamma.banach_of_uniformCauchy`（同样不要求凸，
+Cauchy 条件按「各阶导数的上确界部分 + 最高阶 Hölder 半范数」分列）。逐条核验见
+`Ch05/ENV_AUDIT.md` §1 #17 与 §16 第 8 条。
+
+本文件保留凸加强版的理由：这里走的是「一致有界 `hbound` + 逐点收敛 `hconv` ⟹
+一致收敛」的路线，需要各阶导数族在 `U` 上的**等度连续性**；对凸 `U` 由中值定理从
+`hbound` 得到一致 Lipschitz 界（`banach_of_convex` 的 `hequi`），对非凸 `U`
+两点间的线段会跑出 `U`，这一步不成立。笔记的路线不经此步：它从**范数 Cauchy** 出发，
+一致 Cauchy 本身就给出各阶导数在 `U` 的有界子集上的一致连续性，无需凸性
+（见 `banach_of_cauchy` 的 Step 5–8）。 -/
 
 variable {n : ℕ}
 
@@ -588,8 +615,7 @@ theorem holderOn_uniformContinuousOnBdd {U : Set (EuclideanSpace ℝ (Fin n))} {
     have h3 : |f x - f y| < ε := by rw [h2] at h1; linarith
     rwa [Real.dist_eq]
 
-/-- **`k = 0` 情形的完备性**（原陈述 `MemCkGamma.banach` 在 `k = 0` 时对**任意**开集成立，
-无需凸性）。
+/-- **`k = 0` 情形的完备性**（凸加强版 `MemCkGamma.banach` 在 `k = 0` 时不再需要 `Convex`）。
 
 `k = 0` 时假设只涉及函数本身：`hholder` 直接给出 `u m` 的一致 Hölder 界，
 故极限 `u₀` 是 Hölder 的（`holderOn_of_tendsto`），从而连续、且在 `U` 的有界子集上
@@ -638,13 +664,16 @@ theorem MemCkGamma.banach_zero {γ : ℝ} (hγ : 0 < γ)
     subst hα'
     simpa using hL x
 
-/-! **主定理（附加假设 `Convex ℝ U`）**
+/-! **凸区域的加强版（附加假设 `Convex ℝ U`）**
 
 这是 `MemCkGamma.banach` 在附加假设 `U` 凸时的完整证明。凸性只用于从 `hbound`
 推出各阶导数在 `U` 上的一致 Lipschitz 界（从而得到一族**等度连续**的导数，供
 ε/3 一致收敛论证使用）；证明的其余部分（一致收敛、`ContDiffOn`、最高阶 `HolderOn`）
-对一般开集都成立。非凸开集的情形本文件未证明，也未找到反例（见 `MemCkGamma.banach`
-的 docstring 中的说明）。 -/
+对一般开集都成立。
+
+**本条不是笔记 `theorem:ch05-holder空间Banach` 的对应声明**（笔记只要求 `U` 开）：
+笔记环境的忠实声明是 `Ch05/S01_Holder.lean:1521` 的 `MemCkGamma.banach_of_cauchy`，
+它从范数 Cauchy 出发，既不需要等度连续性、也不需要凸性。 -/
 theorem MemCkGamma.banach_of_convex {k : ℕ} {γ : ℝ} (hγ : 0 < γ)
     {U : Set (Euclid n)} (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hUc : Convex ℝ U)
     {u : ℕ → Euclid n → ℝ} (hu : ∀ m, MemCkGamma k γ U (u m))
@@ -908,13 +937,24 @@ theorem MemCkGamma.banach_of_convex {k : ℕ} {γ : ℝ} (hγ : 0 < γ)
 
 
 
-/-- **Hölder 空间的完备性**（`theorem:ch05-holder空间Banach`）。
+/-- **Hölder 空间的完备性（凸有界区域的加强版）**（`theorem:ch05-holder空间Banach`
+的凸加强版，**不是**该笔记环境的对应声明）。
 
 `C^{k,γ}(Ū)` 在 `‖u‖_{C^{k,γ}} = Σ_{|α|≤k} ‖D^α u‖_{C(Ū)} + Σ_{|α|=k} [D^α u]_{C^{0,γ}}`
-下完备。这里把它陈述为“满足 Cauchy 条件的序列有 `C^{k,γ}` 中的极限”：
+下完备。这里把它陈述为“满足**一致有界 + 逐点收敛**的序列有 `C^{k,γ}` 中的极限”：
 各阶导数一致有界、最高阶导数的 Hölder 常数一致有界、且各阶导数逐点收敛。
 
-## TODO(statement fixed)：原陈述为假
+## 与笔记的对应（本条不是主声明）
+
+笔记 `theorem:ch05-holder空间Banach`（`section-01.tex` 388–390，证明 391–516）只假设
+`U` 开，且证明从**范数 Cauchy** 出发。该环境的忠实声明是
+`Ch05/S01_Holder.lean:1521` 的 `MemCkGamma.banach_of_cauchy`（假设只有 `IsOpen U`，
+结论含范数收敛）；另有 `Holder/HolderNorm.lean:140` 的
+`MemCkGamma.banach_of_uniformCauchy`（同样不要求凸）。本条与
+`banach_of_convex` 是**凸区域的加强版**：多 `Convex ℝ U`（本条还多
+`Bornology.IsBounded U`），且结论只到逐点收敛、不给范数收敛。
+
+## 与笔记陈述的差异（一）：结论限制在 `U` 上
 
 原陈述的结论对**所有** `x : ℝⁿ` 要求 `iterDeriv (u m) α x → iterDeriv u₀ α x`。
 但 `α = []` 那一条已迫使 `u₀` 是 `u m` 的**逐点极限**（在 `U` 之外也被确定），
@@ -938,12 +978,19 @@ theorem MemCkGamma.banach_of_convex {k : ℕ} {γ : ℝ} (hγ : 0 < γ)
 本来就只约束 `u₀` 在 `U` 上的行为，而 `U` 是开集、各 `u m` 在 `U` 上 `C^k`，
 故 `U` 上的「一致收敛与求导交换」成立，修复后的陈述为真。下面按修复后的陈述表述。
 
-## TODO(proof)：修复后陈述的证明路线
+## 与笔记陈述的差异（二）：多出 `Convex ℝ U`
+
+见本节开头的说明与 `banach_of_convex` 的 docstring：凸性只服务于「一致有界 ⟹
+等度连续」这一步；笔记的 Cauchy 路线不需要它，由 `banach_of_cauchy` 覆盖。
+
+## 证明路线（凸区域版，已实现）
 
 1. 由 `hUb` 取 `R` 使 `U ⊆ ball 0 R`；由 `hu` 中的 `MemCkClosure` 得每个
    `iterDeriv (u m) α`（`|α| ≤ k`）在 `U` 上一致连续（`UniformContinuousOnBdd`）；
 2. `U` 完全有界（特征函数）+ 等度连续 + 逐点收敛（`hconv`）⟹ 每个
    `iterDeriv (u m) α` 在 `U` 上**一致收敛**到某 `L α : U → ℝ`（ε/3 论证）；
+   等度连续性对 `|α| = k` 由 `hholder` 给出，对 `|α| < k` 由 `hbound` + 凸性
+   （中值定理）给出；
 3. 对 `|α| < k`：`iterDeriv (u m) α` 在 `U` 上可微（由 `ContDiffOn` 逐次降阶），且
    `fderiv ℝ (iterDeriv (u m) α) x = Σ_i (iterDeriv (u m) (i :: α) x) • innerSL ℝ x`
    是各 `iterDeriv (u m) (i :: α) x` 的线性组合，故其 `fderiv` 也一致收敛；
@@ -955,42 +1002,28 @@ theorem MemCkGamma.banach_of_convex {k : ℕ} {γ : ℝ} (hγ : 0 < γ)
    (iterDeriv u₀ α)`（一致收敛保持一致连续性）；
 5. 最高阶导数的 Hölder 性用 `holderOn_of_tendsto`（本文件已证）。
 
-## TODO(statement fixed)：本条按附加假设 `Convex ℝ U` 陈述
-
-**原陈述（`U` 任意有界开集）在本文件未获证明**，但其真伪亦未被否定（未找到反例）。
-修改内容：结论与其余假设保持不变，仅在假设中加入 `Convex ℝ U`，于是本条就是已完整证明的
-`MemCkGamma.banach_of_convex`（转调，见下）。这样处理的理由如下。
-
-### 已完整证明的部分
-
-`MemCkGamma.banach_of_convex` 是上述路线的**完整证明**（技术引理见该定理之前：
-`clm_eq_sum_innerSL`、`contDiffOn_iterDeriv`、ε/3 一致收敛、
-`hasFDerivAt_of_tendstoUniformlyOn` 的拼装、对余维数的分级归纳等）；
-`MemCkGamma.banach_zero` 另行处理 `k = 0`（此时**任意**开集都成立，无需凸性）。
-
-### 一般 `U` 的精确缺口
+## 非凸 `U` 时这条路线缺什么
 
 1. **等度连续性（唯一缺口）**：对 `|α| < k`，需要族 `{iterDeriv (u m) α}` 在
    `U` 上有一致（不依赖 `m`）的连续模数。它同时是一致收敛（ε/3 论证所需）与
    极限的一致连续性（`UniformContinuousOnBdd`）的来源。
-2. 对凸 `U`，缺口 1 的补法是：由 `hbound` 得各阶导数的统一界，在 `U` 内用中值定理
-   （`Convex.norm_image_sub_le_of_norm_fderiv_le`）得全局 Lipschitz 界，见
-   `banach_of_convex` 中 `hequi` 的 Lipschitz 分支。凸性在此处是**本质的**：
+2. 对凸 `U`，缺口 1 的补法就是上面第 2 条的中值定理；凸性在此处是**本质的**：
    非凸开集中两点间的线段可能跑出 `U`，中值定理不适用。
 3. 但**局部**（每个 `x ∈ U` 的小球内）等度连续性总成立：`U` 开，故可取球
-   `B(x, ρ) ⊆ U`，球是凸的，于是在球上可用第 2 条。因此缺口 1 的实质是
-   **把局部模数拼成全局模数**。这一步不是纯形式推理：需要控制 `U` 的"绕行"几何
-   （例如 `U` 有细缝、或 `U` 的各连通分支以同一点为聚点时，"球内 Lipschitz 界"
-   不能直接拼接），本文件未实现。注意 `UniformContinuousOnBdd` 只要求
-   `U ∩ ball 0 R` 上的一致连续性，故所需的是"局部模数在 `U ∩ ball 0 R` 上一致化"。
+   `B(x, ρ) ⊆ U`，球是凸的，于是在球上可用第 2 条。缺口 1 的实质是
+   **把局部模数拼成全局模数**，需要对 `U` 的“绕行”几何作控制（例如 `U` 有细缝、
+   或各连通分支以同一点为聚点时，“球内 Lipschitz 界”不能直接拼接），本文件未实现。
+   注意 `UniformContinuousOnBdd` 只要求 `U ∩ ball 0 R` 上的一致连续性，故所需的是
+   「局部模数在 `U ∩ ball 0 R` 上一致化」。
 4. 一条**可能可行但未实现**的替代路线（假设比凸性弱）：先由 `hholder` 得最高阶导数在
    `U` 上的 Hölder 性，于是 `fderiv (iterDeriv u α)`（`|α| = k - 1`）有界且一致连续；
    再利用「`fderiv f` 有界且一致连续 + `U` 连通 ⟹ `f` 一致连续」（沿 `U` 内路径作反导数，
    `fderiv (f - F) = 0` 给出局部常值），对 `|α|` 向下归纳。该路线只需 `IsConnected U`，
    但需要 `U` 上的路径拼接与 `Euclid n →L[ℝ] ℝ` 值函数的区间积分，本文件未实现。
 5. 说明：在假设 `hu`/`hbound`/`hholder` 下第 1 条的真假未能判定——`hu` 已要求每个
-   `u m` 自身一致连续，这会排除"各连通分支取值交替"这类朴素反例（沿聚点方向的取值
-   必须是 Cauchy 列），故本条**不宜**按字面判为假。 -/
+   `u m` 自身一致连续，这会排除“各连通分支取值交替”这类朴素反例（沿聚点方向的取值
+   必须是 Cauchy 列），故本条**不宜**按字面判为假。这一问对本文件之外没有影响：
+   笔记环境的完备性断言已由 Cauchy 路线的 `banach_of_cauchy` 证成。 -/
 theorem MemCkGamma.banach {k : ℕ} {γ : ℝ} (hγ : 0 < γ)
     {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U) (hUb : Bornology.IsBounded U)
     (hUc : Convex ℝ U)

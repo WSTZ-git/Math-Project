@@ -6,19 +6,28 @@
 
 \section{自动微分法}\label{section:ch08-自动微分法}
 
-评估误差函数梯度的方法分为四类：手工推导反向传播方程并在软件中实现、有限差分数值微分（\cref{subsection:ch08-数值微分}）、符号微分与自动微分。
+评估神经网络误差函数梯度的方法主要有四类：手工推导反向传播方程并在软件中实现、有限差分数值微分、符号微分与自动微分。
+
+第一类是手工推导反向传播方程，然后在软件中把它显式实现。这种方法多年来一直是神经网络计算的中坚。认真实现可以得到高效的代码，给出达到数值精度要求的结果；但推导方程与编码都耗费时间，且都容易出错。前向传播方程与反向传播方程分开编码，会在代码中造成冗余；又由于其中往往涉及重复计算，模型一旦改变，就必须同步修改前向实现与反向实现，这会限制对不同体系结构进行经验探索的速度与效率。
+
+第二类是利用有限差分法对梯度进行数值计算（\cref{subsection:ch08-数值微分}）。这种方法只需要用软件实现前向传播方程。数值微分的计算精度有限，但对网络训练未必是问题，因为随机梯度下降每次使用的只是对局部梯度的粗略估计。这种方法的主要缺点是对网络规模的缩放很差。不过它对调试其他方法很有用：梯度的计算只使用前向传播代码，因此可以用它确认反向传播以及计算梯度的其他代码是否正确。
+
+第三类是符号微分，其定义如下。
 
 \begin{definition}[符号微分]\label{definition:ch08-符号微分}
 设 $f$ 由封闭形式的表达式给出，该表达式由初等运算（算术运算与取负）与标准函数（指数、对数、三角函数等）复合而成。称对表达式逐条应用求导法则（和、积、商与链式法则）以生成 $f'$ 的封闭形式表达式的程序为\textbf{符号微分}（symbolic differentiation）。
 \end{definition}
 
-\begin{proposition}[乘积的导数]\label{proposition:ch08-乘积导数}
-设 $u,v:\mathbb{R}\to\mathbb{R}$ 可微，$f(x):=u(x)v(x)$，即
+符号微分把手工推导中的分析操作自动化。作为计算机代数或符号计算的一个例子，这一过程在完全机械化的过程中自动应用微积分规则（如链式法则）。符号微分的明显优点是避免了人工推导反向传播方程时引入的人为误差；此外，梯度计算达到机器精度，避免了数值微分缩放性差的问题。其主要缺点是导数的表达式可能比函数本身的表达式长很多，长度呈指数增长，相应的计算时间也很长。
+
+考虑由 $u(x)$ 与 $v(x)$ 的乘积给出的函数 $f(x)$：
 \begin{align}
 f(x)=u(x)v(x).
 \label{align:ch08-乘积}
 \end{align}
-则 $f$ 可微，且
+
+\begin{proposition}[乘积的导数]\label{proposition:ch08-乘积导数}
+设 $u,v:\mathbb{R}\to\mathbb{R}$ 可微，$f(x):=u(x)v(x)$。则 $f$ 可微，且对一切 $x\in\mathbb{R}$，
 \begin{align}
 f'(x)=u'(x)v(x)+u(x)v'(x).
 \label{align:ch08-乘积导数}
@@ -34,8 +43,10 @@ f'(x)=u'(x)v(x)+u(x)v'(x).
 \end{proof}
 
 \begin{remark}
-计算\eqref{align:ch08-乘积}与\eqref{align:ch08-乘积导数}须同时求值 $u(x)$ 与 $v(x)$，存在冗余；因子本身再含因子时表达式嵌套重复，长度迅速增长，原书称此现象为\textbf{表达式膨胀}（expression swell）。符号微分要求封闭形式表达式，故不能直接处理循环、递归、条件执行与过程调用。
+计算\eqref{align:ch08-乘积}与\eqref{align:ch08-乘积导数}时必须同时求出 $u(x)$ 与 $v(x)$，因此存在冗余计算。如果因子 $u(x)$ 与 $v(x)$ 本身又涉及因子，就会出现表达式嵌套重复，复杂性迅速增加。这一现象称为\textbf{表达式膨胀}（expression swell）。
 \end{remark}
+
+为了进一步说明，考虑一个结构类似于两层神经网络的函数（Grosse, 2018），其激活函数取软 ReLU。
 
 \begin{definition}[软 ReLU]\label{definition:ch08-软ReLU}
 称由
@@ -46,10 +57,10 @@ h(a):=\ln\bigl(1+e^{a}\bigr),\qquad a\in\mathbb{R},
 定义的函数 $h:\mathbb{R}\to\mathbb{R}$ 为\textbf{软 ReLU}（softplus）。
 \end{definition}
 
-为说明符号微分的冗余，考虑单输入 $x$、一个隐藏单元 $z$ 与输出 $y$：
+所考虑的函数有单个输入 $x$、带激活 $z$ 的一个隐藏单元和输出 $y$：
 \begin{align}
 z&=h\bigl(w_1x+b_1\bigr),\label{align:ch08-软ReLU输入}\\
-y&=h\bigl(w_2z+b_2\bigr).\label{align:ch08-软ReLU输出}
+y&=h\bigl(w_2z+b_2\bigr),\label{align:ch08-软ReLU输出}
 \end{align}
 于是
 \begin{align}
@@ -78,19 +89,21 @@ e^{w_2z+b_2}=\exp\bigl(b_2+w_2\ln[1+e^{w_1x+b_1}]\bigr),
 即得\eqref{align:ch08-复合导数}。
 \end{proof}
 
-\begin{remark}
-原书\eqref{align:ch08-软ReLU}左端记作 $\zeta$，而\eqref{align:ch08-软ReLU输入}、\eqref{align:ch08-软ReLU输出}、\eqref{align:ch08-复合函数}与\eqref{align:ch08-复合导数}均用 $h$ 表示同一函数；此处统一记作 $h$。
-\end{remark}
+\eqref{align:ch08-复合导数}比函数本身的表达式复杂得多，并且存在冗余计算，例如 $w_2z+b_2$ 这样的表达式出现在多个地方。符号微分的另一个主要缺点是需要以封闭形式表示被微分的表达式，因此排除了循环、递归、条件执行与过程调用等重要控制流操作，而这些结构在定义网络函数时可能是有价值的。
+
+第四类是自动微分，也称算法微分（Baydin et al., 2018），其定义如下。
 
 \begin{definition}[自动微分]\label{definition:ch08-自动微分}
-设函数组 $f_1,\cdots,f_K$ 由求值轨迹（\cref{definition:ch08-求值轨迹}）给出。称在计算该轨迹的代码上附加导数变量、按链式法则同步计算 $f_k$ 关于输入的导数的程序为\textbf{自动微分}（automatic differentiation），也称\textbf{算法微分}（algorithmic differentiation）。
+设函数组 $f_1,\cdots,f_K$ 由一段计算其值的代码给出。称在计算该代码的执行过程中附加导数变量、按链式法则同步计算 $f_k$ 关于输入变量导数的程序为\textbf{自动微分}（automatic differentiation），也称\textbf{算法微分}（algorithmic differentiation）。
 \end{definition}
 
-\begin{remark}
-四类方法的差别：手工推导高效但推导与编码易错，前向与反向实现须同步修改；数值微分只依赖前向代码，精度受舍入限制且代价为 $\mathcal{O}(W^{2})$，适合检验实现；符号微分达到机器精度，但产生表达式膨胀且不能处理控制流；自动微分达到机器精度、复用中间变量，并能处理分支、循环、递归与过程调用。
-\end{remark}
+与符号微分不同，自动微分让计算机在仅给定前向传播方程代码的条件下自动生成实现梯度计算的代码，而不是得到导数的数学表达式。与符号微分一样，自动微分达到机器精度，但效率更高，因为它利用定义前向传播方程时使用的中间变量，避免冗余计算。自动微分不仅能处理传统的封闭形式数学表达式，还能处理分支、循环、递归与过程调用等控制流元素，因此功能比符号微分强大得多。自动微分具有广泛的适用性，是在机器学习领域之外发展起来的；现代深度学习在很大程度上是经验过程，涉及对不同体系结构的计算与比较，自动微分在准确高效地完成这些实验方面发挥关键作用。
+
+自动微分的主要思想是采用计算函数的代码（例如计算神经网络误差函数的前向传播代码），并用附加变量扩充这些代码；附加变量的值在代码执行过程中累加，从而获得所需的导数。自动微分主要有两种形式：前向模式与逆模式。前向模式在概念上较为简单，先讨论它。
 
 \subsection{前向模式自动微分}\label{subsection:ch08-前向模式}
+
+前向模式自动微分在函数计算过程中涉及的每个中间变量上附加一个变量，该变量表示该中间变量的某个导数值。中间变量称为\textbf{原始变量}（primal variable），附加变量称为\textbf{正切变量}（tangent variable）。正切变量及其代码由软件环境自动生成。代码不再只计算 $v$，而是传播元组 $(v,\dot v)$，从而同时计算变量与导数。函数一般由初等算子（算术运算与取负）以及指数、对数、三角函数等标准函数复合而成，这些函数的导数都有简单的计算公式；把这些导数与链式法则结合，就能自动生成计算梯度的代码。
 
 \begin{definition}[求值轨迹]\label{definition:ch08-求值轨迹}
 设 $D,M,K\geqslant1$，$x_1,\cdots,x_D$ 为输入变量。称有限序列 $v_1,\cdots,v_M$ 为函数组 $f_1,\cdots,f_K$ 的\textbf{求值轨迹}（evaluation trace），若
@@ -108,15 +121,15 @@ v_i=\varphi_i\bigl(v_{j_1},\cdots,v_{j_r}\bigr)
 \end{definition}
 
 \begin{remark}
-求值轨迹是以 $v_i$ 为节点的有向无环图。记 $\mathrm{pa}(i)$ 为 $\varphi_i$ 的自变量下标的多重集（输入节点时为空集），$\mathrm{ch}(i)$ 为满足 $i\in\mathrm{pa}(j)$ 的下标 $j$ 的多重集；同一父节点出现多次时按重数计。\eqref{align:ch08-正切一般}与\eqref{align:ch08-伴随链式}的求和均按重数累加。
+求值轨迹是以 $v_i$ 为节点的有向无环图。记 $\mathrm{pa}(i)$ 为 $\varphi_i$ 的自变量下标的多重集（输入节点时为空集），$\mathrm{ch}(i)$ 为满足 $i\in\mathrm{pa}(j)$ 的下标 $j$ 的多重集；同一父节点出现多次时按重数计。下文正切变量与伴随变量的求和都按重数累加。
 \end{remark}
 
-对
+例如，函数
 \begin{align}
 f(x_1,x_2)=x_1x_2+\exp\bigl(x_1x_2\bigr)-\sin\bigl(x_2\bigr)
 \label{align:ch08-示例函数}
 \end{align}
-取求值轨迹
+在软件中实现时由一系列操作组成，这些操作可以用底层基本操作的求值轨迹表示（\cref{figure:ch08-求值轨迹}）：
 \begin{align}
 v_1&=x_1,\label{align:ch08-求值轨迹}\\
 v_2&=x_2,\nonumber\\
@@ -128,7 +141,7 @@ v_7&=v_5+v_6,\label{align:ch08-求值轨迹末}
 \end{align}
 其中 $f=v_7$。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.72\textwidth]{ch08-fig8-4-trace.png}
 \caption{对\eqref{align:ch08-示例函数}进行数值计算的求值轨迹。}
@@ -143,6 +156,8 @@ v_7&=v_5+v_6,\label{align:ch08-求值轨迹末}
 \end{align}
 称 $\dot v_i$ 为原始变量 $v_i$ 的\textbf{正切变量}（tangent variable）。
 \end{definition}
+
+利用链式法则，可以自动构造计算正切变量的表达式。
 
 \begin{proposition}[正切变量的递推]\label{proposition:ch08-正切递推}
 设 $f_1,\cdots,f_K$ 由求值轨迹 $v_1,\cdots,v_M$ 给出，各 $v_i$ 在 $\mathbf{x}$ 处可微，$\dot{\mathbf{x}}\in\mathbb{R}^{D}$。则对每个非输入节点 $i$，
@@ -164,6 +179,7 @@ v_7&=v_5+v_6,\label{align:ch08-求值轨迹末}
 设 $f_1,\cdots,f_K$ 由求值轨迹 $v_1,\cdots,v_M$ 给出。称按 $i=1,\cdots,M$ 的次序计算 $(v_i,\dot v_i)$、其中 $\dot v_i$ 按\cref{proposition:ch08-正切递推}给出的程序为\textbf{前向模式自动微分}（forward mode automatic differentiation）。
 \end{definition}
 
+\needspace{14\baselineskip}
 \begin{proposition}[示例函数的前向模式]\label{proposition:ch08-正切轨迹}
 设 $f$ 由\eqref{align:ch08-示例函数}给出，求值轨迹为\eqref{align:ch08-求值轨迹}～\eqref{align:ch08-求值轨迹末}，取 $(\dot x_1,\dot x_2)=(1,0)$。则正切变量为
 \begin{align}
@@ -181,33 +197,23 @@ v_7&=v_5+v_6,\label{align:ch08-求值轨迹末}
 逐条应用\eqref{align:ch08-正切一般}与初等导数：$\partial v_3/\partial v_1=v_2$，$\partial v_3/\partial v_2=v_1$；$\partial v_4/\partial v_2=\cos(v_2)$；$\partial v_5/\partial v_3=\exp(v_3)$；$\partial v_6/\partial v_3=1$，$\partial v_6/\partial v_4=-1$；$\partial v_7/\partial v_5=\partial v_7/\partial v_6=1$。代入并注意 $\dot v_1=1$、$\dot v_2=0$，即得\eqref{align:ch08-正切轨迹}～\eqref{align:ch08-正切轨迹末}。
 \end{proof}
 
-考虑具有两个输出 $f_1,f_2$ 的示例，其中 $f_1$ 由\eqref{align:ch08-示例函数}给出，
+前向模式的计算过程可总结如下。首先编写代码对\eqref{align:ch08-求值轨迹}～\eqref{align:ch08-求值轨迹末}给出的原始变量求值；用于计算正切变量的方程与代码自动生成。为求 $\partial f/\partial x_1$，给定输入 $x_1,x_2$ 的特定值，代码依次对元组 $(v_i,\dot v_i)$ 求值，直到得到所需的导数 $\dot v_7$（\cref{exercise:ch08-17}）。
+
+考虑一个有两个输出 $f_1,f_2$ 的示例，其中 $f_1$ 由\eqref{align:ch08-示例函数}给出，且
 \begin{align}
 f_2(x_1,x_2)=\bigl(x_1x_2-\sin(x_2)\bigr)\exp\bigl(x_1x_2\bigr).
 \label{align:ch08-第二输出}
 \end{align}
-其求值轨迹如\cref{figure:ch08-两输出轨迹}所示。
+这只涉及对原始变量与正切变量求值方程的一个小扩展，因此 $\partial f_1/\partial x_1$ 与 $\partial f_2/\partial x_1$ 可以在一次前向传播中一并求出。这样做的缺点是：若要计算关于不同输入变量 $x_2$ 的导数，就必须单独进行一次前向传播。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.72\textwidth]{ch08-fig8-5-two-outputs.png}
 \caption{把\cref{figure:ch08-求值轨迹}中的求值轨迹扩展为具有两个输出 $f_1$ 与 $f_2$ 的情形。}
 \label{figure:ch08-两输出轨迹}
 \end{figure}
 
-\begin{proposition}[前向模式的代价]\label{proposition:ch08-前向模式代价}
-设 $f_1,\cdots,f_K:\mathbb{R}^{D}\to\mathbb{R}$ 由求值轨迹给出，轨迹有 $M$ 个原始变量与 $E_{\mathrm{tr}}$ 条边，一次前向传播的运算量为 $\mathcal{O}(M+E_{\mathrm{tr}})$。则：
-\begin{enumerate}[(i)]
-\item 取 $\dot{\mathbf{x}}=\mathbf{e}_j$ 的一次前向传播给出 $\partial f_k/\partial x_j$（$k=1,\cdots,K$），即雅可比矩阵的第 $j$ 列；
-\item 取 $\dot{\mathbf{x}}=\mathbf{r}$ 的一次前向传播给出 $\mathbf{J}\mathbf{r}$；
-\item 计算全雅可比矩阵需要 $D$ 次前向传播，总运算量为 $\mathcal{O}\bigl(D(M+E_{\mathrm{tr}})\bigr)$。
-\end{enumerate}
-\end{proposition}
-\begin{proof}
-(i) 由\eqref{align:ch08-正切定义}，当 $\dot x_r=\delta_{rj}$ 时 $\dot v_i=\partial v_i/\partial x_j$；对输出 $f_k=v_{i_k}$ 得 $\partial f_k/\partial x_j$。(ii) 当 $\dot{\mathbf{x}}=\mathbf{r}$ 时，由\eqref{align:ch08-正切定义}，$\dot v_i=\sum_{j=1}^{D}(\partial v_i/\partial x_j)r_j$，对输出按分量写出即 $\mathbf{J}\mathbf{r}$。(iii) 对 $j=1,\cdots,D$ 各做一次传播，由 (i) 得全部列；每次运算量为 $\mathcal{O}(M+E_{\mathrm{tr}})$。
-\end{proof}
-
-雅可比矩阵及其与向量的乘积写作
+一般来说，若一个函数有 $D$ 个输入与 $K$ 个输出，则一次前向模式自动微分给出 $K\times D$ 雅可比矩阵中的一列。雅可比矩阵及其与向量的乘积为
 \begin{align}
 \mathbf{J}=
 \begin{bmatrix}
@@ -231,12 +237,27 @@ r_D
 \end{bmatrix}.
 \label{align:ch08-Jacobi向量积}
 \end{align}
+要计算雅可比矩阵的第 $j$ 列，需要初始化正切变量，即置 $\dot x_j=1$、$\dot x_i=0$（$i\neq j$），写成向量形式即 $\dot{\mathbf{x}}=\mathbf{e}_j$，其中 $\mathbf{e}_j$ 是第 $j$ 个单位向量。计算全雅可比矩阵需要进行 $D$ 次前向传播。若要计算 $\mathbf{J}\mathbf{r}$，只需置 $\dot{\mathbf{x}}=\mathbf{r}$，一次前向传播即可完成（\cref{exercise:ch08-18}）。
+
+\begin{proposition}[前向模式的代价]\label{proposition:ch08-前向模式代价}
+设 $f_1,\cdots,f_K:\mathbb{R}^{D}\to\mathbb{R}$ 由求值轨迹给出，轨迹有 $M$ 个原始变量与 $E_{\mathrm{tr}}$ 条边，一次前向传播的运算量为 $\mathcal{O}(M+E_{\mathrm{tr}})$。则：
+\begin{enumerate}[(i)]
+\item 取 $\dot{\mathbf{x}}=\mathbf{e}_j$ 的一次前向传播给出 $\partial f_k/\partial x_j$（$k=1,\cdots,K$），即雅可比矩阵的第 $j$ 列；
+\item 取 $\dot{\mathbf{x}}=\mathbf{r}$ 的一次前向传播给出 $\mathbf{J}\mathbf{r}$；
+\item 计算全雅可比矩阵需要 $D$ 次前向传播，总运算量为 $\mathcal{O}\bigl(D(M+E_{\mathrm{tr}})\bigr)$。
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 由\eqref{align:ch08-正切定义}，当 $\dot x_r=\delta_{rj}$ 时 $\dot v_i=\partial v_i/\partial x_j$；对输出 $f_k=v_{i_k}$ 得 $\partial f_k/\partial x_j$。(ii) 当 $\dot{\mathbf{x}}=\mathbf{r}$ 时，由\eqref{align:ch08-正切定义}，$\dot v_i=\sum_{j=1}^{D}(\partial v_i/\partial x_j)r_j$，对输出按分量写出即 $\mathbf{J}\mathbf{r}$。(iii) 对 $j=1,\cdots,D$ 各做一次传播，由 (i) 得全部列；每次运算量为 $\mathcal{O}(M+E_{\mathrm{tr}})$。
+\end{proof}
 
 \begin{remark}
-前向模式适合输入少、输出多（$K\gg D$）的网络；训练时通常只有一个误差函数而有大量参数，故采用逆模式。若需计算关于不同输入分量的导数，前向模式每次都要单独传播。
+前向模式自动微分对于具有少量输入和较多输出（$K\gg D$）的网络非常有效。训练时通常只有一个函数，即误差函数，而有大量需要求导的变量（网络中的权重与偏置），它们可能有数百万个或数十亿个；此时前向模式效率极低，因此采用逆模式自动微分。若需计算关于不同输入分量的导数，前向模式每次都要单独传播。
 \end{remark}
 
 \subsection{逆模式自动微分}\label{subsection:ch08-逆模式}
+
+逆模式自动微分可以看作误差反向传播程序的推广。与前向模式一样，也在每个中间变量 $v_i$ 上附加一个变量；这里附加变量称为\textbf{伴随变量}（adjoint variable），记作 $\bar v_i$。先考虑具有单个输出 $f$ 的情形。
 
 \begin{definition}[伴随变量]\label{definition:ch08-伴随变量}
 设单输出函数 $f$ 由求值轨迹 $v_1,\cdots,v_M$ 给出，$f=v_M$，各 $v_i$ 在 $\mathbf{x}$ 处可微。置
@@ -246,6 +267,8 @@ r_D
 \end{align}
 称 $\bar v_i$ 为原始变量 $v_i$ 的\textbf{伴随变量}（adjoint variable）。
 \end{definition}
+
+利用链式法则，可以从输出开始依次反向地对伴随变量求值。
 
 \begin{proposition}[伴随变量的递推]\label{proposition:ch08-伴随递推}
 设单输出函数 $f=v_M$ 由求值轨迹 $v_1,\cdots,v_M$ 给出，各 $v_i$ 可微。则
@@ -281,12 +304,20 @@ $f$ 通过 $v_i$ 的子节点 $v_j$ 依赖于 $v_i$，由链式法则得\eqref{a
 逐条应用\eqref{align:ch08-伴随链式}与初等导数：$\partial v_7/\partial v_5=\partial v_7/\partial v_6=1$；$\partial v_6/\partial v_3=1$，$\partial v_6/\partial v_4=-1$；$\partial v_5/\partial v_3=\exp(v_3)=v_5$；$\partial v_4/\partial v_2=\cos(v_2)$；$\partial v_3/\partial v_1=v_2$，$\partial v_3/\partial v_2=v_1$。代入即得\eqref{align:ch08-伴随轨迹}～\eqref{align:ch08-伴随轨迹末}。
 \end{proof}
 
+这些方程从输出端开始，然后沿求值轨迹反向流至输入端（\cref{figure:ch08-反向传播示意}）。即使有多个输入，也只需要一次反向传播就能求出全部导数。对于神经网络误差函数，$E$ 关于权重与偏置的导数就是相应的伴随变量。但是，如果有一个以上的输出变量，则需要对每个输出变量各作一次反向传播（\cref{figure:ch08-两输出轨迹}）。
+
 \begin{proposition}[逆模式的代价]\label{proposition:ch08-逆向模式代价}
 设单输出函数 $f:\mathbb{R}^{D}\to\mathbb{R}$ 由求值轨迹给出，轨迹有 $M$ 个原始变量与 $E_{\mathrm{tr}}$ 条边，一次逆向传播的运算量为 $\mathcal{O}(M+E_{\mathrm{tr}})$。则一次逆向传播给出 $\partial f/\partial x_i$（$i=1,\cdots,D$），即全部分量；若函数组有 $K$ 个输出，则需 $K$ 次逆向传播，总运算量为 $\mathcal{O}\bigl(K(M+E_{\mathrm{tr}})\bigr)$。
 \end{proposition}
 \begin{proof}
 由\cref{definition:ch08-伴随变量}，$\bar v_i=\partial f/\partial v_i$；对输入节点 $v_i=x_j$ 有 $\bar v_i=\partial f/\partial x_j$。故一次传播得到全部输入导数。每个节点与每条边各贡献 $\mathcal{O}(1)$ 次运算。$K$ 个输出时，对每个输出 $f_k$ 取 $f=f_k$ 作一次传播。
 \end{proof}
+
+\begin{remark}
+逆模式通常比前向模式占用更多内存，因为必须存储所有中间变量，以便在反向传播过程中根据需要使用它们计算伴随变量；前向模式的原始变量与正切变量一起计算，变量一旦用完即可丢弃，因此前向模式一般更容易实现。无论前向模式还是逆模式，通过网络的单次传播成本都不超过单次函数计算成本的 $6$ 倍；实际上开销通常接近 $2$ 倍或 $3$ 倍（Griewank and Walther, 2008）。
+\end{remark}
+
+前向模式与逆模式的融合可用于高效计算黑塞矩阵与向量的乘积（Pearlmutter, 1994）：用逆模式对由前向模式生成的代码求导。设从向量 $\mathbf{v}$ 与点 $\mathbf{x}$ 开始计算 $\mathbf{H}\mathbf{v}$；置 $\dot{\mathbf{x}}=\mathbf{v}$ 并用前向模式得到方向导数 $\mathbf{v}^{\mathsf{T}}\nabla f(\mathbf{x})$，再对该代码用逆模式微分，即得 $\nabla^{2}f(\mathbf{x})\mathbf{v}=\mathbf{H}(\mathbf{x})\mathbf{v}$。
 
 \begin{proposition}[前向模式与逆模式的融合]\label{proposition:ch08-前向逆向融合}
 设 $f:\mathbb{R}^{W}\to\mathbb{R}$ 二次连续可微，$\mathbf{x},\mathbf{v}\in\mathbb{R}^{W}$，$\mathbf{H}(\mathbf{x})=\nabla^{2}f(\mathbf{x})$。对由前向模式计算 $g(\mathbf{x}):=\mathbf{v}^{\mathsf{T}}\nabla f(\mathbf{x})$ 的代码应用逆模式，得到
@@ -305,7 +336,7 @@ $f$ 通过 $v_i$ 的子节点 $v_j$ 依赖于 $v_i$，由链式法则得\eqref{a
 \end{proof}
 
 \begin{remark}
-逆模式须存储全部中间变量，以便反向计算伴随变量；前向模式的原始变量与正切变量可随用随弃，故逆模式占用更多内存，前向模式较易实现。单次传播的代价不超过单次函数计算代价的 $6$ 倍，通常约为 $2$ 至 $3$ 倍（Griewank and Walther, 2008）。黑塞矩阵本身也可用自动微分显式计算，代价为 $\mathcal{O}(W^{2})$。
+黑塞矩阵本身也可以通过自动微分显式计算，但计算复杂度为 $\mathcal{O}(W^{2})$。
 \end{remark}
 
 \end{document}

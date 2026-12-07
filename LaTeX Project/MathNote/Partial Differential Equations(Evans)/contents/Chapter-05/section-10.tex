@@ -1,4 +1,5 @@
 \documentclass[../../main.tex]{subfiles}
+\ifSubfilesClassLoaded{\setcounter{chapter}{5}}{}
 \graphicspath{{\subfix{../../image/}}}
 
 \begin{document}
@@ -98,7 +99,7 @@ Du^{-}=
 \end{align*}
 （提示：$u^{+}=\lim_{\varepsilon\to 0}F_{\varepsilon}(u)$，其中
 \begin{align*}
-F_{\varepsilon}(z)\triangleq
+F_{\varepsilon}(z):=
 \begin{cases}
 (z^{2}+\varepsilon^{2})^{\frac{1}{2}}-\varepsilon, & z\geqslant 0,\\
 0, & z<0.
@@ -112,7 +113,7 @@ F_{\varepsilon}(z)\triangleq
 
 设 $\phi$ 为光滑、有界且非降函数，使 $\phi'$ 有界且当 $|z|\leqslant 1$ 时 $\phi(z)=z$。令
 \begin{align*}
-u_{\varepsilon}(x)\triangleq\varepsilon\,\phi(u/\varepsilon).
+u_{\varepsilon}(x):=\varepsilon\,\phi(u/\varepsilon).
 \end{align*}
 证明 $u_{\varepsilon}\rightharpoonup 0$ 弱于 $H^{1}(U)$，因而
 \begin{align*}
@@ -132,5 +133,82 @@ u_{\varepsilon}(x)\triangleq\varepsilon\,\phi(u/\varepsilon).
 \end{align*}
 其中常数 $C$ 只依赖于 $s$ 与 $n$。
 \end{enumerate}
+
+\begin{exercise}[习题 11（强形式）]\label{exercise:ch05-11强形式}
+设 $n\geqslant 1$，$\alpha>0$，$B:=B^{0}(0,1)\subset\mathbb{R}^{n}$，$|\cdot|$ 表示 $\mathbb{R}^{n}$ 上的 Lebesgue 测度，$\|u\|_{L^{2}(B)}:=\Big(\int_{B}u^{2}\,\mathrm{d}x\Big)^{\frac{1}{2}}$。则存在常数 $C=C(n,\alpha)>0$，只依赖于 $n$ 与 $\alpha$（与 $u$ 无关），使得对每个 $u\in H^{1}(B)$，只要
+\begin{align*}
+|\{x\in B\mid u(x)=0\}|\geqslant\alpha,
+\end{align*}
+就有
+\begin{align*}
+\|u\|_{L^{2}(B)}\leqslant C\sum_{i=1}^{n}\|D_{i}u\|_{L^{2}(B)},
+\end{align*}
+其中 $D_{i}u$ 表示 $u$ 的第 $i$ 个弱导数。
+\end{exercise}
+\begin{proof}
+先说明零集条件与代表元的选取无关。$H^{1}(B)$ 的元素是几乎处处相等的函数类，$\|u\|_{L^{2}(B)}$ 与弱导数 $D_{i}u$ 在更换代表元时不变。若 $u,\tilde u\in H^{1}(B)$ 只在一个零测集 $N\subset B$ 上不相等，则 $\{x\in B\mid u(x)=0\}$ 与 $\{x\in B\mid\tilde u(x)=0\}$ 的对称差包含于 $N$，故二者的测度相等。因此下面固定 $u$ 的任一可测代表元（仍记为 $u$），并记
+\begin{align*}
+(u)_{B}:=\fint_{B}u\,\mathrm{d}x,\qquad Z:=\{x\in B\mid u(x)=0\},\qquad A:=\|u-(u)_{B}\|_{L^{2}(B)}.
+\end{align*}
+由 $u\in L^{2}(B)$ 与 $|B|<\infty$ 得 $u\in L^{1}(B)$，故 $(u)_{B}$ 是有限实数；又 $Z=B\cap\{u=0\}$ 是 Lebesgue 可测集，且 $|Z|\leqslant|B|<\infty$。
+
+\textbf{Step 1.}（球上均值 Poincaré 不等式）在\hyperref[theorem:ch05-球Poincare]{球上的 Poincaré 不等式}中取 $p=2$、$x=0$、$r=1$，得只依赖于 $n$ 的常数 $C_{0}>0$，使
+\begin{align*}
+A=\|u-(u)_{B}\|_{L^{2}(B)}\leqslant C_{0}\|Du\|_{L^{2}(B)}.
+\end{align*}
+记 $a_{i}:=\|D_{i}u\|_{L^{2}(B)}\in[0,\infty)$（$i=1,\cdots,n$）。由 $|Du|^{2}=\sum_{i=1}^{n}|D_{i}u|^{2}$ a.e. 于 $B$ 以及非负函数积分可逐项相加，得
+\begin{align*}
+\|Du\|_{L^{2}(B)}^{2}=\int_{B}|Du|^{2}\,\mathrm{d}x=\sum_{i=1}^{n}\int_{B}|D_{i}u|^{2}\,\mathrm{d}x=\sum_{i=1}^{n}a_{i}^{2}.
+\end{align*}
+又
+\begin{align*}
+\Big(\sum_{i=1}^{n}a_{i}\Big)^{2}-\sum_{i=1}^{n}a_{i}^{2}=2\sum_{1\leqslant i<j\leqslant n}a_{i}a_{j}\geqslant0,
+\end{align*}
+故 $\|Du\|_{L^{2}(B)}=\Big(\sum_{i=1}^{n}a_{i}^{2}\Big)^{\frac{1}{2}}\leqslant\sum_{i=1}^{n}a_{i}$。于是
+\begin{align*}
+A\leqslant C_{0}\sum_{i=1}^{n}\|D_{i}u\|_{L^{2}(B)}.
+\end{align*}
+
+\textbf{Step 2.}（零集控制平均值）由 $Z\subseteq B$ 与被积函数 $(u-(u)_{B})^{2}\geqslant0$ 得
+\begin{align*}
+\int_{Z}(u-(u)_{B})^{2}\,\mathrm{d}x\leqslant\int_{B}(u-(u)_{B})^{2}\,\mathrm{d}x=A^{2}.
+\end{align*}
+在 $Z$ 上 $u=0$，故对一切 $x\in Z$ 有 $(u(x)-(u)_{B})^{2}=(u)_{B}^{2}$；又 $|Z|<\infty$，故
+\begin{align*}
+\int_{Z}(u-(u)_{B})^{2}\,\mathrm{d}x=|Z|\,(u)_{B}^{2}.
+\end{align*}
+由假设 $|Z|\geqslant\alpha>0$ 与 $(u)_{B}^{2}\geqslant0$ 得
+\begin{align*}
+\alpha\,(u)_{B}^{2}\leqslant|Z|\,(u)_{B}^{2}=\int_{Z}(u-(u)_{B})^{2}\,\mathrm{d}x\leqslant A^{2}.
+\end{align*}
+两边乘以正数 $\frac{|B|}{\alpha}$，并注意 $\|(u)_{B}\|_{L^{2}(B)}^{2}=\int_{B}(u)_{B}^{2}\,\mathrm{d}x=|B|\,(u)_{B}^{2}$，得
+\begin{align*}
+\|(u)_{B}\|_{L^{2}(B)}^{2}\leqslant\frac{|B|}{\alpha}A^{2};
+\end{align*}
+两边开平方得
+\begin{align*}
+\|(u)_{B}\|_{L^{2}(B)}\leqslant\Big(\frac{|B|}{\alpha}\Big)^{\frac{1}{2}}A.
+\end{align*}
+
+\textbf{Step 3.}（三角不等式）由 $u=(u-(u)_{B})+(u)_{B}$ 与 $L^{2}(B)$ 范数的三角不等式，
+\begin{align*}
+\|u\|_{L^{2}(B)}\leqslant\|u-(u)_{B}\|_{L^{2}(B)}+\|(u)_{B}\|_{L^{2}(B)}\leqslant A+\Big(\frac{|B|}{\alpha}\Big)^{\frac{1}{2}}A.
+\end{align*}
+再由 Step 1 的估计得
+\begin{align*}
+\|u\|_{L^{2}(B)}\leqslant C\sum_{i=1}^{n}\|D_{i}u\|_{L^{2}(B)},\qquad C:=\Big(1+\Big(\frac{|B|}{\alpha}\Big)^{\frac{1}{2}}\Big)C_{0}.
+\end{align*}
+关于常数的依赖：$C_{0}$ 只依赖于 $n$（Step 1 中 $p=2$ 固定），$|B|$ 是单位球的体积、只依赖于 $n$，$\alpha$ 是题设给定的正数；所以 $C$ 只依赖于 $n$ 与 $\alpha$，与 $u$ 无关。
+\end{proof}
+
+由 Cauchy--Schwarz 不等式，
+\begin{align*}
+\sum_{i=1}^{n}\|D_{i}u\|_{L^{2}(B)}\leqslant n^{\frac{1}{2}}\Big(\sum_{i=1}^{n}\|D_{i}u\|_{L^{2}(B)}^{2}\Big)^{\frac{1}{2}}=n^{\frac{1}{2}}\|Du\|_{L^{2}(B)},
+\end{align*}
+故上面的不等式蕴含习题 11 中的估计
+\begin{align*}
+\int_{B}u^{2}\,\mathrm{d}x\leqslant nC^{2}\int_{B}|Du|^{2}\,\mathrm{d}x;
+\end{align*}
+两个右端 $\sum_{i=1}^{n}\|D_{i}u\|_{L^{2}(B)}$ 与 $\|Du\|_{L^{2}(B)}$ 只相差因子 $n^{\frac{1}{2}}$。
 
 \end{document}

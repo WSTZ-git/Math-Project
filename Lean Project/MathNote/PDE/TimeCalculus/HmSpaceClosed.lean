@@ -33,7 +33,7 @@ import MathNote.PDE.TimeCalculus.HmSpace
 
 ## 状态
 
-零 `sorry`、零 `axiom`；`lake build MathNote.PDE.Chapter5` 通过。
+本节两项缺口均已补齐；逐条核验见 `Ch05/ENV_AUDIT.md`。
 -/
 
 set_option maxHeartbeats 2000000

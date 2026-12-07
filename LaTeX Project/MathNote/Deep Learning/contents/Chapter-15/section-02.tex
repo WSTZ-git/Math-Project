@@ -6,6 +6,8 @@
 
 \section{高斯混合分布}\label{section:ch15-Gauss混合分布}
 
+高斯混合分布是高斯分量的线性叠加，用以提供比单个高斯分布更丰富的密度模型（\cref{subsection:ch03-Gauss混合}）。用离散潜变量描述高斯混合分布，可以更清楚地看出混合模型的生成机制，并引出 EM 算法。
+
 \begin{definition}[高斯混合分布]\label{definition:ch15-高斯混合分布}
 设 $K\geqslant1$，$D\geqslant1$，$\bm{\mu}_k\in\mathbb{R}^{D}$，$\bm{\Sigma}_k$ 为 $D\times D$ 实对称正定矩阵，$\pi_k\in\mathbb{R}$（$k=1,\cdots,K$）满足
 \begin{align}
@@ -26,7 +28,7 @@ p(\bm{x})=\sum_{k=1}^{K}\pi_k\,\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k),
 \end{definition}
 
 \begin{remark}
-\cref{definition:ch15-高斯混合分布}与\cref{definition:ch03-Gauss混合}描述同一对象；后者不预先要求 $\pi_k\geqslant0$，而由“$p$ 是概率密度”推出\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}（\cref{proposition:ch03-混合系数}）。本节补充它的离散潜变量表示。
+\cref{definition:ch15-高斯混合分布}与\cref{definition:ch03-Gauss混合}描述同一对象；后者把高斯混合定义为高斯分量的线性叠加，不预先要求 $\pi_k\geqslant0$，而由“$p$ 是概率密度”推出\eqref{align:ch15-pi-bounds}与\eqref{align:ch15-pi-sum}（\cref{proposition:ch03-混合系数}）。这里把约束列为定义的一部分，并补充其离散潜变量表示。
 \end{remark}
 
 \begin{definition}[高斯混合的潜变量表示]\label{definition:ch15-潜变量表示}
@@ -44,7 +46,7 @@ p(\bm{x},\bm{z}):=p(\bm{z})\,p(\bm{x}\,|\,\bm{z}).
 \end{definition}
 
 \begin{remark}
-对每个 $k$，$p(z_k=1)=\pi_k$。原书把潜变量表示理解为给每个数据点指定归属，即决定该数据点由混合模型的哪一个分量生成。\cref{definition:ch03-1ofK编码}要求 $K\geqslant2$；$K=1$ 时取 $\mathcal{E}_1=\{(1)\}$，\eqref{align:ch15-prior}与\eqref{align:ch15-conditional}退化为 $p(\bm{z})=1$ 与 $p(\bm{x}\,|\,\bm{z})=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_1,\bm{\Sigma}_1)$，联合分布与边缘分布都退化为单个高斯分布。
+对每个 $k$，$p(z_k=1)=\pi_k$。潜变量表示可理解为给每个数据点指定归属：$\bm{z}$ 决定该数据点由混合模型的哪一个分量生成。\cref{definition:ch03-1ofK编码}要求 $K\geqslant2$；$K=1$ 时取 $\mathcal{E}_1=\{(1)\}$，\eqref{align:ch15-prior}与\eqref{align:ch15-conditional}退化为 $p(\bm{z})=1$ 与 $p(\bm{x}\,|\,\bm{z})=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_1,\bm{\Sigma}_1)$，联合分布与边缘分布都退化为单个高斯分布。
 \end{remark}
 
 \begin{proposition}[边缘分布]\label{proposition:ch15-边缘分布}
@@ -56,11 +58,11 @@ p(\bm{x})=\sum_{\bm{z}}p(\bm{z})\,p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^{K}\pi_k\,\mat
 即 $\bm{x}$ 的边缘分布是\eqref{align:ch15-gmm}的高斯混合分布。
 \end{proposition}
 \begin{proof}
-$\bm{z}$ 只取 $\mathcal{E}_K=\{\bm{e}_1,\cdots,\bm{e}_K\}$ 中的 $K$ 个值，且 $p(\bm{z}=\bm{e}_k)=\pi_k$、$p(\bm{x}\,|\,\bm{z}=\bm{e}_k)=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$。由\cref{proposition:ch15-边缘化混合}（取 $p_k=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$）即得\eqref{align:ch15-marginal}。
+$\bm{z}$ 只取 $K$ 个状态 $\bm{e}_1,\cdots,\bm{e}_K$（$K=1$ 时只有一个状态），且 $p(\bm{z}=\bm{e}_k)=\pi_k$、$p(\bm{x}\,|\,\bm{z}=\bm{e}_k)=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$。由\cref{proposition:ch15-边缘化混合}（取 $p_k=\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)$）即得\eqref{align:ch15-marginal}。
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-marginal}表明边缘密度与\eqref{align:ch15-gmm}一致，因而潜变量表示与\cref{definition:ch15-高斯混合分布}刻画同一分布族。若有多个观测值 $\bm{x}_1,\cdots,\bm{x}_N$，则每个观测值 $\bm{x}_n$ 对应一个潜变量 $\bm{z}_n$，因为 $p(\bm{x}_n)=\sum_{\bm{z}_n}p(\bm{x}_n,\bm{z}_n)$。用联合分布 $p(\bm{x},\bm{z})$ 代替边缘分布 $p(\bm{x})$ 的作用在\cref{subsection:ch15-Gauss混合em}中体现：完全数据对数似然中的对数直接作用于高斯分量。
+\eqref{align:ch15-marginal}表明边缘密度与\eqref{align:ch15-gmm}一致，因而潜变量表示与\cref{definition:ch15-高斯混合分布}刻画同一分布族。若有多个观测值 $\bm{x}_1,\cdots,\bm{x}_N$，则每个观测值 $\bm{x}_n$ 对应一个潜变量 $\bm{z}_n$，因为 $p(\bm{x}_n)=\sum_{\bm{z}_n}p(\bm{x}_n,\bm{z}_n)$。引入显式潜变量后，联合分布 $p(\bm{x},\bm{z})$ 比边缘分布 $p(\bm{x})$ 更容易处理：完全数据对数似然中的对数直接作用于高斯分量，这是\cref{subsection:ch15-Gauss混合em}中 EM 算法简化的来源。
 \end{remark}
 
 \begin{definition}[责任]\label{definition:ch15-责任}
@@ -75,7 +77,7 @@ $\bm{z}$ 只取 $\mathcal{E}_K=\{\bm{e}_1,\cdots,\bm{e}_K\}$ 中的 $K$ 个值�
 \end{definition}
 
 \begin{remark}
-$\pi_k$ 是 $z_k=1$ 的先验概率，$\gamma(z_k)$ 是观测到 $\bm{x}$ 之后的后验概率；\cref{definition:ch03-责任}以分量指标 $k$ 的随机变量定义同一量 $\gamma_k(\bm{x})=p(k\,|\,\bm{x})$，本节的 $\gamma(z_k)$ 是原书对 $p(z_k=1\,|\,\bm{x})$ 的记号。
+$\pi_k$ 是 $z_k=1$ 的先验概率，$\gamma(z_k)$ 是观测到 $\bm{x}$ 之后的后验概率；它也可视为第 $k$ 个分量对“解释”观测值 $\bm{x}$ 所要承担的责任。\cref{definition:ch03-责任}以分量指标 $k$ 的随机变量定义同一量 $\gamma_k(\bm{x})=p(k\,|\,\bm{x})$；这里采用记号 $\gamma(z_k)$ 表示 $p(z_k=1\,|\,\bm{x})$。
 \end{remark}
 
 \begin{proposition}[潜变量的后验分布]\label{proposition:ch15-后验}
@@ -95,18 +97,18 @@ p(\bm{z}=\bm{e}_k\,|\,\bm{x})=\gamma(z_k),\qquad\sum_{k=1}^{K}\gamma(z_k)=1,
 $\sum_k\gamma(z_k)=\sum_k\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)/p(\bm{x})=1$。最后由 $\bm{z}$ 以概率 $\gamma(z_k)$ 取 $\bm{e}_k$ 得\eqref{align:ch15-z-mean}。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.085\textwidth]{ch15-fig15.4-latent-graph.png}
 \caption{联合分布 $p(\bm{x},\bm{z})=p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 的图模型表示。}
 \label{figure:ch15-latent-graph}
 \end{figure}
 
-\cref{figure:ch15-latent-graph}给出联合分布的图模型。依据\cref{subsection:ch14-祖先采样}的祖先采样，先从边缘分布 $p(\bm{z})$ 生成 $\bm{z}$ 的值 $\hat{\bm{z}}$，再从条件分布 $p(\bm{x}\,|\,\hat{\bm{z}})$ 生成 $\bm{x}$ 的值，即得联合分布 $p(\bm{x},\bm{z})$ 的样本；忽略 $\bm{z}$ 的值、只保留 $\bm{x}$ 即得边缘分布 $p(\bm{x})$ 的样本。用红、绿、蓝三色按 $z$ 的状态给样本着色，即得\cref{figure:ch15-responsibility}(a)；去掉颜色标记即得\cref{figure:ch15-responsibility}(b)。
+\cref{figure:ch15-latent-graph}给出联合分布的图模型。依据\cref{subsection:ch14-祖先采样}的祖先采样，先从边缘分布 $p(\bm{z})$ 生成 $\bm{z}$ 的值 $\hat{\bm{z}}$，再从条件分布 $p(\bm{x}\,|\,\hat{\bm{z}})$ 生成 $\bm{x}$ 的值，即得联合分布 $p(\bm{x},\bm{z})$ 的样本；忽略 $\bm{z}$ 的值、只保留 $\bm{x}$ 即得边缘分布 $p(\bm{x})$ 的样本。用红、绿、蓝三色按 $\bm{z}$ 的状态给样本着色，即得\cref{figure:ch15-responsibility}(a)；去掉颜色标记即得\cref{figure:ch15-responsibility}(b)。
 
 对同一样本，用红、蓝、绿三种墨水的比例表示与 $\bm{x}_n$ 相关的责任 $\gamma(z_{nk})$（$k=1,2,3$），即得\cref{figure:ch15-responsibility}(c)：$\gamma(z_{n1})=1$ 的点染成红色，$\gamma(z_{n2})=\gamma(z_{n3})=0.5$ 的点以等比例的蓝色与绿色染色而呈青色。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{ch15-fig15.5-responsibility.png}
 \caption{从三个高斯混合分布中抽取 $500$ 个数据点：(a) 联合分布 $p(\bm{z})p(\bm{x}\,|\,\bm{z})$ 的样本，(b) 边缘分布 $p(\bm{x})$ 的样本，(c) 按责任 $\gamma(z_{nk})$ 调配三色比例的样本。}
@@ -114,6 +116,8 @@ $\sum_k\gamma(z_k)=\sum_k\pi_k\mathcal{N}(\bm{x}\,|\,\bm{\mu}_k,\bm{\Sigma}_k)/p
 \end{figure}
 
 \subsection{似然函数}\label{subsection:ch15-似然函数}
+
+设观测数据 $\bm{x}_1,\cdots,\bm{x}_N$ 独立同分布，公共密度为\eqref{align:ch15-gmm}。将数据排成 $N\times D$ 矩阵 $\bm{X}$，其第 $n$ 行为 $\bm{x}_n^{\mathsf T}$。对数似然函数由下式给出。
 
 \begin{proposition}[高斯混合的对数似然]\label{proposition:ch15-对数似然}
 设 $\bm{x}_1,\cdots,\bm{x}_N$ 独立同分布，公共密度为\eqref{align:ch15-gmm}，$\bm{X}$ 为第 $n$ 行为 $\bm{x}_n^{\mathsf T}$ 的 $N\times D$ 矩阵。记 $\bm{\pi}=\{\pi_1,\cdots,\pi_K\}$、$\bm{\mu}=\{\bm{\mu}_1,\cdots,\bm{\mu}_K\}$、$\bm{\Sigma}=\{\bm{\Sigma}_1,\cdots,\bm{\Sigma}_K\}$。则对数似然函数为
@@ -128,11 +132,13 @@ $\ln p(\bm{X}\,|\,\bm{\pi},\bm{\mu},\bm{\Sigma})=\sum_{n=1}^{N}\ln p(\bm{x}_n)$�
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-nll}在对数内部对 $k$ 求和，导致对数不直接作用于高斯分量；其驻点方程不给出参数的闭式解（\cref{remark:ch03-混合无闭式}）。\cref{subsection:ch15-最大似然}用 EM 算法处理这一困难。
+\eqref{align:ch15-nll}在对数内部对 $k$ 求和，导致对数不直接作用于高斯分量。将关于模型参数的导数设为零时，不再得到闭式解（\cref{remark:ch03-混合无闭式}）；\cref{subsection:ch15-最大似然}用 EM 算法处理这一困难。
 \end{remark}
 
+在讨论如何最大化对数似然之前，先指出最大似然框架应用于高斯混合模型时的一个显著问题：奇异性。为简单起见，设第 $j$ 个分量的协方差为 $\sigma^{2}\bm{I}$；所得结论对一般协方差矩阵也成立。
+
 \begin{proposition}[似然函数的奇异性]\label{proposition:ch15-奇异性}
-设 $K\geqslant2$，$N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$j\in\{1,\cdots,K\}$，$\pi_j>0$，且存在 $l\neq j$ 使 $\pi_l>0$，$\sigma>0$。置 $\bm{\mu}_j:=\bm{x}_{n_0}$、$\bm{\Sigma}_j:=\sigma^{2}\bm{I}$，其余分量的参数固定。则
+设 $K\geqslant2$，$N\geqslant1$，$D\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$，$j\in\{1,\cdots,K\}$，$\pi_j>0$，且存在 $n_0\in\{1,\cdots,N\}$ 与 $l\neq j$ 使 $\pi_l>0$，$\sigma>0$。置 $\bm{\mu}_j:=\bm{x}_{n_0}$、$\bm{\Sigma}_j:=\sigma^{2}\bm{I}$，其余分量的参数固定。则
 \begin{align}
 \mathcal{N}\bigl(\bm{x}_{n_0}\,|\,\bm{\mu}_j,\bm{\Sigma}_j\bigr)=\frac{1}{(2\pi\sigma^{2})^{D/2}},
 \label{align:ch15-singularity}
@@ -166,10 +172,10 @@ $\ln p(\bm{x}_{n_0})\geqslant\ln\pi_j-\frac{D}{2}\ln(2\pi\sigma^{2})$；对 $n\n
 \end{proof}
 
 \begin{remark}
-原书式 (15.14) 的右端印为一元情形的 $\frac{1}{(2\pi)^{1/2}}\frac{1}{\sigma_j}$；按左端的 $\bm{x}_n\in\mathbb{R}^{D}$ 与单位矩阵 $\bm{I}$，$D$ 元各向同性高斯密度应为 $\frac{1}{(2\pi)^{D/2}}\frac{1}{\sigma_j^{D}}$（\eqref{align:ch15-singularity}）。两种写法在 $\sigma_j\to0$ 时同样发散，原书的定性结论不变。
+\cref{proposition:ch15-奇异性}说明：当一个高斯分量坍缩到某个数据点时，该数据点在似然中贡献一个随 $\sigma\to0^{+}$ 趋于无穷的因子，故对数似然趋于 $+\infty$。这种奇异性总是存在，因此直接最大化高斯混合的对数似然不是良定义的问题。它与单个高斯分布的情形不同：单个高斯坍缩到数据点时，其贡献是乘性因子，这些因子以指数速度趋于零，使整体似然趋于零而不是无穷；混合模型中至少有两个分量，一个分量可以保持有限方差，为所有数据点分配有限概率，另一个分量收缩到特定数据点，对对数似然贡献不断增加的加性值。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.3\textwidth]{ch15-fig15.6-singularity.png}
 \caption{高斯混合模型中似然函数奇异点的出现方式：一个分量坍缩到数据点，另一个分量保持有限方差。}
@@ -189,14 +195,21 @@ $K=1$ 时 $p(\bm{x})=\mathcal{N}(\bm{x}\,|\,\bm{x}_1,\sigma^{2}\bm{I})$，由\eq
 \begin{align*}
 \ln p(\bm{X}\,|\,\bm{\mu},\bm{\Sigma})=-\frac{ND}{2}\ln\left(2\pi\sigma^{2}\right)-\frac{1}{2\sigma^{2}}\sum_{n=1}^{N}(\bm{x}_n-\bm{x}_1)^{\mathsf T}(\bm{x}_n-\bm{x}_1),
 \end{align*}
-即\eqref{align:ch15-single-gauss}。记 $S:=\sum_n\lVert\bm{x}_n-\bm{x}_1\rVert^{2}>0$（存在 $\bm{x}_n\neq\bm{x}_1$）。当 $\sigma<\frac{1}{\sqrt{2\pi}}$ 时 $-\frac{ND}{2}\ln(2\pi\sigma^{2})<0$，故
+即\eqref{align:ch15-single-gauss}。记 $S:=\sum_n\lVert\bm{x}_n-\bm{x}_1\rVert^{2}>0$（存在 $\bm{x}_n\neq\bm{x}_1$）。对 $0<\sigma<1$，由 $\ln t\leqslant 2\sqrt{t}$（取 $t=1/\sigma^{2}$）得
 \begin{align*}
-\ln p(\bm{X}\,|\,\bm{\mu},\bm{\Sigma})\leqslant-\frac{S}{2\sigma^{2}}\to-\infty\qquad(\sigma\to0^{+}).
+-\frac{ND}{2}\ln\left(2\pi\sigma^{2}\right)
+=-\frac{ND}{2}\ln(2\pi)+\frac{ND}{2}\ln\frac{1}{\sigma^{2}}
+\leqslant-\frac{ND}{2}\ln(2\pi)+\frac{ND}{\sigma}.
 \end{align*}
+于是
+\begin{align*}
+\ln p(\bm{X}\,|\,\bm{\mu},\bm{\Sigma})\leqslant-\frac{ND}{2}\ln(2\pi)+\frac{ND}{\sigma}-\frac{S}{2\sigma^{2}}.
+\end{align*}
+右端由 $-\frac{S}{2\sigma^{2}}$ 主导，故 $\sigma\to0^{+}$ 时趋于 $-\infty$。
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch15-奇异性}与\cref{proposition:ch15-单高斯坍缩}说明：高斯混合的似然函数无上界，而单个高斯的似然函数在分量坍缩时趋于零。原书据此把奇异性视为最大似然方法中的过拟合（病态解），并给出两种处理：检测到分量坍缩时重置其均值与协方差，或在\eqref{align:ch15-nll}中加入对应参数先验的正则化项（\cref{subsection:ch15-参数先验}）。原书未排除奇异性，故\eqref{align:ch15-nll}的最大化不是良定义问题。
+\cref{proposition:ch15-奇异性}与\cref{proposition:ch15-单高斯坍缩}的对比说明：高斯混合的似然函数无上界，而单个高斯的似然函数在分量坍缩时趋于零。奇异性是最大似然方法中过拟合的例子。处理办法包括：转而寻求似然函数的局部最大值（这些局部最大值通常表现良好）；检测到分量坍缩时将其均值重置为随机选择的值，同时将协方差重置为较大的值，然后继续优化；或在\eqref{align:ch15-nll}中加入对应参数先验的正则化项（\cref{subsection:ch15-参数先验}）。
 \end{remark}
 
 \begin{definition}[可识别性]\label{definition:ch15-可识别性}
@@ -223,10 +236,12 @@ $(\pi_{\sigma(k)},\bm{\mu}_{\sigma(k)},\bm{\Sigma}_{\sigma(k)})=(\pi_{\tau(k)},\
 \end{proof}
 
 \begin{remark}
-原书指出，可识别性问题在解释模型发现的参数值时重要，但在寻找好的密度模型时无关紧要，因为任何等价解都给出同一分布；具有连续潜变量的模型（\cref{chapter:ch16-连续潜变量}）也有同类问题。原书称参数空间中每个非退化点对应额外的 $K!-1$ 个点，与\cref{proposition:ch15-置换}一致。
+可识别性问题在解释模型发现的参数值时重要，但在寻找好的密度模型时无关紧要，因为任何等价解都给出同一分布。具有连续潜变量的模型（\cref{chapter:ch16-连续潜变量}）也有同类问题；相关讨论见 Casella and Berger (2002)。参数空间中每个非退化点对应额外的 $K!-1$ 个等价点，与\cref{proposition:ch15-置换}一致。
 \end{remark}
 
 \subsection{最大似然}\label{subsection:ch15-最大似然}
+
+EM 算法是含隐变量模型的最大似然估计的通用方法，适用面很广。下面先在高斯混合模型上推导 EM，再从潜变量视角给出更一般的解释。推导从似然函数最大值处必须满足的条件开始。
 
 为计算对数似然关于 $\bm{\Sigma}_k$ 的驻点条件，需要下列方向导数。
 
@@ -303,7 +318,7 @@ $\sum_n\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)=\bm{0}$，即 $N_k\bm{\mu}_k=\sum_n\g
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-mu-update}是全部数据点的加权平均，$\bm{x}_n$ 的权重为后验概率 $\gamma(z_{nk})$；$N_k$ 可解释为分配给分量 $k$ 的有效点数，此处 $N_k$ 是实数，与\cref{definition:ch15-硬分配}中作为容量的整数 $N_k$ 不同；当 $\pi_k>0$ 时 $0<N_k\leqslant N$。$\pi_k=0$ 时该分量不参与似然，$\bm{\mu}_k$ 由\eqref{align:ch15-mu-update}不能确定。
+\eqref{align:ch15-mu-update}是全部数据点的加权平均，$\bm{x}_n$ 的权重为后验概率 $\gamma(z_{nk})$，即第 $k$ 个分量负责生成 $\bm{x}_n$ 的概率。$N_k$ 可解释为分配给分量 $k$ 的有效点数；它是实数，与\cref{definition:ch15-硬分配}中作为容量的整数 $N_k$ 不同。当 $\pi_k>0$ 时 $0<N_k\leqslant N$。$\pi_k=0$ 时该分量不参与似然，$\bm{\mu}_k$ 由\eqref{align:ch15-mu-update}不能确定。
 \end{remark}
 
 \begin{proposition}[协方差的驻点条件]\label{proposition:ch15-sigma更新}
@@ -363,22 +378,22 @@ $\sum_n\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}=N_k\
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}与\eqref{align:ch15-pi-update}并不构成参数的闭式解：责任 $\gamma(z_{nk})$ 通过\eqref{align:ch15-responsibility}依赖 $\bm{\mu}_k,\bm{\Sigma}_k,\bm{\pi}$。它们给出的是迭代格式：以当前参数计算责任（E 步），再以责任更新参数（M 步）；更新时先用\eqref{align:ch15-mu-update}算出新的均值，再用这些新值由\eqref{align:ch15-sigma-update}算出协方差。\cref{subsection:ch15-em回顾}证明每一对 E 步与 M 步都不减小对数似然。原书称 $\pi_k$ 是该分量对解释数据点所要承担的平均责任。
+\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}与\eqref{align:ch15-pi-update}并不构成参数的闭式解：责任 $\gamma(z_{nk})$ 通过\eqref{align:ch15-responsibility}依赖 $\bm{\mu}_k,\bm{\Sigma}_k,\bm{\pi}$。它们给出的是迭代格式：以当前参数计算责任（E 步），再以责任更新参数（M 步）；更新时先用\eqref{align:ch15-mu-update}算出新的均值，再用这些新值由\eqref{align:ch15-sigma-update}算出协方差。\cref{subsection:ch15-em回顾}证明每一对 E 步与 M 步都不减小对数似然。$\pi_k$ 是该分量对解释数据点所要承担的平均责任。
 \end{remark}
 
 于是得到应用于高斯混合模型的 EM 算法：先为 $\bm{\mu}$、$\bm{\Sigma}$、$\bm{\pi}$ 选择初始值，然后交替执行 E 步（用\eqref{align:ch15-responsibility}估计责任）与 M 步（用\eqref{align:ch15-mu-update}、\eqref{align:ch15-sigma-update}、\eqref{align:ch15-pi-update}重新估计参数）；实践中当对数似然或参数的变化低于给定阈值时认为收敛。算法 15.2 作了总结。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{ch15-fig15.7-em-iter.png}
 \caption{将 EM 算法应用于\cref{figure:ch15-kmeans}所用的老忠实喷泉数据集：(a) 初始配置与一倍标准差轮廓线，(b) 首次 E 步的责任着色，(c) 首次 M 步后的配置，(d)$\sim$(f) 进行 $2$、$5$、$20$ 次完整 EM 循环后的结果。}
 \label{figure:ch15-em-iter}
 \end{figure}
 
-\cref{figure:ch15-em-iter}(a) 的两个分量以与\cref{figure:ch15-kmeans}相同的聚类中心初始化，协方差矩阵初始化为与单位矩阵成比例；(b) 中每个数据点按由蓝、红两个分量生成的后验概率比例着色，两概率大致相等的点呈紫色；(c) 中分量的均值与协方差已更新为对应墨水颜色的均值与协方差。
+\cref{figure:ch15-em-iter}(a) 的两个分量以与\cref{figure:ch15-kmeans}相同的聚类中心初始化，协方差矩阵初始化为与单位矩阵成比例；(b) 中每个数据点按由蓝、红两个分量生成的后验概率比例着色，两概率大致相等的点呈紫色；(c) 中蓝色分量的均值移动到由每个数据点属于蓝色分量的概率加权的数据均值，蓝色分量的协方差设定为蓝色墨水的协方差，红色分量同理。
 
 \begin{remark}
-与 K 均值算法相比，EM 算法需要更多迭代、每个循环计算量更大；原书建议先运行 K 均值算法得到初始状态，再以各类的样本协方差初始化协方差矩阵，并以数据点被分配给相应聚类的比例初始化混合系数。原书强调对数似然函数通常有多个局部最大值，EM 算法不能保证找到全局最大值；为规避\cref{proposition:ch15-奇异性}的奇异性，需采用参数正则化等技术（\cref{subsection:ch15-参数先验}）。
+与 K 均值算法相比，EM 算法需要更多迭代、每个循环计算量更大。通常先运行 K 均值算法得到初始状态，再以各类的样本协方差初始化协方差矩阵，并以数据点被分配给相应聚类的比例初始化混合系数。对数似然函数通常有多个局部最大值，EM 算法不能保证找到全局最大值；为规避\cref{proposition:ch15-奇异性}的奇异性，需采用参数正则化等技术（\cref{subsection:ch15-参数先验}）。
 \end{remark}
 
 \begin{center}
@@ -412,9 +427,9 @@ $\sum_n\gamma(z_{nk})(\bm{x}_n-\bm{\mu}_k)(\bm{x}_n-\bm{\mu}_k)^{\mathsf T}=N_k\
 \end{minipage}}
 \end{center}
 
-高斯混合模型非常灵活：给定足够数量的分量并适当选择参数，可以高精度地逼近复杂的数据分布。但在实践中，尤其在高维空间中，所需分量的数量可能非常大，如\cref{figure:ch15-twomoons}所示。原书据此指出高斯混合仍是理解连续潜变量模型与深度生成模型的基础，后者对高维空间的扩展性更好（\cref{chapter:ch16-连续潜变量}）。
+高斯混合模型非常灵活：给定足够数量的分量并适当选择参数，可以高精度地逼近复杂的数据分布。但在实践中，尤其在高维空间中，所需分量的数量可能非常大，如\cref{figure:ch15-twomoons}所示。尽管如此，高斯混合模型仍是理解连续潜变量模型与深度生成模型的基础，后者对高维空间的扩展性更好（\cref{chapter:ch16-连续潜变量}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.42\textwidth]{ch15-fig15.8-twomoons-gmm.png}
 \caption{拟合到“双月”数据集的高斯混合模型，椭圆为各分量的等密度线。}

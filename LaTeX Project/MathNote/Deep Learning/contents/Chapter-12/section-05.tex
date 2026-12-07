@@ -24,12 +24,8 @@ a_{nm}\leqslant1,\qquad \text{其中 }n=1,\cdots,N.
 \end{exercise}
 
 \begin{exercise}[$\star$]\label{exercise:ch12-03}
-考虑\eqref{align:ch12-注意力加权}定义的简单变换中的输入向量 $\bm{x}_n$，其中加权系数 $a_{nm}$ 由\eqref{align:ch12-点积注意力系数}定义。证明如果所有输入向量都是正交的，即 $n\neq m$ 时 $\bm{x}_n^{\mathsf{T}}\bm{x}_m=0$，则输出向量将等于输入向量，即 $n=1,\cdots,N$ 时 $\bm{y}_n=\bm{x}_n$。
+考虑\eqref{align:ch12-注意力加权}定义的简单变换中的输入向量 $\bm{x}_n$，其中加权系数 $a_{nm}$ 由\eqref{align:ch12-点积注意力系数}定义。设所有输入向量非零且两两正交，即 $n\neq m$ 时 $\bm{x}_n^{\mathsf{T}}\bm{x}_m=0$。求出 $a_{nn}$ 与 $a_{nm}$（$m\neq n$）的表达式，并证明当 $N\geqslant2$ 时 $\bm{y}_n\neq\bm{x}_n$；说明在什么极限下 $\bm{y}_n$ 趋于 $\bm{x}_n$。
 \end{exercise}
-
-\begin{remark}\label{remark:ch12-习题12-3}
-本题结论不成立，反例与正确公式见\cref{remark:ch12-正交输入}。作为练习，应证明的是：两两正交的输入使非对角权重相等，对角权重由 $\lVert\bm{x}_n\rVert^{2}$ 决定，故 $\bm{y}_n\neq\bm{x}_n$（$N\geqslant2$）。
-\end{remark}
 
 \begin{exercise}[$\star$]\label{exercise:ch12-04}
 考虑两个独立的随机向量 $\bm{a}$ 和 $\bm{b}$，这两个向量的长度均为 $D$，并且都取自均值为零、方差为单位方差的高斯分布 $\mathcal{N}(\cdot\mid\bm{0},\bm{I})$。证明 $\left(\bm{a}^{\mathsf{T}}\bm{b}\right)^{2}$ 的期望值由 $D$ 给出。
@@ -46,11 +42,11 @@ a_{nm}\leqslant1,\qquad \text{其中 }n=1,\cdots,N.
 \bm{W}^{(h)}=\bm{W}_h^{(v)}\bm{W}_h^{(o)}.
 \label{align:ch12-多头权重}
 \end{align}
-此处将矩阵 $\bm{W}^{(o)}$ 横向划分为若干子矩阵（表示为 $\bm{W}_h^{(o)}$），每个子矩阵的维度为 $D_v\times D$，与合并的注意力矩阵的纵向段落相对应。由于 $D_v$ 通常小于 $D$，例如 $D_v=D/H$ 是一个常见的选择，因此这个组合矩阵存在秩亏。使用完全灵活的矩阵替代 $\bm{W}_h^{(v)}\bm{W}_h^{(o)}$ 并不等同于文中给出的原始公式。
+此处将矩阵 $\bm{W}^{(o)}$ 横向划分为若干子矩阵（表示为 $\bm{W}_h^{(o)}$），每个子矩阵的维度为 $D_v\times D$，与合并的注意力矩阵的纵向段落相对应。由于 $D_v$ 通常小于 $D$，例如 $D_v=D/H$ 是一个常见的选择，因此这个组合矩阵存在秩亏。使用完全灵活的矩阵替代 $\bm{W}_h^{(v)}\bm{W}_h^{(o)}$ 并不等同于\eqref{align:ch12-多头注意力合并}定义的多头注意力。
 \end{exercise}
 
 \begin{remark}\label{remark:ch12-习题12-5}
-原书此处以 $\bm{H}_h$ 记\eqref{align:ch12-多头求和}中的注意力权重矩阵，与\eqref{align:ch12-单头注意力}中 $\bm{H}_h=\mathrm{Attention}(\bm{Q}_h,\bm{K}_h,\bm{V}_h)$ 的记号冲突：按后者 $\bm{H}_h$ 的维度为 $N\times D_v$，不能与 $\bm{X}$ 相乘。按\eqref{align:ch12-单头注意力}展开即得\eqref{align:ch12-多头求和}，其中与 $\bm{X}$ 相乘的是 $\bm{A}_h$。
+\eqref{align:ch12-多头求和}中与 $\bm{X}$ 相乘的是第 $h$ 个头的注意力权重矩阵 $\bm{A}_h$，而不是头输出 $\bm{H}_h$；后者是 $N\times D_v$ 矩阵，不能与 $\bm{X}$ 相乘。按\eqref{align:ch12-单头注意力}展开即得\eqref{align:ch12-多头求和}。
 \end{remark}
 
 \begin{exercise}[$\star\star$]\label{exercise:ch12-06}
@@ -79,7 +75,7 @@ a_{nm}\leqslant1,\qquad \text{其中 }n=1,\cdots,N.
 \end{exercise}
 
 \begin{exercise}[$\star$]\label{exercise:ch12-11}
-考虑词袋模型[\eqref{align:ch12-词袋模型}]，其中每个组件分布 $p(x_n)$ 都是由所有词共享的通用概率表给出的。证明在给定向量训练集的情况下，最大似然解是由一个表格给出的，该表格中的条目是每个词在训练集中出现的次数。
+考虑词袋模型[\eqref{align:ch12-词袋模型}]，其中每个组件分布 $p(x_n)$ 都是由所有词共享的通用概率表给出的。证明在给定训练集的情况下，最大似然解由一张概率表给出，表中每个词的条目等于该词在训练集中的出现次数除以训练集的 token 总数。
 \end{exercise}
 
 \begin{exercise}[$\star$]\label{exercise:ch12-12}
@@ -100,20 +96,16 @@ p\left(x_n\mid x_{n-L+1},\cdots,x_{n-1}\right)=\frac{p_L\left(x_{n-L+1},\cdots,x
 \end{exercise}
 
 \begin{exercise}[$\star\star$]\label{exercise:ch12-15}
-考虑一个由两个 token $y_1$ 和 $y_2$ 组成的序列，其中的每个 token 都可以有 $A$ 和 $B$ 两种状态。联合概率分布 $p(y_1,y_2)$ 如下表所示。
+考虑一个由两个 token $y_1$ 和 $y_2$ 组成的序列，其中每个 token 都可以取 $A$ 和 $B$ 两种状态。联合概率分布 $p(y_1,y_2)$ 如下表所示。
 \begin{center}
 \begin{tabular}{c|cc}
  & $y_1=A$ & $y_1=B$\\\hline
-$y_2=A$ & $0.0$ & $0.4$\\
-$y_2=B$ & $0.1$ & $0.25$
+$y_2=A$ & $0.30$ & $0.05$\\
+$y_2=B$ & $0.25$ & $0.40$
 \end{tabular}
 \end{center}
-原书称最可能序列是 $y_1=B,y_2=B$，概率为 $0.4$。利用概率的加和法则与乘积法则，写出边缘分布 $p(y_1)$ 和条件分布 $p(y_2\mid y_1)$ 的值。证明若先最大化 $p(y_1)$ 而得出一个值 $y_1^{*}$，再最大化 $p(y_2\mid y_1^{*})$，则所得序列将与总体最可能序列不同。求该序列的概率。
+验证最可能序列是 $y_1=B,y_2=B$，概率为 $0.4$。利用概率的加和法则与乘积法则，写出边缘分布 $p(y_1)$ 和条件分布 $p(y_2\mid y_1)$ 的值。证明若先最大化 $p(y_1)$ 而得出一个值 $y_1^{*}$，再最大化 $p(y_2\mid y_1^{*})$，则所得序列将与总体最可能序列不同。求该序列的概率。
 \end{exercise}
-
-\begin{remark}\label{remark:ch12-习题12-15}
-按表中印出的数值，$0.4$ 位于 $(y_1,y_2)=(B,A)$，且四项之和为 $0.75$；原书此处表格与关于最可能序列的陈述不一致，故本题的数值结论无法按原表核对。\cref{proposition:ch12-贪婪非最优}给出了一个各项和为 $1$ 的同类反例。
-\end{remark}
 
 \begin{exercise}[$\star$]\label{exercise:ch12-16}
 BERT-Large 模型（Devlin et al., 2018）的最大输入长度为 $512$ 个 token，每个 token 的维度 $D=1024$，取自 $30\,000$ 个词汇。该模型有 $24$ 个 Transformer 层，每个 Transformer 层有 $16$ 个自注意力头，且 $D_q=D_k=D_v=64$；多层感知机（前馈网络）有两层，隐层有 $4096$ 个节点。证明 BERT 编码器型 Transformer 语言模型中的参数总数约为 $3.4$ 亿。

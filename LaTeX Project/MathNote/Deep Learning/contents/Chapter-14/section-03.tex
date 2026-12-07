@@ -4,24 +4,21 @@
 
 \begin{document}
 
-\section{郎之万采样}\label{section:ch14-langevin采样}
+\section{朗之万采样}\label{section:ch14-langevin采样}
 
-朗之万采样（Langevin sampling）利用概率密度关于数据向量的梯度生成样本，不使用 Metropolis 接受准则；算法必须仔细设计以保证结果样本的分布正确。朗之万采样在基于能量的模型中起重要作用。
+Metropolis--Hastings 算法用提议分布生成候选样本的马尔可夫链，并按\eqref{align:ch14-mh接受概率}接受或拒绝它们。这可能相对低效：提议分布通常是一个简单且固定的分布，可以在数据空间的任何方向生成更新，从而导致随机游走行为。
 
-\begin{remark}
-原书提到的哈密顿蒙特卡洛（Hamiltonian Monte Carlo），也称混合蒙特卡洛（hybrid Monte Carlo），是一类利用梯度信息并仍使用 Metropolis 接受准则的采样方法（Duane et al., 1987; Bishop, 2006）；本节不展开该方法。
-\end{remark}
+训练神经网络时，利用对数似然关于可学习参数的梯度来最大化似然函数非常有效。类似地，可以引入利用概率密度关于数据向量的梯度的马尔可夫链采样算法，使链优先向概率较大的区域移动。哈密顿蒙特卡洛（Hamiltonian Monte Carlo）采样，也称混合蒙特卡洛（hybrid Monte Carlo）采样，是这类方法中使用 Metropolis 接受准则的一种（Duane et al., 1987; Bishop, 2006）。
+
+朗之万采样（Langevin sampling）同样利用概率密度关于数据向量的梯度，但不使用 Metropolis 接受准则；算法必须仔细设计以保证结果样本的分布正确。朗之万采样在基于能量函数的机器学习模型中起重要作用。
 
 \subsection{基于能量的模型}\label{subsection:ch14-基于能量的模型}
 
-许多生成式模型表示为条件概率分布 $p(\bm{x}\mid\bm{w})$，其中 $\bm{x}$ 为数据向量，$\bm{w}$ 为可学习参数向量；模型通过最大化训练集上的似然函数训练。为表示有效的概率分布，模型必须满足
+许多生成式模型表示为条件概率分布 $p(\bm{x}\mid\bm{w})$，其中 $\bm{x}$ 为数据向量，$\bm{w}$ 为可学习参数向量；模型通过最大化训练集上对应的似然函数训练。为表示有效的概率分布，模型必须满足
 \begin{align}
 \int p(\bm{x}\mid\bm{w})\,\mathrm{d}\bm{x}=1.\label{align:ch14-归一化}
 \end{align}
-
-\begin{remark}
-原书式 (14.49) 在积分中多写了一个因子 $p(\bm{x})$；归一化要求针对条件密度 $p(\bm{x}\mid\bm{w})$ 本身，应按\eqref{align:ch14-归一化}理解。
-\end{remark}
+这样的归一化要求大大限制了适用模型的形式。不考虑归一化约束时，可以考虑更广泛的一类模型，称为基于能量的模型（LeCun et al., 2006）：设 $E(\bm{x},\bm{w})$ 为能量函数，它是其参数的实值函数，没有其他约束。指数 $\exp\left\{-E(\bm{x},\bm{w})\right\}$ 非负，可看作 $\bm{x}$ 上的未归一化概率分布；用下式定义的配分函数即可得到归一化分布。
 
 \begin{definition}[基于能量的模型]\label{definition:ch14-基于能量的模型}
 设 $E:\mathbb{R}^{D}\times\mathbb{R}^{P}\to\mathbb{R}$ 为实值函数，称为\textbf{能量函数}，$\bm{x}\in\mathbb{R}^{D}$ 为数据向量，$\bm{w}\in\mathbb{R}^{P}$ 为参数向量。若
@@ -36,7 +33,7 @@ p(\bm{x}\mid\bm{w}):=\frac{1}{Z(\bm{w})}\exp\left\{-E(\bm{x},\bm{w})\right\}\lab
 \end{definition}
 
 \begin{remark}
-指数中的负号只是惯例：能量值越高，对应的概率密度越低。
+$\exp\left\{-E(\bm{x},\bm{w})\right\}$ 非负，故可看作 $\bm{x}$ 上的未归一化分布；$Z(\bm{w})$ 把它归一化。指数中的负号只是惯例：能量值越高，对应的概率密度越低。能量函数通常用深度神经网络建模：输入为 $\bm{x}$，标量输出为 $E(\bm{x},\bm{w})$，$\bm{w}$ 表示网络中权重与偏置的集合。
 \end{remark}
 
 \begin{proposition}[基于能量模型的归一化]\label{proposition:ch14-EBM归一化}
@@ -63,10 +60,14 @@ p(\bm{x}\mid\bm{w}):=\frac{1}{Z(\bm{w})}\exp\left\{-E(\bm{x},\bm{w})\right\}\lab
 \end{proof}
 
 \begin{remark}
-配分函数 $Z(\bm{w})$ 依赖 $\bm{w}$，且对一般能量函数需要对整个 $\bm{x}$ 空间积分（离散情形为求和），计算不可行；“基于能量的模型”即指这种积分难以处理的模型。概率模型可以视为基于能量的模型的特例，故本书讨论的许多模型都属于此类。基于能量的模型的优点是无需归一化即具有灵活性，缺点是由归一化常数未知而较难训练。
+配分函数 $Z(\bm{w})$ 依赖 $\bm{w}$，且对一般能量函数需要对整个 $\bm{x}$ 空间积分（离散情形为求和），计算不可行；“基于能量的模型”即指这种积分难以处理的模型。概率模型都可以视为基于能量的模型的特例，故许多常用模型都属于此类。基于能量的模型的优点是无需归一化即具有灵活性；缺点是由归一化常数未知而较难训练。
 \end{remark}
 
 \subsection{最大化似然}\label{subsection:ch14-最大化似然}
+
+训练基于能量的模型的近似方法无须计算配分函数（Song and Kingma, 2021）。本小节讨论基于马尔可夫链蒙特卡洛采样的方法；另一类方法是分数匹配，在第 20 章讨论扩散模型时会用到。
+
+由于存在未知的配分函数 $Z(\bm{w})$，似然函数不能显式求值；但可以利用蒙特卡洛采样方法计算对数似然关于模型参数的梯度。一旦以任何方式训练好基于能量的模型，就可以用采样方法从模型中抽取样本。
 
 记数据分布为 $p_{D}(\bm{x})$，模型分布为 $p_{M}(\bm{x}):=p(\bm{x}\mid\bm{w})$。对单个数据点 $\bm{x}$，由\eqref{align:ch14-ebm}，
 \begin{align}
@@ -127,14 +128,10 @@ $\nabla_{\bm{w}}\ln Z(\bm{w})$ 不依赖 $\bm{x}$，故 $\mathbb{E}_{p_{D}}\left
 \end{proof}
 
 \begin{remark}
-原书未列出上述命题所需的可积性与积分号下求导条件；本稿把这些条件写入\cref{proposition:ch14-EBM单点梯度}至\cref{proposition:ch14-对比散度梯度}的假设，以保证等式成立。
+\eqref{align:ch14-对比散度梯度}右端两项符号相反。第一项降低数据点 $\bm{x}\sim p_{D}$ 处的能量，从而提高数据点处的模型密度；第二项提高模型样本 $\bm{x}\sim p_{M}$ 处的能量，从而降低模型自身样本处的密度。在模型密度超过训练数据密度的区域，净效果是增加能量、降低概率密度；在训练数据密度超过模型密度的区域，净效果是降低能量、增大概率密度。两项一起把概率密度从数据密度低的区域移向数据密度高的区域；当模型分布与数据分布匹配时，两项在幅度上相等，\eqref{align:ch14-对比散度梯度}左端的梯度为零。
 \end{remark}
 
-\begin{remark}
-\eqref{align:ch14-对比散度梯度}右端两项符号相反。第一项降低数据点 $\bm{x}\sim p_{D}$ 处的能量，从而提高数据点处的模型密度；第二项提高模型样本 $\bm{x}\sim p_{M}$ 处的能量，从而降低模型自身样本处的密度。净效果是把概率密度从数据密度低的区域移向数据密度高的区域；当模型分布与数据分布匹配时两项幅度相等，\eqref{align:ch14-对比散度梯度}左端的梯度为零。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.72\textwidth]{ch14-fig14.13-energy.png}
 \caption{通过最大化似然训练基于能量的模型：能量函数 $E(x,w)$（绿色）、模型分布 $p_{M}(x)$ 与数据分布 $p_{D}(x)$；按\eqref{align:ch14-对比散度梯度}，模型样本（蓝点）处的能量被推高，数据样本（红点）处的能量被拉低。}\label{figure:ch14-能量模型训练}
@@ -160,6 +157,8 @@ $\nabla_{\bm{w}}\ln Z(\bm{w})$ 不依赖 $\bm{x}$，故 $\mathbb{E}_{p_{D}}\left
 对\eqref{align:ch14-ebm}取对数：$\ln p(\bm{x}\mid\bm{w})=-E(\bm{x},\bm{w})-\ln Z(\bm{w})$。$Z(\bm{w})$ 不依赖 $\bm{x}$，故 $\nabla_{\bm{x}}\ln Z(\bm{w})=0$，于是 $\nabla_{\bm{x}}\ln p(\bm{x}\mid\bm{w})=-\nabla_{\bm{x}}E(\bm{x},\bm{w})$，即\eqref{align:ch14-得分能量}。
 \end{proof}
 
+式\eqref{align:ch14-对比散度梯度}右端第二项需要从模型分布抽取样本，而相应的配分函数难以处理，这可以用马尔可夫链蒙特卡洛采样完成。另一种常用的采样方法是随机梯度朗之万动力学（stochastic gradient Langevin dynamics），简称朗之万采样（Parisi, 1981; Welling and Teh, 2011）；它仅通过得分函数依赖于分布 $p(\bm{x}\mid\bm{w})$。由\eqref{align:ch14-得分能量}，得分函数不显含配分函数。
+
 \begin{definition}[朗之万动力学]\label{definition:ch14-朗之万动力学}
 设 $p$ 为 $\mathbb{R}^{D}$ 上的正密度，$\ln p$ 可微，$\bm{W}_{t}$ 为标准布朗运动，$\bm{X}_{0}$ 为与 $\bm{W}$ 独立的初值。称随机微分方程
 \begin{align}
@@ -175,6 +174,10 @@ $\nabla_{\bm{w}}\ln Z(\bm{w})$ 不依赖 $\bm{x}$，故 $\mathbb{E}_{p_{D}}\left
 \end{align}
 为\textbf{朗之万采样}（Langevin sampling）。若\eqref{align:ch14-langevin更新}中的 $\nabla_{\bm{x}}\ln p$ 替换为基于小批量数据的随机估计，则称为\textbf{随机梯度朗之万动力学}。
 \end{definition}
+
+\begin{remark}
+从先验分布抽取初始值 $\bm{x}^{(0)}$ 后，\eqref{align:ch14-langevin更新}的每次迭代先沿对数似然的梯度方向迈出一步，再添加高斯噪声；参数 $\eta$ 控制步长的大小。
+\end{remark}
 
 \needspace{13\baselineskip}
 \begin{quote}
@@ -206,8 +209,10 @@ $\bm{x}\leftarrow\bm{x}^{(0)}$\\
 \end{proof}
 
 \begin{remark}
-原书称 $\eta\to0$、$T\to\infty$ 时 $\bm{x}^{(T)}$“是从分布 $p(\bm{x})$ 中独立抽取的样本”。严格地说，\cref{proposition:ch14-朗之万平稳分布}只给出分布收敛；相邻样本来自同一条马尔可夫链，彼此不独立。此外，$\eta>0$ 固定时离散链的不变分布一般与 $p$ 相差 $O(\eta)$，故 $\eta$ 需取小。\eqref{align:ch14-langevin更新}中 $\sqrt{2\eta}$ 的系数对应单位温度的朗之万扩散。
+当 $\eta\to0$、$T\to\infty$ 且 $\eta T\to\infty$ 时，$\bm{x}^{(T)}$ 的分布弱收敛到 $p(\bm{x})$（\cref{proposition:ch14-朗之万平稳分布}）；这是分布收敛，不意味着相邻样本相互独立：相邻样本来自同一条马尔可夫链，彼此相关，要得到近似独立的样本需对序列作子采样。此外，$\eta>0$ 固定时离散链的不变分布一般与 $p$ 相差 $O(\eta)$，故 $\eta$ 需取足够小。\eqref{align:ch14-langevin更新}中 $\sqrt{2\eta}$ 的系数对应单位温度的朗之万扩散。
 \end{remark}
+
+对任何给定的 $\bm{x}$，梯度 $\nabla_{\bm{w}}E(\bm{x},\bm{w})$ 可以用自动微分计算。\eqref{align:ch14-对比散度梯度}右端第一项的期望用训练集估计，第二项的期望用模型分布 $p_{M}$ 的样本估计。
 
 \begin{proposition}[梯度两项的样本估计]\label{proposition:ch14-梯度样本估计}
 设 $\bm{x}_{1},\cdots,\bm{x}_{N}$ 独立同分布于 $p_{D}$，$\bm{x}_{1}',\cdots,\bm{x}_{M}'$ 独立同分布于 $p_{M}$，$\nabla_{\bm{w}}E(\cdot,\bm{w})$ 关于相应分布可积。则
@@ -226,7 +231,7 @@ $\bm{x}\leftarrow\bm{x}^{(0)}$\\
 \end{definition}
 
 \begin{remark}
-链运行足够多步时，终态近似为模型分布的无偏样本；对比散度只运行少数步，计算成本低，但所得样本有偏且靠近数据流形。因此梯度下降只在数据流形邻域内塑造能量曲面与概率密度。原书指出，这对分类等任务可能有效，但对学习生成式模型效果较差。
+链运行足够多步时，终态近似为模型分布的无偏样本，但计算成本高。对比散度只运行少数步，计算成本低，所得样本远非无偏且靠近数据流形；因此梯度下降只在数据流形邻域内塑造能量曲面，从而塑造概率密度。这种只在数据流形附近塑造能量曲面的做法对分类等任务可能有效，但对学习生成式模型效果较差。
 \end{remark}
 
 \end{document}

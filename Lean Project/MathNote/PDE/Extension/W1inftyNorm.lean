@@ -9,7 +9,7 @@ import MathNote.PDE.Extension.Extension
 > `U` 有界开、`u` 在 `U` 上 `L`-Lipschitz、`u ∈ W^{1,∞}(U)`
 > ⟹ `‖Dᵢu‖_{L^∞(U)} ≤ L`（逐分量）。
 
-`Extension.W1infty_iff_lipschitz_norm` 的证明内部已经用
+`Extension.memWkpOn_of_locallyLip` 的证明内部已经用
 `norm_fderiv_le_of_lip'`（「`C`-Lipschitz 的邻域 ⟹ `‖fderiv f x₀‖ ≤ C`」）
 得到 `‖fderiv u x‖ ≤ C`，但它被埋在 `MemWkpOn ⊤ 1 U u` 的证明里、且用的是
 逐点变化（来自 `LocallyLip`）的常数。本文件把这条估计暴露成独立结论：
@@ -71,7 +71,7 @@ theorem eLpNorm_fderiv_le_of_lipschitzOn {U : Set (EuclideanSpace ℝ (Fin n))} 
 则 `u ∈ W^{1,∞}(U)`，且每个一阶弱导数 `Dᵢu = ∂ᵢu`（实现为
 `x ↦ (fderiv u x) eᵢ`）满足 `‖Dᵢu‖_{L^∞(U)} ≤ L`。
 
-前半是 `Extension.W1infty_iff_lipschitz_norm`（`\label{corollary:ch05-Lipschitz-W1infty}`
+前半是 `Extension.memWkpOn_of_locallyLip`（`\label{corollary:ch05-Lipschitz-W1infty}`
 的归属部分），后半是本文件的 `eLpNorm_fderiv_le_of_lipschitzOn`。 -/
 theorem memWkpOn_one_and_eLpNorm_fderiv_le_of_lipschitzOn [NeZero n]
     {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U) (hUb : Bornology.IsBounded U)
@@ -84,7 +84,7 @@ theorem memWkpOn_one_and_eLpNorm_fderiv_le_of_lipschitzOn [NeZero n]
       ∀ i : Fin n,
         eLpNorm (fun x => (fderiv ℝ u x) (EuclideanSpace.single i 1)) ⊤ (volume.restrict U)
           ≤ ENNReal.ofReal L :=
-  ⟨W1infty_iff_lipschitz_norm hUo hUb hC1 hu hlip,
+  ⟨memWkpOn_of_locallyLip hUo hUb hC1 hu hlip,
     fun i => eLpNorm_fderiv_le_of_lipschitzOn hUo hL hlipU i⟩
 
 end LeanProject.PDE

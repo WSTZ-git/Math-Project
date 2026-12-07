@@ -31,14 +31,14 @@
 | 13 | `theorem:ch05-差商弱导数`（§4 L399） | **B** | `memW1p_of_diffQuot_bounded`（`DifferenceQuotient/DifferenceQuotientW1p.lean:322`） | 保留修正；原全局 `HasWeakDeriv` 结论为假（反例见 §3.13）；仍缺 (i) 的定量估计 |
 | 14 | `proposition:ch05-平直边界附近的切向差商估计`（§4 L749） | **C** | `tangential_diffQuot_estimate`（`DifferenceQuotient/DifferenceQuotient.lean:1287`） | 未补；Lean 版把要证的 `L^p` 估计换成了假设，见 §4.14 |
 | 15 | `theorem:ch05-W1infty局部刻画`（§4 L918） | **C（部分）** | `W1infty_iff_lipschitzOn`（`DifferenceQuotient/DifferenceQuotient.lean:1840`，只有 (1)） | 部分；(2) 的局部层版本 `extMemWkpOnLoc_exists_lipschitzOn_rep`（`WeakDeriv/LipschitzOnRep.lean:203`）已有 |
-| 16 | `corollary:ch05-Lipschitz-W1infty`（§4 L1010） | **C** | `hasWeakDeriv_of_lipschitzOn`（`:1821`）、`W1infty_iff_lipschitz_norm`（`Extension/Extension.lean:1604`） | 未补；缺精确范数界 `‖Df‖_{L∞(U)} ≤ L` 与「`U` 上 Lipschitz」的表述 |
-| 17 | `corollary:ch05-Wkinfty代表元`（§4 L1107） | **C（部分）** | `Wkinfty_iff_ck_lipschitz`（`Extension/Extension.lean:1708`，只有 `⟸`） | 部分；`⟹` 的局部层版本 `extMemWkpOnLoc_exists_iterDeriv_locallyLipschitzOn`（`WeakDeriv/CkLipschitzRep.lean:167`）已有；范数等价未组装 |
+| 16 | `corollary:ch05-Lipschitz-W1infty`（§4 L1010） | **C** | `hasWeakDeriv_of_lipschitzOn`（`:1821`）、`memWkpOn_of_locallyLip`（`Extension/Extension.lean:1604`） | 未补；缺精确范数界 `‖Df‖_{L∞(U)} ≤ L` 与「`U` 上 Lipschitz」的表述 |
+| 17 | `corollary:ch05-Wkinfty代表元`（§4 L1107） | **C（部分）** | `memWkpOn_of_ck_lipschitz`（`Extension/Extension.lean:1708`，只有 `⟸`） | 部分；`⟹` 的局部层版本 `extMemWkpOnLoc_exists_iterDeriv_locallyLipschitzOn`（`WeakDeriv/CkLipschitzRep.lean:167`）已有；范数等价未组装 |
 | 18 | `lemma:ch05-片状Wkp`（§4 L1406） | **C（严重）** | `memWkpOn_patch`（`Extension/Extension.lean:135`） | 未补；现陈述只是把全局 `W^{k,p}(ℝⁿ)` 限制到 `U`/`Uᶜ`，见 §4.18 |
 | 19 | `lemma:ch05-高阶反射`（§4 L1941） | **C（部分）** | `exists_reflectHalfSpace_memWkp`（`Extension/Extension.lean:3072`）、`exists_reflectCoeff`（`:183`） | 部分；`W^{k,p}` 部分已证，缺 `C^{k-1}` 正则性、范数估计、系数唯一性 |
 | 20 | `lemma:ch05-边界拉直覆盖`（§4 L2144） | **C（部分）** | `exists_boundaryFlatteningCover`（`Extension/Extension.lean:974`）、`ext_exists_boundaryFlatteningCover_data`（`:4192`） | 部分；缺内部片 `W_0`、目标球、`|det DΦ_i| = 1`、`Φ_i(W_i∩∂U)=B^0` |
 | 21 | `theorem:ch05-扩张定理`（§4 L2508） | **D（部分）** | `extension_exists`（`Extension/ExtensionExists.lean:414`，`k=1`、存在性、无范数估计、无支撑控制） | 未补齐；详见 §4.21 |
-| 22 | `theorem:ch05-W1infty刻画`（§4 L2918） | **C** | `W1infty_iff_lipschitz_norm`（`Extension/Extension.lean:1604`，只有 `⟸`） | 未补；`⟹`（代表元 + 范数等价）可用局部层代表元定理组装，见 §4.22 |
-| 23 | `corollary:ch05-Wkinfty刻画`（§4 L3078） | **C** | `Wkinfty_iff_ck_lipschitz`（`Extension/Extension.lean:1708`，只有 `⟸`） | 同上（§4.23） |
+| 22 | `theorem:ch05-W1infty刻画`（§4 L2918） | **C** | `memWkpOn_of_locallyLip`（`Extension/Extension.lean:1604`，只有 `⟸`） | 未补；`⟹`（代表元 + 范数等价）可用局部层代表元定理组装，见 §4.22 |
+| 23 | `corollary:ch05-Wkinfty刻画`（§4 L3078） | **C** | `memWkpOn_of_ck_lipschitz`（`Extension/Extension.lean:1708`，只有 `⟸`） | 同上（§4.23） |
 
 统计（补齐前）：A 4 条（1、2、9、12），B 2 条（4、13），C 14 条（5、6、7、10、11、14–20、22、23），D 3 条（3、8、21）。
 补齐后：A 8 条（1、2、5、6、9、10、11、12），B 2 条，C 10 条，D 3 条。
@@ -93,8 +93,8 @@
 函数都不满足恒等式。加上 `hout : ∀ x ∉ U, u x = 0` 仍不够（`δ` 项来自界面，而非 `U` 外的值）。
 修正：检验函数限制为 `TestFunction U`（Evans 的 `u ∈ W^{1,p}(V)`、`V ⋐ U` 形式），`1 < p`（`p = 1` 时 Evans 亦注明断言 (ii) 不成立）。
 
-（另两条"原 Lean 陈述为假"的记录已并入 C 类说明：`W1infty_iff_lipschitz_norm` 与
-`Wkinfty_iff_ck_lipschitz` 的 `↔`。它们的反例是：单点指示函数 `1_{x₀} =ᵐ 0` 使 `MemWkpOn ⊤ 1 U u`
+（另两条"原 Lean 陈述为假"的记录已并入 C 类说明：`memWkpOn_of_locallyLip` 与
+`memWkpOn_of_ck_lipschitz` 的 `↔`。它们的反例是：单点指示函数 `1_{x₀} =ᵐ 0` 使 `MemWkpOn ⊤ 1 U u`
 成立但不局部 Lipschitz；以及 `k = 0`、`u x = 1/x`、`u = 1_{[2,3]}`、`v ≡ 0`、`U = ball 0 1`
 （右端 `a.e.` 太弱）。但 Evans 的 `(2)` 本是**代表元**陈述、为真，故相对 LaTeX 判 C 而非 B。）
 
@@ -150,7 +150,7 @@ Lean `tangential_diffQuot_estimate` 的实际陈述：**假设**差商在 `U` �
 ### 4.16 `corollary:ch05-Lipschitz-W1infty`（C）
 缺失件：`f : U → ℝ` 在 `U` 上 Lipschitz（常数 `L`）⟹ `f ∈ W^{1,∞}(U)`、`‖Df‖_{L∞(U)} ≤ L`。
 已有：`hasWeakDeriv_of_lipschitzOn`（全局局部 Lipschitz ⟹ 各方向弱导数存在）、
-`W1infty_iff_lipschitz_norm`（全局局部 Lipschitz ⟹ `MemWkpOn ⊤ 1 U`，但 `L^∞` 界来自局部 Lipschitz 常数，不是 `L`）。
+`memWkpOn_of_locallyLip`（全局局部 Lipschitz ⟹ `MemWkpOn ⊤ 1 U`，但 `L^∞` 界来自局部 Lipschitz 常数，不是 `L`）。
 缺口：(a) 把 `U` 上的 Lipschitz 函数延拓为全空间局部 Lipschitz（McShane/Kirszbraun；
 Mathlib 有 `LipschitzOnWith.extend` 之类，需核名），或用 `U` 上的差商直接证弱导数；
 (b) 精确常数 `‖Df‖_{L∞(U)} ≤ L`（由差商逐点界 + a.e. 唯一性）。
@@ -158,7 +158,7 @@ Mathlib 有 `LipschitzOnWith.extend` 之类，需核名），或用 `U` 上的�
 ### 4.17 / 4.23 `corollary:ch05-Wkinfty代表元` / `corollary:ch05-Wkinfty刻画`（C）
 缺失件：`u ∈ W^{k,∞}(U) ⟺ u` 有代表元 `ũ ∈ C^{k-1,1}(U̅)`，且
 `C^{-1}‖ũ‖_{C^{k-1,1}} ≤ ‖u‖_{W^{k,∞}} ≤ C‖ũ‖_{C^{k-1,1}}`（`U` 凸开，或 `U` 有界开、`∂U ∈ C¹`）。
-已有：`Wkinfty_iff_ck_lipschitz`（`⟸`，全空间 a.e. 版）；`⟹` 的局部层版本
+已有：`memWkpOn_of_ck_lipschitz`（`⟸`，全空间 a.e. 版）；`⟹` 的局部层版本
 `extMemWkpOnLoc_exists_iterDeriv_locallyLipschitzOn`（`WeakDeriv/CkLipschitzRep.lean:167`）。
 缺口：层桥（`MemWkpOn → extMemWkpOnLoc`）、代表元在 `U̅` 上的连续性（需凸性或 `C¹` 边界的延拓）、
 以及 `WkinftyNorm.lean` 中已定义的 `cLipNorm` 的双侧不等式组装（该文件只定义了范数与常数，未证等价）。
@@ -234,7 +234,7 @@ LaTeX：`k ≥ 1`、`1 ≤ p ≤ ∞`、`U` 有界开、`∂U ∈ C^k`、`U ⋐ 
 ### 4.22 `theorem:ch05-W1infty刻画`（C）
 LaTeX：`U` 有界开、`∂U ∈ C¹` ⟹ `W^{1,∞}(U) ∋ u ↦ ũ ∈ C^{0,1}(U̅)` 是线性双射，
 且 `C^{-1}‖ũ‖_{C^{0,1}} ≤ ‖u‖_{W^{1,∞}} ≤ C‖ũ‖_{C^{0,1}}`。
-已有：`⟸`（`W1infty_iff_lipschitz_norm`）；`⟹` 的局部层版本（`extMemWkpOnLoc_exists_lipschitzOn_rep`）。
+已有：`⟸`（`memWkpOn_of_locallyLip`）；`⟹` 的局部层版本（`extMemWkpOnLoc_exists_lipschitzOn_rep`）。
 缺口：(a) 层桥；(b) 代表元在 `U̅` 上的连续性（需 `∂U ∈ C¹` + 延拓；`U` 有界时由 `ext_extension_exists_*`
 只能给 `k = 1`、`p < ∞`）；(c) 双侧范数不等式的组装（`‖u‖_{W^{1,∞}}` 是 `wkpENorm` 的 `⊤` 情形，
 `‖ũ‖_{C^{0,1}}` 是 `cLipNorm 1 U`，见 `WeakDeriv/WkinftyNorm.lean:74/87`）。

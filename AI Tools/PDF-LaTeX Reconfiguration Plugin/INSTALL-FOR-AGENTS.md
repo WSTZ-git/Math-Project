@@ -78,7 +78,7 @@ plugin_manager action=remove_bundle target=@local/dsh-pdf-latex-rebuild
    ```
 
 5. 资产一致：`<包目录>/engine/check.py` 与 `<包目录>/plugin/assets/check.py` 的 SHA-256 相同。
-6. 记号规则已生效：`<包目录>/plugin/skills/pdf-latex-rebuild/SKILL.md` 中应出现「定义关系用 :=」，并且不再出现「定义关系 := 用 \triangleq」的旧规则。
+6. 记号规则已生效：`<包目录>/plugin/skills/pdf-latex-rebuild/SKILL.md` 中应出现「定义关系用 :=」，并且不再出现「定义关系 := 用 :=」的旧规则。
 7. 校验全部文件（可选，Linux）：
 
    ```bash

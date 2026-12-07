@@ -18,8 +18,10 @@ import MathNote.PDE.Tools.ScalarChain
 * `reflectHalfSpace`：半空间上的高阶反射（`lemma:ch05-高阶反射`）
 * `exists_boundaryFlatteningCover`：边界拉直覆盖（`lemma:ch05-边界拉直覆盖`）
 * `extension_exists`：**扩张定理**（`theorem:ch05-扩张定理`）
-* `W1infty_iff_lipschitz_norm`：`W^{1,∞}` 的刻画与范数等价
-* `Wkinfty_iff_ck_lipschitz`：`W^{k,∞}` 的 `C^{k-1,1}` 刻画
+* `memWkpOn_of_locallyLip`：全空间局部 Lipschitz ⟹ `W^{1,∞}(U)`（**只证 `⟸`**；双向版见
+  `Ch05/S04ac_WkinfIff.lean` 的 `W1infty_iff_cLipNorm_rep_norm`）
+* `memWkpOn_of_ck_lipschitz`：全空间 `C^{k-1,1}` 代表元 ⟹ `W^{k,∞}(U)`（**只证 `⟸`**；双向版见
+  `Ch05/S04ad_ACL.lean` 的 `Wkinfty_iff_cLipNorm_rep`）
 
 ## 声明清单与状态（本轮）
 
@@ -33,7 +35,7 @@ import MathNote.PDE.Tools.ScalarChain
 | `ext_hasWeakDeriv_mul_of_local` | **已证**：截断升级（局部恒等式 ⟹ `θ·w` 的全空间弱导数） |
 | `ext_hasWeakDeriv_mul_comp_of_contDiffOn` | **已证**：`v` 为 `C¹` 时 `θ·(v∘Φ)` 的全局弱导数 |
 | `ext_memWkpOn_comp_of_contDiff` | **已证**：整体 `C¹` 数据下 `v∘Φ ∈ W^{1,p}(Ω)` 的 `MemWkpOn` 形式（`k = 1`） |
-| `W1infty_iff_lipschitz_norm` | **已证（⟸ 方向）**；`↔` 的 `⟹` 为假（见其文档） |
+| `memWkpOn_of_locallyLip` | **已证（只证 `⟸` 方向）**；反向 `MemWkpOn ⟹ LocallyLip` 按字面为假（单点指示函数，见其文档）；双向版见 `Ch05/S04ac_WkinfIff.lean` 的 `W1infty_iff_cLipNorm_rep_norm` |
 | `exists_reflectCoeff` | **已证**：Vandermonde 方程组 `∑_j c_j (j+1)^{-l} = (-1)^l` 可解 |
 | `hasWeakDeriv_piecewise` | **已证**：分片 `C¹` + 界面连续 ⟹ 弱导数 = 分片经典导数（跳跃项抵消，`m = 0`） |
 | `memWkpOn_of_hasWeakDeriv` | **已证**：候选导数族的逐方向弱导数 ⟹ `W^{k,p}`（多重指标归纳组装） |
@@ -43,14 +45,14 @@ import MathNote.PDE.Tools.ScalarChain
 | `ext_memWkpOn_truncation` | **已证**（组装第 4 步）：`tsupport θ ⊆ U` 时 `θ·u ∈ W^{1,p}(ℝⁿ)`（零延拓），含 `ext_eLpNorm_eq_restrict_of_tsupport_subset` / `ext_memLp_...` / `ext_integrable_...` / `ext_memLp_mul_of_abs_le` / `ext_tsupport_add_subset` |
 | `ext_memWkpOn_comp_of_memWkp` | **已证（组装第 (i) 块）**：`C¹` 微分同胚下的局部不变性 `u ∈ W^{1,p}(Ω) ⟹ θ·(u∘Φ) ∈ W^{1,p}(ℝⁿ)`（`tsupport θ ⊆ Φ.source ∩ Φ⁻¹'Ω`）；经 `Φ.restr` 把卡的 target 缩进 `Ω`，复用 `ext_hasWeakDeriv_mul_comp_of_memWkp`，`Lᵖ` 部分用换元估计 `ext_eLpNorm_comp_le` |
 | `ext_exists_partitionOfUnity_compact` | **已证（组装第 (iii) 块）**：从属于有限开覆盖的光滑单位分解（`Fin N` 指标、`tsupport (θ k) ⊆ W (j k)`、`∑ θ k = 1` 于紧集上） |
-| `extension_exists` | `sorry`（`k ≥ 2` 与 `p = ⊤` 仍缺）。`k = 1`、`p ≠ ⊤` 的三块中**(i) 微分同胚不变性**（`ext_memWkpOn_comp_of_memWkp`）与 **(iii) 单位分解**（`ext_exists_partitionOfUnity_compact`）**已证**；**(ii) 局部反射**未完成，阻塞是**形式问题**：`MemWkpOn` 用全空间弱导数，无法表达「拉平后的半空间片」，需先引入「开集上的局部弱导数」层（详见其文档末尾「第三轮」） |
+| `extension_exists` | **已证**（`ExtensionExists.lean`：`k = 1`、存在性形式、`p ≠ ⊤`）。完整体（一般 `k`、`p = ⊤`、范数界）见 `Ch05/S04af_ExtConj.lean` 的 `theorem_ch05_extension_conj`；逐条核验见 `Ch05/ENV_AUDIT.md` §4 |
 | `memWkpOn_of_null_diff` | **已证**：`W^{k,p}` 沿零测差集搬到更大的集合 |
 | `ext_extension_exists_zero` | **已证**：`k = 0`、任意可测 `U` 的全局扩张存在（零延拓） |
 | `ext_extension_exists_halfSpace` / `ext_extension_exists_halfSpace_open` | **已证**：半空间 / 开半空间上任意 `k ≥ 1`、任意 `p` 的全局扩张存在（不带范数估计） |
 | `ext_exists_reflectCoeff_neg` / `extShear` / `ext_iterDeriv_comp_extShear` | **已证**：反射尺度下的 Vandermonde 条件、剪切映射及其迭代导数链式法则 |
 | `ext_hasWeakDeriv_candidate` / `ext_memLp_candidate` | **已证**：候选导数族的逐方向弱导数与 `L^p` 归属 |
 | `ext_exists_reflectHalfSpace_memWkp_of_contDiff` | **已证**：`u` 光滑紧支撑时的半空间高阶反射 |
-| `Wkinfty_iff_ck_lipschitz` | **已证（⟸ 方向）**；`↔` 的 `⟹` 为假（ACL/Rademacher，见其文档） |
+| `memWkpOn_of_ck_lipschitz` | **已证（只证 `⟸` 方向）**；反向按字面为假（`MemWkpOn` 的 `L^∞` 界只在 `U` 上，见其文档）；双向版见 `Ch05/S04ad_ACL.lean` 的 `Wkinfty_iff_cLipNorm_rep` |
 | `hasWeakDerivMulti_exists_congr_ae` / `memWkpOn_congr_ae` | **已证**：全空间 a.e. 相等保持 `MemWkpOn` |
 | `ext_hasWeakDeriv_unique_ae` | **已证**：一阶弱导数相差零测集唯一 |
 | `ext_lintegral_comp_pow_le` / `ext_lintegral_comp_mul_le` | **已证**：无需被积函数可测的换元 `Lᵖ` 估计（Jacobi 行列式的界有限即可） |
@@ -1021,10 +1023,9 @@ theorem exists_boundaryFlatteningCover [NeZero n] {U : Set (EuclideanSpace ℝ (
   `v∘Φ ∈ W^{1,p}(Ω)`（弱导数即经典链式法则，只需两条 `Lᵖ` 归属）。
 
 这三步把「`v` 局部 `C¹`」时的链式法则完全归结为经典分析。一般 `v ∈ W^{1,p}`
-的情形还缺「`C^∞` 逼近 + 换元 `Lᵖ` 估计 + 极限」一步，而把 `MemWkpOn` 从截断函数
-升回 `v∘Ψ` 自身还需要把 `v∘Ψ` 在 `Ω` 外拼接成全局弱可微函数；两者的精确状态见
-`extension_exists` 文档末尾的「2026-11-27 补充」。`k ≥ 2` 还需要 `C^k` 微分同胚下
-逐阶导数的链式法则与范数控制。 -/
+的情形由 `WeakDerivOn` 的局部弱导数层处理（`Extension/ExtensionExists.lean` 的
+`ext_exists_chart_piece`），不需要把 `v∘Ψ` 在 `Ω` 外拼成全局弱可微函数；一般 `k`
+的逐阶链式法则见 `Ch05/S04af_ExtConj.lean`。 -/
 
 /-- `Φ` 在开集 `Ω` 上 `C¹`、`v` 在开集 `W` 上 `C¹`、`Φ '' Ω ⊆ W` 时，`v ∘ Φ` 在 `Ω` 上
 `C¹`。 -/
@@ -1303,8 +1304,8 @@ theorem ext_hasWeakDeriv_mul_comp_of_contDiffOn {Ω W : Set (EuclideanSpace ℝ 
 这是 `k = 1` 链式法则在「微分同胚整体 `C¹`」时的完整 `MemWkpOn` 版本：
 `v∘Φ` 全空间 `C¹`，故其经典导数就是弱导数（`hasWeakDeriv_of_contDiff_one`），
 再用 `fderiv_comp_apply` 把 `∂ᵢ(v∘Φ)` 写成 `Dv(Φx)·∂ᵢΦ(x)`。一般
-`v ∈ W^{1,p}`（仅在开集上给定）时还缺「`C^∞` 逼近 + 取极限 + 全局化」，
-见 `extension_exists` 文档末尾。 -/
+`v ∈ W^{1,p}`（仅在开集上给定）的情形由局部弱导数路线处理
+（`Extension/ExtensionExists.lean`）。 -/
 theorem ext_memWkpOn_comp_of_contDiff {v : EuclideanSpace ℝ (Fin n) → ℝ}
     {Φ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     (hv : ContDiff ℝ 1 v) (hΦ : ContDiff ℝ 1 Φ)
@@ -1339,269 +1340,58 @@ theorem ext_memWkpOn_comp_of_contDiff {v : EuclideanSpace ℝ (Fin n) → ℝ}
 设 `U` 有界、`∂U` 为 `C^1`、`1 ≤ p ≤ ∞`、`k` 正整数，`u ∈ W^{k,p}(U)`。
 则存在 `ū ∈ W^{k,p}(ℝⁿ)` 使 `ū|_U = u`，且 `‖ū‖_{W^{k,p}(ℝⁿ)} ≤ C‖u‖_{W^{k,p}(U)}`。
 
-`TODO(proof)`（按 Evans 的证明顺序，逐块的现状）：
+**证明现状**：`k = 1`、`p ≠ ⊤` 的存在性形式已完整证明，见 `ExtensionExists.lean` 的
+`extension_exists`（走 `WeakDerivOn` 的「开集上的局部弱导数」路线，绕过了历史阻塞）。
+含一般 `k`、`p = ⊤` 与范数界的完整形式见 `Ch05/S04af_ExtConj.lean` 的
+`theorem_ch05_extension_conj`；逐条核验见 `Ch05/ENV_AUDIT.md` §4 #18。
 
-1. **有限拉平覆盖**：`exists_boundaryFlatteningCover`，**已证**；
-2. **从属的单位分解**：`exists_smoothPartitionOfUnity_compact`（`Approximation.lean`，
-   **已证**）；
-3. **半空间的高阶反射**：`exists_reflectHalfSpace_memWkp` **已证**（见文件末尾
-   `## 半空间高阶反射：最终组装`）；光滑紧支撑情形另有
-   `ext_exists_reflectHalfSpace_memWkp_of_contDiff`；
-4. **拉平坐标卡下的链式法则**：需要
-   `v ∈ W^{k,p}(Ψ '' (U ∩ V)) → v∘Ψ ∈ W^{k,p}(U ∩ V)`（及其逆方向）。
-   `k = 1` 且 `v` 为 `C¹` 的情形**本轮已证**（见 `## 拉平坐标卡下的链式法则`）：
-   `ext_integral_comp_of_contDiffOn`（局部恒等式）、
-   `ext_hasWeakDeriv_mul_of_local`（截断升级）、
-   `ext_hasWeakDeriv_mul_comp_of_contDiffOn`、`ext_memWkpOn_comp_of_contDiff`。
-   剩余的只有「一般 `v ∈ W^{1,p}`」一步（`C^∞` 逼近 + 取极限，见下文第 5 条）与
-   `k ≥ 2` 的高阶链式法则。范数双侧估计 `wkpENorm` 仍然完全没有
-   （本库只有 `ChangeOfVariables.lean` 的 `k = 1` 换元），故本定理的**范数估计**
-   部分本轮仍未触及。
-
-**2026-11-27 补充（`k = 1` 链式法则的 `C¹` 情形已证）**：
-
-下游只需要弱形式 `∃ ũ, MemWkpOn p k Set.univ ũ ∧ Set.EqOn ũ u U`（无范数估计）。
-本文件已给出该弱形式在 `k = 0`（任意可测 `U`，`ext_extension_exists_zero`）、
-闭半空间与开半空间（任意 `k ≥ 1` 与任意 `p`，`ext_extension_exists_halfSpace` /
-`ext_extension_exists_halfSpace_open`）下的**完整证明**，并给出零测差集的搬运引理
-`memWkpOn_of_null_diff`。
-
-一般有界 `C¹` 区域的剩余缺口归结为**一条**链式法则。设拉平坐标卡
-`Ψ : OpenPartialHomeomorph` 满足 `ContDiffOn ℝ 1 Ψ Ψ.source`、
-`ContDiffOn ℝ 1 Ψ.symm Ψ.target`、`Ψ '' (U ∩ V) = Ψ.target ∩ {0 < y_t}`（即
-`IsC1Boundary` 给出的数据），则需要
-
-```
-∀ v, MemWkpOn p k (Ψ '' (U ∩ V)) v → MemWkpOn p k (U ∩ V) (fun x => v (Ψ x))
-```
-
-及其逆方向（对 `Ψ.symm` 用同一条）。`k = 1` 时这条路**不需要 Piola 恒等式**。
-
-**本轮已完成**（见 `## 拉平坐标卡下的链式法则（k = 1）`，全部无 `sorry`）：
-
-1. `ext_integral_comp_of_contDiffOn`：**局部弱导数恒等式**。`v` 在 `W` 上 `C¹`、
-   `Φ` 在 `Ω` 上 `C¹`、`Φ '' Ω ⊆ W` 时，对一切 `tsupport φ ⊆ Ω` 的光滑紧支撑 `φ`，
-   `∫ (v∘Φ)·∂ᵢφ = -∫ (Dv(Φx)·∂ᵢΦ(x))·φ`。证明是「乘紧支撑截断 `χ`（取
-   `χ ≡ 1` 于 `tsupport φ` 的邻域、`tsupport χ ⊆ Ω`）+ 全空间分部积分」：
-   `χ·(v∘Φ)` 全空间 `C¹`（`ext_contDiff_mul_of_contDiffOn`），对 `χ·(v∘Φ)` 用
-   `hasWeakDeriv_of_contDiff_one`；在 `tsupport φ` 上 `χ ≡ 1`、`∂ᵢχ ≡ 0`。
-2. `ext_hasWeakDeriv_mul_of_local`：**截断升级**。由上述局部恒等式（对一切
-   `tsupport ψ ⊆ Ω` 的 `ψ`）与可积性假设，得到**全空间**的
-   `HasWeakDeriv (θ·w) (θ·g + (∂ᵢθ)·w)`（`tsupport θ ⊆ Ω`）：把 `θφ` 与 `φ·∂ᵢθ`
-   代入局部恒等式，再用乘积法则分配。注意 `φ·∂ᵢθ` 的支撑由
-   `support (∂ᵢθ) ⊆ tsupport θ ⊆ Ω` 保证（`φ` 本身是任意试验函数）。
-3. `ext_hasWeakDeriv_mul_comp_of_contDiffOn`：1 与 `ext_contDiff_mul_of_contDiffOn`
-   合成的直接推论（`θ·(v∘Φ)` 全空间 `C¹`，经典偏导数由 `ext_fderiv_mul_comp` 给出）。
-4. `ext_memWkpOn_comp_of_contDiff`：**`MemWkpOn` 形式**。`v`、`Φ` 整体 `C¹` 时
-   `v∘Φ ∈ W^{1,p}(Ω)`（弱导数 = 经典链式法则），只需 `v∘Φ` 与其候选导数在 `Ω` 上
-   `Lᵖ` 可积。这是 `k = 1` 链式法则在「微分同胚整体 `C¹`」时的完整陈述。
-
-**仍未完成的部分（精确阻塞）**：
-
-5. **一般 `v ∈ W^{1,p}(W)` 的局部恒等式**（`k = 1` 唯一剩下的分析步骤）。需要
-   `Approximation.exists_contDiffOn_approx_memWkp`（已证，要求 `1 ≤ p`、`p ≠ ⊤`）
-   给出 `vₖ ∈ C^∞(W)`，使 `eLpNorm (vₖ - v) p (W) → 0` 且
-   `eLpNorm (∂ₗvₖ - gₗ) p (W) → 0`（`gₗ` 为 `v` 的弱导数；这些正是 `MemWkpOn p 1 W v`
-   的定义数据），对每个 `vₖ` 用第 1 条，再对固定的试验函数 `φ` 取极限：
-   `∫ (vₖ∘Φ)∂ᵢφ → ∫ (v∘Φ)∂ᵢφ`、`∫ (Dvₖ(Φ·)∂ᵢΦ)φ → ∫ (g(Φ·)∂ᵢΦ)φ`。
-   取极限的**关键技术点**是把 `W` 上的 `Lᵖ` 收敛拉回到 `x ∈ tsupport φ` 上：可用
-   `ChangeOfVariables.lintegral_comp_pow_le`（已证）对
-   `u := (f · 1_{Φ''K})`（`K = tsupport φ`）得到
-   `∫_K |f(Φx)|^p dx ≤ C ∫_{Φ''K} |f|^p`；该引理要求**整个** `Φ.symm.source` 上
-   的 Jacobi 行列式有界，故需先把坐标卡限制到 `closure s ⋐ Φ.source`（取
-   `s ⊇ K` 开、`closure s` 紧，用 `OpenPartialHomeomorph.restr s`），此时行列式在
-   紧集 `closure s` 上连续因而有界。之后 `Lᵖ(K) ⊆ L¹(K)`（`volume K < ∞`、
-   `1 ≤ p < ∞`）给出积分收敛。
-6. **`Lᵖ` 归属与 `MemWkpOn` 的组装**：对截断后的每一片
-   `θ·(v∘Φ)`（`θ ∈ C_c^∞`、`tsupport θ ⊆ Ω`），第 5 条 + 第 2 条
-   （`ext_hasWeakDeriv_mul_of_local`）已给出**全空间弱导数**；再补上候选导数的
-   `Lᵖ(Ω)` 估计（由第 5 条的换元估计与 `MemWkpOn p 1 W v` 的 `Lᵖ` 数据）即得
-   `MemWkpOn p 1 Ω (θ·(v∘Φ))`。
-
-**2026-11-28 进展（块 A 与取极限工具已证；块 B 尚差最后组装）**：
-
-* **块 A 已证**（`ext_quasiMeasurePreserving_chart`）：
-  `QuasiMeasurePreserving Φ (volume.restrict Φ.source) (volume.restrict Φ.target)`。
-  证明只用 `lintegral_target_eq_lintegral_abs_det_fderiv_mul`（作用于 `Φ.symm`）：
-  设 `volume (s ∩ Φ.target) = 0`、`t = Φ ⁻¹' s ∩ Φ.source`，换元给出
-  `volume t = ∫⁻_{Φ.target} |det DΦ.symm x| · 1_t(Φ.symm x) ≤ ∫⁻_{s ∩ Φ.target} |det| = 0`。
-  **不需要** Jacobi 行列式有界，也**不需要** `Φ.target` 有限测度。
-* **取极限工具已证**：
-  `ext_eLpNorm_comp_le`（`‖F∘Φ‖_{Lᵖ(Φ.source)} ≤ C^{1/p}·‖F‖_{Lᵖ(Φ.target)}`，被积函数
-  只需在 `Φ.target` 上几乎处处强可测）、`ext_clm_apply_eq_sum`
-  （`f w = ∑ k, f (single k 1) * w k`）、`ext_tendsto_integral_comp_sub`
-  （`F_m → F` 于 `Lᵖ(W)`、`Ψ` 紧支撑含于 `Φ.source` 时 `∫ ((F_m−F)∘Φ)Ψ → 0`）、
-  `ext_tendsto_const_mul_zero`（本 rev 的 `Tendsto.mul_const` 实例缺失的替代）。
-* **块 B 的精确剩余**（纯组装，无新分析内容）：取
-  `Approximation.exists_contDiffOn_approx_memWkp` 给出的 `v_m` 与弱导数 `g_k`
-  （`eLpNorm (v_m − v) p W → 0`、`eLpNorm (∂_k v_m − g_k) p W → 0`），对固定的试验函数
-  `ψ`（光滑紧支撑、`tsupport ψ ⊆ Ω`）把 `ext_integral_comp_of_contDiffOn` 的恒等式
-  `∫ (v_m∘Φ)∂ᵢψ = -∫ (Dv_m(Φ·)·∂ᵢΦ)ψ` 逐项取极限：
-  左端用 `ext_tendsto_integral_comp_sub`（`Ψ := ∂ᵢψ`）；右端先用
-  `ext_clm_apply_eq_sum` 把 `Dv_m(Φ·)·∂ᵢΦ` 展开成 `∑ k, ∂_k v_m(Φ·)·∂ᵢΦ_k(·)`，
-  再对每个 `k` 用 `ext_tendsto_integral_comp_sub`（`Ψ := ∂ᵢΦ_k · ψ`）。
-  得到的 `hid` 直接交给已证的 `ext_hasWeakDeriv_mul_of_local`（截断升级）。
-  需要的 `Integrable` 拆分由「`v_m` 项连续 + 紧支撑」与
-  `hIw` / `hIg` 型假设提供；`LocallyIntegrable` 由 `MemLp`（`p ≥ 1`、紧集上有限测度）提供。
-
-**2026-11-28 第二轮（块 B 已完成：一般 `v ∈ W^{1,p}` 的链式法则已证）**：
-
-* `ext_integral_comp_of_memWkp`（**步骤 5 已证**）：一般 `v ∈ W^{1,p}(W)` 的局部恒等式
-  `∫ (v∘Φ)·∂ᵢφ = -∫ (∑_k g_k(Φ·)·∂ᵢΦ_k)·φ`。证明：`exists_contDiffOn_approx_memWkp`
-  给出 `v_m` 与 `g_k` 的 `Lᵖ(W)` 逼近；逐 `m` 用 `ext_integral_comp_of_contDiffOn`，再逐项用
-  `ext_tendsto_integral_comp`（`ext_tendsto_integral_comp_sub` 的实值形式）取极限；
-  逼近定理给出的弱导数与 `g k` 的几乎处处相等由 `ext_hasWeakDeriv_unique_ae` 得到。
-* `ext_hasWeakDeriv_mul_comp_of_memWkp`（**步骤 6 已证**）：`tsupport θ ⊆ Ω`、
-  `θ` 光滑紧支撑时，`θ·(v∘Φ)` 在全空间有弱导数
-  `θ·(∑_k g_k(Φ·)·∂ᵢΦ_k) + (∂ᵢθ)·(v∘Φ)`（`ext_hasWeakDeriv_mul_of_local` + 换元可积性）。
-
-**`extension_exists'`（`k = 1` 存在性形式）的精确剩余**（均为组装，无新分析内容）：
-
-1. **带拉平数据的有限覆盖**：`exists_boundaryFlatteningCover` 目前只给出 `V i ⊆ (Ψ i).source`；
-   组装还需 `Ψ i '' (U ∩ V i) = (Ψ i).target ∩ {0 < y_t}`（在该定理的选取处多带一个分量即可）。
-2. **从属单位分解**：`exists_smoothPartitionOfUnity_compact`（已证）给出
-   `θ₀ + ∑_i θ_i = 1`、`tsupport θ₀ ⊆ U`、`tsupport θ_i ⊆ V i`。
-3. **逆方向链式法则**：对每个 `i`，以 `Ψ i` 为卡用步骤 6 得
-   `((θ_i·u)∘Ψ i) ∈ W^{1,p}(Ψ i '' (U ∩ V i))`，对它用半空间反射
-   `exists_reflectHalfSpace_memWkp`，再以 `Ψ i.symm` 为卡用步骤 6 搬回。
-4. **内部片**：`tsupport θ₀ ⊆ U` 时以恒等卡（`restr U`）用步骤 6，零延拓。
-5. **拼接**：`MemWkpOn.add`（全空间相加）与逐点 `EqOn`。
-6. **坐标卡的行列式界**：步骤 5/6 需要 `∀ y ∈ Φ.target, |det DΦ⁻¹ y| ≤ C` 与
-   `volume Φ.target < ⊤`。一般拉平坐标卡不满足（`target` 可能无界），须先限制到
-   `s ⊂⊂ Φ.source`（`s` 开、`tsupport ψ ⊆ s`、`closure s` 紧且 `closure s ⊆ Ω`）：
-   此时 `Φ '' closure s` 紧，`det DΦ⁻¹` 在其上连续故有界；`Φ '' s` 有界故有限测度。
-
-**一个重要观察（本轮修正）**：`MemWkpOn` 用的是**全空间**弱导数，而
-`OpenPartialHomeomorph` 的强制转型在 `source` 外取任意值（mathlib 明确说明这是
-「无用数据」），因此对**未截断**的 `v∘Ψ` 无法从局部恒等式推出 `MemWkpOn`。但扩张
-定理的每一片本身就是**截断**形式 `θ·(v_j∘Ψ_j)`（`θ ∈ C_c^∞`、
-`tsupport θ ⊆ Ψ_j.source`），而截断后 `θ·(v∘Ψ)` 的全局弱导数正是第 2 条所给出的。
-所以第 5 条一旦证出，`k = 1` 的 `extension_exists'`（存在性形式，无范数估计）可由
-「有限拉平覆盖 + 单位分解 + 半空间反射 `exists_reflectHalfSpace_memWkp` + 第 5/2 条」
-组装，**不需要**弱导数的局部化，也不需要全局 `C¹` 复合的链式法则。
-
-**2026-11-28 第三轮（步骤 1、4 已证；其余精确剩余）**：
-
-* **步骤 1 已完成**：`ext_exists_boundaryFlatteningCover_data`（本文件末尾）给出带拉平
-  数据的有限覆盖：`V i ⊆ (Ψ i).source`、`ContDiffOn ℝ 1 (Ψ i) (Ψ i).source`、
-  `ContDiffOn ℝ 1 (Ψ i).symm (Ψ i).target`、
-  `Ψ i '' (U ∩ V i) = (Ψ i).target ∩ {0 < y_t}`。它严格强于
-  `exists_boundaryFlatteningCover`：对 `frontier U` 的**子类型**指标抽有限子覆盖，
-  故每个卡都来自 `IsC1Boundary` 的定义（不会选到 `refl` 的平凡卡）。
-* **步骤 4 已完成**：`ext_memWkpOn_truncation`（本文件末尾）：`1 ≤ p`、
-  `u ∈ W^{1,p}(U)`、`θ ∈ C_c^∞`、`tsupport θ ⊆ U` ⟹ `θ·u ∈ W^{1,p}(ℝⁿ)`，其弱导数为
-  `θ·∂ᵢu + (∂ᵢθ)·u`（`ext_hasWeakDeriv_mul_of_local`，`Ω := U`）。零延拓的三条工具：
-  `ext_eLpNorm_eq_restrict_of_tsupport_subset`（支撑含于 `U` 时 `Lᵖ` 半范数只看 `U`，
-  用 `eLpNorm_indicator_eq_eLpNorm_restrict`）、
-  `ext_memLp_of_memLp_restrict_of_tsupport_subset`、
-  `ext_integrable_of_integrable_restrict_of_tsupport_subset`；另有
-  `ext_memLp_mul_of_abs_le`（有界因子乘 `Lᵖ` 元）与 `ext_tsupport_add_subset`。
-* **步骤 2 需要修正**：`exists_smoothPartitionOfUnity_compact` 只给出**单个**截断
-  函数（`K` 紧、`K ⊆ U` 开、`ζ = 1` 于 `K` 的邻域、`tsupport ζ ⊆ U`），**不是**
-  从属于有限开覆盖的单位分解，给不出 `θ₀ + ∑ θ_i = 1`。仍需一次显式构造：
-  用含于各 `V i` 的闭球覆盖 `frontier U`，逐个取截断 `χ i`（`= 1` 于这些闭球上），
-  再取 `χ₀` 覆盖 `cl(U) \ ⋃` 的剩余紧集（它含于 `U`），令
-  `θ i := χ i / (∑ χ)`（分母在 `cl(U)` 的某个邻域上一致有正下界）。
-* **仍然缺的两块分析**（不是纯组装，是 `extension_exists'` 的真正阻塞）：
-  1. **`C¹` 微分同胚下 `W^{1,p}` 的不变性**：现有
-     `ext_hasWeakDeriv_mul_comp_of_memWkp` 要求 `Φ.target ⊆ W`，即 `v` 在**整个**
-     `Φ.target` 上已知 `W^{1,p}`；这只够把**目标侧**（半空间侧）的 `W^{1,p}` 函数搬回
-     源侧。把 `u ∈ W^{1,p}(U)` 搬到拉平卡的目标侧
-     （`u∘Ψ i.symm ∈ W^{1,p}(Ψ i '' (U ∩ V i))`）方向相反，需要该不变性。
-     可行路线：`exists_contDiffOn_approx_memWkp` 给出 `C^∞(U)` 逼近，逐项用
-     `ext_integral_comp_of_contDiffOn` 的恒等式，再用换元 `Lᵖ` 估计
-     `ext_eLpNorm_comp_le` 取极限；仍需 `W^{1,p}` 对弱导数极限的闭性。
-  2. **局部（半空间 / 半球的）反射**：`exists_reflectHalfSpace_memWkp` 要求 `u` 在
-     **整个**半空间 `{0 ≤ y_t}` 上 `MemWkpOn`；拉平后只知 `u` 在
-     `Ψ i.target ∩ {0 < y_t}` 上 `MemWkpOn`。`k = 1` 时局部反射取偶反射
-     `v(y) = u(y', |y_t|)` 即可（不需要 Vandermonde 系数），验证时把
-     `∫_{y_t<0}` 一侧换元后得对称化试验函数 `Ψ(t) = φ(t) + (…)φ(-t)`，
-     它在 `{y_t = 0}` 上为零（`k = 1` 只需奇偶性），故可零延拓成半空间上的
-     试验函数并用 `u` 的弱导数恒等式；这与
-     `ext_hasWeakDeriv_reflFamily`（整半空间情形）的 (b) 段是同一论证的局部化。
-* **其余（步骤 3 的搬回、5、6）**：卡限制到 `s ⊂⊂ Φ.source` 以取得
-  `|det DΦ⁻¹|` 的界与 `volume Φ.target < ⊤`、`MemWkpOn.add` 拼接、逐点 `EqOn`，
-  确实是纯组装，但依赖上面两块。
-
-`k ≥ 2` 还需要 `C^k` 微分同胚下逐阶导数的链式法则与范数控制
-（本库 `CompositionLp` / `ChangeOfVariables` 只到 `k = 1`）。
-
-注：`sobolevIneq.HasExtension`（`SobolevExp.lean`）就是本定理的结论（另加紧支撑），
-`sobolevIneq.w1p_estimate` 以它为假设；故本定理一旦证出即可解锁 §6 的
-`W^{1,p}` 估计与 §7 的 Rellich–Kondrachov（见 `Compactness.lean`）。 
-**2026-11-28 第三轮（(i) 与 (iii) 已证；(ii) 的阻塞已定位为「形式问题」）**：
-
-* **块 (i) 已完成**：`ext_memWkpOn_comp_of_memWkp`（本文件末尾）。设 `Ω` 开、
-  `u ∈ W^{1,p}(Ω)`、`Φ` 为双向 `C¹` 的坐标卡、`θ ∈ C_c^∞` 且
-  `tsupport θ ⊆ Φ.source ∩ Φ ⁻¹' Ω`，则 `θ·(u∘Φ) ∈ W^{1,p}(ℝⁿ)`，弱导数为
-  `θ·(∑_k (∂_k u)(Φ·)·∂ᵢΦ_k) + (∂ᵢθ)·(u∘Φ)`。关键一步：把卡**限制**到
-  `s := Φ.source ∩ Φ⁻¹' Ω`（`Φ.restr s`），由 `PartialEquiv.restr_target` 得
-  `(Φ.restr s).target = Φ.target ∩ Ω ⊆ Ω`，于是已证的
-  `ext_hasWeakDeriv_mul_comp_of_memWkp`（原假设 `Φ.target ⊆ W`）在 `W := Ω` 下可用；
-  而 `Φ.restr s` 的强制转型与 `Φ` **定义上相同**（`rfl`），故弱导数正是所要的。
-  `Lᵖ` 归属用 `ext_eLpNorm_comp_le`；候选导数的 `Lᵖ` 归属逐 `k` 用
-  `IsCompact.exists_bound_of_continuousOn` 在 `tsupport θ` 上界住乘子 `∂ᵢΦ_k`，
-  再对有限和用 `eLpNorm_sum_le`。**这是原「精确剩余 1」的完整解答**（需 `p ≠ ⊤`）。
-* **块 (iii) 已完成**：`ext_exists_partitionOfUnity_compact`（本文件末尾）。
-  原文档所记「步骤 2 需要修正」已解决：真正给出单位分解
-  （`N : ℕ`、`j : Fin N → ι`、`θ`，`tsupport (θ k) ⊆ W (j k)`、`∑ θ k = 1` 于紧集 `K`）。
-  构造：闭球覆盖 + `exists_smoothPartitionOfUnity_compact` 逐球截断 + 归一化
-  `σ := φ / S`（`S = ∑ ζ_k`，`φ = 1` 于 `K` 附近、`tsupport φ ⊆ {S > 0}`），
-  `σ` 的全局光滑性由 `contDiffOn_of_locally_contDiffOn` 局部判别给出。
-* **块 (ii)（局部反射）仍未完成，且已定位为「形式问题」而非「分析问题」**：
-  `exists_reflectHalfSpace_memWkp`（取 `m = 0`）已经给出 `k = 1` 的反射：
-  `MemWkpOn p 1 {0 ≤ y_t} v ⟹ ∃ c, MemWkpOn p 1 univ (reflectHalfSpace 0 c v) ∧ EqOn …`。
-  问题在于**前提无法满足**：拉平后只知 `v` 在**开**半空间 `T ∩ {0 < y_t}` 上满足弱导数
-  恒等式（即块 (i) 给出的形式），而 `MemWkpOn p 1 {0 ≤ y_t} v` 要求 `v` 是**全局**函数
-  且**全局**弱导数存在。后者对零延拓型函数等价于迹为零：例如
-  `v = 1_H`（`H = {0 ≤ y_t}`、`H^c` 上取 0）的分布导数含界面上的测度 `-δ_{y_t=0}`，
-  不可能等于任何函数，故 `MemWkpOn p 1 H 1_H` 为**假**。于是「先拉平、再反射」的
-  分解在本库的 `MemWkpOn`（全空间弱导数）语义下无法走通，与 `k` 无关。
-  可行修正只有两条，且都归结为同一件事：
-  1. 引入「**开集上的局部弱导数**」谓词
-     `ExtHasWeakDerivOn u g Ω i := ∀ φ, ContDiff ℝ ⊤ φ → HasCompactSupport φ →
-       tsupport φ ⊆ Ω → ∫ u ∂ᵢφ = -∫ g φ`（只对支撑落在 `Ω` 内的试验函数要求分部积分），
-     把整条链（块 (i)、半空间分部积分、反射）都在该谓词下重做；此时
-     `ext_integral_halfspace_eq_neg` 的证明要把截断 `η_k(x) = smoothTransition (k x_t)`
-     换成 `smoothTransition (k x_t - 1)`（使 `tsupport (η_k ψ) ⊆ {0 < x_t}`），其余不变。
-     工作量约 300–500 行。
-  2. 或在**源侧**用分段 `C¹` 对合 `Ξ := Ψ⁻¹ ∘ (y ↦ (y', |y_t|)) ∘ Ψ`（`Ξ = id` 于 `U`、
-     另一侧为 `C¹` 微分同胚），直接把 `θ·(u∘Ξ)` 当延拓片；此时需
-     「分段 `W^{1,p}` + 界面迹匹配 ⟹ `W^{1,p}`」的粘合引理。`∂U` 是弯曲界面，
-     `hasWeakDeriv_piecewise` 只覆盖平直界面，需先经坐标卡拉平——同样回到第 1 条。
-  结论：**本库缺少「开集上的局部弱导数」这一层**，而 `MemWkpOn` 的全空间语义
-  无法表达拉平后的半空间片，这是 `k = 1` 扩张定理唯一剩下的结构缺口。
+本文件早期的逐块进度记录已删除；各砖块本身的陈述与证明仍在其 docstring 中。
 
 
 
 **占位说明**：原 `extension_exists` 强陈述已改述为 $k = 1$ 的**存在性形式**，
 移入 `ExtensionExists.lean`（名称仍为 `extension_exists`，已完整证明）。
 
-`TODO(statement fixed)`：改述理由 —（1）范数估计部分（`wkpENorm`/`wkpNormReal` 在
-$C^1$ 微分同胚下的双侧控制）完全未建立；（2）`k ≥ 2` 需 $C^k$ 微分同胚下的逐阶链式法则，
-而本库 `CompositionLp`/`ChangeOfVariables` 只到 $k = 1$；（3）原陈述的
-`∀ h : MemWkpOn p k Set.univ ū, ...` 量化形式不便使用。 -/
+`TODO(statement fixed)`：改述理由（历史）—（1）当时范数估计部分（`wkpENorm`/`wkpNormReal`
+在 $C^1$ 微分同胚下的双侧控制）未建立；（2）`k ≥ 2` 需 $C^k$ 微分同胚下的逐阶链式法则，
+而当时 `CompositionLp`/`ChangeOfVariables` 只到 $k = 1$；（3）原陈述的
+`∀ h : MemWkpOn p k Set.univ ū, ...` 量化形式不便使用。含一般 `k`、`p = ⊤` 与范数界的
+完整形式现由 `Ch05/S04af_ExtConj.theorem_ch05_extension_conj` 证明。 -/
 def extension_existsStrongStatementMoved : Unit := ()
 
-/-- **`W^{1,∞}` 的刻画与范数等价**（`theorem:W1∞的刻画与范数等价`）。
+/-- **全空间局部 Lipschitz ⟹ `u ∈ W^{1,∞}(U)`**（`corollary:ch05-Lipschitz-W1infty` 的
+归属部分，也是 `theorem:ch05-W1infty刻画` 的 `⟸` 方向）。
 
-全空间局部 Lipschitz 连续 ⟹ `u ∈ W^{1,∞}(U)`。`U` 有界时，`u` 与其一阶弱导数在
-`U` 上的本质界都由 `closure U`（紧）上的 Lipschitz 常数控制。
+设 `U` 有界开、`∂U` 为 `C¹`、`u` 在全空间局部 Lipschitz 且局部可积。则
+`MemWkpOn ⊤ 1 U u`。`U` 有界时，`u` 与其一阶弱导数在 `U` 上的本质界都由 `closure U`
+（紧）上的 Lipschitz 常数控制。
 
-`TODO(statement fixed)`：原陈述是 `↔`，其「⟹」方向为**假**。反例：取 `n ≥ 1`、
-`x₀ ∈ U`、`u = 1_{x₀}`（单点指示函数）。则 `u =ᵐ[volume] 0`，故 `0` 是 `u` 各方向的
-弱导数，`MemWkpOn ⊤ 1 U u` 成立；但 `u` 在 `x₀` 附近不连续，因而非局部 Lipschitz。
-反向（弱导数本质有界 ⟹ 存在 Lipschitz 代表元）需要 ACL/Rademacher 定理；Mathlib
-只有正向的「局部 Lipschitz ⟹ a.e. 可微」（`LocallyLip.ae_differentiableAt`），
-没有反向的 ACL 理论。故此处只证明真的方向。
+**本条只证 `⟸` 一个方向，名字里不带 `iff`。**
 
-证明：`u` 连续（`LocallyLip.continuous`）；`U` 有界故 `closure U` 紧，`u` 与
-`fderiv u` 在 `closure U` 上一致有界，给出 `L^∞` 界；各方向弱导数由
-`hasWeakDeriv_fderiv_of_lipschitzOn`（`DifferenceQuotient.lean`，**已证**）给出。
+* **双向版在哪**：`Ch05/S04ac_WkinfIff.lean` 的 `W1infty_iff_cLipNorm_rep_norm`
+  （`↔` + 双向范数估计；纯 `↔` 部分是同文件的 `W1infty_iff_cLipNorm_rep`）。它换了两样东西：
+  载体取**局部层** `extMemWkpOnLoc`（弱导数只对支集落在 `U` 内的试验函数要求），右端取
+  **代表元形式** `∃ v, v =ᵐ[volume.restrict U] u ∧ cLipNorm 1 U v < ⊤`（只在 `U` 上 a.e. 相等，
+  不是全空间）。这两处正是本条 `MemWkpOn` + 全空间 `LocallyLip` 无法双向的原因。
+* **本条不能升级成 `↔`**：与 `MemWkpOn` 配对的那条 `↔` 只能是
+  `MemWkpOn ⊤ 1 U u ↔ u 全空间局部 Lipschitz`，其 `⟹` 按字面为**假**。
+  反例：取 `n ≥ 1`、`x₀ ∈ U`、`u = 1_{x₀}`（单点指示函数）。则 `u =ᵐ[volume] 0`，而
+  `HasWeakDeriv` 只由 `u` 的 a.e. 类决定（分部积分中被积函数只出现 `u` 的 a.e. 值），故 `0`
+  是 `u` 各方向的弱导数，`MemWkpOn ⊤ 1 U u` 成立；但 `{x₀}` 无内点，`u` 在 `x₀` 处不连续，
+  故 `u` 不是全空间局部 Lipschitz。根因：`MemWkpOn` 是 **a.e. 不变**的谓词，而「`u` 局部
+  Lipschitz」是逐点性质。
+  换成代表元形式 `∃ v, v =ᵐ[volume] u ∧ LocallyLip v` 也仍然为假：取 `n = 1`、
+  `U = (0, 1/2)`、`u(t) = (t-1) log|t-1|`（`u(1) := 0`）。则 `u` 连续、`u' = log|t-1| + 1`
+  在 `L¹_loc` 中且是 `u` 的全空间弱导数；`|log|t-1|| ≤ log 2` 于 `U` 上，故
+  `MemWkpOn ⊤ 1 U u` 成立。但任何 `v =ᵐ[volume] u` 的弱导数必 `= log|t-1| + 1` a.e.，
+  该函数在 `t = 1` 的任何邻域上无界，故 `v` 不可能在 `1` 附近局部 Lipschitz。
+  （`MemWkpOn` 的 `L^∞` 界只加在 `U` 上，管不到 `U` 外 —— 这就是局部载体 `extMemWkpOnLoc`
+  的用处。）
 
-对应笔记 `\label{corollary:ch05-Lipschitz-W1infty}`（`Lipschitz ⟹ W^{1,\infty}`
-方向）与 `\label{theorem:ch05-W1infty刻画}` 的 (⟸) 方向。 -/
-theorem W1infty_iff_lipschitz_norm [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+证明：`u` 连续（`LocallyLip.continuous`）；`U` 有界故 `closure U` 紧，`u` 与 `fderiv u`
+在 `closure U` 上一致有界，给出 `L^∞` 界；各方向弱导数由
+`hasWeakDeriv_fderiv_of_lipschitzOn`（`DifferenceQuotient.lean`，**已证**）给出。 -/
+theorem memWkpOn_of_locallyLip [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
     (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (_hC1 : IsC1Boundary U)
     {u : EuclideanSpace ℝ (Fin n) → ℝ} (_hu : LocallyIntegrable u volume)
     (hlip : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
@@ -1668,7 +1458,8 @@ theorem memWkpOn_congr_ae {p : ℝ≥0∞} {k : ℕ} {U : Set (EuclideanSpace �
 
 /-! ## `W^{k,∞}` 的 `C^{k-1,1}` 刻画 -/
 
-/-- **`W^{k,∞}` 的 `C^{k-1,1}` 刻画**（`corollary:Wk∞的Ck-1,1刻画`）。
+/-- **全空间 `C^{k-1,1}` 代表元 ⟹ `u ∈ W^{k,∞}(U)`**
+（`corollary:ch05-Wkinfty代表元` 与 `corollary:ch05-Wkinfty刻画` 的 `⟸` 方向）。
 
 `u ∈ W^{k,∞}(U)` ⟸ `u` 几乎处处（**全空间**）等于一个 `C^{k-1,1}` 函数 `v`：
 `v` 的直到 `k-1` 阶迭代导数都在全空间局部 Lipschitz。
@@ -1679,33 +1470,41 @@ theorem memWkpOn_congr_ae {p : ℝ≥0∞} {k : ℕ} {U : Set (EuclideanSpace �
 故上述假设成立。反之该假设直接提供了证明所需的全部正则性（每个 `|α| ≤ k-1`
 的迭代导数连续、最高阶局部 Lipschitz），且无需 `ContDiff` 的阶数运算。
 
-`TODO(statement fixed)`：原陈述是 `↔`，右端有三处问题。
+**本条只证 `⟸` 一个方向，名字里不带 `iff`。**
 
-* **(⟸) 的 a.e. 相等必须是全空间的**。原写 `=ᵐ[volume.restrict U]`，只约束 `U`
-  上的值；而 `HasWeakDeriv` 是全空间概念（试验函数可取支集在 `U` 之外），故 `u` 在
-  `U` 外的病态行为（例如不可局部可积）会使 `MemWkpOn ⊤ k U u` 直接为假，而右端仍
-  成立。
-* **`ContDiffOn` 与 `iterDeriv` 的局部 Lipschitz 性必须是全空间的**。`iterDeriv v α`
-  由 `fderiv` 定义、在不可微点取 `0`，故「`iterDeriv v α` 局部 Lipschitz」几乎不限制
-  `v`：取 `k = 2`、`v = 1_S`（`S` 为正测度的胖 Cantor 集）、`U = Sᶜ`，则
-  `iterDeriv v [i] ≡ 0` 局部 Lipschitz、`v` 在 `U` 上 `C^∞`，但 `v` 不是弱可微的，
-  即 `MemWkpOn ⊤ 2 U v` 不成立。
-* **(⟹) 方向本身为假**：`MemWkpOn ⊤ k U u` 只控制 `U` 上的 `L^∞` 范数。取 `n = 1`、
-  `U = (0,1)`、`u ≡ 0` 于 `U`、`u(t) = t²` 于 `(2,3)`，则 `MemWkpOn ⊤ k U u` 成立
-  （弱导数在 `U` 上为 `0`），但不存在全空间 `C^{k-1,1}` 的 `v` 使 `v =ᵐ[volume] u`
-  （`v` 须在 `t = 1` 处跳跃）。即便把 `a.e.` 相等加强为全空间，`(⟹)` 仍是
-  ACL/Rademacher 定理（弱导数本质有界 ⟹ 存在 `C^{k-1,1}` 代表元），Mathlib 无。
-  故此处只保留真的方向。
+* **双向版在哪**：`Ch05/S04ad_ACL.lean` 的 `Wkinfty_iff_cLipNorm_rep`（`↔`，`U` 凸）；不带
+  凸性、且含双向范数估计的版本是 `Ch05/S04ae_WkinftyNonconvex.lean` 的
+  `Wkinfty_iff_cLipNorm_rep_norm_nonconvex`；定量部分（`∃ ṽ, 双向范数估计`）见
+  `Ch05/S04ab_W1infIff.lean` 的 `Wkinfty_rep_norm_two_sided`。它们都用**局部层**
+  `extMemWkpOnLoc` 且代表元只在 `U` 上 a.e. 相等（`v =ᵐ[volume.restrict U] u`）—— 那才是
+  笔记 `corollary` 的意思。
+* **本条不能升级成 `↔`**，三处原因：
+  1. 右端不能把 `=ᵐ[volume]` 弱化为 `=ᵐ[volume.restrict U]`：`HasWeakDeriv` 是全空间概念
+     （试验函数可取支集在 `U` 外），`u` 在 `U` 外不可局部可积就使 `MemWkpOn ⊤ k U u` 为假，
+     而右端仍成立（取 `u = 1_ℚ`、`v = 0`：在 `U` 上 a.e. 相等，但 `u` 不可局部可积）。
+     `(⟸)` 的证明只用得到全空间 `v =ᵐ u`，故本条按全空间写。
+  2. 正则性不能只要求到 `U` 上：`iterDeriv v α` 由 `fderiv` 定义、在不可微点取 `0`，故
+     「`LocallyLipschitzOn U (iterDeriv v α)`」几乎不限制 `v`。取 `k = 2`、`v = 1_S`（`S` 为
+     胖 Cantor 集：正测度、无内点）、`U = Sᶜ`，则 `v ≡ 0` 于 `U`、`fderiv v ≡ 0`（`S` 上无
+     内点故处处不连续、不可微），各 `iterDeriv v α` 在 `U` 上局部 Lipschitz，但 `v` 不是
+     弱可微的（`1_S` 不可能 a.e. 等于 `C^1` 函数），`MemWkpOn ⊤ 2 U v` 为假。
+  3. 反向（`MemWkpOn ⊤ k U u` ⟹ 存在这样的全空间 `v`）按字面为**假**：`MemWkpOn` 只控制
+     `U` 上的 `L^∞` 范数，`U` 外可以任意坏。反例（`n = 1`、`U = (0,1)`、`k = 2`）：
+     `u(t) = (t-2)² log|t-2|`（`t ≠ 2`，`u(2) := 0`）。则 `u ∈ C^∞(ℝ ∖ {2})`、
+     `u' = 2(t-2) log|t-2| + (t-2)`、`u'' = 2 log|t-2| + 3 ∈ L¹_loc`，`u` 绝对连续，故
+     `u'`、`u''` 是 `u` 的全空间弱导数；`dist(U, 2) = 1` 使 `u`、`u'`、`u''` 在 `U` 上有界，
+     故 `MemWkpOn ⊤ 2 U u` 成立。但 `u''` 在 `t = 2` 的每个邻域上无界；任何
+     `v =ᵐ[volume] u` 的二阶弱导数必 `= u''` a.e.，若 `iterDeriv v [i]` 在 `2` 附近局部
+     Lipschitz，则该邻域上 `v''` 本质有界 —— 矛盾。故这样的 `v` 不存在。
+     （反例必须取**全空间弱导数存在、只是导数在 `U` 外无界**的函数；带跳跃的分段函数连
+     一阶弱导数都没有，不满足 `MemWkpOn`，不能用作反例。）
 
 证明（(⟸)）：对 `|is| ≤ k-1` 用 `hasWeakDeriv_fderiv_of_lipschitzOn`（**已证**）
 归纳得 `HasWeakDerivMulti v is (iterDeriv v is)`；最高阶 `|is| = k` 由同一引理给出
 `fderiv` 形式的弱导数。`L^∞` 界：低阶由局部 Lipschitz ⟹ 连续，在紧闭包
 `closure U` 上取一致界；最高阶用闭包上的 Lipschitz 常数控制 `‖fderiv‖`。最后由
-全空间 `v =ᵐ u` 把结论搬到 `u`。
-
-对应笔记 `\label{corollary:ch05-Wkinfty代表元}`、`\label{corollary:ch05-Wkinfty刻画}`
-的 (⟸) 方向（`C^{k-1,1}` 代表元 ⟹ `W^{k,\infty}`）。 -/
-theorem Wkinfty_iff_ck_lipschitz [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
+全空间 `v =ᵐ u` 把结论搬到 `u`。 -/
+theorem memWkpOn_of_ck_lipschitz [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
     (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (_hC1 : IsC1Boundary U) {k : ℕ}
     {u : EuclideanSpace ℝ (Fin n) → ℝ}
     (hv : ∃ v, v =ᵐ[volume] u ∧
@@ -3093,11 +2892,10 @@ theorem exists_reflectHalfSpace_memWkp [NeZero n] {m : ℕ} {p : ℝ≥0∞}
 
 `extension_exists` 的完整结论含范数估计
 `wkpNormReal p k Set.univ ū h ≤ C * wkpNormReal p k U u hu`，
-其证明需要 `C^k` 微分同胚下 `W^{k,p}` 范数的双侧控制（本库只有 `k = 1` 的换元与
-`CompositionLp` 的 `k = 1` 链式法则，`k ≥ 2` 尚缺）。但下游
+下游
 （`CbarDensity.cbApprox_of_extension`、迹算子）只需要**存在性**：
 `∃ ũ, MemWkpOn p k Set.univ ũ ∧ Set.EqOn ũ u U`。本节给出该弱形式在若干情形下的
-完整证明（无 `sorry`）：
+完整证明：
 
 * `memWkpOn_of_null_diff`：`W^{k,p}` 可沿零测差集从 `U` 搬到更大的 `V`；
 * `ext_extension_exists_zero`：`k = 0` 的**任意可测** `U`（零延拓）；
@@ -3106,8 +2904,9 @@ theorem exists_reflectHalfSpace_memWkp [NeZero n] {m : ℕ} {p : ℝ≥0∞}
 * `ext_extension_exists_halfSpace_open`：**开半空间** `{0 < x_t}`，任意 `k ≥ 1`，
   由「开、闭半空间只差零测的坐标超平面」搬到开半空间。
 
-一般有界 `C¹` 区域的 `k ≥ 1` 情形仍缺**拉平坐标卡下的弱导数链式法则**
-（精确缺口与已验证的可行路线见 `extension_exists` 文档末尾的「2026-11-27 补充」）。 -/
+一般有界 `C¹` 区域的情形由 `ExtensionExists.extension_exists`（`k = 1`）与
+`Ch05/S04af_ExtConj.theorem_ch05_extension_conj`（一般 `k`、含范数估计）证明；
+见 `Ch05/ENV_AUDIT.md` §4 #18。 -/
 
 /-- **`W^{k,p}` 沿零测差集搬到更大的集合**。
 
@@ -3194,12 +2993,11 @@ theorem ext_extension_exists_halfSpace_open [NeZero n] {m : ℕ} {p : ℝ≥0∞
   exact ⟨ũ, hũ, heq.mono hsub⟩
 
 
-/-! ## `v ∈ W^{1,p}` 局部恒等式的极限工具（`k = 1` 链式法则，步骤 5 的前置）
+/-! ## `v ∈ W^{1,p}` 局部恒等式的极限工具
 
-`extension_exists` 的 `k = 1` 情形只剩最后一步：把 `v ∈ W^{1,p}(W)` 用
-`Approximation.exists_contDiffOn_approx_memWkp` 逼近为 `vₘ ∈ C^∞(W)`，对每个 `vₘ` 用
-`ext_integral_comp_of_contDiffOn`，再对固定的试验函数取极限。本小节给出取极限所需的
-全部**已证**工具：
+这些工具服务于「把 `v ∈ W^{1,p}(W)` 用 `Approximation.exists_contDiffOn_approx_memWkp`
+逼近为 `vₘ ∈ C^∞(W)`，对每个 `vₘ` 用 `ext_integral_comp_of_contDiffOn`，再对固定试验
+函数取极限」这一路线；本小节给出取极限所需的全部**已证**工具：
 
 * `ext_hasWeakDeriv_unique_ae`：**一阶弱导数唯一性**（相差零测集）。由 Mathlib 的
   `ae_eq_of_integral_contDiff_smul_eq`（光滑紧支撑检验函数的积分相等 ⟹ 几乎处处相等）
@@ -3216,8 +3014,8 @@ theorem ext_extension_exists_halfSpace_open [NeZero n] {m : ℕ} {p : ℝ≥0∞
   `ContinuousOn.aemeasurable` 得到（`Φ` 在 `Φ.source` 上连续，故在
   `volume.restrict Φ.source` 下几乎处处可测）。
 
-**仍未完成**：把这些工具用于 `extension_exists` 的主证明（`n` 个方向的求和、`∫` 的
-线性拆分、以及 `k ≥ 2`）。精确阻塞见 `extension_exists` 文档末尾。 -/
+`extension_exists` 最终走的是 `WeakDerivOn` 的局部弱导数路线（`ExtensionExists.lean` 的
+`ext_exists_chart_piece`），上述工具留在库中备用。 -/
 
 
 /-- 一阶弱导数在相差零测集的意义下唯一。 -/

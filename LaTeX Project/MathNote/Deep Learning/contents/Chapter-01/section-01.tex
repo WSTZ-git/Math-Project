@@ -6,18 +6,22 @@
 
 \section{深度学习的影响}\label{section:ch01-深度学习的影响}
 
+本节从 4 个不同领域的示例讨论机器学习，以此说明这一技术应用的广泛性，同时引入相关的基本概念和术语。这些示例以及很多其他示例都是使用深度学习这一基本框架的不同变体来解决的，这与传统方法形成鲜明对比：在传统方法中，不同的应用需要采用各种迥异且高度专业的技术来处理。所选例子只代表深度神经网络应用广度的一小部分；事实上，几乎所有需要计算的领域都正在或即将受益于深度学习的革命性影响。
+
 \subsection{医疗诊断}\label{subsection:ch01-医疗诊断}
 
-黑色素瘤（melanoma）是最危险的皮肤癌之一，早期发现可治愈。\cref{figure:ch01-皮肤病变}给出皮肤病变图像：上行为恶性黑色素瘤，下行为良性痣。区分这两类图像几乎不可能通过人工编写的算法实现。
+我们先来看机器学习在皮肤癌诊断中的应用。黑色素瘤是最危险的一种皮肤癌，但如果发现得早，是可治愈的。\cref{figure:ch01-皮肤病变}展示了皮肤病变的示例图片：上面一行是危险的恶性黑色素瘤，下面一行是良性痣。区分这两类图片具有极大的挑战性，几乎不可能通过人工编写出一个算法来实现对这些图像的准确分类。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ch01-fig1-1-skin-lesion.png}
-  \caption{恶性黑色素瘤（上排）与良性痣（下排）的皮肤病变图像。}
+  \caption{恶性黑色素瘤（上排）与良性痣（下排）的皮肤病变图像；未经专业训练的人很难区分这两类皮肤病变类型。}
   \label{figure:ch01-皮肤病变}
 \end{figure}
 
-该问题已通过深度学习得到解决（Esteva et al., 2017）。解决方案由一组病变图像构成，其中每幅图像依据活检结果标注为恶性或良性；该图像集用于确定深度神经网络中约 2500 万个可调参数的取值。训练后，网络可由新病变的图像预测其良性或恶性，无须执行活检。
+这个问题已经通过深度学习得到成功解决（Esteva et al., 2017）。该解决方案通过一组大型的病变图像集构建，这组图像称为\textbf{训练集}，其中每一幅图像都被标注为恶性或良性，标注的依据是对病变活检后得到的真实分类。训练集用来确定深度神经网络中约 2500 万个可调参数（称为\textbf{权重}，见\cref{definition:ch01-权重}）的取值；这种根据数据反馈的结果来设置参数值的过程称为\textbf{学习}或\textbf{训练}。训练的目标是使训练好的神经网络能够根据新病变的图像预测病变是良性还是恶性，而无须执行耗时的活检步骤。
+
+这是一个典型的\textbf{监督学习}问题的例子，因为训练过程中每个样本都标注了正确的类别标签。这同时也是一个\textbf{分类}问题的例子：每个输入经过处理后，都被分配到离散的类别集合中，本例中为“良性”或“恶性”。如果输出包括一个或多个连续变量，则问题称为\textbf{回归}。在化工生产过程中，根据温度、压力和反应物浓度预测产量，就是回归问题的一个例子。
 
 \begin{definition}[训练集]\label{definition:ch01-训练集}
 设 $\mathcal{X},\mathcal{Y}$ 为非空集合，$N\geqslant1$ 为整数，$x_n\in\mathcal{X}$，$t_n\in\mathcal{Y}$（$n=1,\cdots,N$）。称有限序列
@@ -40,10 +44,10 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch01-分类回归}
-原书未给监督学习、分类与回归的形式定义，此处按原书用法形式化。分类与回归按目标空间区分：分类的目标空间是有限集，回归的目标空间是 $\mathbb{R}^{K}$。原书以“输出是否包含一个或多个连续变量”区分二者，与这里的区分一致；原书给出的回归例子是由温度、压力与反应物浓度预测化工生产中的产量。训练集的目标值可以同时包含类别标签与连续变量，此时问题不是上述意义下的单一分类或回归问题。
+分类与回归按目标空间区分：分类的目标空间是有限集，回归的目标空间是 $\mathbb{R}^{K}$。这一区分与“输出是否包含一个或多个连续变量”一致：含一个或多个连续变量的输出对应回归，输出为离散类别时对应分类。训练集的目标值可以同时包含类别标签与连续变量，此时问题不是上述意义下的单一分类或回归问题。
 \end{remark}
 
-该应用中带标注的训练图像约 12.9 万幅；研究人员先在包含 128 万幅日常物体图像的数据集上预训练，再在皮肤病变图像数据集上微调。
+这个应用的一个有趣之处是，可用的带标注的训练图像数量相对较少，大约只有 12.9 万幅。因此，研究人员首先在一个包含 128 万幅日常物体（如狗、建筑和蘑菇等）图像的大型数据集上对深度神经网络进行\textbf{预训练}，然后在皮肤病变图像数据集上对其进行\textbf{微调}。这是\textbf{迁移学习}的一个例子：神经网络从日常物体的大规模数据集中学习自然图像的一般属性，随后专门针对皮肤病变分类问题进行优化。使用深度学习技术对皮肤病变图像进行分类的准确率已经超过专业皮肤科医生的水平（Brinker et al., 2019）。
 
 \begin{definition}[预训练与微调]\label{definition:ch01-预训练与微调}
 设 $\mathcal{A}$ 为学习算法，$\mathcal{D}^{\mathrm{pre}}$ 与 $\mathcal{D}$ 为两个训练集，$\boldsymbol{\theta}^{\mathrm{pre}}$ 为 $\mathcal{A}$ 在 $\mathcal{D}^{\mathrm{pre}}$ 上训练所得模型的参数。若以 $\boldsymbol{\theta}^{\mathrm{pre}}$ 为初始参数、用 $\mathcal{A}$ 在 $\mathcal{D}$ 上继续训练，则称在 $\mathcal{D}^{\mathrm{pre}}$ 上的训练为\textbf{预训练}，称在 $\mathcal{D}$ 上的继续训练为\textbf{微调}。
@@ -54,32 +58,34 @@
 \end{definition}
 
 \begin{remark}\label{remark:ch01-迁移学习}
-原书给出的迁移学习实例是：先在 128 万幅日常物体图像上预训练，使网络学习自然图像的一般属性，再在约 12.9 万幅皮肤病变图像上微调。原书引用 Brinker et al. (2019) 报告该分类的准确率超过专业皮肤科医生；这是实验结论，不是本章的数学命题。
+预训练与微调是迁移学习的两个阶段：预训练确定源任务参数，微调以这些参数为初始值在目标任务上继续训练。迁移学习要求源任务与目标任务共享模型族与参数空间，但不要求两个任务相同。
 \end{remark}
 
 \subsection{蛋白质结构预测}\label{subsection:ch01-蛋白质结构预测}
 
-蛋白质是由一个或多个氨基酸长链组成的生物分子，其特性由 22 种氨基酸的序列决定；蛋白质在细胞内合成后折叠成三维结构，其行为与相互作用取决于折叠形态。由氨基酸序列推导三维结构是生物学中长期未解决的问题。
+蛋白质常被称为生物体的基石。它们是由一个或多个氨基酸的长链组成的生物分子，其特性由 22 种不同类型的氨基酸序列决定。当蛋白质在活细胞内合成后，就会折叠成复杂的三维结构，其行为和相互作用很大程度上取决于折叠的形态。如何根据氨基酸序列推导出蛋白质的三维结构，是生物学界几十年来一直想攻克的基础性难题，但进展甚微，直到深度学习技术带来了突破性进展。
 
-三维结构可由 X 射线晶体学、低温电子显微镜或核磁共振光谱测定，但测定通常耗时，且对部分蛋白质极为困难；确定氨基酸序列的实验成本较低、产出较高。因此可以氨基酸序列为输入、三维结构为输出训练深度学习模型，训练数据由已知的序列与对应结构组成；蛋白质结构预测是监督学习的一个例子（Jumper et al., 2021）。\cref{figure:ch01-蛋白质结构}比较了一种蛋白质的预测结构与 X 射线晶体学测定的结构。
+蛋白质的三维结构可以通过 X 射线晶体学、低温电子显微镜或核磁共振光谱等实验技术测定。然而，这个过程通常非常耗时，而且对某些蛋白质来说极具挑战性：例如很难得到蛋白质的纯净样本，或者蛋白质的结构依赖于特定环境。相比之下，确定蛋白质氨基酸序列的实验成本较低、产出较高。因此，如何直接从氨基酸序列预测蛋白质的三维结构引起广泛关注，这有助于更好地了解生物过程，并用于新药研发等实际应用。可以以氨基酸序列为输入、以蛋白质的三维结构为输出训练深度学习模型，训练数据包含已知的氨基酸序列和对应的三维结构；因此，蛋白质结构预测也是监督学习的一个例子。经过训练的系统能够以新的氨基酸序列为输入，预测对应的蛋白质三维结构（Jumper et al., 2021）。\cref{figure:ch01-蛋白质结构}比较了一种蛋白质的预测三维结构和通过 X 射线晶体学获得的实际三维结构。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.5\textwidth]{ch01-fig1-2-protein-structure.png}
-  \caption{AlphaFold 预测的 T1044/6VR4 蛋白质三维结构叠加在 X 射线晶体学测定的结构上。}
+  \caption{一种名为 T1044/6VR4 的蛋白质的三维形状：绿色结构为 X 射线晶体学确定的真实结构，叠加在上面的蓝色结构为 AlphaFold 预测的结构（图片来源于 Jumper et al. (2021)，经许可使用）。}
   \label{figure:ch01-蛋白质结构}
 \end{figure}
 
 \subsection{图像合成}\label{subsection:ch01-图像合成}
 
-前两个应用中，网络把输入转换为输出；图像合成的训练数据是一组无标注的样本图像，训练后的网络生成类似的新图像，这样的训练属于无监督学习。\cref{figure:ch01-生成人脸}展示了在摄影棚单色背景下拍摄的人脸图像集上训练所得的深度网络生成的合成图像。
+在上面讨论的两个应用中，神经网络学会了将输入（皮肤图像或氨基酸序列）转换成输出（病变分类或蛋白质的三维结构）。现在来看一个不同的例子：训练数据是一组样本图像，训练后的神经网络能生成类似的新图像。与病变分类和蛋白质结构预测的例子不同，这些训练图像没有标注，这样的训练属于\textbf{无监督学习}。\cref{figure:ch01-生成人脸}展示了一些由深度神经网络生成的合成图像，该网络在拍摄于摄影棚单色背景下的人脸图像集上训练。这些合成图像质量极高，很难将它们和真人照片区分开来。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ch01-fig1-3-generated-faces.png}
-  \caption{由无监督方法训练的深度网络生成的人脸图像（generated.photos）。}
+  \caption{由无监督学习方法训练得到的深度神经网络生成的人脸图像（来自 generated.photos 网站）。}
   \label{figure:ch01-生成人脸}
 \end{figure}
+
+这种模型可以生成与训练数据不同但又有类似统计特性的结果，因此被称为\textbf{生成式模型}。这种方法的一个变体能根据输入的文本字符串（称为\textbf{提示词}）生成反映文本语义的图像（参见\cref{chapter:ch10-卷积网络}）。\textbf{生成式 AI} 这一术语描述那些能生成图像、视频、音频、文本、候选药物分子或其他形态信息的深度学习模型。
 
 \begin{definition}[无监督学习]\label{definition:ch01-无监督学习}
 设 $\mathcal{X}$ 为非空集合，$N\geqslant1$，$\mathcal{D}_N=\{x_n\}_{n=1}^{N}\subseteq\mathcal{X}$ 为不含目标值的数据集，$\mathcal{Z}$ 为非空集合。若学习算法以 $\mathcal{D}_N$ 为输入，输出为 $\mathcal{X}$ 上的概率分布或映射 $\phi:\mathcal{X}\to\mathcal{Z}$，且训练不使用任何目标值，则称该学习为\textbf{无监督学习}。
@@ -93,29 +99,27 @@
 设 $\Sigma$ 为有限字符集，$\Sigma^{*}$ 为 $\Sigma$ 上有限字符串的集合（含空串）。称 $s\in\Sigma^{*}$ 为\textbf{提示词}。
 \end{definition}
 
-生成式模型的一个变体能根据提示词生成反映文本语义的图像（参见\cref{chapter:ch10-卷积网络}）。
-
 \begin{definition}[生成式 AI]\label{definition:ch01-生成式AI}
 设 $\mathcal{X}$ 为样本空间，其元素为图像、视频、音频、文本或分子结构等对象。若模型为\cref{definition:ch01-生成式模型}意义下的生成式模型，且由深度神经网络参数化，则称该模型及其应用为\textbf{生成式 AI}。
 \end{definition}
 
 \begin{remark}\label{remark:ch01-生成式模型}
-原书未给生成式模型的形式定义，此处按原书“能生成与训练数据不同但具有类似统计特性的结果”的描述形式化。\cref{chapter:ch05-分类}把类条件密度模型称为生成式模型，与\cref{definition:ch01-生成式模型}的数据生成模型是不同对象。原书称合成图像的质量极高、很难与真人照片区分，这是对生成样本的经验描述，不构成数学命题。
+术语“生成式模型”有两种用法。本节指数据生成模型：对样本空间 $\mathcal{X}$ 上的概率分布 $p_{\boldsymbol{\theta}}$ 建模，并能由该分布采样生成新样本。\cref{chapter:ch05-分类}的类条件密度模型则对联合分布 $p(\boldsymbol{x},C)$ 建模，由先验概率与类条件密度 $p(\boldsymbol{x}\mid C_k)$ 构成，用于计算后验概率；二者是不同的对象。
 \end{remark}
 
 \subsection{大语言模型}\label{subsection:ch01-大语言模型}
 
-大语言模型利用深度学习构建内部表征，以处理自然语言与类似程序代码的序列数据。
+近年来，机器学习领域最重要的进展之一，是研发出能够处理自然语言和类似程序代码的序列数据的强大模型。大语言模型利用深度学习技术构建丰富的内部表征，捕捉语言的语义属性。
 
 \begin{definition}[语言模型]\label{definition:ch01-语言模型}
 设 $V$ 为有限词表，$V^{*}$ 为 $V$ 上有限词序列的集合，$\Theta$ 为非空集合。称概率分布族 $\{p_{\boldsymbol{\theta}}:\boldsymbol{\theta}\in\Theta\}$ 为\textbf{语言模型}，若每个 $p_{\boldsymbol{\theta}}$ 是 $V^{*}$ 上的概率分布；对 $T\geqslant1$ 与 $w_1,\cdots,w_T\in V$，记 $p_{\boldsymbol{\theta}}(w_1,\cdots,w_T)$ 为该词序列的概率。
 \end{definition}
 
 \begin{definition}[大语言模型]\label{definition:ch01-大语言模型}
-设 $\{p_{\boldsymbol{\theta}}:\boldsymbol{\theta}\in\Theta\}$ 为语言模型，$\Theta\subseteq\mathbb{R}^{P}$，$P\geqslant1$ 为参数个数，$P_0\geqslant1$ 为给定阈值。若 $P\geqslant P_0$ 且 $p_{\boldsymbol{\theta}}$ 由深度神经网络参数化，则称该语言模型为\textbf{大语言模型}（LLM）。
+设 $\{p_{\boldsymbol{\theta}}:\boldsymbol{\theta}\in\Theta\}$ 为语言模型，$\Theta\subseteq\mathbb{R}^{P}$，$P\geqslant1$ 为参数个数，$P_0\geqslant1$ 为给定的规模阈值。若 $P\geqslant P_0$ 且每个 $p_{\boldsymbol{\theta}}$ 由深度神经网络参数化，则称该语言模型为\textbf{大语言模型}（LLM）。
 \end{definition}
 
-一类重要的大语言模型称为自回归语言模型，属于生成式 AI：它以一个词序列为输入，生成该序列最可能的下一个词，再把添加了新词的扩展序列输入模型，重复此过程得到更长的词序列。
+有一类重要的大语言模型称为\textbf{自回归}语言模型，它们能够输出语言，因此属于生成式 AI。这类模型以一个词序列为输入，生成该序列最可能的下一个词；把末尾添加了新词的扩展序列再输入模型，让它生成后续的词，重复这个过程就得到越来越长的词序列。
 
 \begin{definition}[自回归语言模型]\label{definition:ch01-自回归语言模型}
 设 $V$ 为有限词表，$p$ 为 $V^{*}$ 上的概率分布。若对每个 $T\geqslant1$ 与每个 $w_1,\cdots,w_T\in V$，存在条件概率 $p(w_t\mid w_1,\cdots,w_{t-1})$（$t=1,\cdots,T$，$t=1$ 时条件为空）使
@@ -123,26 +127,6 @@
 p(w_1,\cdots,w_T)=\prod_{t=1}^{T}p(w_t\mid w_1,\cdots,w_{t-1}),
 \end{align*}
 则称 $p$ 为\textbf{自回归语言模型}。
-\end{definition}
-
-模型还可以输出一个特殊的停止词以结束生成；用户可在词序列末尾添加自定义词序列，再把完整序列输入模型以触发生成后续的词。
-
-\begin{definition}[自回归生成]\label{definition:ch01-自回归生成}
-设 $V$ 为有限词表，$\langle\mathrm{eos}\rangle\in V$ 为\textbf{停止词}，$p$ 为自回归语言模型，$T_{\max}\geqslant1$。从空序列出发，对 $t=1,2,\cdots$ 取
-\begin{align*}
-w_t\in\operatorname*{arg\,max}_{w\in V}p(w\mid w_1,\cdots,w_{t-1}),
-\end{align*}
-当 $w_t=\langle\mathrm{eos}\rangle$ 或 $t=T_{\max}$ 时停止。称所得词序列为\textbf{自回归生成}的序列。
-\end{definition}
-
-这类模型可以在大型文本数据集上通过提取训练对训练：输入是随机选定的词序列，输出是已知的下一个词。
-
-\begin{definition}[训练对]\label{definition:ch01-训练对}
-设 $V$ 为有限词表，$L\geqslant1$。称 $(w_1,\cdots,w_L;w_{L+1})\in V^{L}\times V$ 为\textbf{训练对}，其中 $(w_1,\cdots,w_L)$ 为输入词序列，$w_{L+1}$ 为下一个词。
-\end{definition}
-
-\begin{definition}[自监督学习]\label{definition:ch01-自监督学习}
-设 $\mathcal{X},\mathcal{Y}$ 为非空集合，$g:\mathcal{X}\to\mathcal{Y}$ 为给定映射，$\mathcal{D}_N=\{x_n\}_{n=1}^{N}\subseteq\mathcal{X}$ 为无标签数据集。若以 $\{(x_n,g(x_n))\}_{n=1}^{N}$ 为训练集进行监督学习，则称该学习为\textbf{自监督学习}，称 $g(x_n)$ 为\textbf{自动生成的标签}。
 \end{definition}
 
 \begin{proposition}[自回归分解给出概率分布]\label{proposition:ch01-自回归分布}
@@ -162,12 +146,34 @@ p(w_1,\cdots,w_T):=\prod_{t=1}^{T}p(w_t\mid w_1,\cdots,w_{t-1})
 其中最后一步用归纳假设。各项非负，故 $p$ 是概率分布。
 \end{proof}
 
+这样的模型还可以输出一个特殊的\textbf{停止词}，表示文本生成的结束，使模型在输出一定长度的文本后停止。此时用户可以在词序列末尾添加自定义词序列，再把完整序列重新输入模型以触发生成后续的词；通过这种方式，人们可以与神经网络对话。
+
+\begin{definition}[自回归生成]\label{definition:ch01-自回归生成}
+设 $V$ 为有限词表，$\langle\mathrm{eos}\rangle\in V$ 为\textbf{停止词}，$p$ 为自回归语言模型，$T_{\max}\geqslant1$。从空序列出发，对 $t=1,2,\cdots$ 取
+\begin{align*}
+w_t\in\operatorname*{arg\,max}_{w\in V}p(w\mid w_1,\cdots,w_{t-1}),
+\end{align*}
+当 $w_t=\langle\mathrm{eos}\rangle$ 或 $t=T_{\max}$ 时停止。称所得词序列为\textbf{自回归生成}的序列。
+\end{definition}
+
+这类模型可以在大型文本数据集上通过提取\textbf{训练对}进行训练：训练对的输入是随机选定的词序列，输出是已知的下一个词。这是\textbf{自监督学习}的一个例子：模型学习从输入到输出的映射函数，而有标注的输出是从输入训练数据中自动获取的，无须进行另外的人工标注。这种方法能把多种来源的大量文本作为大型训练集，从而训练出超大规模神经网络。
+
+\begin{definition}[训练对]\label{definition:ch01-训练对}
+设 $V$ 为有限词表，$L\geqslant1$。称 $(w_1,\cdots,w_L;w_{L+1})\in V^{L}\times V$ 为\textbf{训练对}，其中 $(w_1,\cdots,w_L)$ 为输入词序列，$w_{L+1}$ 为下一个词。
+\end{definition}
+
+\begin{definition}[自监督学习]\label{definition:ch01-自监督学习}
+设 $\mathcal{X},\mathcal{Y}$ 为非空集合，$g:\mathcal{X}\to\mathcal{Y}$ 为给定映射，$\mathcal{D}_N=\{x_n\}_{n=1}^{N}\subseteq\mathcal{X}$ 为无标签数据集。若以 $\{(x_n,g(x_n))\}_{n=1}^{N}$ 为训练集进行监督学习，则称该学习为\textbf{自监督学习}，称 $g(x_n)$ 为\textbf{自动生成的标签}。
+\end{definition}
+
+随着模型规模与训练数据量的增长，大语言模型展现出广泛的能力。例如，GPT-4 能够针对提示词“请以莎士比亚戏剧风格，通过两个角色对话展开争论的方式证明素数有无穷多个”生成一段由两个角色对话构成的文本（OpenAI, 2023）；同一个模型可以按提示同时改变任务的体裁与风格。
+
 \begin{remark}\label{remark:ch01-大语言模型}
-原书只把“大”作为参数规模的描述，未给定量阈值；\cref{definition:ch01-大语言模型}引入任意阈值 $P_0$ 使定义可判定。自回归语言模型与自回归生成的定义按原书描述形式化。$t=1$ 的条件为空，约定 $p(w_1\mid\varnothing):=p(w_1)$。自回归生成在 $\operatorname*{arg\,max}$ 不唯一时任取一个最大化者，原书未规定平局规则。
+“大”是对参数规模的描述：阈值 $P_0$ 由使用场景给定，定义只要求参数个数 $P\geqslant P_0$。自回归语言模型中 $t=1$ 的条件为空，约定 $p(w_1\mid\varnothing):=p(w_1)$。自回归生成在 $\operatorname*{arg\,max}$ 不唯一时任取一个最大化者，所得序列可能不唯一。
 \end{remark}
 
 \begin{remark}\label{remark:ch01-通用人工智能}
-原书称展现出非凡能力的大语言模型是通用人工智能的雏形（Bubeck et al., 2023），并给出 GPT-4 按提示词以莎士比亚戏剧风格证明素数无穷多的例子（OpenAI, 2023）。这些是经验性与示例性内容，不构成数学命题；素数无穷多的证明不属于本章的数学内容。
+通用人工智能指具有更高灵活性的智能系统，是人工智能的长期愿景。一些专家认为，展现出非凡能力的大语言模型是通用人工智能的雏形（Bubeck et al., 2023）。
 \end{remark}
 
 \end{document}

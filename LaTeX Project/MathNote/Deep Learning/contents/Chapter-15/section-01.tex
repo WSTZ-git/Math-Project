@@ -6,6 +6,8 @@
 
 \section{K均值聚类}\label{section:ch15-K均值聚类}
 
+在多维空间中识别数据点群组或聚类，是聚类分析的基本问题。设数据集 $\mathcal{X}=\{\bm{x}_1,\cdots,\bm{x}_N\}\subseteq\mathbb{R}^{D}$ 含 $N$ 个 $D$ 维欧几里得空间中的向量，目标是把 $\mathcal{X}$ 划分成 $K$ 个聚类，其中 $K$ 暂设为已知。聚类的一个直观描述是：同一聚类中数据点之间的距离比它们与聚类外数据点之间的距离短。为参数化聚类，引入 $D$ 维向量 $\bm{\mu}_k$（$k=1,\cdots,K$），称为第 $k$ 个聚类的\textbf{原型}或\textbf{聚类中心}。目标是求一组原型与数据点到聚类的分配，使每个数据点到其最近原型的距离平方和最小。
+
 \begin{definition}[硬分配与聚类]\label{definition:ch15-硬分配}
 设 $N\geqslant1$，$D\geqslant1$，$K\geqslant1$，$\mathcal{X}=\{\bm{x}_1,\cdots,\bm{x}_N\}\subseteq\mathbb{R}^{D}$。若 $R=(r_{nk})\in\{0,1\}^{N\times K}$ 满足
 \begin{align}
@@ -21,7 +23,7 @@ C_k:=\{\bm{x}_n:r_{nk}=1\},\qquad N_k:=\sum_{n=1}^{N}r_{nk}
 \end{definition}
 
 \begin{remark}
-原书以“一组彼此距离较近的数据点”描述聚类，未给出集合论定义。\cref{definition:ch15-硬分配}按原书用法把聚类取为归属同一原型的数据点集合；“距离较近”只用于选择 $K$ 与解释结果，不是定义的条件。若 $\mathcal{X}$ 的元素两两不同，则 $N_k=\lvert C_k\rvert$；一般情形下以 $\sum_n r_{nk}$ 作为容量。\cref{definition:ch03-1ofK编码}要求 $K\geqslant2$；$K=1$ 时 $(r_{n1})=(1)$，编码退化为唯一的向量。
+聚类一词通常指彼此距离较近的一组数据点；\cref{definition:ch15-硬分配}把它取为归属同一原型的数据点集合。“距离较近”只用于选择 $K$ 与解释结果，不是定义的条件。若 $\mathcal{X}$ 的元素两两不同，则 $N_k=\lvert C_k\rvert$；一般情形下以 $\sum_n r_{nk}$ 作为容量。\cref{definition:ch03-1ofK编码}要求 $K\geqslant2$；$K=1$ 时 $(r_{n1})=(1)$，编码退化为唯一的向量。
 \end{remark}
 
 \begin{definition}[原型与聚类中心]\label{definition:ch15-原型}
@@ -48,11 +50,11 @@ R^{(0)}\in\arg\min_{R}J\bigl(R,\bm{\mu}^{(0)}\bigr),
 \bm{\mu}^{(t)}&\in\arg\min_{\bm{\mu}}J\bigl(R^{(t-1)},\bm{\mu}\bigr),\label{align:ch15-mstep}\\
 R^{(t)}&\in\arg\min_{R}J\bigl(R,\bm{\mu}^{(t)}\bigr),\label{align:ch15-estep}
 \end{align}
-其中 $R$ 的选取按与\eqref{align:ch15-初值}相同的规则，$\bm{\mu}$ 的选取补充约定：若聚类 $k$ 在 $R^{(t-1)}$ 下为空，则置 $\bm{\mu}_k^{(t)}:=\bm{\mu}_k^{(t-1)}$。若 $R^{(t)}=R^{(t-1)}$，则停止，输出 $(R^{(t)},\bm{\mu}^{(t)})$。称\eqref{align:ch15-estep}为 \textbf{E 步}，\eqref{align:ch15-mstep}为 \textbf{M 步}，称上述迭代为 \textbf{K 均值聚类}（K-means clustering）。
+其中 $R$ 的选取按与\eqref{align:ch15-初值}相同的规则，$\bm{\mu}$ 的选取补充约定：若聚类 $k$ 在 $R^{(t-1)}$ 下为空，则置 $\bm{\mu}_k^{(t)}:=\bm{\mu}_k^{(t-1)}$。若 $R^{(t)}=R^{(t-1)}$，则停止，输出 $(R^{(t)},\bm{\mu}^{(t)})$；实际计算中也可以在迭代次数超过预定值时停止。称\eqref{align:ch15-estep}为 \textbf{E 步}，\eqref{align:ch15-mstep}为 \textbf{M 步}，称上述迭代为 \textbf{K 均值聚类}（K-means clustering）。
 \end{definition}
 
 \begin{remark}
-\eqref{align:ch15-初值}与\eqref{align:ch15-estep}中的选取规则只影响并列最小情形的输出，不影响 $J$ 的取值（\cref{proposition:ch15-e步}）。原书未指定并列时的选取，亦未讨论空聚类；此处显式约定，使迭代成为确定性的映射。
+\eqref{align:ch15-初值}与\eqref{align:ch15-estep}中的选取规则只影响并列最小情形的输出，不影响 $J$ 的取值（\cref{proposition:ch15-e步}）。若多个原型与某数据点并列最近，约定取编号最小的原型；若某聚类为空，则其原型在 M 步中保持不变。这些约定使迭代成为确定性的映射。
 \end{remark}
 
 \begin{proposition}[E 步的最优分配]\label{proposition:ch15-e步}
@@ -104,6 +106,8 @@ r_{nk}=\begin{cases}1,&k=k_n^{*},\\0,&\text{其他},\end{cases}
 (ii) $N_k=0$ 时 $r_{nk}=0$ 对一切 $n$ 成立，第 $k$ 个加项恒等于 $0$。
 \end{proof}
 
+由于 M 步把每个聚类中心取为分配给该聚类的数据点的均值，这一方法称为 K 均值算法。
+
 \begin{proposition}[K 均值迭代的单调性]\label{proposition:ch15-kmeans单调}
 设 $(R^{(t)},\bm{\mu}^{(t)})_{t\geqslant0}$ 为\cref{definition:ch15-K均值聚类}的迭代序列。则对一切 $t\geqslant1$，
 \begin{align}
@@ -119,9 +123,9 @@ J\bigl(R^{(t)},\bm{\mu}^{(t)}\bigr)\leqslant J\bigl(R^{(t)},\bm{\mu}^{(t-1)}\big
 设 $N\geqslant1$，$K\geqslant1$，$D\geqslant1$，$\mathcal{X}\subseteq\mathbb{R}^{D}$ 有 $N$ 个元素，$(R^{(t)},\bm{\mu}^{(t)})_{t\geqslant0}$ 为\cref{definition:ch15-K均值聚类}的迭代序列。则算法在有限次迭代后停止，且迭代次数不超过 $K^{N}+2$。
 \end{proposition}
 \begin{proof}
-$\mathcal{X}$ 的硬分配共 $K^{N}$ 个：每个 $\bm{x}_n$ 独立地在 $K$ 个聚类中取一个指标。由\cref{definition:ch15-K均值聚类}，$R^{(t)}$ 由 $\bm{\mu}^{(t)}$ 经确定的选取规则唯一给出，$\bm{\mu}^{(t)}$ 又由 $R^{(t-1)}$ 唯一给出，故 $R^{(t)}$ 是 $R^{(t-1)}$ 的确定性函数。
+$\mathcal{X}$ 的硬分配共 $K^{N}$ 个：每个 $\bm{x}_n$ 独立地在 $K$ 个聚类中取一个指标。由\cref{definition:ch15-K均值聚类}，$R^{(t)}$ 由 $\bm{\mu}^{(t)}$ 经确定的选取规则唯一给出，$\bm{\mu}^{(t)}$ 又由 $R^{(t-1)}$ 唯一给出，故 $R^{(t)}$ 是 $R^{(t-1)}$ 的确定性函数；记这个映射为 $F$，则 $R^{(t)}=F(R^{(t-1)})$。
 
-记 $J_t:=J(R^{(t)},\bm{\mu}^{(t)})$。由\cref{proposition:ch15-kmeans单调}，$J_t$ 关于 $t$ 单调不增；又 $J_t$ 只依赖于 $R^{(t)}$，故 $J_t$ 至多取 $K^{N}$ 个值。若 $J_0>J_1>\cdots>J_{K^{N}}$ 严格递减，则得到 $K^{N}+1$ 个互不相同的值，与至多 $K^{N}$ 个值矛盾；故存在 $t_0\leqslant K^{N}-1$，使 $J_{t_0}=J_{t_0+1}$。
+记 $J_t:=J(R^{(t)},\bm{\mu}^{(t)})$。对 $t\geqslant1$，$J_t$ 由 $R^{(t-1)}$ 唯一确定；$J_0$ 由 $R^{(0)}$ 唯一确定。故所有 $J_t$ 至多取 $K^{N}$ 个值。由\cref{proposition:ch15-kmeans单调}，$J_t$ 关于 $t$ 单调不增。若 $J_0>J_1>\cdots>J_{K^{N}}$ 严格递减，则得到 $K^{N}+1$ 个互不相同的值，与至多 $K^{N}$ 个值矛盾；故存在 $t_0\leqslant K^{N}-1$，使 $J_{t_0}=J_{t_0+1}$。
 
 由\eqref{align:ch15-kmeans-monotone}，$J_{t_0}=J_{t_0+1}$ 迫使其中两个不等号都取等号，特别地
 \begin{align*}
@@ -135,7 +139,11 @@ R^{(t_0+2)}=\arg\min_{R}J\bigl(R,\bm{\mu}^{(t_0+1)}\bigr)=\arg\min_{R}J\bigl(R,\
 \end{proof}
 
 \begin{remark}
-原书只断言“一定可以在有限的步骤中收敛”（\cref{exercise:ch15-01}），未给出步数界；\cref{proposition:ch15-kmeans收敛}的界 $K^{N}+2$ 来自证明中的抽屉原理。收敛只保证 $R$ 与 $\bm{\mu}$ 不再变化，不保证 $J$ 达到全局最小值（\cref{remark:ch15-kmeans局部极小}）。
+K 均值算法在有限步内终止，其步数界 $K^{N}+2$ 来自上述抽屉原理（见\cref{exercise:ch15-01}）。收敛只保证 $R$ 与 $\bm{\mu}$ 不再变化，不保证 $J$ 达到全局最小值（\cref{remark:ch15-kmeans局部极小}）。
+\end{remark}
+
+\begin{remark}\label{remark:ch15-kmeans局部极小}
+迭代在 $R$ 与 $\bm{\mu}$ 不再变化时停止，只保证 $J$ 在该点关于 $R$ 与 $\bm{\mu}$ 分别取最小值，不保证取到 $J$ 在全部硬分配与原型上的全局最小值；该方法可能收敛到 $J$ 的局部极小值而不是全局最小值。算法由 Lloyd (1982) 提出；MacQueen (1967) 研究了其收敛性。
 \end{remark}
 
 \begin{center}
@@ -166,16 +174,14 @@ $\{r_{nk}\leftarrow0\}$ \quad // 将所有分配初始化为零\\
 \end{minipage}}
 \end{center}
 
-\begin{remark}\label{remark:ch15-kmeans局部极小}
-迭代在 $R$ 与 $\bm{\mu}$ 不再变化时停止，只保证 $J$ 在该点关于 $R$ 与 $\bm{\mu}$ 分别取最小值，不保证取到 $J$ 在全部硬分配与原型上的全局最小值；原书指出该方法“可能会收敛到目标函数 $J$ 的局部极小值而不是全局最小值”，并引 MacQueen (1967) 的收敛性研究。原书未给出局部极小必然出现的例子，此处不补充。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.9\textwidth]{ch15-fig15.1-kmeans.png}
 \caption{在重新缩放的老忠实喷泉数据上运行 K 均值算法：绿色数据点与初始聚类中心（红、蓝叉号）、首次分配、首次质心更新，以及直至收敛的连续 E 步骤与 M 步骤。}
 \label{figure:ch15-kmeans}
 \end{figure}
+
+\cref{figure:ch15-kmeans}(a) 显示数据集与初始聚类中心：绿色点为数据，红色与蓝色叉号分别为两个初始原型。(b) 为首次 E 步：每个数据点按到两个中心的距离分配给较近者，等价于按数据点位于两中心垂直平分线的哪一侧分类；洋红色线即该平分线。(c) 为随后的 M 步：每个聚类中心被重新计算为分配给该聚类的数据点的均值。(d)$\sim$(i) 重复 E 步与 M 步直至收敛。
 
 \cref{figure:ch15-kmeans}使用源自美国黄石国家公园老忠实喷泉（Old Faithful geyser）数据集的喷发数据（\cref{subsection:ch03-Gauss混合}）。该数据集包含 $272$ 个数据点，水平轴为一次喷发的持续时间，垂直轴为下一次喷发的持续时间；数据已线性重新缩放（标准化），使每个变量具有零均值和单位标准差。
 
@@ -206,7 +212,7 @@ $\left(\bm{x}-\frac{\bm{\mu}_1+\bm{\mu}_2}{2}\right)^{\mathsf T}(\bm{\mu}_2-\bm{
 
 对于 $K=2$，\cref{proposition:ch15-垂直平分线}把 E 步的分配化为：按数据点位于两个聚类中心垂直平分线的哪一侧分类。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.5\textwidth]{ch15-fig15.2-cost.png}
 \caption{由\eqref{align:ch15-kmeans-loss}给出的成本函数 $J$ 在\cref{figure:ch15-kmeans}例子的每个 E 步骤（蓝点）与 M 步骤（红点）之后的变化，第三个 M 步骤之后算法收敛。}
@@ -214,7 +220,7 @@ $\left(\bm{x}-\frac{\bm{\mu}_1+\bm{\mu}_2}{2}\right)^{\mathsf T}(\bm{\mu}_2-\bm{
 \end{figure}
 
 \begin{remark}
-\cref{figure:ch15-kmeans-cost}的初始聚类中心刻意选得较差，使算法需要多步才收敛；原书指出实践中更好的初始化程序是取 $\bm{\mu}_k$ 等于 $K$ 个数据点的随机子集，并指出 K 均值算法常用于在应用 EM 算法之前初始化高斯混合模型的参数（\cref{subsection:ch15-最大似然}）。
+\cref{figure:ch15-kmeans-cost}的初始聚类中心刻意选得较差，使算法需要多步才收敛。实践中更好的初始化是取 $\bm{\mu}_k$ 等于 $K$ 个数据点的随机子集。K 均值算法常用于在应用 EM 算法之前初始化高斯混合模型的参数（\cref{subsection:ch15-最大似然}）。
 \end{remark}
 
 \begin{proposition}[顺序更新]\label{proposition:ch15-顺序更新}
@@ -234,26 +240,28 @@ $\left(\bm{x}-\frac{\bm{\mu}_1+\bm{\mu}_2}{2}\right)^{\mathsf T}(\bm{\mu}_2-\bm{
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch15-kmeans-online}是批量 M 步公式\eqref{align:ch15-kmeans-mu}的增量形式：每个数据点使用一次后即可丢弃。原书称 $N_k$ 为“到目前为止用来更新 $\bm{\mu}_k$ 的数据点的数量”；按\cref{proposition:ch15-顺序更新}的推导，分母须取并入当前数据点之后的容量 $m+1$（见\cref{exercise:ch15-02}）。若该聚类此前为空，则没有可用的 $\bm{\mu}_k^{\text{old}}$，\eqref{align:ch15-kmeans-online}不适用，应直接置该原型为 $\bm{x}_n$。
+\eqref{align:ch15-kmeans-online}是批量 M 步公式\eqref{align:ch15-kmeans-mu}的增量形式（\cref{proposition:ch15-顺序更新}）：每个数据点使用一次后即可丢弃。其中 $N_k$ 是到目前为止用来更新 $\bm{\mu}_k$ 的数据点的数量，即并入当前数据点之后的容量 $m+1$（见\cref{exercise:ch15-02}）。若该聚类此前为空，则没有可用的 $\bm{\mu}_k^{\text{old}}$，\eqref{align:ch15-kmeans-online}不适用，应直接置该原型为 $\bm{x}_n$。
 \end{remark}
 
 \begin{remark}
-K 均值算法在每次迭代中把每个数据点唯一地分配给一个聚类。当数据点大致位于两个聚类中心的中点时，硬分配不能表示归属的不确定性；\cref{section:ch15-Gauss混合分布}以责任给出软分配（\cref{definition:ch15-软分配}）。
+K 均值算法在每次迭代中把每个数据点唯一地分配给一个聚类。即使某些数据点明显更接近某个聚类中心，也可能有数据点大约处于两个聚类中心的中点；此时硬性分配不能表示归属的不确定性。概率方法以责任给出软分配（\cref{definition:ch15-软分配}），从而反映这种不确定性。
 \end{remark}
 
 \subsection*{图像分割}
+
+作为 K 均值算法的应用，考虑图像分割与图像压缩。图像分割的目标是把图像划分成区域，使每个区域具有相对一致的视觉外观，或者对应于物体或物体的某一部分（Forsyth and Ponce, 2003）。图像中每个像素由红、绿、蓝三个通道的强度描述，可视为三维空间中的一个点；分割算法把每个像素作为一个数据点处理。
 
 \begin{definition}[图像分割]\label{definition:ch15-图像分割}
 设图像有 $M\geqslant1$ 个像素，像素集为 $\mathcal{P}$。若 $\mathcal{R}_1,\cdots,\mathcal{R}_L$ 是 $\mathcal{P}$ 的划分，即 $\mathcal{R}_l\subseteq\mathcal{P}$、$\bigcup_{l=1}^{L}\mathcal{R}_l=\mathcal{P}$、$\mathcal{R}_l\cap\mathcal{R}_{l'}=\varnothing$（$l\neq l'$），则称 $\{\mathcal{R}_1,\cdots,\mathcal{R}_L\}$ 为该图像的一个\textbf{图像分割}（image segmentation），称 $\mathcal{R}_l$ 为一个\textbf{区域}。
 \end{definition}
 
 \begin{remark}
-原书以“每个区域具有相对一致的视觉外观或者对应于物体或物体的某一部分”描述区域的选择标准，未给出定量条件；\cref{definition:ch15-图像分割}只保留像素集的划分这一结构，区域数 $L$ 与划分方式由所用算法决定。把每个像素的 $\{R,G,B\}$ 强度视为 $\mathbb{R}^{3}$ 中的向量后，K 均值算法给出一个分割：像素按所属聚类分组，$L=K$。原书指出通道强度限制在 $[0,1]$ 内，故该空间不是欧几里得空间，但 K 均值算法仍可直接应用。
+\cref{definition:ch15-图像分割}只保留像素集的划分这一结构；区域数 $L$ 与划分方式由所用算法决定。把每个像素的 $\{R,G,B\}$ 强度视为 $\mathbb{R}^{3}$ 中的向量后，K 均值算法给出一个分割：像素按所属聚类分组，$L=K$。严格来说，通道强度限制在 $[0,1]$ 内，故该空间不是欧几里得空间，但 K 均值算法仍可直接应用。
 \end{remark}
 
 对任意给定的 $K$ 运行 K 均值算法直至收敛后，用每个像素所属聚类中心 $\bm{\mu}_k$ 给出的 $\{R,G,B\}$ 强度三元组替换该像素，则得到\cref{figure:ch15-segmentation}：对给定的 $K$，图像只用 $K$ 种颜色表示。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{ch15-fig15.3-segmentation.png}
 \caption{K 均值算法用于图像分割与向量量化的例子：原始图像以及 $K=2,3,10$ 时的分割结果，$K$ 越小压缩率越高而图像质量越低。}
@@ -261,8 +269,10 @@ K 均值算法在每次迭代中把每个数据点唯一地分配给一个聚类
 \end{figure}
 
 \begin{remark}
-原书强调这种用法没有考虑不同像素之间的空间邻近性，因而并不是特别复杂的图像分割方法；图像分割本身仍是活跃的研究课题。
+这种用法没有考虑不同像素之间的空间邻近性，因而并不是特别复杂的图像分割方法；图像分割本身仍是活跃的研究课题。这里用它说明 K 均值算法的应用。
 \end{remark}
+
+K 均值算法也可用于数据压缩。先区分无损数据压缩与有损数据压缩：前者要求从压缩表示中精确重建原始数据；后者允许重建误差，以换取更高的压缩率。对 K 均值算法，对每个数据点只存储其分配到的聚类编号 $k$，并存储 $K$ 个聚类中心 $\{\bm{\mu}_k\}$；当 $K\ll N$ 时，这显著减少所需的数据量。每个数据点用其最近的中心近似表示，新数据点也可先找最近中心、再存储编号 $k$ 而不是原始向量。这个框架称为向量量化，向量 $\{\bm{\mu}_k\}$ 称为码本向量。
 
 \begin{definition}[无损与有损数据压缩]\label{definition:ch15-数据压缩}
 设 $\mathcal{D}$ 为数据集合，$\mathcal{C}$ 为码字集合，$\mathrm{enc}:\mathcal{D}\to\mathcal{C}$ 为编码映射，$\mathrm{dec}:\mathcal{C}\to\mathcal{D}$ 为解码映射。若 $\mathrm{dec}(\mathrm{enc}(\bm{x}))=\bm{x}$ 对一切 $\bm{x}\in\mathcal{D}$ 成立，则称 $(\mathrm{enc},\mathrm{dec})$ 为\textbf{无损数据压缩}（lossless data compression）；若存在 $\bm{x}\in\mathcal{D}$ 使 $\mathrm{dec}(\mathrm{enc}(\bm{x}))\neq\bm{x}$，则称 $(\mathrm{enc},\mathrm{dec})$ 为\textbf{有损数据压缩}（lossy data compression），并称 $\bm{x}$ 与 $\mathrm{dec}(\mathrm{enc}(\bm{x}))$ 之差为\textbf{重建误差}。
@@ -299,7 +309,7 @@ $\mathrm{dec}(\mathrm{enc}(\bm{x}))\in\mathcal{C}$ 且 $\lvert\mathcal{C}\rvert=
 \end{proof}
 
 \begin{remark}
-原书写作 $24K+N\log_2K$ 并注明“向上取整”；编号须以整数个比特存储，故此处写成 $\lceil\log_2K\rceil$。$K\ll N$ 时码本的 $24K$ 比特相对 $N\lceil\log_2K\rceil$ 可忽略。原书指出压缩程度与图像质量之间存在权衡，并建议若目标是好的图像压缩器，可利用相邻像素（例如 $5\times5$ 像素块）的相关性。
+每个像素的聚类编号须以整数个比特存储，故传输比特数为 $24K+N\lceil\log_2K\rceil$。$K\ll N$ 时码本的 $24K$ 比特相对 $N\lceil\log_2K\rceil$ 可忽略。压缩程度与图像质量之间存在权衡；若目标是好的图像压缩器，更有效的做法是利用相邻像素（例如 $5\times5$ 像素块）的相关性。
 \end{remark}
 
 \end{document}

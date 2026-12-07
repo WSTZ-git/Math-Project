@@ -6,6 +6,10 @@
 
 \section{密度变换}\label{section:ch02-密度变换}
 
+本节讨论概率密度在变量非线性变化下如何转换。这个性质在讨论一类名为规范化流（normalizing flow）的生成式模型时至关重要（见第 18 章），同时它还凸显了概率密度在此类变换下的行为不同于简单函数。
+
+考虑单变量 $x$，假设通过 $x=g(y)$ 进行变量变换，那么函数 $f(x)$ 就变成了新的函数，其值由复合给出。
+
 \begin{definition}[变量变换]\label{definition:ch02-变量变换}
 设 $g:J\to I$ 为区间 $J$ 到区间 $I$ 的双射，$g$ 可微且 $g'(y)\neq0$（$y\in J$）。称以 $x=g(y)$ 把变量 $x\in I$ 换成变量 $y\in J$ 为\textbf{变量变换}；对函数 $f:I\to\mathbb{R}$，称由
 \begin{align}
@@ -15,9 +19,7 @@
 给出的 $\tilde f:J\to\mathbb{R}$ 为 $f$ 在该变换下的像。
 \end{definition}
 
-\begin{definition}[规范化流]\label{definition:ch02-规范化流}
-设 $p_{\boldsymbol{z}}$ 为 $\mathbb{R}^{D}$ 上固定的简单概率密度，$g_{\boldsymbol{\theta}}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为以 $\boldsymbol{\theta}$ 为参数的可逆可微映射。称通过 $\boldsymbol{x}=g_{\boldsymbol{\theta}}(\boldsymbol{z})$、$\boldsymbol{z}\sim p_{\boldsymbol{z}}$ 定义 $\mathbb{R}^{D}$ 上概率密度的生成式模型为\textbf{规范化流}（normalizing flow）。
-\end{definition}
+现在考虑概率密度 $p_x(x)$。再次使用 $x=g(y)$ 变换变量，产生关于新变量 $y$ 的密度 $p_y(y)$，其中下标表示 $p_x(x)$ 和 $p_y(y)$ 是不同的密度。在 $\delta x$ 很小的情况下，落在区间 $(x,x+\delta x)$ 内的观测值会被变换到区间 $(y,y+\delta y)$ 内，其中 $x=g(y)$，并且 $p_x(x)\delta x\approx p_y(y)\delta y$。因此，取 $\delta x\to0$ 的极限，就得到密度的变换规则。
 
 \begin{proposition}[一元密度变换]\label{proposition:ch02-密度变换}
 设 $x$ 的概率密度为 $p_x$，$g:J\to I$ 满足\cref{definition:ch02-变量变换}且 $g'$ 连续。则 $y=g^{-1}(x)$ 的概率密度为
@@ -35,11 +37,13 @@ p_y(y)\delta y+o(\delta y)=p\bigl(y\in(y,y+\delta y)\bigr)=\int_{I_{\delta}}p_x(
 \end{proof}
 
 \begin{remark}\label{remark:ch02-密度变换}
-\eqref{align:ch02-密度变换}中的绝对值来自两个长度的比值：$g$ 递减时 $\mathrm{d}x/\mathrm{d}y<0$，而密度必须非负。该式是 $|\det J|=1$ 的一维情形，也是\cref{definition:ch02-规范化流}中密度计算的基础（第 18 章）。
+\eqref{align:ch02-密度变换}中的绝对值来自两个长度的比值：$g$ 递减时 $\mathrm{d}x/\mathrm{d}y<0$，而密度必须非负，故该比例恒取正值。该式是 $|\det J|=1$ 的一维情形，也是规范化流中计算密度变换的基础。
 \end{remark}
 
+这种变换密度的方法非常强大。任何密度 $p(y)$ 都可以通过一个处处非零的固定密度 $q(x)$ 对变量 $y=f(x)$ 进行非线性变量变换来获得，其中 $f(x)$ 是一个单调函数，满足 $0\leqslant f'(x)<\infty$（见\cref{exercise:ch02-19}）。
+
 \begin{proposition}[单调变换可实现任意密度]\label{proposition:ch02-单调变换实现}
-设 $p:\mathbb{R}\to(0,\infty)$ 与 $q:\mathbb{R}\to(0,\infty)$ 为连续概率密度，$F(x)=\int_{-\infty}^{x}q$，$G(y)=\int_{-\infty}^{y}p$。则 $f=G^{-1}\circ F$ 是 $\mathbb{R}$ 到 $\mathbb{R}$ 的严格递增 $C^{1}$ 双射，$f'(x)>0$，且若 $x$ 的密度为 $q$，则 $y=f(x)$ 的密度为 $p$。此外 $f$ 满足微分方程
+设 $p:\mathbb{R}\to(0,\infty)$ 与 $q:\mathbb{R}\to(0,\infty)$ 为连续概率密度，$F(x)=\int_{-\infty}^{x}q(t)\,\mathrm{d}t$，$G(y)=\int_{-\infty}^{y}p(t)\,\mathrm{d}t$。则 $f=G^{-1}\circ F$ 是 $\mathbb{R}$ 到 $\mathbb{R}$ 的严格递增 $C^{1}$ 双射，$f'(x)>0$，且若 $x$ 的密度为 $q$，则 $y=f(x)$ 的密度为 $p$。此外 $f$ 满足微分方程
 \begin{align}
 q(x)=p\bigl(f(x)\bigr)f'(x).
 \label{align:ch02-密度变换方程}
@@ -48,7 +52,7 @@ q(x)=p\bigl(f(x)\bigr)f'(x).
 \begin{proof}
 $q>0$ 连续使 $F$ 严格递增且 $F'=q$；又 $\int q=1$，故 $F(\mathbb{R})=(0,1)$，$F$ 为 $\mathbb{R}\to(0,1)$ 的 $C^{1}$ 双射且 $(F^{-1})'=1/q>0$。对 $G$ 同样。故 $f=G^{-1}\circ F$ 为严格递增 $C^{1}$ 双射，$f'(x)=\frac{q(x)}{p(f(x))}>0$，即 \eqref{align:ch02-密度变换方程}。
 
-设 $x$ 的密度为 $q$。对 $u\in(0,1)$，$\{F(x)\leqslant u\}=\{x\leqslant F^{-1}(u)\}$，故 $\bigl(F(x)\leqslant u\bigr)=F(F^{-1}(u))=u$，即 $F(x)$ 在 $(0,1)$ 上均匀分布。于是对任意 $t$，
+设 $x$ 的密度为 $q$。对 $u\in(0,1)$，$\{F(x)\leqslant u\}=\{x\leqslant F^{-1}(u)\}$，故 $p\bigl(F(x)\leqslant u\bigr)=F(F^{-1}(u))=u$，即 $F(x)$ 在 $(0,1)$ 上均匀分布。于是对任意 $t$，
 \begin{align*}
 p\bigl(y\leqslant t\bigr)=p\bigl(f(x)\leqslant t\bigr)=p\bigl(F(x)\leqslant G(t)\bigr)=G(t)=\int_{-\infty}^{t}p(y)\,\mathrm{d}y,
 \end{align*}
@@ -56,20 +60,23 @@ p\bigl(y\leqslant t\bigr)=p\bigl(f(x)\leqslant t\bigr)=p\bigl(F(x)\leqslant G(t)
 \end{proof}
 
 \begin{remark}\label{remark:ch02-单调变换实现}
-\cref{proposition:ch02-单调变换实现}即\cref{exercise:ch02-19}的结论：以任意处处非零的密度 $q$ 为起点，可用单调变换得到任意给定的密度 $p$，所需变换由微分方程 \eqref{align:ch02-密度变换方程} 确定。原书把该方程写作 $0\leqslant f'(x)<\infty$；在 $p,q>0$ 连续时实际有 $f'(x)>0$。
+\cref{proposition:ch02-单调变换实现}表明，以任意处处非零的密度 $q$ 为起点，可用单调变换得到任意给定的密度 $p$，所需变换由微分方程 \eqref{align:ch02-密度变换方程} 确定。在 $p,q$ 连续且处处为正时，由该方程得 $f'(x)>0$。
 \end{remark}
 
-\begin{proposition}[众数不具有变量无关性]\label{proposition:ch02-众数}
-设 $p_x$ 可微，$x=g(y)$ 满足\cref{definition:ch02-变量变换}且 $g$ 二阶可微，$g'$ 在 $J$ 上不变号。则 $p_y$ 由 \eqref{align:ch02-密度变换} 给出，且
+变换性质 \eqref{align:ch02-密度变换} 的一个结果是，概率密度的极大值取决于变量的选择。设 $p_x$ 在 $\hat{x}$ 处有众数，即 $p_x'(\hat{x})=0$。若只把 $p_x$ 与 $g$ 复合，则在 $\hat{y}=g^{-1}(\hat{x})$ 处有 $(p_x\circ g)'(\hat{y})=p_x'(g(\hat{y}))g'(\hat{y})=0$，即复合函数的驻点按 $\hat{x}=g(\hat{y})$ 对应。然而真正的密度 $p_y$ 由 \eqref{align:ch02-密度变换} 给出，而不是复合函数 $p_x(g(y))$；为处理其中的模数，先写出 $g'(y)=s\lvert g'(y)\rvert$，其中 $s\in\{-1,+1\}$，则 \eqref{align:ch02-密度变换} 可以写成
 \begin{align}
-p_y(y)=p_x(g(y))\,s\,g'(y),\qquad s\in\{-1,+1\},
+p_y(y)=p_x(g(y))\,s\,g'(y),
 \label{align:ch02-密度变换带符号}
 \end{align}
+其中用到了 $1/s=s$。在 \eqref{align:ch02-密度变换带符号} 的两边对 $y$ 求导，可得
 \begin{align}
 p_y'(y)=s\,p_x'(g(y))\bigl\{g'(y)\bigr\}^2+s\,p_x(g(y))\,g''(y).
 \label{align:ch02-密度导数}
 \end{align}
-若 $\hat{x}=g(\hat{y})$ 满足 $p_x'(\hat{x})=0$、$p_x(\hat{x})>0$ 且 $g''(\hat{y})\neq0$，则 $p_y'(\hat{y})\neq0$。
+由于 \eqref{align:ch02-密度导数} 右边第二项的存在，相等关系 $\hat{x}=g(\hat{y})$ 一般不再成立。因此，通过最大化 $p_x(x)$ 获得的 $x$ 值，一般不是先变换到 $p_y(y)$、再相对于 $p_y(y)$ 最大化、最后变换回 $x$ 获得的值；这导致密度的众数依赖于变量的选择。然而，对于线性变换，\eqref{align:ch02-密度导数} 右边的第二项消失了，在这种情况下，最大值的位置根据 $\hat{x}=g(\hat{y})$ 变换。
+
+\begin{proposition}[众数不具有变量无关性]\label{proposition:ch02-众数}
+设 $p_x$ 可微，$x=g(y)$ 满足\cref{definition:ch02-变量变换}且 $g$ 二阶可微，$g'$ 在 $J$ 上不变号。则 $p_y$ 由 \eqref{align:ch02-密度变换} 给出，且 \eqref{align:ch02-密度变换带符号} 与 \eqref{align:ch02-密度导数} 成立。若 $\hat{x}=g(\hat{y})$ 满足 $p_x'(\hat{x})=0$、$p_x(\hat{x})>0$ 且 $g''(\hat{y})\neq0$，则 $p_y'(\hat{y})\neq0$。
 \end{proposition}
 \begin{proof}
 由 $g'$ 不变号，$\lvert g'\rvert=sg'$，其中 $s=\operatorname{sign}g'$ 为常数；又 $1/s=s$，故 \eqref{align:ch02-密度变换} 可写成 \eqref{align:ch02-密度变换带符号}。对 \eqref{align:ch02-密度变换带符号} 用乘积法则求导得 \eqref{align:ch02-密度导数}。在 $y=\hat{y}$ 处 $p_x'(g(\hat y))=p_x'(\hat x)=0$，故 $p_y'(\hat y)=s\,p_x(\hat x)\,g''(\hat y)$；由 $p_x(\hat x)>0$、$s\neq0$、$g''(\hat y)\neq0$ 得 $p_y'(\hat y)\neq0$。
@@ -79,14 +86,14 @@ p_y'(y)=s\,p_x'(g(y))\bigl\{g'(y)\bigr\}^2+s\,p_x(g(y))\,g''(y).
 \cref{proposition:ch02-众数}说明：$p_x$ 的众数 $\hat x$ 未必是 $p_y$ 的众数在其像点的原像，概率密度的极大值点依赖于变量的选择。若 $g$ 为线性变换，则 $g''\equiv0$，\eqref{align:ch02-密度导数} 的第二项消失，$\hat{y}$ 仍是驻点，众数按 $\hat{x}=g(\hat y)$ 对应。
 \end{remark}
 
-\cref{figure:ch02-密度众数}给出非线性变换的示例。取 $x$ 服从高斯分布 $p_x$，变换及其逆为
+可以用\cref{figure:ch02-密度众数}中的简单示例加以说明。首先考虑图 (a) 中红色曲线所示的关于 $x$ 的高斯分布 $p_x(x)$。接下来从这个分布中抽取 $N=50000$ 个点的样本，并绘制它们的值的直方图；与预期一致，该直方图符合分布 $p_x(x)$。考虑如下从 $x$ 到 $y$ 的非线性变量变换及其逆：
 \begin{align}
 x=g(y)&=\ln(y)-\ln(1-y)+5,\label{align:ch02-非线性变换}\\
 y=g^{-1}(x)&=\frac{1}{1+\exp(-x+5)},\label{align:ch02-逻辑斯谛}
 \end{align}
-后者是逻辑斯谛 sigmoid 函数（logistic sigmoid）。若只把 $p_x$ 作为 $x$ 的函数复合 $g$，得到绿色曲线 $p_x(g(y))$；按 \eqref{align:ch02-密度变换} 变换密度则得到洋红色曲线 $p_y$，两者的众数不同。
+后者是逻辑斯谛 sigmoid 函数（logistic sigmoid），如图 (b) 中的蓝色曲线所示。如果简单地将 $p_x(x)$ 作为 $x$ 的函数进行变换，则得到绿色曲线 $p_x(g(y))$，并且 $p_x(x)$ 的众数可通过 sigmoid 型函数转换为这个曲线的众数。然而，$y$ 上的密度转换是根据 \eqref{align:ch02-密度变换} 进行的，得到洋红色曲线 $p_y(y)$；注意这使得其众数相对于绿色曲线的众数发生了偏移。为了确认这个结果，可以取 $50000$ 个 $x$ 值的样本，并使用 \eqref{align:ch02-逻辑斯谛} 计算相应的 $y$ 值，然后绘制它们的值的直方图；可以看到，该直方图与洋红色曲线匹配，而不是绿色曲线。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch02-fig2-12-density-mode.png}
   \caption{非线性变量变换下密度众数的转换：绿色曲线为 $p_x(g(y))$，洋红色曲线为按 \eqref{align:ch02-密度变换} 变换后的 $p_y(y)$，二者众数不同。}
@@ -94,6 +101,8 @@ y=g^{-1}(x)&=\frac{1}{1+\exp(-x+5)},\label{align:ch02-逻辑斯谛}
 \end{figure}
 
 \subsection*{多元分布}
+
+可以将 \eqref{align:ch02-密度变换} 中的结果扩展到多个变量的密度函数上。考虑 $D$ 维变量 $\boldsymbol{x}=(x_1,\cdots,x_D)^{\mathsf{T}}$ 的密度 $p_{\boldsymbol{x}}(\boldsymbol{x})$，假设将其转换为一个新的变量 $\boldsymbol{y}=(y_1,\cdots,y_D)^{\mathsf{T}}$，其中 $\boldsymbol{x}=g(\boldsymbol{y})$。这里限制 $\boldsymbol{x}$ 和 $\boldsymbol{y}$ 具有相同的维度。转换后的密度由 \eqref{align:ch02-密度变换} 的广义形式给出，其中 $J$ 是雅可比矩阵，其元素由偏导数给出。
 
 \begin{definition}[雅可比矩阵]\label{definition:ch02-Jacobi矩阵}
 设 $g:\mathbb{R}^{D}\to\mathbb{R}^{D}$，$g=(g_1,\cdots,g_D)^{\mathsf{T}}$，各分量偏导数存在。称 $D\times D$ 矩阵
@@ -115,24 +124,36 @@ p_{\boldsymbol{y}}(\boldsymbol{y})=p_{\boldsymbol{x}}(\boldsymbol{x})\,\lvert\de
 取含 $\boldsymbol{y}$ 的小长方体 $\Delta\boldsymbol{y}$，其像为含 $\boldsymbol{x}=g(\boldsymbol{y})$ 的区域 $\Delta\boldsymbol{x}$。由 $g$ 可微，$\Delta\boldsymbol{x}$ 的体积等于 $\lvert\det J\rvert$ 乘以 $\Delta\boldsymbol{y}$ 的体积，相对误差在 $\lvert\Delta\boldsymbol{y}\rvert\to0$ 时趋于 $0$。概率质量相等给出 $p_{\boldsymbol{y}}(\boldsymbol{y})\lvert\Delta\boldsymbol{y}\rvert=p_{\boldsymbol{x}}(\boldsymbol{x})\lvert\Delta\boldsymbol{x}\rvert+o(\lvert\Delta\boldsymbol{y}\rvert)$，相除并取极限即得 \eqref{align:ch02-多元密度变换}。
 \end{proof}
 
+直观上，可以将变量的变换视为扩展某些区域的空间和收缩其他区域的空间，同时一个围绕点 $\boldsymbol{x}$ 的无穷小区域 $\Delta\boldsymbol{x}$ 被变换到围绕点 $\boldsymbol{y}=g(\boldsymbol{x})$ 的无穷小区域 $\Delta\boldsymbol{y}$。雅可比行列式的绝对值表示这些体积的比值，同时也是在积分中改变变量时的因子。
+
 \begin{remark}\label{remark:ch02-Jacobi}
-\eqref{align:ch02-多元密度变换}遵循 $\Delta\boldsymbol{x}$ 内概率质量等于 $\Delta\boldsymbol{y}$ 内概率质量的原则；$\lvert\det J\rvert$ 是体积比，也是在积分中换元时的因子，取绝对值保证密度非负。\cref{proposition:ch02-多元密度变换}要求 $g$ 为双射且 $\det J\neq0$，故\cref{definition:ch02-变量变换}的一维条件在此推广为雅可比行列式处处非零。
+\eqref{align:ch02-多元密度变换}遵循 $\Delta\boldsymbol{x}$ 区域内的概率质量等于 $\Delta\boldsymbol{y}$ 区域内的概率质量这一原则；$\lvert\det J\rvert$ 是体积比，也是在积分中换元时的因子，取绝对值保证密度非负。\cref{proposition:ch02-多元密度变换}要求 $g$ 为双射且 $\det J\neq0$，故\cref{definition:ch02-变量变换}的一维条件在此推广为雅可比行列式处处非零。
 \end{remark}
 
-\begin{remark}\label{remark:ch02-多元变换示例}
-\cref{figure:ch02-二维变换}的变换（见\cref{exercise:ch02-20}）
+如图\cref{figure:ch02-二维变换}中的上面一行所示，可以通过在二维高斯分布中改变变量来说明这一点。这里从 $\boldsymbol{x}$ 到 $\boldsymbol{y}$ 的转换由下式给出（见\cref{exercise:ch02-20}）：
 \begin{align}
 y_1&=x_1+\tanh(5x_1),\label{align:ch02-二维变换1}\\
-y_2&=x_2+\tanh(5x_2)+\frac{x_2^3}{3}\label{align:ch02-二维变换2}
+y_2&=x_2+\tanh(5x_2)+\frac{x_2^3}{3}.\label{align:ch02-二维变换2}
 \end{align}
-的雅可比矩阵是对角矩阵，对角元为 $1+5\operatorname{sech}^2(5x_1)$ 与 $1+5\operatorname{sech}^2(5x_2)+x_2^2$，均大于零，故 $\det J>0$，\eqref{align:ch02-多元密度变换} 化为两个一元因子之积。
+\cref{figure:ch02-二维变换}中的下面一行展示了从 $\boldsymbol{x}$ 空间中高斯分布里产生的那些样本经过转换后在 $\boldsymbol{y}$ 空间中对应的样本。
+
+\begin{remark}\label{remark:ch02-多元变换示例}
+\eqref{align:ch02-二维变换1}与\eqref{align:ch02-二维变换2}的雅可比矩阵是对角矩阵，对角元为 $1+5\operatorname{sech}^2(5x_1)$ 与 $1+5\operatorname{sech}^2(5x_2)+x_2^2$，均大于零，故 $\det J>0$，\eqref{align:ch02-多元密度变换} 化为两个一元因子之积。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch02-fig2-13-2d-transform.png}
   \caption{二维概率分布中改变变量的影响：左列为变量变换，中列和右列分别为高斯分布及来自该分布的样本在变换下的相应影响。}
   \label{figure:ch02-二维变换}
 \end{figure}
+
+利用多元密度变换可以定义一类重要的生成式模型。
+
+\begin{definition}[规范化流]\label{definition:ch02-规范化流}
+设 $p_{\boldsymbol{z}}$ 为 $\mathbb{R}^{D}$ 上固定的简单概率密度，$g_{\boldsymbol{\theta}}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为以 $\boldsymbol{\theta}$ 为参数的可逆可微映射。称通过 $\boldsymbol{x}=g_{\boldsymbol{\theta}}(\boldsymbol{z})$、$\boldsymbol{z}\sim p_{\boldsymbol{z}}$ 定义 $\mathbb{R}^{D}$ 上概率密度的生成式模型为\textbf{规范化流}（normalizing flow）。
+\end{definition}
+
+其密度由 \eqref{align:ch02-多元密度变换} 计算：$p_{\boldsymbol{x}}(\boldsymbol{x})=p_{\boldsymbol{z}}(\boldsymbol{z})\lvert\det J_{g_{\boldsymbol{\theta}}}\rvert^{-1}$。
 
 \end{document}

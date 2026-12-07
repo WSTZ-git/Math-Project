@@ -15,7 +15,8 @@ import MathNote.PDE.Fourier.FourierHkQuant
 `TemperedDistribution.MemSobolev` 的代表元 `hsBesselLp` 实现（`hsBesselLp_spec`）。
 
 `(2π)^{|α|}` 因子来自 mathlib `Real.fourierIntegral` 的归一化，见 LaTeX
-`remark:ch05-Fourier-约定说明` 与 `eq:ch05-Fourier-约定-2pi`。
+`remark:ch05-Fourier-约定说明`（`section-08.tex:277--285`）与 `eq:ch05-Fourier-约定`
+（`section-08.tex:268`）；笔记里没有 `eq:ch05-Fourier-约定-2pi` 这一 label。
 
 ## 证明结构（截断技巧）
 

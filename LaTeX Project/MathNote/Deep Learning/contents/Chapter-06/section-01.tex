@@ -11,7 +11,7 @@
 \end{definition}
 
 \begin{remark}
-这里沿用\cref{definition:ch05-基函数向量}的术语，只把基函数与训练数据的关系单独列出：本节讨论的基函数在训练前固定，其定义不依赖训练数据。
+本节讨论的基函数在训练前固定，其定义不依赖训练数据；这一限制正是本节诸局限的来源。
 \end{remark}
 
 \begin{definition}[线性基函数模型]\label{definition:ch06-线性基函数模型}
@@ -23,18 +23,22 @@ y(\boldsymbol{x},\boldsymbol{w})=f\Bigl(\sum_{j=1}^{M}w_{j}\phi_{j}(\boldsymbol{
 定义的映射 $y(\cdot,\boldsymbol{w}):\mathcal{X}\to\mathbb{R}$ 称为以 $\phi_{1},\cdots,\phi_{M}$ 为基函数、以 $f$ 为输出激活函数的\textbf{线性基函数模型}（linear basis function model）；$w_{j}$ 称为 $y$ 关于 $\phi_{j}$ 的系数，$w_{0}$ 称为偏置。
 \end{definition}
 
+用于分类的线性基函数模型是基函数 $\phi_{j}(\boldsymbol{x})$ 的线性组合 \eqref{align:ch06-线性基函数}，其中 $f$ 是非线性输出激活函数；用于回归的线性模型具有相同的形式，但用恒等函数替换 $f$（\cref{chapter:ch04-回归}）。这些模型允许使用任意一组非线性基函数 $\{\phi_{j}\}$，并且由于基函数的一般性，这样的模型原则上可以解决任何回归或分类问题：如果其中一个基函数恰好对应所希望的输入--输出变换，则可学习的线性层只需要把这个基函数的值复制到模型的输出。
+
+更一般地，只要基函数集合足够大且丰富，就能以任意精度拟合所需的函数。因此线性模型看似构成了解决机器学习问题的通用框架。然而，线性模型存在一些重大缺陷，因为它们假设基函数 $\phi_{j}(\boldsymbol{x})$ 是固定的且与训练数据无关。
+
 \begin{remark}
-\eqref{align:ch06-线性基函数} 关于 $\boldsymbol{w}$ 线性而关于 $\boldsymbol{x}$ 一般非线性，故仍称线性模型。回归问题取 $f$ 为恒等函数，分类问题取 $f$ 为非线性输出激活函数（\cref{chapter:ch05-分类}）。若某个基函数恰好等于所希望的输入--输出变换，则只需把它复制到输出；但基函数固定且与训练数据无关，这是本节诸局限的来源。
+\eqref{align:ch06-线性基函数} 关于 $\boldsymbol{w}$ 线性而关于 $\boldsymbol{x}$ 一般非线性，故仍称线性模型。回归问题取 $f$ 为恒等函数，分类问题取 $f$ 为非线性输出激活函数。为了理解固定基函数的局限性，下面首先观察输入变量数量增加时线性模型的行为有何变化。
 \end{remark}
 
 \subsection{维度诅咒}\label{subsection:ch06-维度诅咒}
 
-单输入变量、$M$ 阶多项式的回归模型为
+考虑由如下 $M$ 阶多项式给出的单输入变量的简单回归模型（\cref{chapter:ch04-回归}）：
 \begin{align}
 y(x,\boldsymbol{w})=w_{0}+w_{1}x+w_{2}x^{2}+\cdots+w_{M}x^{M},
 \label{align:ch06-多项式一维}
 \end{align}
-$D$ 个输入变量时，截断到三阶的通用多项式模型为
+假设增加输入变量的数量。如果有 $D$ 个输入变量 $x_{1},\cdots,x_{D}$，那么至多三阶的通用多项式形式为
 \begin{align}
 y(\boldsymbol{x},\boldsymbol{w})=w_{0}+\sum_{i=1}^{D}w_{i}x_{i}+\sum_{i=1}^{D}\sum_{j=1}^{D}w_{ij}x_{i}x_{j}+\sum_{i=1}^{D}\sum_{j=1}^{D}\sum_{k=1}^{D}w_{ijk}x_{i}x_{j}x_{k}.
 \label{align:ch06-多项式多维}
@@ -68,36 +72,31 @@ p(\boldsymbol{x})=\sum_{j=0}^{M}x_{D}^{j}\,q_{j}(x_{1},\cdots,x_{D-1}),
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch06-多项式多维} 中 $w_{ij}$ 与 $w_{ji}$ 乘的是同一单项式 $x_{i}x_{j}$；对 $w_{ijk}$ 作任意下标置换也乘同一单项式。合并这些系数只改变常数因子，不改变 $\mathcal{O}(D^{M})$ 的量级。
+\eqref{align:ch06-多项式多维} 中 $w_{ij}$ 与 $w_{ji}$ 乘的是同一单项式 $x_{i}x_{j}$；对 $w_{ijk}$ 作任意下标置换也乘同一单项式。合并这些系数只改变常数因子，不改变 $\mathcal{O}(D^{M})$ 的量级。随着 $D$ 的增大，独立系数的数量增长为 $\mathcal{O}(D^{3})$；对于 $M$ 阶多项式，系数的数量增长为 $\mathcal{O}(D^{M})$（Bishop，2006）。在高维空间中，多项式可以迅速变得笨重并且几乎不具有实用性。
 \end{remark}
 
-\begin{definition}[维度诅咒]\label{definition:ch06-维度诅咒}
-设 $\{\mathcal{M}_{D}\}_{D\in\mathbb{N}}$ 为一列模型族，$\mathcal{M}_{D}$ 由 $\mathbb{R}^{D}$ 上的实值函数组成。记 $P_{D}$ 为 $\mathcal{M}_{D}$ 中模型所需独立参数个数的下确界；若 $\mathcal{M}_{D}=\varnothing$，置 $P_{D}=+\infty$。若 $P_{D}<+\infty$ 对充分大的 $D$ 成立，且
-\begin{align}
-\lim_{D\to\infty}\frac{P_{D}}{D}=+\infty,
-\label{align:ch06-维度诅咒定义}
-\end{align}
-则称模型族 $\{\mathcal{M}_{D}\}$ 受\textbf{维度诅咒}（curse of dimensionality）。
-\end{definition}
+高维空间中出现的这种巨大困难有时称为\textbf{维度诅咒}（curse of dimensionality，Bellman，1961）。这是一个相当普遍的问题，不仅限于多项式回归。下面考虑使用线性模型解决分类问题。
 
-\begin{remark}
-原书未给出精确定义，只说高维空间中的这种巨大困难“有时称为维度诅咒”。\cref{definition:ch06-维度诅咒}按独立参数个数作最小形式化：\cref{proposition:ch06-多项式系数增长}的多项式族满足\eqref{align:ch06-维度诅咒定义}（$M\geqslant2$），下面\cref{proposition:ch06-规则单元数}的规则单元族也满足。文献中该词常特指随 $D$ 指数增长；原书的用法还包括 $M$ 阶多项式的 $\mathcal{O}(D^{M})$ 增长。训练样本数的相应增长见\cref{proposition:ch06-规则单元数}。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.42\textwidth]{ch06-fig6-1-iris.png}
 \caption{鸢尾花数据集的散点图，红、绿、蓝点分别代表三个亚种，叉号为一个待分类的测试点。}
 \label{figure:ch06-鸢尾花}
 \end{figure}
 
+\cref{figure:ch06-鸢尾花} 展示了来自鸢尾花数据集的数据，其中包括来自三种鸢尾花的各 $50$ 个观测值。每个观测值有 $4$ 个变量，分别代表萼片长度、萼片宽度、花瓣长度和花瓣宽度的测量值。对于这个示例，只考虑萼片长度和萼片宽度。给定这 $150$ 个观测值作为训练数据，目标是将新的测试点（图中叉号）归于其中一类。叉号靠近几个红点，因此可能假设它属于红色类别；然而叉号附近也有一些绿点，所以也可能认为它属于绿色类别；而它属于蓝色类别的可能性似乎较小。直觉是，叉号的类别应该更可能由训练集中较为靠近的点决定，而不是由更远的点决定。
+
+将这个直觉转为学习算法的一种非常简单的方法，是将输入空间划分为规则的单元，如\cref{figure:ch06-网格分类} 所示。当得到一个测试点并希望预测其类别时，首先确定它属于哪个单元，然后找到所有落在同一单元内的训练点。测试点的类别被推断为同一单元内训练点数量最多的那一类；若各类别的训练点数量相同，则随机推断。可以将这一方法视为一个基函数模型：其中每个单元有一个基函数 $\phi(\boldsymbol{x})$，如果 $\boldsymbol{x}$ 位于单元外部则返回零，否则返回所在单元内的训练点的主要类别；该模型的输出由所有基函数的输出之和给出。
+
 \begin{definition}[规则单元分类器]\label{definition:ch06-规则单元分类器}
 设 $D,J,K,N\in\mathbb{N}$，$\mathcal{X}\subseteq\mathbb{R}^{D}$ 为非空有界集合。对每个坐标轴取 $J$ 个区间 $I_{1},\cdots,I_{J}\subseteq\mathbb{R}$，使 $\{I_{1},\cdots,I_{J}\}$ 构成该坐标轴在 $\mathcal{X}$ 上的投影的一个划分，并令
 \begin{align*}
 C_{j_{1}\cdots j_{D}}=I_{j_{1}}\times\cdots\times I_{j_{D}},\qquad j_{1},\cdots,j_{D}\in\{1,\cdots,J\}.
 \end{align*}
-对每个单元 $C_{j_{1}\cdots j_{D}}$ 定义基函数 $\phi_{C}:\mathcal{X}\to\{0,1\}$ 为 $\phi_{C}(\boldsymbol{x})=1$（$\boldsymbol{x}\in C$）、$\phi_{C}(\boldsymbol{x})=0$（$\boldsymbol{x}\notin C$）。给定训练集 $\{(\boldsymbol{x}_{n},c_{n})\}_{n=1}^{N}\subset\mathcal{X}\times\{1,\cdots,K\}$。若单元 $C$ 含至少一个训练点，令 $\hat c(C)$ 为 $C$ 内训练点个数最多的类别（并列时按预先给定的规则选取）；若 $\boldsymbol{x}$ 属于含训练点的单元 $C$，则以 $\hat c(C)$ 作为 $\boldsymbol{x}$ 的预测类别。称此分类方法为\textbf{规则单元分类器}（regular-cell classifier）；含训练点的单元称为非空单元。
+对每个单元 $C_{j_{1}\cdots j_{D}}$ 定义基函数 $\phi_{C}:\mathcal{X}\to\{0,1\}$ 为 $\phi_{C}(\boldsymbol{x})=1$（$\boldsymbol{x}\in C$）、$\phi_{C}(\boldsymbol{x})=0$（$\boldsymbol{x}\notin C$）。给定训练集 $\{(\boldsymbol{x}_{n},c_{n})\}_{n=1}^{N}\subset\mathcal{X}\times\{1,\cdots,K\}$。若单元 $C$ 含至少一个训练点，令 $\hat c(C)$ 为 $C$ 内训练点个数最多的类别（并列时按等概率随机选取）；若 $\boldsymbol{x}$ 属于含训练点的单元 $C$，则以 $\hat c(C)$ 作为 $\boldsymbol{x}$ 的预测类别。称此分类方法为\textbf{规则单元分类器}（regular-cell classifier）；含训练点的单元称为非空单元。
 \end{definition}
+
+把每个单元的基函数视为“该单元的指示函数与该单元主要类别的对应”：$\boldsymbol{x}$ 落在单元外时取 $0$，落在单元内时取该单元的主要类别。把类别编码为实数后，由于各单元互不相交，所有基函数的输出之和就是 $\boldsymbol{x}$ 所在单元的主要类别；这正是把该分类方法视为基函数模型的含义。
 
 \begin{proposition}[规则单元数与样本需求]\label{proposition:ch06-规则单元数}
 设规则单元分类器如\cref{definition:ch06-规则单元分类器}，$J\geqslant2$，$D\in\mathbb{N}$。则：
@@ -115,17 +114,19 @@ C_{j_{1}\cdots j_{D}}=I_{j_{1}}\times\cdots\times I_{j_{D}},\qquad j_{1},\cdots,
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch06-规则单元数}(ii) 是原书“需要指数级数量的训练数据来确保单元不是空的”的精确表述；它不涉及分类精度。\cref{figure:ch06-网格分类} 中有单元不含训练点，落在其中的测试点无定义输出。
+\cref{proposition:ch06-规则单元数}(ii) 说明保证所有单元非空所需的训练点数随 $D$ 指数增长；它不涉及分类精度。\cref{figure:ch06-网格分类} 中有单元不含训练点，落在其中的测试点没有定义输出。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.46\textwidth]{ch06-fig6-2-grid.png}
-\caption{把输入空间划为规则单元、以单元内训练点最多的类作为预测的分类方法。}
+\caption{把输入空间划为规则单元、以单元内训练点最多的类作为预测的分类方法；这种方法存在一些严重的缺陷。}
 \label{figure:ch06-网格分类}
 \end{figure}
 
-\begin{figure}[htbp]
+这种朴素的方法存在许多问题。当考虑把它扩展到具有更多输入变量的分类问题，即考虑更高维度的输入空间时，其中一个很严重的问题将变得更加明显。\cref{figure:ch06-维度诅咒} 说明了这个问题的起源：如果我们将输入空间划分为规则的单元，那么这样的单元数量将随空间维度的增大呈指数级增长。呈指数级增长的单元数量带来的挑战是，我们需要指数级数量的训练数据来确保单元不是空的。\cref{figure:ch06-网格分类} 中已经看到，一些单元不包含任何训练点；因此，这些单元中的测试点将得不到分类。显然，我们无法在具有较多变量的输入空间中应用这种技术。这种方法对多项式回归示例和鸢尾花数据分类示例而言都是困难的，因为基函数的选择没有考虑要解决的问题。为了避免维度诅咒，我们需要在选择基函数时更加精细（\cref{subsection:ch06-数据依赖的基函数}）。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{ch06-fig6-3-curse.png}
 \caption{规则单元的个数随空间维数 $D$ 呈指数增长，图中只画出 $D=3$ 时的部分单元。}
@@ -134,6 +135,8 @@ C_{j_{1}\cdots j_{D}}=I_{j_{1}}\times\cdots\times I_{j_{D}},\qquad j_{1},\cdots,
 
 \subsection{高维空间}\label{subsection:ch06-高维空间}
 
+首先更细致地观察高维空间的性质。在高维空间中，我们平日在三维空间中形成的几何直觉可能会严重地失效。一个简单的例子是 $D$ 维空间中半径为 $r=1$ 的超球体：介于半径 $r=1-\varepsilon$ 和 $r=1$ 之间的超球体体积的占比是多少？
+
 \begin{definition}[超球体及其体积]\label{definition:ch06-超球体}
 设 $D\in\mathbb{N}$，$r>0$。称
 \begin{align*}
@@ -141,6 +144,8 @@ B_{D}(r)=\{\boldsymbol{x}\in\mathbb{R}^{D}:\|\boldsymbol{x}\|\leqslant r\}
 \end{align*}
 为 $\mathbb{R}^{D}$ 中半径为 $r$ 的\textbf{超球体}（hyperball），称其 Lebesgue 测度 $V_{D}(r)=\lambda_{D}(B_{D}(r))$ 为超球体的体积；约定 $V_{D}(0)=0$。半径为 $1$ 的超球体的边界 $\{\boldsymbol{x}:\|\boldsymbol{x}\|=1\}$ 称为单位超球面，其面积记为 $S_{D}$。
 \end{definition}
+
+$D$ 维空间中半径为 $r$ 的超球体的体积 $V_{D}(r)$ 必须按 $r^{D}$ 缩放：
 
 \begin{proposition}[超球体体积的尺度变换]\label{proposition:ch06-体积缩放}
 设 $D\in\mathbb{N}$，$V_{D}(r)$ 如\cref{definition:ch06-超球体}，$K_{D}=V_{D}(1)$。则对一切 $r>0$，
@@ -175,33 +180,31 @@ V_{D}(r)=\int_{\|\boldsymbol{x}\|\leqslant r}\mathrm{d}\boldsymbol{x}
 由 $0<1-\varepsilon<1$，序列 $(1-\varepsilon)^{D}$ 关于 $D$ 严格单调递减且趋于 $0$，故 $1-(1-\varepsilon)^{D}$ 关于 $D$ 严格单调递增并趋于 $1$。
 \end{proof}
 
-\begin{remark}
-\eqref{align:ch06-薄壳体积占比} 表明高维超球体的大部分体积集中在靠近表面的薄壳中：对固定的 $\varepsilon>0$，薄壳体积占比随 $D$ 趋于 $1$。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.44\textwidth]{ch06-fig6-4-shell.png}
 \caption{不同维数 $D$ 下，单位超球内半径介于 $1-\varepsilon$ 与 $1$ 之间的球壳体积占比关于 $\varepsilon$ 的曲线。}
 \label{figure:ch06-超球体壳层}
 \end{figure}
 
-\begin{remark}
-Gauss 分布有同样的径向集中现象。设 $\boldsymbol{x}\sim\mathcal{N}(\boldsymbol{0},\sigma^{2}\boldsymbol{I}_{D})$，把笛卡儿坐标变换为极坐标并积分消去方向变量，得半径 $r=\|\boldsymbol{x}\|$ 的密度 $p(r)$，$p(r)\delta r$ 是半径 $r$ 处厚度为 $\delta r$ 的薄壳内的概率质量（\cref{exercise:ch06-03}）。对较大的 $D$，$p(r)$ 的绝大部分概率质量位于特定半径的薄壳内。
-\end{remark}
+\cref{figure:ch06-超球体壳层} 显示了不同维数 $D$ 下体积占比关于 $\varepsilon$ 的函数。可以看到，对于较大的 $D$ 值，即使 $\varepsilon$ 值较小，这个占比也倾向于 $1$。因此得到一个重要发现：在高维空间中，超球体的大部分体积集中在靠近表面的薄壳中。
 
-\begin{figure}[htbp]
+接下来考虑高维空间中 Gauss 分布的行为，作为与机器学习直接相关的另一个示例。如果从笛卡儿坐标变换到极坐标，然后积分消去方向变量，则可以得到密度 $p(r)$ 的表达式，它是一个关于从原点出发的半径 $r$ 的函数（\cref{exercise:ch06-03}）。因此，$p(r)\delta r$ 是位于半径 $r$ 处的厚度为 $\delta r$ 的薄壳内的概率质量。\cref{figure:ch06-Gauss径向密度} 给出了不同维数 $D$ 下该分布的图形。可以看到，对于较大的 $D$ 值，Gauss 分布的大部分概率质量位于特定半径的薄壳内。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.46\textwidth]{ch06-fig6-5-radial.png}
-\caption{不同维数 $D$ 下 Gauss 分布关于半径 $r$ 的概率密度 $p(r)$。}
+\caption{不同维数 $D$ 下 Gauss 分布关于半径 $r$ 的概率密度 $p(r)$；在高维空间中，大部分概率质量位于特定半径的薄壳内。}
 \label{figure:ch06-Gauss径向密度}
 \end{figure}
 
 \begin{remark}
-高维空间对建模也有利。一维数据 $x$ 的两类严重重叠时，把每个观测映射为 $(x,x^{2})$ 后，两类在 $\mathbb{R}^{2}$ 中可被一条直线分开（\cref{figure:ch06-高维线性可分}）；这只是一个具体构造，不表示提高维数总能改善可分性。
+含一个或两个变量的例子容易用图形展示，但低维空间中获得的直觉不能全部推广到高维空间。
 \end{remark}
 
-\begin{figure}[htbp]
+在高维空间中建模也具有优势。\cref{figure:ch06-高维线性可分} 的数据集的每个数据点由一对值 $(x,x^{2})$ 组成；这个数据集是线性可分的，但当仅观察 $x$ 的值时，两类有严重的重叠。因此，在更高维的空间中，分类问题解决起来要容易得多。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.72\textwidth]{ch06-fig6-6-separable.png}
 \caption{二维数据 $(x,x^{2})$ 可由线性决策面分开 (a)，但只观察变量 $x$ 时两类不再可分 (b)。}
@@ -209,6 +212,17 @@ Gauss 分布有同样的径向集中现象。设 $\boldsymbol{x}\sim\mathcal{N}(
 \end{figure}
 
 \subsection{数据流形}\label{subsection:ch06-数据流形}
+
+在多项式回归模型和基于网格的分类器中可以看到，随着维度的增加，基函数的数量迅速增长，导致这些方法甚至不适用于涉及几十个变量的应用，更不用说常常出现的涉及数百万输入的应用了，比如图像处理。问题在于，基函数是提前固定的，不依赖于数据，甚至不依赖于正在解决的特定问题。我们需要找到一种方法来创建能够针对特定应用加以调整的基函数。
+
+虽然维度诅咒确实为机器学习应用带来了严重问题，但这并不妨碍我们找到适用于高维空间的有效技术。背后的一个原因是，真实数据通常会被限制在具有较低有效维度的数据空间区域内。考虑\cref{figure:ch06-手写数字} 中的图像：其中的每幅图像都是高维空间中的一个点，其维度由像素数决定。因为对象可以在图像内不同的垂直和水平位置以不同的朝向出现，所以图像之间有三个可变自由度。一组图像将大致处在高维空间中的一个三维流形（manifold）上。由于对象位置或方向与像素强度之间存在复杂关系，这个流形是高度非线性的。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\textwidth]{ch06-fig6-7-digits.png}
+\caption{手写数字图像示例，数字在图像内的位置与朝向不同，图像位于高维像素空间中的一个非线性三维流形上。}
+\label{figure:ch06-手写数字}
+\end{figure}
 
 \begin{definition}[数据流形]\label{definition:ch06-数据流形}
 设 $D,d\in\mathbb{N}$，$1\leqslant d\leqslant D$，$\mathcal{M}\subseteq\mathbb{R}^{D}$ 为非空集合。若对每个 $p\in\mathcal{M}$ 存在开集 $U\subseteq\mathbb{R}^{d}$、开集 $V\subseteq\mathbb{R}^{D}$ 与 $C^{1}$ 映射 $\psi:U\to\mathbb{R}^{D}$，使得 $p\in V$、$\psi(U)=\mathcal{M}\cap V$、$\psi$ 是 $U$ 到 $\psi(U)$ 的同胚，且 $\psi$ 的微分在每点处秩为 $d$，则称 $\mathcal{M}$ 为 $\mathbb{R}^{D}$ 中的 $d$ 维\textbf{嵌入子流形}（embedded submanifold）。若数据分布 $P$ 的支撑集含于 $\mathcal{M}$，则称 $\mathcal{M}$ 为该数据的\textbf{数据流形}（data manifold），称 $d$ 为数据的\textbf{内在维数}（intrinsic dimension）。
@@ -218,16 +232,7 @@ Gauss 分布有同样的径向集中现象。设 $\boldsymbol{x}\sim\mathcal{N}(
 \cref{definition:ch06-数据流形} 只要求 $\mathcal{M}$ 是嵌入子流形且数据支撑集含于其中；$d=D$ 时该条件不限制数据，$d<D$ 时才表示数据被限制在低维集合上。
 \end{remark}
 
-\begin{remark}
-每幅图像是像素空间中的一个点，其维数由像素数决定。对象可在图像内以不同的位置和朝向出现，对应三个自由度，故一组图像大致处在一个三维流形上；对象位置、朝向与像素强度之间的关系高度非线性，故该流形是高度非线性的（\cref{figure:ch06-手写数字}）。提高分辨率只增大数据空间的维数 $D$，不改变内在维数 $d$。
-\end{remark}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.42\textwidth]{ch06-fig6-7-digits.png}
-\caption{手写数字图像示例，数字在图像内的位置与朝向不同，图像位于高维像素空间中的一个非线性三维流形上。}
-\label{figure:ch06-手写数字}
-\end{figure}
+实际上，像素数量是图像生成过程的人为产物，因为像素数量是对连续世界的测量方式。以更高的分辨率捕获相同的图像会增加数据空间的维度 $D$，但并不改变图像仍然存在于三维流形上这一事实。如果我们能将局部化的基函数与数据流形相关联，而不是与整个高维数据空间相关联，则所需的基函数数量将随着流形的维度呈指数级增长，而不是随着数据空间的维度呈指数级增长。由于流形的维度通常比数据空间的维度低得多，这将是一个巨大的改进。实际上，神经网络学习了一组适应于数据流形的基函数。此外，对于特定的应用，并不是流形内的所有方向都是重要的。例如，如果我们只希望确定\cref{figure:ch06-手写数字} 中对象的朝向而不是位置，那么在流形上将只有一个而不是三个相关的自由度。神经网络还能够学习流形上的哪些朝向与预测想要的输出是相关的。
 
 \begin{proposition}[流形上的局部基函数计数]\label{proposition:ch06-流形基函数数}
 设 $D,d\in\mathbb{N}$，$d<D$，$\mathcal{M}\subset\mathbb{R}^{D}$ 为 $d$ 维嵌入子流形，$\mathcal{X}\subset\mathbb{R}^{D}$ 为非空有界输入区域，且存在坐标卡 $\psi:U\to\mathcal{M}$，其中 $U\subseteq\mathbb{R}^{d}$ 为每个坐标分成 $J$ 段的长方体，$J\in\mathbb{N}$，$J\geqslant2$。用 $\psi$ 将 $U$ 的每个小长方体映到 $\mathcal{M}$ 上的局部区域，并在每个局部区域上取一个局部基函数。则覆盖该坐标卡所需的局部基函数个数不超过 $J^{d}$；而按同样分辨率覆盖 $\mathcal{X}$ 的规则单元数为 $J^{D}$。特别地 $J^{d}<J^{D}$。
@@ -238,33 +243,31 @@ $U$ 的每个坐标分成 $J$ 段，各坐标的选择相互独立，故 $U$ 被
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch06-流形基函数数} 只比较单个坐标卡内的计数；一般流形需有限个坐标卡覆盖，总数为各卡计数之和。原书据此说明：把局部基函数与数据流形关联时，基函数个数随内在维数 $d$ 指数增长，而不是随数据空间维数 $D$ 指数增长。
+\cref{proposition:ch06-流形基函数数} 只比较单个坐标卡内的计数；一般流形需有限个坐标卡覆盖，总数为各卡计数之和。把局部基函数与数据流形关联时，基函数个数随内在维数 $d$ 指数增长，而不是随数据空间维数 $D$ 指数增长；这正是上述改进的来源。
 \end{remark}
 
-\begin{remark}
-自然图像只覆盖像素空间的一小部分：相邻像素高度相关，而逐像素独立地从均匀分布采样的合成图像没有这种相关性，故几乎不可能是自然图像（\cref{figure:ch06-自然与随机图像}）。
-\end{remark}
+另一种看到真实数据被限制在低维流形上的方式，是考虑随机图像生成任务。\cref{figure:ch06-自然与随机图像} 展示了自然图像的示例以及相同分辨率的合成图像的示例。这些合成图像是通过在每个像素独立随机地从均匀分布中采样红色、绿色和蓝色强度得到的。可以看到，没有任何一幅合成图像看起来像自然图像。原因是这些合成图像缺乏自然图像所展示的像素之间的强相关性。例如，自然图像与合成图像相比，两个相邻像素具有相同或非常相似的颜色的概率要高得多。\cref{figure:ch06-自然与随机图像} 中的每幅图像对应于高维空间中的一个点，然而自然图像只覆盖了这个空间的一少部分。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.78\textwidth]{ch06-fig6-8-natural.png}
-\caption{第 $1$ 行为 $64\times64$ 像素的自然图像，第 $2$ 行为从均匀像素分布独立采样得到的同尺寸合成图像。}
+\caption{第 $1$ 行为 $64\times64$ 像素的自然图像，第 $2$ 行为从所有可能像素颜色的均匀分布独立采样得到的同尺寸合成图像。}
 \label{figure:ch06-自然与随机图像}
 \end{figure}
 
 \subsection{数据依赖的基函数}\label{subsection:ch06-数据依赖的基函数}
 
+我们已经看到，独立于所解决问题而选择的简单基函数在高维空间中可能具有严重的局限性。如果在这种情况下仍要使用基函数，一种方法是使用专家知识手工设计针对每个应用的特定基函数。多年来，这是机器学习中的主流方法。基函数通常称为特征，是通过结合领域知识和试错法而确定的。这种方法取得了一定的成功，但数据驱动的方法取代了它。在数据驱动的方法中，基函数是从训练数据中学习得来的。正如后面章节将看到的，领域知识在现代机器学习中仍然发挥作用，但更多地体现在设计网络架构的定性层面上，以此来建模适当的归纳偏置（inductive bias）。
+
 \begin{definition}[特征]\label{definition:ch06-特征}
-设 $\mathcal{X}\subseteq\mathbb{R}^{D}$，$\phi:\mathcal{X}\to\mathbb{R}$ 为基函数。若 $\phi$ 由领域知识在训练前指定、其定义不随训练数据改变，则称 $\phi$ 为\textbf{特征}（feature），称 $\phi(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的特征值。
+设 $D\in\mathbb{N}$，$\mathcal{X}\subseteq\mathbb{R}^{D}$，$\phi:\mathcal{X}\to\mathbb{R}$ 为基函数。若 $\phi$ 由领域知识并结合试错法在训练前手工确定、其定义不随训练数据改变，则称 $\phi$ 为该应用的一个\textbf{特征}（feature），称 $\phi(\boldsymbol{x})$ 为 $\boldsymbol{x}$ 的特征值。
 \end{definition}
 
 \begin{definition}[归纳偏置]\label{definition:ch06-归纳偏置}
-设 $\mathcal{H}$ 为假设空间，$\preceq$ 为 $\mathcal{H}$ 上的预序。若学习算法在选取假设时使用 $\preceq$ 作为与训练数据无关的偏好，则称 $\preceq$ 为该算法的\textbf{归纳偏置}（inductive bias）。
+学习算法在选取假设时使用的、与训练数据无关的偏好，称为该算法的\textbf{归纳偏置}（inductive bias）。
 \end{definition}
 
-\begin{remark}
-原书未显式定义特征与归纳偏置，此处按原书用法作最小形式化。手工设计特征的做法把领域知识放在基函数中；现代方法更多把领域知识放在网络架构中，即通过架构限定假设空间并给出归纳偏置。
-\end{remark}
+由于高维空间中的数据可能被限制在低维流形上，因此我们不需要基函数密集地填充整个输入空间，而是可以使用与数据流形本身相关的基函数。一种做法是将每个训练集中的数据点都与一个基函数相关联，这确保了基函数自动适应于底层的数据流形。这种模型的一个例子是径向基函数（radial basis function）（Broomhead and Lowe，1988），其性质是每个基函数仅依赖于到中心向量的径向距离（通常是欧氏距离）。如果基中心选择为输入数据值 $\{\boldsymbol{x}_{n}\}$，那么对于每个数据点都有一个基函数 $\phi_{n}(\boldsymbol{x})$，它将建模整个数据流形。
 
 \begin{definition}[径向基函数]\label{definition:ch06-径向基函数}
 设 $D,N\in\mathbb{N}$，训练输入 $\{\boldsymbol{x}_{n}\}_{n=1}^{N}\subset\mathbb{R}^{D}$，宽度参数 $s>0$。对每个 $n\in\{1,\cdots,N\}$，由
@@ -276,11 +279,9 @@ $U$ 的每个坐标分成 $J$ 段，各坐标的选择相互独立，故 $U$ 被
 \end{definition}
 
 \begin{remark}
-以全部训练点为中心时基函数个数等于样本数 $N$，模型可很快建立；但对大型数据集计算困难，且需要仔细的正则化以避免严重的过拟合。
+以全部训练点为中心时基函数个数等于样本数 $N$，模型可以很快建立；但对大型数据集计算困难，且需要仔细的正则化以避免严重的过拟合问题。
 \end{remark}
 
-\begin{remark}
-原书以支持向量机（support vector machine，SVM）作为对照：它同样以每个训练数据点为中心定义基函数，但在训练过程中自动选择这些基函数的一个子集，故最终模型中有效基函数的个数通常远少于训练点个数；它不产生概率化的输出，无法自然地推广到多类情形。原书未给出支持向量机的定义，本节不展开。
-\end{remark}
+一种相关的方法称为支持向量机（support vector machine，SVM）（Vapnik，1995；Sch\"olkopf and Smola，2002；Bishop，2006）。它通过再次定义以每个训练数据点为中心的基函数，在训练过程中自动选择这些基函数的一个子集来解决上述问题。因此，最终模型中有效基函数的数量通常远少于训练点的数量，尽管它通常仍然相对较大，并且会随训练集大小的增加而增大。支持向量机不产生概率化的输出，因此无法自然地泛化到多类情况。像径向基函数和支持向量机这样的方法已被深度神经网络取代，后者在有效利用非常大的数据集方面要好得多。此外，神经网络能够学习深度层次化的表示，这对于在更复杂的应用中实现高预测准确性至关重要。
 
 \end{document}

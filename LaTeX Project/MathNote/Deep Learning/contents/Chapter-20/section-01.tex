@@ -6,7 +6,7 @@
 
 \section{前向编码器}\label{section:ch20-前向编码器}
 
-设 $D,T\in\mathbb{N}$，$D\geqslant1$，$T\geqslant2$，数据向量 $\bm{x}\in\mathbb{R}^{D}$，潜变量 $\bm{z}_1,\cdots,\bm{z}_T\in\mathbb{R}^{D}$，数据分布的概率密度为 $p(\bm{x})$。
+设 $D,T\in\mathbb{N}$，$D\geqslant1$，$T\geqslant2$，数据向量 $\bm{x}\in\mathbb{R}^{D}$，潜变量 $\bm{z}_1,\cdots,\bm{z}_T\in\mathbb{R}^{D}$，数据分布的概率密度为 $p(\bm{x})$。从训练集中选取一个图像，仍记为 $\bm{x}$。前向过程逐步向图像加入独立 Gauss 噪声：每一步把图像中的每个像素独立地按系数缩小，再叠加一个 Gauss 噪声向量。系数 $\sqrt{1-\beta_t}$ 与 $\sqrt{\beta_t}$ 的选取保证 $\bm{z}_t$ 的分布均值比 $\bm{z}_{t-1}$ 的均值更接近零，协方差比 $\bm{z}_{t-1}$ 的协方差更接近单位矩阵（\cref{exercise:ch20-01}）。
 
 \begin{definition}[噪声日程]\label{definition:ch20-噪声日程}
 设 $T\in\mathbb{N}$，$T\geqslant2$，$\beta_1,\cdots,\beta_T\in(0,1)$。称 $(\beta_1,\cdots,\beta_T)$ 为\textbf{噪声日程}（noise schedule）；若 $\beta_1<\cdots<\beta_T$，则称该噪声日程为\textbf{单调递增}的。
@@ -20,6 +20,10 @@
 \end{align}
 给出，其中 $\bm{\varepsilon}_1,\cdots,\bm{\varepsilon}_T$ 相互独立、均服从 $\mathcal{N}(\bm{0},\bm{I})$，且与 $\bm{x}$ 相互独立，则称该条件分布链为\textbf{前向过程}（forward process），也称\textbf{前向扩散}（forward diffusion）或\textbf{前向编码器}（forward encoder）。
 \end{definition}
+
+\begin{remark}
+扩散模型文献中常把加噪图像记作 $\bm{x}_1,\cdots,\bm{x}_T$，把观测图像记作 $\bm{x}_0$；这里用 $\bm{z}_t$ 表示潜变量，用 $\bm{x}$ 表示观测变量。噪声日程 $(\beta_1,\cdots,\beta_T)$ 是预先手工设定的，通常取单调递增的序列。
+\end{remark}
 
 \begin{proposition}[前向条件核]\label{proposition:ch20-前向条件核}
 设前向过程由\cref{definition:ch20-前向过程}定义。则
@@ -66,11 +70,11 @@ q(\bm{z}_t\mid\bm{z}_{t-1})&=\mathcal{N}\big(\bm{z}_t\mid\sqrt{1-\beta_t}\,\bm{z
 \begin{align*}
 \operatorname{Cov}[\bm{z}_t]-\bm{I}=(1-\beta_t)(\bm{\Sigma}_{t-1}-\bm{I}).
 \end{align*}
-对单位向量 $\bm{u}$ 左乘 $\bm{u}^{\mathsf T}$、右乘 $\bm{u}$，即得第二个等式。
+对单位向量 $\bm{u}$ 左乘 $\bm{u}^{\mathsf T}$、右乘 $\bm{u}$，即得第二个等式。因子 $1-\beta_t\in(0,1)$ 使协方差沿单位方向与单位矩阵的差按同一比例收缩。
 \end{proof}
 
 \begin{definition}[前向转移核]\label{definition:ch20-前向转移核}
-设 $t\in\{2,\cdots,T\}$，$\bm{z}_{t-1},\bm{z}_t\in\mathbb{R}^{D}$。\eqref{align:ch20-转移核}中的条件分布 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 称为第 $t$ 步的\textbf{前向转移核}（forward transition kernel）。
+设 $t\in\{2,\cdots,T\}$，$\bm{z}_{t-1},\bm{z}_t\in\mathbb{R}^{D}$。式\eqref{align:ch20-转移核}中的条件分布 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 称为第 $t$ 步的\textbf{前向转移核}（forward transition kernel）。
 \end{definition}
 
 \begin{proposition}[前向联合密度]\label{proposition:ch20-前向联合}
@@ -92,7 +96,13 @@ q(\bm{z}_t\mid\bm{z}_1,\cdots,\bm{z}_{t-1},\bm{x})=q(\bm{z}_t\mid\bm{z}_{t-1}).
 代入即得\eqref{align:ch20-联合分布}。
 \end{proof}
 
-\begin{figure}[htbp]
+条件分布序列\eqref{align:ch20-转移核}构成一条 Markov 链，可表示为\cref{figure:ch20-概率图模型}的概率图模型（\cref{section:ch11-概率图模型}）。
+
+\begin{remark}
+前向分布 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 可视为编码器，反向分布 $p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$ 可视为解码器；条件分布 $q(\bm{z}_{t-1}\mid\bm{z}_t,\bm{x})$ 在定义训练目标时起关键作用（\cref{subsection:ch20-条件分布}）。
+\end{remark}
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch20-fig20-2-graphical.png}
   \caption{扩散过程的概率图模型：$\bm{x}$ 为观测节点，$\bm{z}_1,\cdots,\bm{z}_T$ 为潜变量；前向分布 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 固定，反向分布 $p(\bm{z}_{t-1}\mid\bm{z}_t,\bm{w})$ 待学习。}
@@ -104,6 +114,8 @@ q(\bm{z}_t\mid\bm{z}_1,\cdots,\bm{z}_{t-1},\bm{x})=q(\bm{z}_t\mid\bm{z}_{t-1}).
 \end{remark}
 
 \subsection{扩散核}\label{subsection:ch20-扩散核}
+
+对中间变量 $\bm{z}_2,\cdots,\bm{z}_{T-1}$ 进行边缘化，即可得到前向过程在任意步骤的边缘分布，称为扩散核（\cref{exercise:ch20-03}）。
 
 \begin{proposition}[扩散核的闭式]\label{proposition:ch20-扩散核}
 设前向过程由\cref{definition:ch20-前向过程}定义。则对 $t=1,\cdots,T$，
@@ -118,9 +130,9 @@ q(\bm{z}_t\mid\bm{x})=\mathcal{N}\big(\bm{z}_t\mid\sqrt{\alpha_t}\,\bm{x},\,(1-\
 \end{align}
 \end{proposition}
 \begin{proof}
-对 $t$ 作归纳。当 $t=1$ 时，$\alpha_1=1-\beta_1$，\eqref{align:ch20-扩散核}即\eqref{align:ch20-一步分布}。
+对 $t$ 作归纳。当 $t=1$ 时，$\alpha_1=1-\beta_1$，式\eqref{align:ch20-扩散核}即式\eqref{align:ch20-一步分布}。
 
-设 $t<T$ 时\eqref{align:ch20-扩散核}成立。由\eqref{align:ch20-递推}，
+设 $t<T$ 时式\eqref{align:ch20-扩散核}成立。由\eqref{align:ch20-递推}，
 \begin{align*}
 \bm{z}_{t+1}=\sqrt{1-\beta_{t+1}}\,\bm{z}_t+\sqrt{\beta_{t+1}}\,\bm{\varepsilon}_{t+1}.
 \end{align*}
@@ -134,7 +146,7 @@ q(\bm{z}_t\mid\bm{x})=\mathcal{N}\big(\bm{z}_t\mid\sqrt{\alpha_t}\,\bm{x},\,(1-\
 =\bigl(1-\alpha_t(1-\beta_{t+1})\bigr)\bm{I}
 =(1-\alpha_{t+1})\bm{I}.
 \end{align*}
-故\eqref{align:ch20-扩散核}对 $t+1$ 成立。由归纳法，结论对一切 $t=1,\cdots,T$ 成立。
+故式\eqref{align:ch20-扩散核}对 $t+1$ 成立。由归纳法，结论对一切 $t=1,\cdots,T$ 成立。
 \end{proof}
 
 \begin{definition}[扩散核]\label{definition:ch20-扩散核}
@@ -142,7 +154,7 @@ q(\bm{z}_t\mid\bm{x})=\mathcal{N}\big(\bm{z}_t\mid\sqrt{\alpha_t}\,\bm{x},\,(1-\
 \end{definition}
 
 \begin{remark}
-每个扩散核都是闭式的 Gauss 分布，可直接采样。训练时可由\eqref{align:ch20-扩散核}随机抽取单个 $t$ 的 $\bm{z}_t$，不必展开整条 Markov 链。
+每个扩散核都是闭式的 Gauss 分布，可直接采样。训练时可由式\eqref{align:ch20-扩散核}随机抽取单个 $t$ 的 $\bm{z}_t$，不必展开整条 Markov 链；这允许使用 Markov 链中随机选择的中间项进行高效的随机梯度下降。
 \end{remark}
 
 \begin{corollary}[扩散核的采样表示]\label{corollary:ch20-直接采样}
@@ -151,7 +163,7 @@ q(\bm{z}_t\mid\bm{x})=\mathcal{N}\big(\bm{z}_t\mid\sqrt{\alpha_t}\,\bm{x},\,(1-\
 \bm{z}_t=\sqrt{\alpha_t}\,\bm{x}+\sqrt{1-\alpha_t}\,\bm{\varepsilon}_t
 \label{align:ch20-直接采样}
 \end{align}
-的分布为\eqref{align:ch20-扩散核}；反之，若 $\bm{z}_t$ 的分布为\eqref{align:ch20-扩散核}，则存在 $\bm{\varepsilon}_t\sim\mathcal{N}(\bm{0},\bm{I})$ 使\eqref{align:ch20-直接采样}成立。
+的分布为式\eqref{align:ch20-扩散核}；反之，若 $\bm{z}_t$ 的分布为式\eqref{align:ch20-扩散核}，则存在 $\bm{\varepsilon}_t\sim\mathcal{N}(\bm{0},\bm{I})$ 使\eqref{align:ch20-直接采样}成立。
 \end{corollary}
 \begin{proof}
 由 $\bm{\varepsilon}_t$ 的 Gauss 性，\eqref{align:ch20-直接采样}的右端为 Gauss 向量，均值为 $\sqrt{\alpha_t}\,\bm{x}$，协方差为 $(1-\alpha_t)\bm{I}$。
@@ -164,8 +176,10 @@ q(\bm{z}_t\mid\bm{x})=\mathcal{N}\big(\bm{z}_t\mid\sqrt{\alpha_t}\,\bm{x},\,(1-\
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch20-直接采样}中的 $\bm{\varepsilon}_t$ 是添加到原始图像上的总噪声，不是在 Markov 链第 $t$ 步中新增的增量噪声。
+式\eqref{align:ch20-直接采样}中的 $\bm{\varepsilon}_t$ 是添加到原始图像上的总噪声，不是在 Markov 链第 $t$ 步叠加的增量噪声。
 \end{remark}
+
+经过多个这样的步骤后，图像变得与 Gauss 噪声无法区分；当 $T\to\infty$ 时，关于原始图像的所有信息都丢失。
 
 \begin{proposition}[大 $T$ 极限]\label{proposition:ch20-极限}
 设对每个 $T\geqslant2$ 给定噪声日程 $(\beta_1^{(T)},\cdots,\beta_T^{(T)})$，记 $\alpha_T=\prod_{\tau=1}^{T}(1-\beta_\tau^{(T)})$。若 $\lim_{T\to\infty}\alpha_T=0$，则
@@ -179,7 +193,7 @@ q(\bm{z}_T\mid\bm{x})\rightharpoonup\mathcal{N}(\bm{z}_T\mid\bm{0},\bm{I}),\qqua
 \end{proof}
 
 \begin{remark}
-原书写作 $T\to\infty$ 而未列条件。若 $\alpha_T$ 不趋于 $0$，则 $q(\bm{z}_T\mid\bm{x})$ 不收敛到 $\mathcal{N}(\bm{0},\bm{I})$；其均值为 $\sqrt{\alpha_T}\,\bm{x}$，协方差为 $(1-\alpha_T)\bm{I}$。因此 $\alpha_T\to0$ 是\cref{proposition:ch20-极限}的必要条件。
+若 $\alpha_T$ 不趋于 $0$，则 $q(\bm{z}_T\mid\bm{x})$ 不收敛到 $\mathcal{N}(\bm{0},\bm{I})$：其均值为 $\sqrt{\alpha_T}\,\bm{x}$，协方差为 $(1-\alpha_T)\bm{I}$。因此 $\alpha_T\to0$ 是\cref{proposition:ch20-极限}中收敛成立的必要条件。
 \end{remark}
 
 \begin{proposition}[极限边缘分布]\label{proposition:ch20-边缘极限}
@@ -213,7 +227,11 @@ q(\bm{z}_T)=\int q(\bm{z}_T\mid\bm{x})\,p(\bm{x})\,\mathrm{d}\bm{x}
 $\bm{z}_t$ 为 Gauss 向量，故其分布为 $\mathcal{N}(\bm{0},\bm{I})$。
 \end{proof}
 
+因此标准 Gauss 分布是前向链的不动点：一旦链到达该分布，后续更新不再改变它（\cref{exercise:ch20-05}）。
+
 \subsection{条件分布}\label{subsection:ch20-条件分布}
+
+为逆转加噪过程，需要考虑前向条件分布 $q(\bm{z}_t\mid\bm{z}_{t-1})$ 的逆过程，可用 Bayes 定理把它表示为\eqref{align:ch20-Bayes逆}。将边缘分布写成\eqref{align:ch20-边缘z}，其中 $q(\bm{z}_{t-1}\mid\bm{x})$ 由扩散核\eqref{align:ch20-扩散核}给出；该积分因含未知数据密度 $p(\bm{x})$ 而难以计算，若用训练样本近似，则得到 Gauss 混合形式的复杂分布。
 
 \begin{proposition}[反向条件密度的 Bayes 表示]\label{proposition:ch20-Bayes逆}
 设 $(\bm{z}_{t-1},\bm{z}_t)$ 有联合密度，且 $q(\bm{z}_t)>0$。则
@@ -241,6 +259,8 @@ q(\bm{z}_{t-1})=\int q(\bm{z}_{t-1}\mid\bm{x})\,p(\bm{x})\,\mathrm{d}\bm{x}.
 \eqref{align:ch20-边缘z}需要未知的数据密度 $p(\bm{x})$，不能直接计算。若用训练样本近似该积分，得到的是 Gauss 混合分布，一般不是 Gauss 分布。
 \end{remark}
 
+换个思路，考虑以数据向量 $\bm{x}$ 为条件的逆向分布 $q(\bm{z}_{t-1}\mid\bm{z}_t,\bm{x})$，它是简单的 Gauss 分布。直观上，若只知道加噪图像，很难猜测哪个低噪声图像演变为它；若已知原始图像 $\bm{x}$，问题就容易得多。
+
 \begin{proposition}[条件反向密度的 Bayes 表示]\label{proposition:ch20-条件Bayes}
 设 $t\in\{2,\cdots,T\}$，$q(\bm{z}_t\mid\bm{x})>0$。则
 \begin{align}
@@ -263,6 +283,8 @@ q(\bm{z}_t\mid\bm{z}_{t-1},\bm{x})=q(\bm{z}_t\mid\bm{z}_{t-1}).
 \begin{proof}
 由\cref{definition:ch20-前向过程}，给定 $\bm{z}_{t-1}$ 时，$\bm{z}_t$ 只由 $\bm{z}_{t-1}$ 与 $\bm{\varepsilon}_t$ 决定，而 $\bm{\varepsilon}_t$ 与 $(\bm{z}_1,\cdots,\bm{z}_{t-2},\bm{x})$ 独立。因此给定 $\bm{z}_{t-1}$ 时，$\bm{z}_t$ 与 $\bm{x}$ 条件独立，故\eqref{align:ch20-Markov消去}成立。
 \end{proof}
+
+在给定 $\bm{x}$ 时，\eqref{align:ch20-条件逆}分子中的两个因子分别是关于 $\bm{z}_{t-1}$ 的二次型指数函数，分母作为 $\bm{z}_{t-1}$ 的函数是常数；故后验是 Gauss 分布，其均值与协方差可用配方法确定（\cref{proposition:ch20-条件逆}）。
 
 \begin{proposition}[条件反向分布]\label{proposition:ch20-条件逆}
 设 $t\in\{2,\cdots,T\}$，$\bm{x}\in\mathbb{R}^{D}$，$\bm{z}_t\in\mathbb{R}^{D}$。则

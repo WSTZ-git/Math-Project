@@ -75,7 +75,7 @@
 
 - 用户要求 LaTeX 源码时，**只输出源代码**，放在 ` ```latex ` 代码块中；不渲染，不额外解释（用户另外要求说明时除外）。
 - **必须先读取并逐条执行** `D:\Data\SKILL\常用AI提示词.txt`（WSL 内为 `/mnt/d/Data/SKILL/常用AI提示词.txt`）。该文件的 11 条要求全部有效。
-- 该文件中定义符号一律写 `:=`，禁止使用 `\triangleq`。这是本环境对原提示词的唯一符号改动。
+- 该文件中定义符号一律写 `:=`，禁止使用 `:=`。这是本环境对原提示词的唯一符号改动。
 - 关键要求速查（以原文件为准）：
   - 不写题号；只转换，不求解、不证明（除非用户明确要求）。
   - 环境：`example`、`examples`、`proof`、`solution`、`proposition`、`definition`、`remark`、`theorem`、`lemma`、`corollary`；环境不嵌套，各自独立分块；没有标题时用 `example`，不用 `proposition` 冒充。
@@ -93,6 +93,17 @@
 - 输出代码前，在内部逐条核对上述要求；不要边想边输出半成品。
 
 ## 5. Lean 模式
+
+> **做 Lean 形式化前先读 `Lean Project/AGENTS.md`**。那份文件是用户对形式化工作的具体要求（逐句翻译笔记的证明而非另证一个命题、陈述保真、允许引用的白名单、偏离登记、汇报规范、文件归位等），比本节详细得多，且在该目录下工作时会自动加载。
+
+**红线要求（详见 `Lean Project/AGENTS.md` §2.5）**：
+
+1. **笔记与 Lean 必须一一对应**：每个定理/命题/引理/推论/定义 ↔ 恰好一个 Lean 声明；假设、结论、量词顺序、常数依赖逐字对应。
+2. **证明的每一步也要对应**：笔记的每个 `Step`/编号条目/分情形分支 ↔ Lean 里的一个具名 `have`，注明行号。
+3. **防语义错位**：Lean 陈述的 docstring 必须贴笔记原文并逐项列出假设/结论对照；写完要「读回成中文」与笔记逐句比对。
+4. **工作顺序：先 Lean，后 LaTeX**。若笔记的证明有错或跳步，先用 Lean 写出完整正确的证明，**再**把 Lean 的证明翻译成不跳步的 LaTeX；禁止反过来。
+5. **Lean 缺什么补什么**：mathlib 缺件自己补；禁止降级陈述、禁止把缺的引理加进假设、禁止 `sorry`/`admit`/`axiom`。
+6. **完成标准六条**：`lake build` 全绿、`sorry = 0`、`#print axioms` 只有三条标准公理、陈述逐字对应且做过反向检查、证明按笔记分步、无任何弱化、LaTeX 已同步。
 
 - Lean 工程根目录：`\\wsl.localhost\Ubuntu\home\sk2063\Math Project\Lean Project`；WSL 内路径：`/home/sk2063/Math Project/Lean Project`。
 - 工具链：Lake + mathlib（`lakefile.toml` 中 `mathlib` rev `v4.36.0`）；`lean-toolchain` 以工程实际文件为准。
@@ -129,7 +140,9 @@
 - 常用 AI 提示词：`D:\Data\SKILL\常用AI提示词.txt`（WSL：`/mnt/d/Data/SKILL/常用AI提示词.txt`）。
 - 公式渲染提示词：`D:\Data\SKILL\AI对话中渲染公式提示词.txt`（WSL：`/mnt/d/Data/SKILL/AI对话中渲染公式提示词.txt`）。
 - PDF 重构插件源文件：`AI Tools/PDF-LaTeX Reconfiguration Plugin/`（可安装目录，安装目标为其下的 `plugin/`）。
-- 已安装 PDF 插件：`C:\Users\32063\Desktop\PDF-LaTeX重构插件`，已安装到当前 DSH profile；技能名 `pdf-latex-rebuild`。
+- 已安装 PDF 插件：源目录 `AI Tools/PDF-LaTeX Reconfiguration Plugin/plugin`（v1.4.1）；profile `desktop` 通过 tarball 安装副本，技能名 `pdf-latex-rebuild`。
+- 已安装任务完成提醒插件：`AI Tools/DSH Task Notifier/plugin`（`@local/dsh-task-notifier`），在完成、等待手动选择或异常停止时播放提示音并弹出可点击的提醒卡片；进行中的目标不提醒。
+- 数学对话规则由本 `AGENTS.md` 直接承担，不再依赖 `@local/dsh-math-preset` 插件。
 
 ## 8. 禁止事项清单
 
@@ -140,3 +153,13 @@
 - 禁止在 Lean 模式留 `sorry`/`admit` 或未声明公理后声称完成。
 - 禁止在 PDF 模式未过 gate 就声称完成，或凭记忆引用原书。
 - 禁止伪造页码、引文、证明、反例、编译结果或检查结果。
+
+## 9. 构建与 SyncTeX（双向链接）
+
+- 所有 LaTeX 工程编译必须启用 SyncTeX：推荐命令
+  `latexmk -g -xelatex -synctex=1 main.tex`，或 `xelatex -synctex=1 main.tex`。
+- 最终构建之后必须保留 `main.synctex.gz`，不得删除；它是 PDF 与源码双向跳转
+  （正向搜索、反向搜索）的依据。
+- 使用 `latexmk -C` 清理后，必须重新构建并确认 `main.synctex.gz` 存在；不得只清理不重建。
+- 交付或汇报前检查：`ls main.synctex.gz` 与 `pdfinfo main.pdf`。
+

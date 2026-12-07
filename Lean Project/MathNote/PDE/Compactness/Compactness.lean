@@ -2197,7 +2197,12 @@ theorem fk_exists_subseq_tendsto_meas {E : Set (EuclideanSpace ℝ (Fin n))}
   exact eLpNorm_congr_ae ((hmem (sub l)).coeFn_toLp.sub EventuallyEq.rfl)
 
 set_option maxHeartbeats 4000000 in
-/-- **Fréchet–Kolmogorov 紧性判据**（`theorem:fk紧性判据`）。
+/-- **Fréchet–Kolmogorov 紧性判据**（Lean 侧自备工具）。
+
+笔记里**没有** `theorem:fk紧性判据` 这一环境：`section-07.tex` 中 Rellich 定理的
+证明走的是「磨光 + Arzelà–Ascoli」路线（第 226--263 行），没有单独陈述
+Fréchet–Kolmogorov 判据。本定理是本库为 `fk_rellich_compact` 自备的紧性工具，
+不对应笔记的任何环境或 label。
 
 设 `E ⊆ ℝⁿ` 可测、有界，`1 ≤ p < ∞`，`f : ℕ → (ℝⁿ → ℝ)` 且
 

@@ -6,9 +6,11 @@
 
 \section{通用图网络}\label{section:ch13-通用图网络}
 
+迄今讨论的图网络有许多变体与扩展。本节概述若干关键概念与实践考虑：图注意力网络、边嵌入与图嵌入，以及由它们组合成的通用图网络。
+
 \subsection{图注意力网络}\label{subsection:ch13-图注意力网络}
 
-注意力机制可用于构造能整合来自邻居节点信息的聚合函数：传入的消息按注意力系数加权。
+注意力机制是 Transformer 架构的基础，展现出强大的能力（\cref{subsection:ch12-多头注意力}）。在图神经网络中，注意力机制可以用来构造一种能整合邻居节点信息的聚合函数：传入的消息按注意力系数加权。
 
 \begin{definition}[注意力系数]\label{definition:ch13-注意力系数}
 设 $N\in\mathbb{N}$，$A_{nm}\in\mathbb{R}$，$n,m\in\mathcal{V}$。若
@@ -28,12 +30,18 @@ A_{nm}\geqslant0,\qquad \sum_{m\in\mathcal{N}(n)}A_{nm}=1,\qquad n\in\mathcal{V}
 则称以该聚合构成的消息传递网络（\cref{definition:ch13-消息传递神经网络}）为\textbf{图注意力网络}（graph attention network）（Veličković et al., 2017）。
 \end{definition}
 
+\begin{remark}
+图注意力网络捕获一种归纳偏置：在确定最佳更新的过程中，某些相邻节点比其他节点更重要，而这种重要性取决于数据本身。
+\end{remark}
+
 \begin{proposition}[注意力聚合是凸组合]\label{proposition:ch13-注意力归一}
 在\cref{definition:ch13-图注意力网络}的记号下，设 $\mathcal{N}(n)\neq\varnothing$。则\eqref{align:ch13-注意力聚合}中的 $\bm{z}_n^{(l)}$ 是 $\{\bm{h}_m^{(l)}:m\in\mathcal{N}(n)\}$ 的凸组合，从而属于这些向量的凸包。
 \end{proposition}
 \begin{proof}
 由\eqref{align:ch13-注意力归一}，$A_{nm}\geqslant0$ 且 $\sum_{m\in\mathcal{N}(n)}A_{nm}=1$，这正是凸组合的定义式；凸包由全部凸组合构成。
 \end{proof}
+
+构造注意力系数的方法有多种，通常使用 softmax 函数。
 
 \begin{proposition}[softmax 形式的注意力系数]\label{proposition:ch13-softmax注意力}
 设 $\mathcal{N}(n)\neq\varnothing$，$s_{nm}\in\mathbb{R}$ 对 $m\in\mathcal{N}(n)$ 有定义，令
@@ -48,12 +56,12 @@ A_{nm}:=\frac{\exp(s_{nm})}{\sum_{m'\in\mathcal{N}(n)}\exp(s_{nm'})}.
 $\frac{\sum_{m\in\mathcal{N}(n)}\exp(s_{nm})}{\sum_{m'\in\mathcal{N}(n)}\exp(s_{nm'})}=1$。
 \end{proof}
 
-构造注意力系数的一种常用方式是双线性形式
+一种常见的构造是双线性形式
 \begin{align}
 A_{nm}=\frac{\exp\bigl(\bm{h}_n^{\mathsf T}\bm{W}\bm{h}_m\bigr)}{\sum_{m'\in\mathcal{N}(n)}\exp\bigl(\bm{h}_n^{\mathsf T}\bm{W}\bm{h}_{m'}\bigr)},
 \label{align:ch13-双线性注意力}
 \end{align}
-其中 $\bm{W}\in\mathbb{R}^{D\times D}$ 是可学习参数矩阵；另一种更通用的选择是用神经网络组合边两端节点的嵌入，
+其中 $\bm{W}\in\mathbb{R}^{D\times D}$ 是可学习参数矩阵。另一种更通用的选择是用神经网络组合边两端节点的嵌入，
 \begin{align}
 A_{nm}=\frac{\exp\bigl\{\operatorname{MLP}\bigl(\bm{h}_n,\bm{h}_m\bigr)\bigr\}}{\sum_{m'\in\mathcal{N}(n)}\exp\bigl\{\operatorname{MLP}\bigl(\bm{h}_n,\bm{h}_{m'}\bigr)\bigr\}},
 \label{align:ch13-MLP注意力}
@@ -74,12 +82,14 @@ $\widetilde{\bm{h}}_i^{\mathsf T}\bm{W}\widetilde{\bm{h}}_m=\bm{h}_{\pi(i)}^{\ma
 \end{proof}
 
 \begin{remark}\label{remark:ch13-注意力记号}
-本节沿用原书记号，用 $A_{nm}$ 表示注意力系数，与\cref{definition:ch13-邻接矩阵}中邻接矩阵的元素 $A_{nm}$ 记号相同；二者由上下文区分。二者一般不相等：邻接矩阵元素取 $0$ 或 $1$，注意力系数取 $[0,1]$ 中的实数值。
+本节用 $A_{nm}$ 表示注意力系数，与\cref{definition:ch13-邻接矩阵}中邻接矩阵的元素 $A_{nm}$ 记号相同；二者由上下文区分。二者一般不相等：邻接矩阵元素取 $0$ 或 $1$，注意力系数取 $[0,1]$ 中的实数值。
 \end{remark}
 
 \begin{remark}
 \eqref{align:ch13-MLP注意力}要求 $\operatorname{MLP}(\bm{h}_n,\bm{h}_m)=\operatorname{MLP}(\bm{h}_m,\bm{h}_n)$，故得分与边的方向无关；但归一化的分母依赖被更新的节点 $n$，所以一般 $A_{nm}\neq A_{mn}$。
 \end{remark}
+
+图注意力网络可以通过引入多头注意力机制扩展：定义 $H$ 组不同的注意力权重 $A_{nm}^{(h)}$，$h=1,\cdots,H$，每个头使用上述机制之一计算，并具有自己的独立参数；然后在聚合步骤中用拼接和线性投影将它们组合起来。
 
 \begin{definition}[多头图注意力]\label{definition:ch13-多头图注意力}
 设 $H\in\mathbb{N}$，$A_{nm}^{(h)}$ 为第 $h$ 个注意力头的系数（\cref{definition:ch13-注意力系数}），各头参数独立，$\bm{z}_n^{(h)}$ 为由\eqref{align:ch13-注意力聚合}给出的第 $h$ 个聚合向量，$h=1,\cdots,H$。若以拼接 $\oplus$ 与线性投影组合各头，
@@ -96,11 +106,13 @@ $\widetilde{\bm{h}}_i^{\mathsf T}\bm{W}\widetilde{\bm{h}}_m=\bm{h}_{\pi(i)}^{\ma
 
 \subsection{边嵌入}\label{subsection:ch13-边嵌入}
 
-前面讨论的图神经网络使用的嵌入向量都与节点关联。即使不存在与边关联的观测值，仍可维护和更新基于边的隐藏变量。
+前面讨论的图神经网络使用的嵌入向量都与节点关联。一些网络也具有与边关联的数据；即使不存在与边关联的观测值，仍然可以维护和更新基于边的隐藏变量，这些变量可以为图神经网络学习的内部表示做出贡献。
 
 \begin{definition}[边嵌入]\label{definition:ch13-边嵌入}
 设 $D^{\mathrm{e}}_l\in\mathbb{N}$，$l=0,\cdots,L$。若对每条边 $(n,m)\in\mathcal{E}$ 关联列向量 $\bm{e}_{nm}^{(l)}\in\mathbb{R}^{D^{\mathrm{e}}_l}$，其值由网络学习，则称 $\bm{e}_{nm}^{(l)}$ 为边 $(n,m)$ 在第 $l$ 层的\textbf{边嵌入}（edge embedding）。
 \end{definition}
+
+除了节点嵌入 $\bm{h}_n^{(l)}$，引入边嵌入 $\bm{e}_{nm}^{(l)}$ 后，可以用以下形式定义一般的消息传递方程。
 
 \begin{definition}[带边嵌入的消息传递]\label{definition:ch13-边消息传递}
 在\cref{definition:ch13-边嵌入}的记号下，若每一层对每条边与每个节点依次计算
@@ -112,13 +124,17 @@ $\widetilde{\bm{h}}_i^{\mathsf T}\bm{W}\widetilde{\bm{h}}_m=\bm{h}_{\pi(i)}^{\ma
 其中 $\operatorname{Update}_{\mathrm{edge}},\operatorname{Aggregate}_{\mathrm{node}},\operatorname{Update}_{\mathrm{node}}$ 在全部边与全部节点之间共享且对参数可微，则称它们定义了一般的\textbf{边消息传递}方程。最终层学到的边嵌入 $\bm{e}_{nm}^{(L)}$ 可直接用于预测与边相关的内容。
 \end{definition}
 
+\begin{remark}
+\eqref{align:ch13-边更新}～\eqref{align:ch13-边节点更新}按有序对 $(n,m)\in\mathcal{E}$ 组织。对无向图，$(n,m)$ 与 $(m,n)$ 是两个不同的有序对，可以各自携带边嵌入；若要求同一条无向边的两个方向共享嵌入，则须约定 $\bm{e}_{nm}=\bm{e}_{mn}$ 且 $\operatorname{Update}_{\mathrm{edge}}$ 关于端点交换对称。
+\end{remark}
+
 \subsection{图嵌入}\label{subsection:ch13-图嵌入}
+
+除了节点嵌入和边嵌入，还可以维护和更新与整个图关联的嵌入向量 $\bm{g}^{(l)}$。将这些方面结合在一起，便能够为图结构化应用定义更通用的一组消息传递函数，以及更丰富的学习表示集合（Battaglia et al., 2018）。
 
 \begin{definition}[图嵌入]\label{definition:ch13-图嵌入}
 设 $D^{\mathrm{g}}_l\in\mathbb{N}$，$l=0,\cdots,L$。若列向量 $\bm{g}^{(l)}\in\mathbb{R}^{D^{\mathrm{g}}_l}$ 与整个图关联、其值由网络学习，则称 $\bm{g}^{(l)}$ 为第 $l$ 层的\textbf{图嵌入}（graph embedding，也称全局特征向量）。
 \end{definition}
-
-把节点嵌入、边嵌入与图嵌入结合在一起，便得到更通用的一组消息传递函数（Battaglia et al., 2018）：
 
 \begin{definition}[通用图网络]\label{definition:ch13-通用图网络}
 设节点嵌入 $\bm{h}_n^{(l)}$、边嵌入 $\bm{e}_{nm}^{(l)}$（\cref{definition:ch13-边嵌入}）与图嵌入 $\bm{g}^{(l)}$（\cref{definition:ch13-图嵌入}）。若每一层依次计算
@@ -128,12 +144,12 @@ $\widetilde{\bm{h}}_i^{\mathsf T}\bm{W}\widetilde{\bm{h}}_m=\bm{h}_{\pi(i)}^{\ma
 \bm{h}_n^{(l+1)}&=\operatorname{Update}_{\mathrm{node}}\bigl(\bm{h}_n^{(l)},\bm{z}_n^{(l+1)},\bm{g}^{(l)}\bigr),\label{align:ch13-通用节点更新}\\
 \bm{g}^{(l+1)}&=\operatorname{Update}_{\mathrm{graph}}\Bigl(\bm{g}^{(l)},\bigl\{\bm{h}_n^{(l+1)}:n\in\mathcal{V}\bigr\},\bigl\{\bm{e}_{nm}^{(l+1)}:(n,m)\in\mathcal{E}\bigr\}\Bigr),\label{align:ch13-通用图更新}
 \end{align}
-其中 $\operatorname{Aggregate}_{\mathrm{node}}$ 为聚合算子（\cref{definition:ch13-聚合算子}），三个更新函数在全部节点、边之间共享且对参数可微，则称该框架为\textbf{通用图网络}（general graph network）。
+其中 $\operatorname{Aggregate}_{\mathrm{node}}$ 为聚合算子（\cref{definition:ch13-聚合算子}），$\operatorname{Update}_{\mathrm{graph}}$ 对节点嵌入与边嵌入的列举次序不变，三个更新函数在全部节点、边之间共享且对参数可微，则称该框架为\textbf{通用图网络}（general graph network）。
 \end{definition}
 
 上述方程先由\eqref{align:ch13-通用边更新}用边嵌入的先前状态、该边两端节点的嵌入与图嵌入更新边嵌入；再由\eqref{align:ch13-通用边聚合}把更新的边嵌入在连接到每个节点的边上聚合；然后由\eqref{align:ch13-通用节点更新}用当前节点嵌入与图嵌入更新节点嵌入；最后由\eqref{align:ch13-通用图更新}用全部节点与边的信息以及前一层图嵌入更新图嵌入。\cref{figure:ch13-消息传递更新}演示该过程，算法 13.2 作总结。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch13-fig13.5-msg-update.png}
   \caption{式\eqref{align:ch13-通用边更新}～\eqref{align:ch13-通用图更新}定义的图消息传递更新：(a) 边更新、(b) 节点更新、(c) 全局图更新，正在更新的变量用红色显示，对其有贡献的变量用蓝色显示。}

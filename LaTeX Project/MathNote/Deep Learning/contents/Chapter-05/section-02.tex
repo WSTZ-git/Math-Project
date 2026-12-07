@@ -6,11 +6,9 @@
 
 \section{决策理论}\label{section:ch05-决策理论}
 
-推理阶段确定联合分布 $p(\boldsymbol{x},C_k)$（等价地 $p(\boldsymbol{x},t)$），它描述变量之间的不确定性；决策阶段据此对 $t$ 的取值作出预测。以下把单值分类规则称为决策规则，二者同义。
+分类任务的预测过程可分为推理与决策两个阶段。设输入为 $\boldsymbol{x}$、目标为 $t$：回归问题中 $t$ 是连续变量（通常是向量），分类问题中 $t$ 是类标签；$K>2$ 时 $t$ 通常用向量表示。联合分布 $p(\boldsymbol{x},t)$（等价地 $p(\boldsymbol{x},C_k)$）完整描述变量之间的不确定性。由训练数据确定联合分布是推理问题，通常也是一个相当困难的问题；在实际应用中还必须对 $t$ 的取值作出具体预测，或根据对 $t$ 可能取值的理解采取行动，这是决策问题。以癌症诊断为例，输入 $\boldsymbol{x}$ 是皮肤病变图像的像素强度集合，$t$ 取 $C_1$（未患癌）或 $C_2$（患癌）；确定 $p(\boldsymbol{x},C_k)$ 是推理，决定是否治疗是决策。
 
-\begin{definition}[决策规则]\label{definition:ch05-决策规则}
-称单值分类规则（\cref{definition:ch05-分类规则}）为\textbf{决策规则}。
-\end{definition}
+由 Bayes 定理（\cref{proposition:ch05-Bayes后验}），后验概率 $p(C_k\mid\boldsymbol{x})$ 由先验概率 $p(C_k)$ 与类条件密度 $p(\boldsymbol{x}\mid C_k)$ 决定。$p(C_k)$ 是类的先验概率，表示看到图像之前某人患癌的概率；$p(C_k\mid\boldsymbol{x})$ 是后验概率，表示看到图像后修正的概率。要尽量降低将 $\boldsymbol{x}$ 归入错误类的概率，直觉上应把 $\boldsymbol{x}$ 归入后验概率较大的类；\cref{proposition:ch05-最小误分类}证明这一直觉，并给出更一般的决策准则。本章以下讨论的决策规则均取行动空间 $\mathcal{C}$，即分类器；允许拒绝时行动空间扩为 $\mathcal{C}\cup\{a_{\mathrm{rej}}\}$，见\cref{definition:ch05-拒绝选项}。
 
 \subsection{误分类率}\label{subsection:ch05-误分类率}
 
@@ -25,7 +23,7 @@ p(\text{错误}):=P(\boldsymbol{x}\in\mathcal{R}_2,C_1)+P(\boldsymbol{x}\in\math
 \end{definition}
 
 \begin{proposition}[最小误分类规则]\label{proposition:ch05-最小误分类}
-设 $p(\boldsymbol{x})>0$ 对一切 $\boldsymbol{x}$ 成立。则在一切 Borel 决策规则中，误分类率的最小值为
+设 $p(\boldsymbol{x})>0$ 对一切 $\boldsymbol{x}$ 成立。则在一切决策区域为Borel集的二分类决策规则中，误分类率的最小值为
 \begin{align}
 p_{\min}(\text{错误})=\int\min\bigl\{p(\boldsymbol{x},C_1),p(\boldsymbol{x},C_2)\bigr\}\,\mathrm{d}\boldsymbol{x},
 \label{align:ch05-最小错误}
@@ -39,7 +37,7 @@ p_{\min}(\text{错误})=\int\min\bigl\{p(\boldsymbol{x},C_1),p(\boldsymbol{x},C_
 \end{cases}
 \label{align:ch05-最小错误规则}
 \end{align}
-给出的规则达到该值；该规则等价于把 $\boldsymbol{x}$ 归入后验概率最大的类。
+给出的规则达到该最小值；该规则等价于把 $\boldsymbol{x}$ 归入后验概率最大的类。
 \end{proposition}
 \begin{proof}
 设 $\mathcal{A}$ 的决策区域为 $\mathcal{R}_1,\mathcal{R}_2$。由 \eqref{align:ch05-误分类概率} 与 $\mathcal{R}_1\cup\mathcal{R}_2=\mathbb{R}^{D}$、$\mathcal{R}_1\cap\mathcal{R}_2=\varnothing$，
@@ -54,9 +52,9 @@ p(\text{错误})=\int_{\mathcal{R}_1}p(\boldsymbol{x},C_2)\,\mathrm{d}\boldsymbo
 
 \cref{figure:ch05-误分类区域} 给出 $D=1$ 时二分类的结果。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.86\textwidth]{ch05-fig5-5-misclassification.png}
+  \includegraphics[width=0.75\textwidth]{ch05-fig5-5-misclassification.png}
   \caption{二分类中 $p(\boldsymbol{x},C_1)$ 与 $p(\boldsymbol{x},C_2)$ 随 $x$ 的变化及决策边界 $x=\hat{x}$：最优边界取两条曲线的交点 $x_0$，此时红色区域消失。}
   \label{figure:ch05-误分类区域}
 \end{figure}
@@ -73,7 +71,11 @@ P(\text{正确})=\sum_{k=1}^{K}P(\boldsymbol{x}\in\mathcal{R}_k,C_k)
 P_{\max}(\text{正确})=\int\max_{k}p(\boldsymbol{x},C_k)\,\mathrm{d}\boldsymbol{x},
 \label{align:ch05-最大正确}
 \end{align}
-且由 $\mathcal{R}_k=\{\boldsymbol{x}:p(\boldsymbol{x},C_k)\geqslant p(\boldsymbol{x},C_j)\ \text{对一切}\ j\}$ 达到；若 $p(\boldsymbol{x})>0$，该规则等价于把 $\boldsymbol{x}$ 归入后验概率最大的类。
+且由
+\begin{align*}
+\mathcal{R}_k=\Bigl\{\boldsymbol{x}:k=\min\bigl\{l:p(\boldsymbol{x},C_l)=\max_j p(\boldsymbol{x},C_j)\bigr\}\Bigr\}
+\end{align*}
+达到最大值；若 $p(\boldsymbol{x})>0$，该规则等价于把 $\boldsymbol{x}$ 归入后验概率最大的类（平局时取下标最小者）。
 \end{proposition}
 \begin{proof}
 对任意决策规则，
@@ -81,7 +83,7 @@ P_{\max}(\text{正确})=\int\max_{k}p(\boldsymbol{x},C_k)\,\mathrm{d}\boldsymbol
 P(\text{正确})=\int\sum_{k=1}^{K}\bm{1}_{\mathcal{R}_k}(\boldsymbol{x})p(\boldsymbol{x},C_k)\,\mathrm{d}\boldsymbol{x}
 \leqslant\int\max_{k}p(\boldsymbol{x},C_k)\,\mathrm{d}\boldsymbol{x},
 \end{align*}
-因为每个 $\boldsymbol{x}$ 只属于一个 $\mathcal{R}_k$，被积函数等于该点处某个 $p(\boldsymbol{x},C_k)$。取 $\mathcal{R}_k$ 为最大类之集时，被积函数在每点等于 $\max_kp(\boldsymbol{x},C_k)$，等号成立。后验等价性同\cref{proposition:ch05-最小误分类}。
+因为每个 $\boldsymbol{x}$ 只属于一个 $\mathcal{R}_k$，被积函数等于该点处某个 $p(\boldsymbol{x},C_k)$。取 $\mathcal{R}_k$ 为最大后验类中下标最小者之集时，被积函数在每点等于 $\max_kp(\boldsymbol{x},C_k)$，等号成立。后验等价性同\cref{proposition:ch05-最小误分类}。
 \end{proof}
 
 \begin{remark}\label{remark:ch05-误分类}
@@ -94,9 +96,11 @@ P(\text{正确})=\int\sum_{k=1}^{K}\bm{1}_{\mathcal{R}_k}(\boldsymbol{x})p(\bold
 设 $K\geqslant2$，$\boldsymbol{L}=(L_{kj})\in\mathbb{R}^{K\times K}$。称 $\boldsymbol{L}$ 为\textbf{损失矩阵}，称 $L_{kj}$ 为真实类为 $C_k$ 而把输入归入 $C_j$ 时的\textbf{损失}。
 \end{definition}
 
+在许多应用中，目标比减少误分类的数量更复杂：不同类型的错误会导致截然不同的后果。例如在医疗诊断中，把未患癌症的人误诊为患癌，后果是他要经历痛苦并接受进一步检查；把癌症患者误诊为健康，后果可能是他因未接受相应治疗而过早死亡。即使冒着增加前一种错误的风险，也应避免后一种错误。损失函数对采取任一决策所造成的损失给出单一、总体的衡量，因此目标是最小化总损失；若把效用理解为损失的负数，最大化效用与最小化损失等价。
+
 \cref{figure:ch05-损失矩阵} 是癌症检查的一例：正确判定没有损失，把健康人误诊为癌症损失 $1$，把癌症患者误判为健康损失 $100$。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   $\begin{array}{c|cc}
     & \text{正常} & \text{癌症}\\\hline
@@ -106,10 +110,6 @@ P(\text{正确})=\int\sum_{k=1}^{K}\bm{1}_{\mathcal{R}_k}(\boldsymbol{x})p(\bold
   \caption{癌症检查的损失矩阵：行表示真实类，列表示决策所取的类。}
   \label{figure:ch05-损失矩阵}
 \end{figure}
-
-\begin{remark}\label{remark:ch05-效用}
-原书指出，也可用效用函数代替损失函数：把效用取为损失的负数时，最大化效用与最小化损失等价。损失矩阵的行表示真实类、列表示决策所取的类，与\cref{figure:ch05-损失矩阵}的排列一致。
-\end{remark}
 
 \begin{definition}[预期损失]\label{definition:ch05-预期损失}
 设 $\mathcal{A}$ 为决策规则，$\mathcal{R}_j$ 为其决策区域且均为 Borel 集，$\boldsymbol{L}$ 为损失矩阵，$(\boldsymbol{x},C)$ 的联合分布有密度 $p(\boldsymbol{x},C_k)$，且
@@ -136,89 +136,157 @@ J(\boldsymbol{x}):=\arg\min_{j}\sum_{k=1}^{K}L_{kj}\,p(C_k\mid\boldsymbol{x}).
 \mathbb{E}_{\min}[L]=\int\min_{j}\sum_{k=1}^{K}L_{kj}\,p(\boldsymbol{x},C_k)\,\mathrm{d}\boldsymbol{x},
 \label{align:ch05-最小预期损失}
 \end{align}
-且由 $\mathcal{R}_j=\{\boldsymbol{x}:j\in J(\boldsymbol{x})\}$ 达到；该规则等价于把 $\boldsymbol{x}$ 归入使 $\sum_{k}L_{kj}p(C_k\mid\boldsymbol{x})$ 最小的类 $C_j$。
+且由 $\mathcal{R}_j=\{\boldsymbol{x}:j=\min J(\boldsymbol{x})\}$ 达到（平局时取下标最小者）；该规则等价于把 $\boldsymbol{x}$ 归入使 $\sum_{k}L_{kj}p(C_k\mid\boldsymbol{x})$ 最小的类 $C_j$。
 \end{proposition}
 \begin{proof}
 把 \eqref{align:ch05-预期损失} 写成
 \begin{align*}
 \mathbb{E}[L]=\int\sum_{j=1}^{K}\bm{1}_{\mathcal{R}_j}(\boldsymbol{x})\sum_{k=1}^{K}L_{kj}p(\boldsymbol{x},C_k)\,\mathrm{d}\boldsymbol{x}.
 \end{align*}
-每个 $\boldsymbol{x}$ 只属于一个 $\mathcal{R}_j$，故被积函数不小于 $\min_j\sum_k L_{kj}p(\boldsymbol{x},C_k)$，从而 $\mathbb{E}[L]$ 不小于 \eqref{align:ch05-最小预期损失} 的右端。取 $\mathcal{R}_j$ 为 \eqref{align:ch05-最小风险} 的 $J$ 给出的区域，则被积函数在每点等于最小值，等号成立。由 $p(\boldsymbol{x},C_k)=p(C_k\mid\boldsymbol{x})p(\boldsymbol{x})$ 与 $p(\boldsymbol{x})>0$，\eqref{align:ch05-最小风险} 中的比较可在约去 $p(\boldsymbol{x})$ 后进行。
+每个 $\boldsymbol{x}$ 只属于一个 $\mathcal{R}_j$，故被积函数不小于 $\min_j\sum_k L_{kj}p(\boldsymbol{x},C_k)$，从而 $\mathbb{E}[L]$ 不小于 \eqref{align:ch05-最小预期损失} 的右端。取 $\mathcal{R}_j=\{\boldsymbol{x}:j=\min J(\boldsymbol{x})\}$，则被积函数在每点等于最小值，等号成立。由 $p(\boldsymbol{x},C_k)=p(C_k\mid\boldsymbol{x})p(\boldsymbol{x})$ 与 $p(\boldsymbol{x})>0$，\eqref{align:ch05-最小风险} 中的比较可在约去 $p(\boldsymbol{x})$ 后进行。
 \end{proof}
-
 \begin{remark}\label{remark:ch05-最小风险}
-取 $L_{kj}=1-I_{kj}$（$I_{kj}$ 为单位矩阵的元素）时，$\sum_k L_{kj}p(C_k\mid\boldsymbol{x})=1-p(C_j\mid\boldsymbol{x})$，\eqref{align:ch05-最小风险} 化为最大后验规则，故\cref{subsection:ch05-误分类率}的规则是预期损失准则的特例。某个 $L_{kj}$ 很大时，最优规则宁可增加误分类数也要避开这类错误。$p(\boldsymbol{x})$ 在比较中约去，故决策只需要后验概率。
+取 $L_{kj}=1-I_{kj}$（$I_{kj}$ 为单位矩阵的元素）时，$\sum_k L_{kj}p(C_k\mid\boldsymbol{x})=1-p(C_j\mid\boldsymbol{x})$，\eqref{align:ch05-最小风险} 化为最大后验规则，故\cref{proposition:ch05-最大正确率}的规则是预期损失准则的特例。某个 $L_{kj}$ 很大时，最优规则宁可增加误分类率也要避开这类错误。$p(\boldsymbol{x})$ 在比较中约去，故决策只需要后验概率。
 \end{remark}
 
 \subsection{拒绝选项}\label{subsection:ch05-拒绝选项}
 
-\begin{definition}[拒绝选项]\label{definition:ch05-拒绝选项}
-设 $\theta\in\mathbb{R}$，$\star$ 为不属于 $\mathcal{C}$ 的\textbf{拒绝标记}，$p(C_k\mid\boldsymbol{x})$ 为后验概率且 $\sum_kp(C_k\mid\boldsymbol{x})=1$。定义决策规则 $\mathcal{A}_\theta:\mathcal{X}\to2^{\mathcal{C}\cup\{\star\}}\setminus\{\varnothing\}$ 为
+设 $D\geqslant1$ 为输入维数，$\mathcal{X}=\mathbb{R}^{D}$ 为输入空间，$K\geqslant2$ 为类数，$\mathcal{C}=\{C_1,\cdots,C_K\}$ 为类标签集；设 $\boldsymbol{X}$ 为取值于 $\mathcal{X}$ 的随机向量，$C$ 为取值于 $\mathcal{C}$ 的类标签随机变量，$p(C_k\mid\boldsymbol{x})$ 为后验概率，满足
 \begin{align}
-\mathcal{A}_\theta(\boldsymbol{x}):=
+p(C_k\mid\boldsymbol{x})\geqslant0,\qquad \sum_{k=1}^{K}p(C_k\mid\boldsymbol{x})=1.
+\label{align:ch05-后验归一}
+\end{align}
+分类误差产生于输入空间中最大后验概率明显小于 $1$ 的区域，或等价地，联合分布 $p(\boldsymbol{x},C_k)$ 在不同类上取相近值的区域。在这些区域，输入属于哪个类相对不确定。某些应用中应避免对疑难案例作出决策，以期在作出分类决策的案例中获得较低的误差率，这就是\textbf{拒绝选项}（rejection option）。例如在癌症检查中，自动系统只需对那些几乎不需怀疑的图像进行分类，而把较为可疑的病例交给活检，这可能是更合适的做法。
+
+拒绝意味着不把 $\boldsymbol{x}$ 归入任何一个类。引入一个不属于 $\mathcal{C}$ 的符号 $a_{\mathrm{rej}}$，表示“拒绝判定”这一行动；它不是类，也不属于类标签集 $\mathcal{C}$。
+
+\begin{definition}[拒绝规则]\label{definition:ch05-拒绝选项}
+设 $a_{\mathrm{rej}}\notin\mathcal{C}$，$\mathcal{C}_{\mathrm{rej}}:=\mathcal{C}\cup\{a_{\mathrm{rej}}\}$，$\theta\in\mathbb{R}$。对每个 $\boldsymbol{x}\in\mathcal{X}$，令
+\begin{align}
+k^{*}(\boldsymbol{x}):=\min\Bigl\{k\in\{1,\cdots,K\}:p(C_k\mid\boldsymbol{x})=\max_{j}p(C_j\mid\boldsymbol{x})\Bigr\}.
+\label{align:ch05-最大后验指标}
+\end{align}
+定义映射 $f_\theta:\mathcal{X}\to\mathcal{C}_{\mathrm{rej}}$ 为
+\begin{align}
+f_\theta(\boldsymbol{x}):=
 \begin{cases}
-\{\star\}, & \max_{k}p(C_k\mid\boldsymbol{x})\leqslant\theta,\\[2pt]
-\{C_k:p(C_k\mid\boldsymbol{x})=\max_{j}p(C_j\mid\boldsymbol{x})\}, & \text{其他}.
+a_{\mathrm{rej}}, & \max_{j}p(C_j\mid\boldsymbol{x})\leqslant\theta,\\[2pt]
+C_{k^{*}(\boldsymbol{x})}, & \max_{j}p(C_j\mid\boldsymbol{x})>\theta.
 \end{cases}
 \label{align:ch05-拒绝规则}
 \end{align}
-称 $\mathcal{A}_\theta$ 为阈值 $\theta$ 的\textbf{拒绝选项}（rejection option）；称满足 $\mathcal{A}_\theta(\boldsymbol{x})=\{\star\}$ 的 $\boldsymbol{x}$ 为\textbf{被拒绝}的输入。
+称 $f_\theta$ 为阈值 $\theta$ 的\textbf{拒绝规则}（rejection rule）。称
+\begin{align}
+\mathcal{R}_{\mathrm{rej}}(\theta):=\{\boldsymbol{x}\in\mathcal{X}:f_\theta(\boldsymbol{x})=a_{\mathrm{rej}}\}
+\label{align:ch05-拒绝区域}
+\end{align}
+为\textbf{拒绝区域}，$\mathcal{R}_{\mathrm{acc}}(\theta):=\mathcal{X}\setminus\mathcal{R}_{\mathrm{rej}}(\theta)$ 为\textbf{接受区域}；称 $\boldsymbol{x}\in\mathcal{R}_{\mathrm{rej}}(\theta)$ 为\textbf{被拒绝}的输入。称
+\begin{align}
+\rho(\theta):=P\bigl(\boldsymbol{X}\in\mathcal{R}_{\mathrm{rej}}(\theta)\bigr)
+\label{align:ch05-拒绝率}
+\end{align}
+为\textbf{拒绝率}；若 $P\bigl(\boldsymbol{X}\in\mathcal{R}_{\mathrm{acc}}(\theta)\bigr)>0$，称
+\begin{align}
+\epsilon(\theta):=
+\frac{P\bigl(\boldsymbol{X}\in\mathcal{R}_{\mathrm{acc}}(\theta),\,C\neq f_\theta(\boldsymbol{X})\bigr)}
+{P\bigl(\boldsymbol{X}\in\mathcal{R}_{\mathrm{acc}}(\theta)\bigr)}
+\label{align:ch05-接受误分类率}
+\end{align}
+为\textbf{被接受案例的误分类率}。
 \end{definition}
 
+\begin{remark}\label{remark:ch05-拒绝记号}
+$k^{*}(\boldsymbol{x})$ 取后验最大的类中下标最小者，用来在平局时把规则取成单值；改变平局约定只会改变平局点上的判定，不改变拒绝区域与接受点上的误分类率。$a_{\mathrm{rej}}$ 只是一个行动符号，不是新的类，故 $\mathcal{C}_{\mathrm{rej}}$ 不是类标签集。
+\end{remark}
+
 \begin{proposition}[拒绝阈值的性质]\label{proposition:ch05-拒绝阈值}
-设后验概率满足 $p(C_k\mid\boldsymbol{x})\geqslant0$ 与 $\sum_kp(C_k\mid\boldsymbol{x})=1$。则
+沿用\cref{definition:ch05-拒绝选项}的记号。
 \begin{enumerate}[(i)]
-\item $\theta=1$ 时每个 $\boldsymbol{x}$ 都被拒绝；
-\item $\theta<1/K$ 时没有 $\boldsymbol{x}$ 被拒绝；
-\item 若 $\theta_1\leqslant\theta_2$，则被拒绝输入之集关于 $\theta$ 单调不减。
+\item 若 $\theta\geqslant1$，则 $\mathcal{R}_{\mathrm{rej}}(\theta)=\mathcal{X}$；
+\item 若 $\theta<1/K$，则 $\mathcal{R}_{\mathrm{rej}}(\theta)=\varnothing$；
+\item 若 $\theta_1\leqslant\theta_2$，则 $\mathcal{R}_{\mathrm{rej}}(\theta_1)\subseteq\mathcal{R}_{\mathrm{rej}}(\theta_2)$。
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-(i) 由 $p(C_k\mid\boldsymbol{x})\leqslant1$ 得 $\max_kp(C_k\mid\boldsymbol{x})\leqslant1=\theta$。
+(i) 由 $p(C_k\mid\boldsymbol{x})\leqslant1$ 得 $\max_j p(C_j\mid\boldsymbol{x})\leqslant1\leqslant\theta$，故每个 $\boldsymbol{x}$ 都被拒绝。
 
-(ii) 由 $K\max_kp(C_k\mid\boldsymbol{x})\geqslant\sum_kp(C_k\mid\boldsymbol{x})=1$ 得 $\max_kp(C_k\mid\boldsymbol{x})\geqslant\frac{1}{K}>\theta$。
+(ii) 由 $K\max_j p(C_j\mid\boldsymbol{x})\geqslant\sum_jp(C_j\mid\boldsymbol{x})=1$ 得 $\max_j p(C_j\mid\boldsymbol{x})\geqslant1/K>\theta$，故每个 $\boldsymbol{x}$ 都被接受。
 
-(iii) 条件 $\max_kp(C_k\mid\boldsymbol{x})\leqslant\theta_1$ 蕴含 $\max_kp(C_k\mid\boldsymbol{x})\leqslant\theta_2$，故 $\theta_1$ 的拒绝集包含于 $\theta_2$ 的拒绝集。
+(iii) 若 $\boldsymbol{x}\in\mathcal{R}_{\mathrm{rej}}(\theta_1)$，则 $\max_j p(C_j\mid\boldsymbol{x})\leqslant\theta_1\leqslant\theta_2$，故 $\boldsymbol{x}\in\mathcal{R}_{\mathrm{rej}}(\theta_2)$。
+\end{proof}
+
+\begin{proposition}[拒绝规则与拒绝损失]\label{proposition:ch05-拒绝损失}
+设 $0<\lambda<1$，$\delta_{kj}$ 为 Kronecker 符号（$k=j$ 时为 $1$，否则为 $0$），损失函数 $L$ 满足
+\begin{align}
+L(C_k,C_j)=1-\delta_{kj}\quad(k,j\in\{1,\cdots,K\}),\qquad
+L(C_k,a_{\mathrm{rej}})=\lambda.
+\label{align:ch05-拒绝损失}
+\end{align}
+则对每个 $\boldsymbol{x}$，使条件预期损失最小的判定为
+\begin{align}
+f^{*}(\boldsymbol{x})=
+\begin{cases}
+a_{\mathrm{rej}}, & \max_j p(C_j\mid\boldsymbol{x})<1-\lambda,\\
+C_{k^{*}(\boldsymbol{x})}, & \max_j p(C_j\mid\boldsymbol{x})\geqslant1-\lambda,
+\end{cases}
+\label{align:ch05-最优拒绝}
+\end{align}
+其中 $k^{*}$ 由\eqref{align:ch05-最大后验指标}给出。也就是说，最优拒绝规则是阈值 $\theta=1-\lambda$ 的拒绝规则；在 $\max_j p(C_j\mid\boldsymbol{x})=1-\lambda$ 处两种判定条件预期损失相同。
+\end{proposition}
+\begin{proof}
+对固定的 $\boldsymbol{x}$，判为 $C_j$ 的条件预期损失为
+\begin{align*}
+\sum_{k=1}^{K}L(C_k,C_j)p(C_k\mid\boldsymbol{x})
+=\sum_{k\neq j}p(C_k\mid\boldsymbol{x})=1-p(C_j\mid\boldsymbol{x}),
+\end{align*}
+判为 $a_{\mathrm{rej}}$ 的条件预期损失为 $\lambda$。拒绝优于一切分类判定当且仅当
+\begin{align*}
+\lambda<\min_j\bigl(1-p(C_j\mid\boldsymbol{x})\bigr)=1-\max_j p(C_j\mid\boldsymbol{x}),
+\end{align*}
+即 $\max_j p(C_j\mid\boldsymbol{x})<1-\lambda$。否则取使 $p(C_j\mid\boldsymbol{x})$ 最大的类，条件预期损失为 $1-\max_j p(C_j\mid\boldsymbol{x})\leqslant\lambda$。
 \end{proof}
 
 \begin{remark}\label{remark:ch05-拒绝}
-原书只陈述 $\theta=1$ 与 $\theta<1/K$ 两个极端，并说被拒绝样本的比例受 $\theta$ 控制；\cref{proposition:ch05-拒绝阈值}(iii) 是该定性叙述的单调性形式化。拒绝选项的作用是不对疑难案例作出决策，使实际分类的案例有较低的误差率。给定损失矩阵时，把拒绝产生的损失 $\lambda$ 计入，可把该准则扩展为最小预期损失准则，见\cref{exercise:ch05-10}。
+阈值 $\theta$ 控制被拒绝样本的比例：$\theta\geqslant1$ 时拒绝一切输入，$\theta<1/K$ 时接受一切输入，且拒绝区域随 $\theta$ 增大而单调扩大（\cref{proposition:ch05-拒绝阈值}）。拒绝选项的作用是不对疑难案例作出决策，使被接受案例的误分类率较低；$\theta$ 越大，拒绝区域越大、被接受案例越少。\cref{proposition:ch05-拒绝损失}说明：在 0-1 损失下给拒绝判定指定损失 $\lambda$，最优规则正是阈值 $\theta=1-\lambda$ 的拒绝规则，这与\cref{exercise:ch05-10}一致。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.46\textwidth]{ch05-fig5-7-rejection.png}
-  \caption{拒绝选项：两个后验概率中的较大者不超过阈值 $\theta$ 时拒绝该输入。}
+  \caption{拒绝选项：最大后验概率不超过阈值 $\theta$ 时拒绝该输入。}
   \label{figure:ch05-拒绝选项}
 \end{figure}
 
 \subsection{推理和决策}\label{subsection:ch05-推理和决策}
 
-解决分类问题可分为推理与决策两个阶段：推理阶段用训练数据学习后验概率的模型，决策阶段用后验概率作最优分类；也可以只学习一个把 $\boldsymbol{x}$ 直接映射为决策的函数。按推理阶段的做法，有以下三种方法，复杂度依次递减。
+解决分类问题可以分成两个独立的阶段：在\textbf{推理}（inference）阶段，用训练数据学习后验概率 $p(C_k\mid\boldsymbol{x})$ 的模型；在随后的\textbf{决策}（decision）阶段，用这些后验概率按\cref{section:ch05-决策理论}的准则作最优分类。另一种做法是把两个阶段合并，只学习一个把输入 $\boldsymbol{x}$ 直接映射为类标签的函数，这个函数就是判别函数（\cref{definition:ch05-判别函数}）。
 
-\begin{remark}\label{remark:ch05-推理和决策}
-原书按复杂度递减的顺序列出三种方法，这里只作定性说明。
+按推理阶段所求解的对象，求解分类问题的方法有三种，其复杂程度依次递减。
 \begin{enumerate}[(a)]
-\item 生成式方法：确定类条件密度 $p(\boldsymbol{x}\mid C_k)$ 与先验 $p(C_k)$，由\cref{proposition:ch05-Bayes后验}求后验，再用决策理论分类。它需要 $\boldsymbol{x}$ 与 $C_k$ 的联合分布，高维 $\boldsymbol{x}$ 需要大量训练数据；类的先验通常可由各类训练点的比例估计。由生成模型可以采样生成输入空间中的合成数据点。其优点是由 \eqref{align:ch05-Bayes后验} 得边缘密度 $p(\boldsymbol{x})$，可用于检测概率很低的新数据点，即离群值检测或奇异值检测。
-\item 判别式方法：直接对后验 $p(C_k\mid\boldsymbol{x})$ 建模，再用决策理论分类；它直接给出后验，所需数据少于生成式方法。
-\item 判别函数方法：求判别函数 $f(\boldsymbol{x})$，把推理与决策合并为一个学习问题，概率不出现；它最简单，但失去后验概率。
+\item \textbf{生成式方法}：先确定每个类 $C_k$ 的类条件密度 $p(\boldsymbol{x}\mid C_k)$，再确定类的先验概率 $p(C_k)$，然后由\cref{proposition:ch05-Bayes后验}求出后验概率 $p(C_k\mid\boldsymbol{x})$ 与边缘密度 $p(\boldsymbol{x})$，最后用决策理论把新的 $\boldsymbol{x}$ 归入一个类。对输入与输出的分布同时显式或隐式建模的方法称为\textbf{生成式模型}（generative model），因为从这些分布中采样可以在输入空间中生成合成数据点。类的先验概率通常可以由训练集中每个类的数据点比例估计。
+\item \textbf{判别式方法}：先确定类的后验概率 $p(C_k\mid\boldsymbol{x})$ 的模型，再用决策理论把每个新的 $\boldsymbol{x}$ 归入其中一个类。直接对后验概率建模的方法称为\textbf{判别式模型}（discriminative model）。
+\item \textbf{判别函数方法}：求出一个判别函数 $f(\boldsymbol{x})$，它把每个新的 $\boldsymbol{x}$ 直接映射为类标签。例如在二分类问题中 $f$ 可取二值，$f=0$ 表示 $C_1$ 类，$f=1$ 表示 $C_2$ 类；在这种方法中概率不出现。
 \end{enumerate}
-若只需分类决策，求联合分布可能浪费计算资源且对数据要求过高：类条件密度可以含有对后验影响不大的结构（\cref{figure:ch05-后验与类条件}）。
-\end{remark}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{ch05-fig5-8-class-conditionals.png}
-  \caption{两个类的类条件密度（左）与相应的后验概率（右）：左图中密度左侧的模式对后验没有影响，右图中的竖线为等先验时的最小误分类决策边界。}
-  \label{figure:ch05-后验与类条件}
+三种方法的相对优势如下。方法 (a) 的要求最高，因为它需要求出 $\boldsymbol{x}$ 与 $C$ 的联合分布。在许多应用中 $\boldsymbol{x}$ 的维数很高，要合理而准确地确定类条件密度可能需要大量训练数据；类的先验概率则通常可以由每个类中训练数据点的比例简单估计。方法 (a) 的一个优点是，它可由\eqref{align:ch05-Bayes后验}求出边缘密度 $p(\boldsymbol{x})$，从而检测模型中概率较低的新数据点，对这些点的预测可能准确性较低；这种检测称为\textbf{离群值检测}（outlier detection）或\textbf{奇异值检测}（novelty detection）。
+
+但是，如果只需要作分类决策，那么求联合分布 $p(\boldsymbol{x},C_k)$ 可能浪费计算资源，而且对数据的要求过高；实际上只需要后验概率 $p(C_k\mid\boldsymbol{x})$，它可由方法 (b) 直接获得。类条件密度可能包含大量对后验概率影响不大的结构（\cref{figure:ch05-后验与类条件}）。方法 (c) 更简单：它利用训练数据得出判别函数 $f(\boldsymbol{x})$，把推理阶段与决策阶段合并为一个学习问题；在\cref{figure:ch05-后验与类条件}中，这相当于求出垂直绿线所示的 $x$ 值，因为这是误分类率最小的决策边界。生成式方法与判别式方法的相对优势，以及把二者结合的方法，是机器学习中持续受到关注的问题。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{ch05-fig5-8-class-conditionals.png}
+\caption{两个类的类条件密度（左）与相应的后验概率（右）：左图中密度左侧的模式对后验没有影响，右图中的竖线为等先验时的最小误分类决策边界。}
+\label{figure:ch05-后验与类条件}
 \end{figure}
+
+后验概率的用途不限于分类决策。先给出两个定量结论：训练分布与部署分布的先验不同时如何修正后验，以及如何由条件独立的信息组合后验。\cref{proposition:ch05-先验修正} 与 \cref{proposition:ch05-后验组合} 分别处理这两种情形。
 
 \begin{proposition}[补偿类的先验]\label{proposition:ch05-先验修正}
 设训练分布与目标分布有相同的类条件密度 $p(\boldsymbol{x}\mid C_k)$，训练分布的先验为 $q(C_k)=q_k>0$，目标分布的先验为 $p(C_k)=\pi_k>0$，$q(C_k\mid\boldsymbol{x})$ 与 $p(C_k\mid\boldsymbol{x})$ 分别为两种先验下的后验，且 $p(\boldsymbol{x})>0$。则
 \begin{align}
 p(C_k\mid\boldsymbol{x})
 =\frac{q(C_k\mid\boldsymbol{x})\,\pi_k/q_k}
-{\sum_{j=1}^{K}q(C_j\mid\boldsymbol{x})\,\pi_j/q_j}.
+{\sum\limits_{j=1}^{K}q(C_j\mid\boldsymbol{x})\,\pi_j/q_j}.
 \label{align:ch05-先验修正}
 \end{align}
 \end{proposition}
@@ -240,7 +308,7 @@ p(\boldsymbol{x}_I,\boldsymbol{x}_B\mid C_k)=p(\boldsymbol{x}_I\mid C_k)\,p(\bol
 \begin{align}
 p(C_k\mid\boldsymbol{x}_I,\boldsymbol{x}_B)
 =\frac{p(C_k\mid\boldsymbol{x}_I)\,p(C_k\mid\boldsymbol{x}_B)/\pi_k}
-{\sum_{j=1}^{K}p(C_j\mid\boldsymbol{x}_I)\,p(C_j\mid\boldsymbol{x}_B)/\pi_j}.
+{\sum\limits_{j=1}^{K}p(C_j\mid\boldsymbol{x}_I)\,p(C_j\mid\boldsymbol{x}_B)/\pi_j}.
 \label{align:ch05-后验组合}
 \end{align}
 \end{proposition}
@@ -257,18 +325,25 @@ p(C_k\mid\boldsymbol{x}_I,\boldsymbol{x}_B)\propto \frac{p(C_k\mid\boldsymbol{x}
 其中正比号对 $k$ 而言，因子 $p(\boldsymbol{x}_I)p(\boldsymbol{x}_B)$ 与 $k$ 无关。对 $k$ 归一化即得 \eqref{align:ch05-后验组合}。
 \end{proof}
 
-\begin{remark}\label{remark:ch05-后验理由}
-后验概率超出单纯分类决策的用途，原书列出四条，分别对应本文的如下结论。
+\begin{remark}[后验概率的用途]\label{remark:ch05-后验理由}
+保留后验概率而不只保留判别函数，有以下四方面的理由。
 \begin{enumerate}[(1)]
-\item 降低风险：损失矩阵改变时，只需按\cref{proposition:ch05-最小预期损失}重算决策；只有判别函数时，任何改变都要求回到训练数据重新求解。
-\item 拒绝选项：由后验概率可按\cref{definition:ch05-拒绝选项}确定拒绝准则。
-\item 补偿类的先验：由\cref{proposition:ch05-先验修正}，训练集与部署人群的类比例不同时可修正后验；判别函数无法作这一修正。类严重失衡时，把全部样本判为多数类即可得高准确率，这种无效解难以避免。
-\item 模型整合：由\cref{proposition:ch05-后验组合}，条件独立的两类信息可由各自的后验概率组合；这需要类的先验，并对结果作归一化，联合边缘 $p(\boldsymbol{x}_I,\boldsymbol{x}_B)$ 一般不作分解。
+\item \textbf{降低风险}。考虑损失矩阵的元素时常需要修改的问题（例如在财务应用中）。已知后验概率时，只需按\cref{proposition:ch05-最小预期损失}用新的损失矩阵重算最小预期损失决策准则；如果只有判别函数，那么损失矩阵的任何变化都要求回到训练数据并重新求解推理问题。
+\item \textbf{拒绝选项}。由后验概率可按\cref{definition:ch05-拒绝选项}确定拒绝准则；在给定拒绝数据点比例的条件下，该准则使误分类率或预期损失最小（\cref{proposition:ch05-拒绝损失}）。
+\item \textbf{补偿类的先验}。以癌症检查为例。从普通人群中收集大量皮肤病变图像作为训练数据时，癌症在普通人群中罕见，可能每 $1000$ 人中只有 $1$ 人患癌。用这样的数据集训练模型会遇到严重困难：癌症类数据比例很小，把每个点都归入正常类的分类器即可达到 $99.9\%$ 的准确率，这种无效解难以避免；即使数据集很大，其中与癌症对应的皮肤病变图像也非常少，学习算法接触不到足够的此类图像，难以达到好的泛化效果。用每个类样本数相同的均衡数据集可以找到更精确的模型，但必须补偿训练数据的这一改动。设训练分布的先验为 $q(C_k)=q_k>0$，部署人群的先验为 $p(C_k)=\pi_k>0$，两者有相同的类条件密度；\cref{proposition:ch05-先验修正}说明，把均衡数据集给出的后验 $q(C_k\mid\boldsymbol{x})$ 除以该数据集的类比例 $q_k$、乘以部署人群的类比例 $\pi_k$，再归一化，即得部署人群的后验 $p(C_k\mid\boldsymbol{x})$。直接学习判别函数时无法作这一修正。
+\item \textbf{模型整合}。复杂应用中，问题可以分解为若干较小的子问题，每个子问题由一个单独的模块解决。例如医疗诊断可以同时利用血液检测与皮肤病变图像的信息：与其把所有异构信息放入一个巨大的输入空间，不如分别建立解释图像的系统与解释血液数据的系统。若两个模型都输出类的后验概率，则可用概率规则系统地整合输出。设图像信息为 $\boldsymbol{x}_I$、血液数据为 $\boldsymbol{x}_B$，并设在给定 $C_k$ 下二者条件独立，即 $p(\boldsymbol{x}_I,\boldsymbol{x}_B\mid C_k)=p(\boldsymbol{x}_I\mid C_k)p(\boldsymbol{x}_B\mid C_k)$；由 Bayes 定理，
+\begin{align*}
+p(C_k\mid\boldsymbol{x}_I,\boldsymbol{x}_B)\propto p(\boldsymbol{x}_I,\boldsymbol{x}_B\mid C_k)\pi_k
+=p(\boldsymbol{x}_I\mid C_k)p(\boldsymbol{x}_B\mid C_k)\pi_k,
+\end{align*}
+再将 $p(\boldsymbol{x}_I\mid C_k)=p(C_k\mid\boldsymbol{x}_I)p(\boldsymbol{x}_I)/\pi_k$ 与 $p(\boldsymbol{x}_B\mid C_k)=p(C_k\mid\boldsymbol{x}_B)p(\boldsymbol{x}_B)/\pi_k$ 代入，即得 \eqref{align:ch05-后验组合} 的右端。这里需要类的先验 $p(C_k)=\pi_k$，它可由每个类的数据点比例估计；组合结果还必须归一化，使后验概率之和为 $1$。条件独立假设是朴素 Bayes 模型的例子；在该模型下，联合边缘分布 $p(\boldsymbol{x}_I,\boldsymbol{x}_B)$ 一般不作分解。后续章节将说明如何构造不依赖条件独立假设的数据组合模型。
 \end{enumerate}
-输出概率的模型还可对参数求导，便于用基于梯度的方法组合并联合训练。
+使用输出概率而不是决策的模型还有一个优点：它们可以容易地对任何可调参数求导，从而用基于梯度的优化方法组合并联合训练。
 \end{remark}
 
 \subsection{分类器精度}\label{subsection:ch05-分类器精度}
+
+衡量分类器性能的最简单指标是测试集中被正确分类的数据点所占的比例。然而，不同类型的误差会导致不同的后果（\cref{figure:ch05-损失矩阵}），因此往往不只是希望尽量减少误分类的数量。通过改变决策边界的位置，可以在不同类型的错误之间作出权衡，例如以最小化预期损失为目标。下面给出描述分类器性能的术语。
 
 \begin{definition}[混淆矩阵]\label{definition:ch05-混淆矩阵}
 设 $K=2$，$\mathcal{A}$ 为决策规则，$\mathcal{D}_N$ 为带类标签数据集。记
@@ -295,7 +370,11 @@ N=N_{\mathrm{TP}}+N_{\mathrm{FP}}+N_{\mathrm{TN}}+N_{\mathrm{FN}}.
 \end{align}
 \end{proposition}
 \begin{proof}
-每个 $n$ 的 $(\mathcal{A}(\boldsymbol{x}_n),t_n)$ 恰属于四种组合之一：$(\{C_2\},C_2)$、$(\{C_2\},C_1)$、$(\{C_1\},C_1)$、$(\{C_1\},C_2)$，分别计入 $N_{\mathrm{TP}},N_{\mathrm{FP}},N_{\mathrm{TN}},N_{\mathrm{FN}}$。故四个数之和等于指标集 $\{1,\cdots,N\}$ 的元素个数。
+每个 $n$ 的 $(\mathcal{A}(\boldsymbol{x}_n),t_n)$ 恰属于四种组合之一：
+\begin{align*}
+(\{C_2\},C_2)\text{、}(\{C_2\},C_1)\text{、}(\{C_1\},C_1)\text{、}(\{C_1\},C_2),
+\end{align*}
+分别计入 $N_{\mathrm{TP}},N_{\mathrm{FP}},N_{\mathrm{TN}},N_{\mathrm{FN}}$。故四个数之和等于指标集 $\{1,\cdots,N\}$ 的元素个数。
 \end{proof}
 
 \begin{definition}[准确率]\label{definition:ch05-准确率}
@@ -328,20 +407,19 @@ N=N_{\mathrm{TP}}+N_{\mathrm{FP}}+N_{\mathrm{TN}}+N_{\mathrm{FN}}.
 
 \begin{proposition}[计数比的概率极限]\label{proposition:ch05-计数比}
 设 $\{(\boldsymbol{x}_n,t_n)\}_{n=1}^{\infty}$ 独立同分布地取自联合分布 $p(\boldsymbol{x},C)$，$\mathcal{A}$ 为固定决策规则，其决策区域为 Borel 集。则当 $N\to\infty$ 时
-\begin{align}
-\frac{N_{\mathrm{FP}}}{N}\to P(\boldsymbol{x}\in\mathcal{R}_2,C_1),\qquad
-\frac{N_{\mathrm{TP}}}{N}\to P(\boldsymbol{x}\in\mathcal{R}_2,C_2)
+\begin{gather}
+\frac{N_{\mathrm{FP}}}{N}\rightarrow P(\boldsymbol{x}\in \mathcal{R} _2,C_1),\qquad \frac{N_{\mathrm{TP}}}{N}\rightarrow P(\boldsymbol{x}\in \mathcal{R} _2,C_2),\nonumber
+\\
+\frac{N_{\mathrm{FN}}}{N}\rightarrow P(\boldsymbol{x}\in \mathcal{R} _1,C_2),\qquad \frac{N_{\mathrm{TN}}}{N}\rightarrow P(\boldsymbol{x}\in \mathcal{R} _1,C_1).
 \label{align:ch05-计数极限}
-\end{align}
-依概率成立；关于 $N_{\mathrm{FN}}/N$ 与 $N_{\mathrm{TN}}/N$ 有相应结论。
+\end{gather}
+依概率成立.
 \end{proposition}
 \begin{proof}
 记 $\xi_n:=\bm{1}\{\boldsymbol{x}_n\in\mathcal{R}_2,\ t_n=C_1\}$。由于 $\{(\boldsymbol{x}_n,t_n)\}$ 独立同分布，$\{\xi_n\}$ 独立同分布，$\mathbb{E}[\xi_n]=P(\boldsymbol{x}\in\mathcal{R}_2,C_1)$，且 $\operatorname{Var}(\xi_n)\leqslant\frac{1}{4}$。由弱大数定律，$\frac{1}{N}\sum_{n=1}^{N}\xi_n\to\mathbb{E}[\xi_1]$ 依概率成立，而 $\sum_n\xi_n=N_{\mathrm{FP}}$。其余三个结论同法，分别取 $\xi_n=\bm{1}\{\boldsymbol{x}_n\in\mathcal{R}_2,t_n=C_2\}$ 等。
 \end{proof}
 
-\cref{figure:ch05-区域划分} 把 $x$ 轴按最优边界 $x_0$ 与实际决策边界 $\hat{x}$ 分成若干段。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.88\textwidth]{ch05-fig5-10-regions.png}
   \caption{把 $x$ 轴按 $x_0$ 与决策边界 $\hat{x}$ 分段：$\mathcal{R}_1$ 判为正常，$\mathcal{R}_2$ 判为癌症。}
@@ -349,7 +427,7 @@ N=N_{\mathrm{TP}}+N_{\mathrm{FP}}+N_{\mathrm{TN}}+N_{\mathrm{FN}}.
 \end{figure}
 
 \begin{remark}\label{remark:ch05-面积}
-原书在 $N\to\infty$ 下把四个计数比与\cref{figure:ch05-区域划分}中标记的面积 $A,\cdots,E$ 对应为 $N_{\mathrm{FP}}/N=E$、$N_{\mathrm{TP}}/N=D+E$、$N_{\mathrm{FN}}/N=B+C$、$N_{\mathrm{TN}}/N=A+C$。这四式是该图的一维几何读法，其概率含义由\cref{proposition:ch05-计数比}给出；四项之和为 $1$，与\cref{proposition:ch05-计数分解}一致。
+\cref{figure:ch05-区域划分} 把 $x$ 轴按最优边界 $x_0$ 与实际决策边界 $\hat{x}$ 分成若干段。\cref{figure:ch05-区域划分} 用 $A,\cdots,E$ 标记由两条联合概率曲线围成的相应面积。当 $N\to\infty$ 时，四个计数比 $N_{\mathrm{FP}}/N$、$N_{\mathrm{TP}}/N$、$N_{\mathrm{FN}}/N$、$N_{\mathrm{TN}}/N$ 分别由这些面积给出，其概率含义由\cref{proposition:ch05-计数比}确定。
 \end{remark}
 
 \subsection{ROC 曲线}\label{subsection:ch05-ROC曲线}
@@ -357,8 +435,7 @@ N=N_{\mathrm{TP}}+N_{\mathrm{FP}}+N_{\mathrm{TN}}+N_{\mathrm{FN}}.
 \begin{definition}[ROC 曲线与 AUC]\label{definition:ch05-ROC}
 设 $K=2$，$p(C_1)>0$，$p(C_2)>0$。设概率分类器输出分数 $s(\boldsymbol{x})\in[0,1]$，概率分类器取 $s(\boldsymbol{x}):=p(C_2\mid\boldsymbol{x})$。对阈值 $\theta\in\mathbb{R}$，令 $\mathcal{A}_\theta$ 为把 $s(\boldsymbol{x})\geqslant\theta$ 的输入归入 $C_2$、其余归入 $C_1$ 的决策规则，并记
 \begin{align}
-\operatorname{TPR}(\theta)&:=P\bigl(s(\boldsymbol{x})\geqslant\theta\mid C_2\bigr),&
-\operatorname{FPR}(\theta)&:=P\bigl(s(\boldsymbol{x})\geqslant\theta\mid C_1\bigr).
+\mathrm{TPR(}\theta ):=P\bigl( s(\boldsymbol{x})\geqslant \theta \mid C_2 \bigr) ,\quad \mathrm{FPR(}\theta ):=P\bigl( s(\boldsymbol{x})\geqslant \theta \mid C_1 \bigr) .
 \label{align:ch05-TPR}
 \end{align}
 分别称它们为\textbf{真阳性率}与\textbf{假阳性率}。称点集
@@ -382,10 +459,10 @@ N=N_{\mathrm{TP}}+N_{\mathrm{FP}}+N_{\mathrm{TN}}+N_{\mathrm{FN}}.
 \end{proof}
 
 \begin{remark}\label{remark:ch05-ROC曲线}
-原书用测试集上的计数比代替\eqref{align:ch05-TPR}中的概率，两者由\cref{proposition:ch05-计数比}联系；\cref{figure:ch05-ROC曲线}的横轴与纵轴分别是假阳性率与真阳性率。最佳分类器对应左上角，左下角对应把每个点都归入正常类的分类器，右上角对应把所有点归入癌症类的分类器。AUC 为 $0.5$ 代表随机猜测，为 $1.0$ 代表完美分类器；两条曲线交叉时，哪条更好取决于操作点的选择。
+在测试集上用计数比估计 \eqref{align:ch05-TPR} 中的概率，两者由\cref{proposition:ch05-计数比}联系；\cref{figure:ch05-ROC曲线}的横轴与纵轴分别是假阳性率与真阳性率。每个混淆矩阵对应 ROC 曲线上的一个点。最佳分类器对应左上角，左下角对应把每个点都归入正常类的分类器，右上角对应把所有点归入癌症类的分类器。AUC 为 $0.5$ 代表随机猜测，为 $1.0$ 代表完美分类器；两条曲线交叉时，哪条更好取决于操作点的选择。改变分类阈值可以增加第二类误差以减少第一类误差，反之亦然，ROC 曲线描述这一权衡；任何位于对角线以下的分类器都比随机猜测差。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.45\textwidth]{ch05-fig5-11-roc.png}
   \caption{ROC 曲线：真阳性率对假阳性率，蓝色曲线优于红色曲线，虚线为随机猜测的性能。}
@@ -408,6 +485,9 @@ F=\frac{2N_{\mathrm{TP}}}{2N_{\mathrm{TP}}+N_{\mathrm{FP}}+N_{\mathrm{FN}}}.
 \label{align:ch05-F分数展开}
 \end{align}
 \end{proposition}
+\begin{remark}\label{remark:ch05-F}
+有时用单个数字描述整条 ROC 曲线较为方便：AUC 是一种方式，$F$ 分数是另一种方式。由定义式，$F$ 是精确率与召回率的调和平均：$\frac{1}{F}=\frac{1}{2}\bigl(\frac{1}{P}+\frac{1}{R}\bigr)$；几何平均为 $\sqrt{PR}$，两者一般不等。把混淆矩阵与损失矩阵逐元素相乘再求和，可得预期损失；ROC 曲线可以扩展到两个以上的类，但随类数增加迅速变得烦琐。
+\end{remark}
 \begin{proof}
 把 $P=N_{\mathrm{TP}}/(N_{\mathrm{TP}}+N_{\mathrm{FP}})$ 与 $R=N_{\mathrm{TP}}/(N_{\mathrm{TP}}+N_{\mathrm{FN}})$ 代入 \eqref{align:ch05-F分数}。记 $a:=N_{\mathrm{TP}}+N_{\mathrm{FP}}$，$c:=N_{\mathrm{TP}}+N_{\mathrm{FN}}$，则 $P=N_{\mathrm{TP}}/a$，$R=N_{\mathrm{TP}}/c$，且
 \begin{align*}
@@ -418,8 +498,6 @@ F=\frac{2N_{\mathrm{TP}}^{2}/(ac)}{N_{\mathrm{TP}}/a+N_{\mathrm{TP}}/c}
 \end{align*}
 \end{proof}
 
-\begin{remark}\label{remark:ch05-F}
-原书把 \eqref{align:ch05-F分数} 称为精确率与召回率的几何平均。按定义式，$F$ 是两者的调和平均：$\frac{1}{F}=\frac{1}{2}\bigl(\frac{1}{P}+\frac{1}{R}\bigr)$；几何平均为 $\sqrt{PR}$，两者一般不等。把混淆矩阵与损失矩阵逐元素相乘再求和，可得预期损失；ROC 曲线可以扩展到两个以上的类，但随类数增加迅速变得烦琐。
-\end{remark}
+
 
 \end{document}

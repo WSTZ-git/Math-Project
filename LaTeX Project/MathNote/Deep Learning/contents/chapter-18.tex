@@ -6,18 +6,20 @@
 
 \chapter{标准化流}\label{chapter:ch18-标准化流}
 
+生成对抗网络（\cref{chapter:ch17-生成对抗网络}）扩展了线性潜变量模型的框架，其关键是使用深度神经网络表示从潜空间到数据空间的高度灵活、可学习的非线性变换。由于网络函数一般不可逆，其似然函数通常难以处理；当潜空间的维数低于数据空间的维数时，似然函数甚至无法定义。生成对抗网络因此引入判别器网络，以对抗训练代替似然。在连续潜变量模型的四类主要处理方法中（\cref{chapter:ch16-连续潜变量}），标准化流走另一条路径：它限制神经网络的形式，使变换成为可逆映射，从而在保证训练好的模型易于采样的同时，无须近似即可计算似然。
+
 设 $D,m\in\mathbb{N}$，$W\subseteq\mathbb{R}^{m}$ 为参数集，$p_z$ 为 $\mathbb{R}^{D}$ 上的概率密度，$\bm{f}:\mathbb{R}^{D}\times W\to\mathbb{R}^{D}$ 为深度神经网络给出的映射。对 $\bm{w}\in W$，记 $\bm{f}_{\bm{w}}(\cdot):=\bm{f}(\cdot,\bm{w})$。模型从潜变量 $\bm{z}\sim p_z$ 生成数据
 \begin{align}
 \bm{x}=\bm{f}(\bm{z},\bm{w}). \label{align:ch18-生成}
 \end{align}
-从该模型抽样只需取 $\bm{z}\sim p_z$ 并计算 $\bm{x}=\bm{f}(\bm{z},\bm{w})$。
+从该模型抽样只需取 $\bm{z}\sim p_z$ 并计算 $\bm{x}=\bm{f}(\bm{z},\bm{w})$。若 $p_z$ 是简单分布，例如标准 Gauss 分布，则每个潜样本 $\bm{z}$ 只需通过一次神经网络前向计算就得到对应的数据样本 $\bm{x}$。
 
 \begin{definition}[基础分布]\label{definition:ch18-基础分布}
 设 $D\in\mathbb{N}$，$p_z:\mathbb{R}^{D}\to[0,\infty)$ 为概率密度，即 $\int_{\mathbb{R}^{D}}p_z(\bm{z})\,\mathrm{d}\bm{z}=1$。对取值于 $\mathbb{R}^{D}$ 的潜变量 $\bm{z}$，称 $p_z$ 为 $\bm{z}$ 上的\textbf{基础分布}（base distribution）。
 \end{definition}
 
 \begin{remark}
-原书未显式定义基础分布，此处按原书用法形式化：$p_z$ 是潜空间上固定的简单密度，通常取标准 Gauss 分布。
+基础分布通常取标准 Gauss 分布 $\mathcal{N}(\bm{0},\bm{I}_D)$，其密度形式简单，便于采样和计算对数密度。映射 $\bm{f}(\cdot,\bm{w})$ 的结构决定模型能够表示哪些分布，也决定 Jacobian 行列式是否容易计算。
 \end{remark}
 
 \begin{definition}[双射]\label{definition:ch18-双射}
@@ -29,7 +31,7 @@
 \end{definition}
 
 \begin{remark}
-满足\eqref{align:ch18-双射}的 $\bm{g}$ 唯一：若 $\bm{g}_1,\bm{g}_2$ 都满足，则 $\bm{g}_1=\bm{g}_1\circ\bm{f}\circ\bm{g}_2=\bm{g}_2$。原书的“每个 $\bm{x}$ 值都对应唯一的 $\bm{z}$ 值，反之亦然”即此性质。
+满足\eqref{align:ch18-双射}的 $\bm{g}$ 唯一：若 $\bm{g}_1,\bm{g}_2$ 都满足，则 $\bm{g}_1=\bm{g}_1\circ\bm{f}\circ\bm{g}_2=\bm{g}_2$。双射的含义是每个 $\bm{x}$ 值都对应唯一的 $\bm{z}$ 值，反之亦然；因此给定数据点后，潜变量由逆映射唯一确定。
 \end{remark}
 
 \begin{definition}[Jacobian 矩阵]\label{definition:ch18-Jacobian}
@@ -41,7 +43,7 @@ J_{ij}(\bm{x},\bm{w}):=\frac{\partial g_i(\bm{x},\bm{w})}{\partial x_j},\qquad i
 \end{definition}
 
 \begin{remark}
-$\bm{w}$ 固定时简写 $\bm{J}(\bm{x})$。\cref{definition:ch18-Jacobian}与\cref{definition:ch02-Jacobi矩阵}一致；\eqref{align:ch18-change-var}使用的是逆映射 $\bm{g}$ 的 Jacobian。
+$\bm{w}$ 固定时简写 $\bm{J}(\bm{x})$。\cref{definition:ch02-Jacobi矩阵}中的雅可比矩阵是这里 $\bm{w}$ 固定且不显含参数的情形。密度变换\eqref{align:ch18-change-var}使用的是逆映射 $\bm{g}$ 的 Jacobian。
 \end{remark}
 
 \begin{definition}[变量变换]\label{definition:ch18-变量变换}
@@ -49,8 +51,10 @@ $\bm{w}$ 固定时简写 $\bm{J}(\bm{x})$。\cref{definition:ch18-Jacobian}与\c
 \end{definition}
 
 \begin{remark}
-一维情形见\cref{definition:ch02-变量变换}；$\det D\bm{\varphi}\neq0$ 是密度变换公式可用的非退化条件。由反函数定理，$\bm{\varphi}^{-1}$ 为 $C^{1}$ 映射。
+一维情形见\cref{definition:ch02-变量变换}。条件 $\det D\bm{\varphi}\neq0$ 是密度变换公式可用的非退化条件；由反函数定理，$\bm{\varphi}^{-1}$ 也是 $C^{1}$ 映射。
 \end{remark}
+
+数据密度由变量变换公式给出。设对每个 $\bm{w}\in W$，$\bm{f}(\cdot,\bm{w})$ 可逆，记其逆为 $\bm{g}(\cdot,\bm{w})$；则 $\bm{x}$ 的密度等于 $\bm{z}$ 的密度在 $\bm{g}(\bm{x},\bm{w})$ 处的值乘以逆映射的 Jacobian 行列式的绝对值。
 
 \begin{proposition}[变量变换公式]\label{proposition:ch18-变量变换}
 设 $D,m\in\mathbb{N}$，$W\subseteq\mathbb{R}^{m}$，$p_z$ 为 $\mathbb{R}^{D}$ 上的概率密度，$\bm{f}:\mathbb{R}^{D}\times W\to\mathbb{R}^{D}$ 满足：对每个 $\bm{w}\in W$，$\bm{f}(\cdot,\bm{w})$ 为 $C^{1}$ 双射且
@@ -64,7 +68,7 @@ p_x(\bm{x}\mid\bm{w}):=p_z\big(\bm{g}(\bm{x},\bm{w})\big)\lvert\det\bm{J}(\bm{x}
 则 $p_x(\cdot\mid\bm{w})$ 为 $\mathbb{R}^{D}$ 上的概率密度，且若 $\bm{z}\sim p_z$，则 $\bm{x}=\bm{f}(\bm{z},\bm{w})$ 的密度为 $p_x(\cdot\mid\bm{w})$。
 \end{proposition}
 \begin{proof}
-由\eqref{align:ch18-非退化}与反函数定理，$\bm{g}(\cdot,\bm{w})$ 为 $C^{1}$ 双射且 $\det\bm{J}(\bm{x},\bm{w})\neq0$。对 $\bm{g}(\cdot,\bm{w})$ 应用\cref{proposition:ch02-多元密度变换}：取其中的 $\bm{x}$ 为 $\bm{z}$、$\bm{y}$ 为 $\bm{x}$、$g$ 为 $\bm{g}(\cdot,\bm{w})$，由 $\bm{z}=\bm{g}(\bm{x},\bm{w})$ 且 $\bm{z}$ 的密度为 $p_z$，得 $\bm{x}$ 的密度
+由\eqref{align:ch18-非退化}与反函数定理，$\bm{g}(\cdot,\bm{w})$ 为 $C^{1}$ 双射且 $\det\bm{J}(\bm{x},\bm{w})\neq0$。对变换 $\bm{z}=\bm{g}(\bm{x},\bm{w})$ 应用\cref{proposition:ch02-多元密度变换}，得 $\bm{x}$ 的密度为
 \begin{align*}
 p_x(\bm{x}\mid\bm{w})=p_z\big(\bm{g}(\bm{x},\bm{w})\big)\lvert\det D_{\bm{x}}\bm{g}(\bm{x},\bm{w})\rvert,
 \end{align*}
@@ -72,8 +76,10 @@ p_x(\bm{x}\mid\bm{w})=p_z\big(\bm{g}(\bm{x},\bm{w})\big)\lvert\det D_{\bm{x}}\bm
 \end{proof}
 
 \begin{remark}
-原书只要求 $\bm{f}(\cdot,\bm{w})$ 与 $\bm{g}(\cdot,\bm{w})$ 可逆；对 $C^{1}$ 映射，密度变换公式还要求 $\det D_z\bm{f}\neq0$（等价地 $\det\bm{J}\neq0$），\eqref{align:ch18-非退化}补上了这一条件。\eqref{align:ch18-change-var}中的 $\lvert\cdot\rvert$ 表示绝对值。映射的确定性使给定 $\bm{x}$ 对应唯一 $\bm{z}$，但 $\bm{z}$ 仍称潜变量。
+密度变换公式\eqref{align:ch18-change-var}要求 $\bm{f}(\cdot,\bm{w})$ 为 $C^{1}$ 双射且 Jacobian 行列式处处非零；可逆性是模型的结构要求，非退化条件保证公式成立。$\lvert\cdot\rvert$ 表示绝对值。由于映射是确定性的，给定 $\bm{x}$ 对应唯一的 $\bm{z}$，$\bm{z}$ 不再是不确定的，但仍称为潜变量。
 \end{remark}
+
+设训练集 $\mathcal{D}=(\bm{x}_1,\cdots,\bm{x}_N)$ 由独立数据点组成，每个 $\bm{x}_n$ 的密度为 $p_x(\cdot\mid\bm{w})$。由独立性，数据集的对数似然为各点对数密度之和。
 
 \begin{proposition}[对数似然]\label{proposition:ch18-对数似然}
 设 $N\in\mathbb{N}$，$\mathcal{D}=(\bm{x}_1,\cdots,\bm{x}_N)$，各 $\bm{x}_n$ 相互独立且密度均为 $p_x(\cdot\mid\bm{w})$，其中 $p_x$ 由\eqref{align:ch18-change-var}给出。若 $p_z(\bm{g}(\bm{x}_n,\bm{w}))>0$（$n=1,\cdots,N$），则
@@ -91,14 +97,15 @@ p_x(\bm{x}\mid\bm{w})=p_z\big(\bm{g}(\bm{x},\bm{w})\big)\lvert\det D_{\bm{x}}\bm
 \end{proof}
 
 \begin{remark}
-可逆性要求潜空间与数据空间同维，故模型从一开始取二者同为 $\mathbb{R}^{D}$。$D\times D$ 矩阵行列式的一般计算成本为 $\mathcal{O}(D^{3})$，后续各节对 $\bm{f}$ 施加结构限制以降低该成本。
+可逆性要求潜空间与数据空间同维；对图像这样的高维数据，这意味着模型可能很大。又 $D\times D$ 矩阵行列式的一般计算成本为 $\mathcal{O}(D^{3})$，因此需要对 $\bm{f}$ 施加结构限制，使 Jacobian 行列式可以高效计算。
 \end{remark}
 
-设 $\bm{f}^{A},\bm{f}^{B},\bm{f}^{C}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为 $C^{1}$ 双射，逆分别为 $\bm{g}^{A},\bm{g}^{B},\bm{g}^{C}$。三层复合为
+若神经网络的每一层都可逆，则整个复合可逆（\cref{exercise:ch18-02}）。考虑三个连续变换，每个变换对应一层：
 \begin{align}
 \bm{x}&=\bm{f}^{A}\big(\bm{f}^{B}(\bm{f}^{C}(\bm{z}))\big), \label{align:ch18-三层复合}\\
-\bm{z}&=\bm{g}^{C}\big(\bm{g}^{B}(\bm{g}^{A}(\bm{x}))\big). \label{align:ch18-三层逆}
+\bm{z}&=\bm{g}^{C}\big(\bm{g}^{B}(\bm{g}^{A}(\bm{x}))\big), \label{align:ch18-三层逆}
 \end{align}
+其中 $\bm{g}^{A},\bm{g}^{B},\bm{g}^{C}$ 分别是 $\bm{f}^{A},\bm{f}^{B},\bm{f}^{C}$ 的逆。由链式法则，复合映射的 Jacobian 是各层 Jacobian 的乘积；乘积的行列式等于行列式的乘积，因此整体 Jacobian 的对数行列式是各层对数行列式之和。
 
 \begin{proposition}[复合流的 Jacobian]\label{proposition:ch18-复合Jacobian}
 设 $M\in\mathbb{N}$，$\bm{f}^{[1]},\cdots,\bm{f}^{[M]}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为 $C^{1}$ 双射且 $\det D\bm{f}^{[l]}\neq0$，$\bm{g}^{[l]}:=(\bm{f}^{[l]})^{-1}$。令
@@ -134,7 +141,7 @@ J_{ij}=\frac{\partial z_i}{\partial x_j}=\sum_{k}\sum_{l}\frac{\partial g_i^{C}}
 其中三个偏导数分别在 $\bm{g}^{B}(\bm{g}^{A}(\bm{x}))$、$\bm{g}^{A}(\bm{x})$ 与 $\bm{x}$ 处取值。
 
 \begin{remark}
-原书只写出三层复合\eqref{align:ch18-三层复合}--\eqref{align:ch18-三层逆}；\cref{proposition:ch18-复合Jacobian}对任意有限层成立，$M$ 层复合的逆的显式形式见\cref{exercise:ch18-02}。
+三层复合是\cref{proposition:ch18-复合Jacobian}中 $M=3$ 的特例。对任意有限层，逆映射按相反顺序复合（\cref{exercise:ch18-02}）；整体对数 Jacobian 行列式等于各层对数 Jacobian 行列式之和。
 \end{remark}
 
 \begin{definition}[标准化流]\label{definition:ch18-标准化流}
@@ -142,7 +149,7 @@ J_{ij}=\frac{\partial z_i}{\partial x_j}=\sum_{k}\sum_{l}\frac{\partial g_i^{C}}
 \end{definition}
 
 \begin{remark}
-名称中“标准化”指逆变换把复杂的数据分布转换为标准形式，通常为 Gauss 分布。第 2 章把同一概念称为规范化流（\cref{definition:ch02-规范化流}）。
+名称中的“标准化”指逆映射把复杂的数据分布转换为标准形式，通常为 Gauss 分布；“流”指通过一系列映射对概率分布作连续变换。第 2 章把同一概念称为规范化流（\cref{definition:ch02-规范化流}）。标准化流的系统介绍与综述可参见 Kobyzev, Prince, and Brubaker (2019) 与 Papamakarios et al. (2019)。
 \end{remark}
 
 \subfile{Chapter-18/section-01.tex}

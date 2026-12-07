@@ -6,14 +6,14 @@
 
 \section{可视化训练好的CNN}\label{section:ch10-可视化训练好的CNN}
 
-本节讨论训练好的卷积网络的滤波器、单元响应与输入梯度，并给出由这些量定义的显著性图、对抗样本与合成图像。
+本节考察训练好的深度 CNN 所学到的特征，并说明它们与哺乳动物视觉皮层性质的一些相似之处。
 
 \subsection{视觉皮层}\label{subsection:ch10-视觉皮层}
 
-Hubel and Wiesel (1959) 发现，哺乳动物视觉皮层中的简单细胞对特定朝向、特定位置的边缘响应最强，复杂细胞的响应对位置微扰较不敏感。简单细胞的响应可用 Gabor 滤波器建模。
+研发 CNN 的大部分动机来自神经科学的开创性研究，这些研究深入了解了包括人类在内的哺乳动物视觉处理的本质。来自视网膜的电信号通过位于大脑后部的视觉皮层中的一系列处理层进行转换，其中神经元组织成二维片，每个二维片形成二维视野的映射。在这些开创性研究中，Hubel and Wiesel (1959) 测量了当向猫的眼睛呈现视觉刺激时，猫的视觉皮层中单个神经元的电响应。他们发现，一些称为“简单细胞”的神经元对视觉输入有强烈的响应，这些视觉输入是朝向特定角度的简单边缘，位于视野内的特定位置；其他刺激在这些神经元中产生的响应相对较少。更详细的研究表明，这些简单细胞的响应可以使用 Gabor 滤波器来建模。
 
 \begin{definition}[Gabor 滤波器]\label{definition:ch10-Gabor滤波器}
-设 $A,\alpha,\beta,\omega,\varphi,\theta,x_0,y_0\in\mathbb{R}$，$A\neq0$，$\alpha>0$，$\beta>0$，$\omega>0$。对 $(x,y)\in\mathbb{R}^{2}$ 定义
+设 $A,\alpha,\beta,\omega,\varphi,\theta,x_0,y_0\in\mathbb{R}$，$\alpha>0$，$\beta>0$。对 $(x,y)\in\mathbb{R}^{2}$ 定义
 \begin{align}
 \tilde{x}&=(x-x_0)\cos\theta+(y-y_0)\sin\theta,
 \label{align:ch10-Gabor坐标旋转1}\\
@@ -25,74 +25,47 @@ Hubel and Wiesel (1959) 发现，哺乳动物视觉皮层中的简单细胞对�
 G(x,y)=A\exp\bigl(-\alpha\tilde{x}^{2}-\beta\tilde{y}^{2}\bigr)\sin\bigl(\omega\tilde{x}+\varphi\bigr).
 \label{align:ch10-Gabor滤波器}
 \end{align}
-称 $G:\mathbb{R}^{2}\to\mathbb{R}$ 为\textbf{Gabor 滤波器}（Gabor filter）；$A$ 称振幅，$\omega$ 称频率，$\varphi$ 称相位，$\theta$ 称朝向角，$(x_0,y_0)$ 称中心，$\alpha,\beta$ 称衰减率。
+称 $G:\mathbb{R}^{2}\to\mathbb{R}$ 为\textbf{Gabor 滤波器}（Gabor filter）；$A$ 称为振幅，$\omega$ 称为频率，$\varphi$ 称为相位，$\theta$ 称为朝向角，$(x_0,y_0)$ 称为中心，$\alpha,\beta$ 称为衰减率。
 \end{definition}
 
-\begin{proposition}[Gabor 滤波器的性质]\label{proposition:ch10-Gabor性质}
-设 $G$ 如\cref{definition:ch10-Gabor滤波器}。则
-\begin{enumerate}[(i)]
-\item 线性变换 $(x,y)\mapsto(\tilde{x},\tilde{y})$ 的矩阵
-\begin{align}
-\bm{R}(\theta)=
-\begin{bmatrix}
-\cos\theta & \sin\theta\\
--\sin\theta & \cos\theta
-\end{bmatrix}
-\label{align:ch10-Gabor旋转矩阵}
-\end{align}
-是正交矩阵且 $\det\bm{R}(\theta)=1$，故 $\tilde{x}^{2}+\tilde{y}^{2}=(x-x_0)^{2}+(y-y_0)^{2}$；
-\item $\lvert G(x,y)\rvert\leqslant\lvert A\rvert$，且等号成立当且仅当 $(x,y)=(x_0,y_0)$ 且 $\lvert\sin\varphi\rvert=1$；
-\item $G(x_0,y_0)=A\sin\varphi$，且 $G$ 是 $C^{\infty}$ 函数。
-\end{enumerate}
-\end{proposition}
-\begin{proof}
-(i) $\bm{R}(\theta)^{\mathsf{T}}\bm{R}(\theta)=\bm{I}$ 可直接由 $\cos^{2}\theta+\sin^{2}\theta=1$ 验证，故 $\bm{R}(\theta)$ 正交；$\det\bm{R}(\theta)=\cos^{2}\theta+\sin^{2}\theta=1$。正交变换保持 Euclidean 范数，而 $(\tilde{x},\tilde{y})^{\mathsf{T}}=\bm{R}(\theta)(x-x_0,y-y_0)^{\mathsf{T}}$，故 $\tilde{x}^{2}+\tilde{y}^{2}=(x-x_0)^{2}+(y-y_0)^{2}$。
-
-(ii) 由 (i)，$\exp(-\alpha\tilde{x}^{2}-\beta\tilde{y}^{2})\leqslant1$，且等号成立当且仅当 $\tilde{x}=\tilde{y}=0$，即 $(x,y)=(x_0,y_0)$。又 $\lvert\sin(\omega\tilde{x}+\varphi)\rvert\leqslant1$，故 $\lvert G\rvert\leqslant\lvert A\rvert$；等号还需 $\lvert\sin\varphi\rvert=1$。
-
-(iii) 在 $(x_0,y_0)$ 处 $\tilde{x}=\tilde{y}=0$，代入\eqref{align:ch10-Gabor滤波器}得 $G(x_0,y_0)=A\sin\varphi$。指数函数与正弦函数均光滑，复合与乘积仍光滑，故 $G\in C^{\infty}$。
-\end{proof}
-
 \begin{remark}\label{remark:ch10-Gabor}
-\eqref{align:ch10-Gabor坐标旋转1}与\eqref{align:ch10-Gabor坐标旋转2}把坐标旋转 $\theta$；$\sin(\omega\tilde{x}+\varphi)$ 给出朝向 $\theta$、频率 $\omega$、相位 $\varphi$ 的空间振荡；指数因子给出以 $(x_0,y_0)$ 为中心、由 $\alpha,\beta$ 控制衰减的各向异性包络。$\omega=0$ 时振荡项退化为常数 $\sin\varphi$。
+式\eqref{align:ch10-Gabor坐标旋转1}与\eqref{align:ch10-Gabor坐标旋转2}把坐标旋转角度 $\theta$，因此\eqref{align:ch10-Gabor滤波器}中的 $\sin(\cdot)$ 项表示朝向极角 $\theta$ 方向的正弦空间振荡，频率为 $\omega$，相位角为 $\varphi$。指数因子创建一个衰减包络，把滤波器置于点 $(x_0,y_0)$ 的邻域内，衰减速率由 $\alpha$ 和 $\beta$ 控制。图\cref{figure:ch10-Gabor滤波器}给出这类滤波器的示例。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch10-fig10-11-gabor.png}
   \caption{\eqref{align:ch10-Gabor滤波器}的 Gabor 滤波器：朝向 $\theta$ 由 $0$ 到 $\pi/2$，频率 $\omega$ 由 $1$ 到 $10$。}
   \label{figure:ch10-Gabor滤波器}
 \end{figure}
 
-复杂细胞的响应由多个简单细胞的输出组合而成，对输入的小位置偏移表现出一定不变性；更深层的细胞对更具体的概念响应。新认知机（neocognitron）（Fukushima, 1980）是这一结构的早期网络形式，含共享权重的局部感受野与随后的局部平均或最大池化，但采用无监督聚类的逐层贪婪学习而非端到端训练。
+Hubel 和 Wiesel 还发现了“复杂细胞”的存在。这些细胞会响应更复杂的刺激，并且该刺激似乎是通过组合和处理简单细胞的输出得到的。这些响应对输入中的微小变化（例如位置偏移）表现出一定程度的不变性，类似于深度卷积网络中的池化单元。哺乳动物视觉处理系统的更深层对视觉输入的变换具有更具体的响应和更大的不变性。这类细胞称为“祖母细胞”：不论场景的位置、大小、照明或其他变换如何，当且仅当视觉输入与某些特定概念（如祖母的头像）相对应时，这种细胞才能在理论上做出响应。
 
-\begin{remark}\label{remark:ch10-视觉皮层}
-简单细胞、复杂细胞与“祖母细胞”是生理学观察，不定义本章的数学对象；它们与 CNN 中卷积单元、池化单元的对应是经验类比，不构成数学命题。
-\end{remark}
+这项工作直接启发了一种称为新认知机（neocognitron）（Fukushima, 1980）的深度神经网络的早期形式，它是卷积神经网络的先驱。新认知机支持多层处理，包括具有共享权重的局部感受野和紧接着的局部平均或最大池化，以确保位置不变性。然而，新认知机缺乏端到端的训练过程，而依赖于无监督聚类算法进行贪婪的逐层学习。
 
 \subsection{可视化训练好的滤波器}\label{subsection:ch10-可视化训练好的滤波器}
 
-第一个卷积层的滤波器可直接可视化为输入空间中的图像块：由\cref{proposition:ch10-卷积内积}，该层单元计算滤波器与图像块的 Frobenius 内积，内积大时激活大。
+假设有一个训练好的深度 CNN，希望了解隐藏单元学会了检测什么。对于第一个卷积层中的滤波器，这是相对直接的，因为它们对应于原始输入图像空间中的小块，可以直接把滤波器的网络权重可视化为小的图像块。第一个卷积层计算滤波器和相应图像块的内积（\cref{proposition:ch10-卷积内积}），当内积较大时，隐藏单元将具有较大的激活。图\cref{figure:ch10-AlexNet滤波器}展示了一些在 ImageNet 数据集上训练好的 CNN 第一层滤波器示例。这些滤波器与图\cref{figure:ch10-Gabor滤波器}中的 Gabor 滤波器之间存在显著的相似性。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.45\textwidth]{ch10-fig10-12-alexnet滤波.png}
   \caption{AlexNet 第一层学习到的滤波器，多数与 Gabor 滤波器相似。}
   \label{figure:ch10-AlexNet滤波器}
 \end{figure}
 
-第一层滤波器与 Gabor 滤波器的相似性不说明 CNN 是大脑工作的良好模型：类似的滤波器也可由其他统计方法得到，它们反映的是自然图像的一般统计性质。
+然而，这并不意味着卷积神经网络是大脑工作的良好模型，因为类似的滤波器也可以从各种统计方法中获得（Hyvärinen, Hurri, and Hoyer, 2009）。这些特征滤波器表示的是自然图像的一般统计性质，它们对于自然和人工系统中的图像理解都被证明是有用的。
 
-后续层的输入是前层的滤波器响应而非图像块，可用在验证集上使单元激活最大的图像块来研究。该网络有 $5$ 个卷积层与 $2$ 个全连接层，在含 $1000$ 类的 $1.3\times10^{6}$ 幅 ImageNet 图像上训练；第 $1$ 层对边缘响应，第 $2$ 层对纹理与简单形状响应，第 $3$ 层显示对象部件，第 $5$ 层显示整个对象。
+虽然可以直观地可视化第一层中的滤波器，但网络中的后续层更难解释，因为它们的输入不是图像小块，而是滤波器响应。一种方法（类似于 Hubel 和 Wiesel 使用的方法）是向网络提供大量图像小块，并观察哪些图像小块在任何特定隐藏单元中产生最大的激活值。图\cref{figure:ch10-最强激活小块}显示了在网络的隐藏单元中产生最强激活的图像小块示例。该网络有 $5$ 个卷积层，紧接着是两个全连接层，在包含 $1000$ 个类别的 $130$ 万幅 ImageNet 图像上完成训练。可以看到一个自然的分层结构：第 $1$ 层对边缘响应，第 $2$ 层对纹理和简单形状响应，第 $3$ 层显示对象的组成部分（如轮子），第 $5$ 层显示整个对象。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch10-fig10-13-最强激活小块.png}
   \caption{各层使单元激活最强的图像块：每层 $4$ 个随机通道，各取前 $9$ 个激活排成 $3\times3$ 网格。}
   \label{figure:ch10-最强激活小块}
 \end{figure}
 
-另一方法是对输入作数值优化以最大化指定单元或类别的响应。由于输出单元通常取 softmax，原书选择最大化预激活而非类概率。
+我们可以扩展这种技术，使其不仅仅从验证集中选择图像小块，而且对输入变量进行数值优化，以最大限度地激活特定单元（Zeiler and Fergus, 2013; Simonyan, Vedaldi, and Zisserman, 2013; Yosinski et al., 2015）。如果选择某个单元作为输出之一，则可以寻找最能代表相应类标签的图像。由于输出单元通常具有 softmax 激活函数，因此最好最大化 softmax 激活函数的预激活值，而不是直接最大化类概率。这样可以确保优化仅依赖于一个类。例如，假设想要寻找对类别“狗”产生最强烈响应的图像，那么如果优化 softmax 输出，由于 softmax 激活函数中分母的存在，可能会使图像变得不那么像猫。这种方法与对抗训练有关（\cref{chapter:ch17-生成对抗网络}）。
 
 \begin{proposition}[softmax 的对数梯度]\label{proposition:ch10-softmax梯度}
 设 $C\in\mathbb{N}$，$\bm{a}\in\mathbb{R}^{C}$，$p_c:=\exp(a_c)/\sum_{j=1}^{C}\exp(a_j)$。则对 $c,j\in\{1,\cdots,C\}$，
@@ -107,10 +80,10 @@ $\ln p_c=a_c-\ln\sum_{j}\exp(a_j)$。对 $a_j$ 求偏导：第一项给出 $\mat
 \end{proof}
 
 \begin{remark}\label{remark:ch10-类最大化}
-由\eqref{align:ch10-softmax梯度}，最大化 $a_c$ 的梯度只涉及类别 $c$ 的预激活，而最大化 $\ln p_c$ 的梯度通过 $-\bm{p}$ 依赖全部类别；这是原书选择优化预激活的理由。原书指出，无约束的像素优化会使像素值发散并产生高频结构，故需加入正则化（如像素平方和、平滑与裁剪）；这些是经验手段，不改变上述梯度公式。
+由\eqref{align:ch10-softmax梯度}，最大化 $a_c$ 的梯度只涉及类别 $c$ 的预激活，而最大化 $\ln p_c$ 的梯度通过 $-\bm{p}$ 依赖全部类别。无约束的像素优化会使单个像素值趋于无穷大，并产生难以解释的高频结构，因此需要某种形式的正则化才能找到更接近自然图像的解。Yosinski et al. (2015) 使用了一种涉及像素值平方和的正则化函数以及一个变换过程：该过程把基于梯度的更新替换为删除高频结构的模糊操作，并引入裁剪操作，把对类标签贡献很小的像素值设置为零。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.88\textwidth]{ch10-fig10-14-类最大化图像.png}
   \caption{对像素通道值最大化类概率所得合成图像：每个类别用不同正则化参数得到 $4$ 个解。}
@@ -119,33 +92,41 @@ $\ln p_c=a_c-\ln\sum_{j}\exp(a_j)$。对 $a_j$ 求偏导：第一项给出 $\mat
 
 \subsection{显著性图}\label{subsection:ch10-显著性图}
 
+深入了解卷积网络所用特征的另一种方法是使用显著性图（saliency map），目的是在确定类标签时识别图像中最重要的区域。这最好通过研究最终卷积层来完成，因为该卷积层仍然保留了空间定位信息，该信息在随后的全连接层中会丢失，但它具有最高级别的语义表示。
+
 \begin{definition}[显著性图]\label{definition:ch10-显著性图}
-设网络最终卷积层有 $K$ 个通道，第 $k$ 个通道的激活为矩阵 $A^{(k)}=(a_{ij}^{(k)})\in\mathbb{R}^{I\times J}$。设类别 $c$ 的输出预激活 $a^{(c)}$ 对全部 $a_{ij}^{(k)}$ 可微。定义
+设网络最终卷积层有 $K$ 个通道，第 $k$ 个通道的激活为矩阵 $A^{(k)}=(a_{ij}^{(k)})\in\mathbb{R}^{I\times J}$，$M_k:=IJ$。设类别 $c$ 的输出预激活 $a^{(c)}$ 对全部 $a_{ij}^{(k)}$ 可微。定义
 \begin{align}
-\alpha_k&:=\frac{1}{IJ}\sum_{i=1}^{I}\sum_{j=1}^{J}\frac{\partial a^{(c)}}{\partial a_{ij}^{(k)}},
+\alpha_k&:=\frac{1}{M_k}\sum_{i=1}^{I}\sum_{j=1}^{J}\frac{\partial a^{(c)}}{\partial a_{ij}^{(k)}},
 \label{align:ch10-GradCAM通道权重}\\
 L&:=\sum_{k=1}^{K}\alpha_k A^{(k)}\in\mathbb{R}^{I\times J}.
 \label{align:ch10-GradCAM}
 \end{align}
-称 $L$ 为类别 $c$ 的\textbf{显著性图}（saliency map），上述构造称 Grad-CAM（Gradient Class Activation Mapping）。$K=1$ 时 $L=\alpha_1A^{(1)}$。
+称 $L$ 为类别 $c$ 的\textbf{显著性图}（saliency map），上述构造称为 Grad-CAM（Gradient Class Activation Mapping）。
 \end{definition}
 
 \begin{remark}\label{remark:ch10-显著性图}
-$L$ 与最终卷积层同维（$I\times J$），而全连接层已丢失空间定位信息，故原书选择最终卷积层。$\alpha_k$ 是通道 $k$ 各单元敏感度的平均值；$L$ 是各通道激活按 $\alpha_k$ 的线性组合，可叠加在原图上作热力图。
+$L$ 与最终卷积层同维（$I\times J$），而全连接层已丢失空间定位信息，因此选择最终卷积层。$\alpha_k$ 是通道 $k$ 各单元敏感度的平均值；$L$ 是各通道激活按 $\alpha_k$ 的线性组合，可以热力图的形式叠加在原图上。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.6\textwidth]{ch10-fig10-15-显著性图.png}
   \caption{VGG-16 关于类别“狗”和“猫”的显著性图。}
   \label{figure:ch10-显著性图}
 \end{figure}
 
+生成的数组与最终卷积层具有相同的维度，例如图\cref{figure:ch10-VGG16架构}所示的 VGG-16 模型的维度为 $14\times14$，并且可以用“热力图”的形式叠加在原始图像上，如图\cref{figure:ch10-显著性图}所示。
+
 \subsection{对抗攻击}\label{subsection:ch10-对抗攻击}
 
+与输入图像像素值变化相关的梯度也可以用于创建针对卷积网络的对抗攻击（Szegedy et al., 2013）。这类攻击以人类无法察觉的水平对图像进行非常小的修改，从而导致神经网络对图像分类错误。
+
 \begin{definition}[对抗样本与对抗攻击]\label{definition:ch10-对抗样本}
-设 $C,D\in\mathbb{N}$，分类器 $f:\mathbb{R}^{D}\to\{1,\cdots,C\}$，输入 $\bm{x}\in\mathbb{R}^{D}$，真实标签 $t\in\{1,\cdots,C\}$，$\varepsilon>0$。若存在 $\bm{\eta}\in\mathbb{R}^{D}$ 使 $\lVert\bm{\eta}\rVert_{\infty}\leqslant\varepsilon$ 且 $f(\bm{x}+\bm{\eta})\neq t$，则称 $\bm{x}+\bm{\eta}$ 为\textbf{$\varepsilon$-对抗样本}，构造它的过程称\textbf{对抗攻击}（adversarial attack）。$\varepsilon=0$ 时 $\bm{x}$ 本身是对抗样本当且仅当 $f(\bm{x})\neq t$。
+设 $C,D\in\mathbb{N}$，分类器 $f:\mathbb{R}^{D}\to\{1,\cdots,C\}$，输入 $\bm{x}\in\mathbb{R}^{D}$，真实标签 $t\in\{1,\cdots,C\}$，$\varepsilon>0$。若存在 $\bm{\eta}\in\mathbb{R}^{D}$ 使 $\lVert\bm{\eta}\rVert_{\infty}\leqslant\varepsilon$ 且 $f(\bm{x}+\bm{\eta})\neq t$，则称 $\bm{x}+\bm{\eta}$ 为\textbf{$\varepsilon$-对抗样本}，构造它的过程称为\textbf{对抗攻击}（adversarial attack）。
 \end{definition}
+
+创建对抗性图像的一种简单方法是快速梯度符号法（Goodfellow, Shlens, and Szegedy, 2014）。这涉及把图像 $\bm{x}$ 中的每个像素值更改为固定量 $\varepsilon$，符号由误差函数 $E(\bm{x},t)$ 相对于像素值的梯度确定。
 
 \begin{definition}[快速梯度符号法]\label{definition:ch10-快速梯度符号}
 设误差函数 $E:\mathbb{R}^{D}\times\{1,\cdots,C\}\to\mathbb{R}$ 在 $\bm{x}$ 处对第一变量可微，$\bm{g}:=\nabla_{\bm{x}}E(\bm{x},t)$，并约定 $\operatorname{sign}(0):=0$。定义
@@ -155,6 +136,8 @@ $L$ 与最终卷积层同维（$I\times J$），而全连接层已丢失空间�
 \end{align}
 其中 $\operatorname{sign}$ 逐分量作用。称由\eqref{align:ch10-快速梯度符号}生成 $\tilde{\bm{x}}$ 的方法为\textbf{快速梯度符号法}（fast gradient sign method，FGSM）。
 \end{definition}
+
+这里的 $t$ 是 $\bm{x}$ 的真实标签，误差 $E(\bm{x},t)$ 例如可以是 $\bm{x}$ 的负对数似然。使用反向传播可以有效地计算所需梯度（\cref{chapter:ch08-反向传播}）。在神经网络的常规训练中，通过调整网络参数来最小化误差；而\eqref{align:ch10-快速梯度符号}保持训练好的网络参数固定，只改变图像，从而导致误差增加。通过保持 $\varepsilon$ 为较小的值，可以确保人眼无法察觉图像的变化；然而这可以使网络以较高的置信度把图像分类错误，如图\cref{figure:ch10-对抗攻击}所示。
 
 \begin{proposition}[FGSM 的一阶近似与最优性]\label{proposition:ch10-FGSM}
 设 $E$ 在 $\bm{x}$ 处可微，$\bm{g}=\nabla_{\bm{x}}E(\bm{x},t)$，$\varepsilon>0$，$\bm{\delta}:=\varepsilon\operatorname{sign}(\bm{g})$。则
@@ -193,25 +176,33 @@ E(\bm{x}+\bm{\delta},t)-E(\bm{x},t)=\varepsilon\lVert\bm{w}\rVert_{1}>0,
 $E(\bm{x}+\bm{\delta},t)-E(\bm{x},t)=\bm{w}^{\mathsf{T}}\bm{\delta}=\varepsilon\sum_{i}w_i\operatorname{sign}(w_i)=\varepsilon\lVert\bm{w}\rVert_{1}$。由 $\bm{w}\neq\bm{0}$ 得 $\lVert\bm{w}\rVert_{1}>0$。最优性由\cref{proposition:ch10-FGSM}(ii)取 $\bm{g}=\bm{w}$ 得到。
 \end{proof}
 
-\begin{remark}\label{remark:ch10-对抗攻击}
-\eqref{align:ch10-FGSM一阶}只给出 $\varepsilon\to0$ 时的一阶近似；$\varepsilon$ 较大时误差项不可忽略。原书图中扰动幅度为 $0.007$。对抗样本可迁移到其他网络、线性模型也脆弱，这些是经验发现；\cref{proposition:ch10-FGSM线性}说明线性模型确实存在同类现象。
-\end{remark}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.72\textwidth]{ch10-fig10-16-对抗攻击.png}
   \caption{对训练好的网络的攻击：左图以 $57.7\%$ 置信度归为熊猫，加小扰动后右图以 $99.3\%$ 置信度归为长臂猿。}
   \label{figure:ch10-对抗攻击}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{remark}\label{remark:ch10-对抗攻击}
+\eqref{align:ch10-FGSM一阶}只给出 $\varepsilon\to0$ 时的一阶近似；$\varepsilon$ 较大时误差项不可忽略。图\cref{figure:ch10-对抗攻击}中扰动幅度为 $\varepsilon=0.007$。
+\end{remark}
+
+以这种方式欺骗神经网络会引发潜在的安全问题，因为它为攻击训练好的分类器创造了机会。这个问题似乎是由过拟合引起的：具有较高拟合能力的模型已经精确地适应了特定的图像，使得输入中的微小变化会导致预测类概率的大幅变化。然而事实证明，一幅经过调整能使特定训练好的网络产生虚假输出的图像，在输入其他网络时也会导致类似的虚假输出（Goodfellow, Shlens, and Szegedy, 2014）。此外，使用灵活性低得多的线性模型也可以得到类似的对抗结果；\cref{proposition:ch10-FGSM线性}说明线性模型确实存在同类现象。人工对图像进行物理修改也可能导致这种现象：把一幅规则、未损坏的人工图像呈现给训练好的神经网络时，网络也会给出错误的预测，如图\cref{figure:ch10-物理停车标志}所示。
+
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.6\textwidth]{ch10-fig10-17-停车标志.png}
   \caption{两个经物理修改的停车标志被 CNN 以高概率归为限速标志。}
   \label{figure:ch10-物理停车标志}
 \end{figure}
 
+虽然这些对抗攻击的基本类型可以通过对网络训练过程进行简单修改来解决，但更复杂的对抗攻击方法处理起来依然较为困难。了解这些结果的含义并缓解隐患仍然是一个开放的研究领域。
+
 \subsection{合成图像}\label{subsection:ch10-合成图像}
+
+在关于图像修改的最后一个示例中，讨论一种称为 DeepDream 的技术（Mordvintsev, Olah, and Tyka, 2015），它为运行训练好的卷积网络提供了额外的见解。它的目标是生成具有夸张特征的合成图像。为此，需要确定网络特定隐藏层中的哪些节点对特定图像有较强响应，然后修改图像从而放大这些响应。例如，把一些云的图像输入一个在对象检测任务上训练好的网络；如果一个特定节点在图像的特定区域检测到类似猫的模式，则把该区域修改得更像“猫”。
+
+具体地，首先把图像输入网络，并前向传播到某个特定层；然后把该层的反向传播 $\delta$ 变量设置为等于节点的预激活，并向输入层反向传播，从而获得图像像素的梯度向量（\cref{subsection:ch08-一般前馈网络}）；最后沿着梯度向量前进一小步来修改图像。该过程可以视作利用一种基于梯度的方法来增大函数的值（习题\ref{exercise:ch10-10}）。
 
 \begin{definition}[DeepDream 目标函数]\label{definition:ch10-DeepDream目标}
 设 $R,S,K\in\mathbb{N}$，所选网络层有 $R\times S\times K$ 个单元，输入图像为 $I$ 时第 $k$ 通道第 $(r,s)$ 个单元的预激活为 $a_{rsk}(I)$。定义
@@ -236,14 +227,16 @@ F(I)=\sum_{r=1}^{R}\sum_{s=1}^{S}\sum_{k=1}^{K}a_{rsk}(I)^{2}.
 \end{proof}
 
 \begin{remark}\label{remark:ch10-DeepDream}
-原书把 $\delta$ 设为预激活 $\bm{a}$ 而目标写作 $F$，由\eqref{align:ch10-DeepDream梯度}实际优化的是 $\frac{1}{2}F$；常数因子 $2$ 不改变梯度方向与驻点。生成平滑图像需空间平滑与像素裁剪等正则化；多次迭代可增强效果。DeepDream 也可从随机噪声出发，仅由训练好的网络生成图像。
+把 $\delta$ 设为预激活 $\bm{a}$ 时，反传得到的是 $\frac{1}{2}F$ 的梯度；常数因子 $2$ 不改变梯度方向与驻点。为了生成平滑的图像，可以使用空间平滑和像素裁剪形式的正则化；如果需要更强的增强效果，可以多次重复此过程。即使卷积网络被训练以区分对象类别，它们似乎至少能够捕获从这些类生成图像所需的一些信息。这种技术可以应用于照片，也可以把随机噪声作为输入，从而完全由训练好的网络生成图像。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{ch10-fig10-18-deepdream.png}
   \caption{DeepDream：VGG-16 第 $7$ 与第 $10$ 个卷积层激活，各经 $5$ 次与 $30$ 次迭代。}
   \label{figure:ch10-DeepDream}
 \end{figure}
+
+尽管 DeepDream 技术提供了一些关于训练好的网络运行的见解，但它主要用于生成艺术风格的有趣图像。
 
 \end{document}

@@ -576,7 +576,7 @@ theorem deriv_line {u : traceRn (n + 1) → ℝ} (hu : ContDiff ℝ 1 u) (y : bn
     (hu.differentiable (by simp)).differentiableAt.hasFDerivAt
   exact (hf.comp_hasDerivAt t hline).deriv
 
-/-- **半空间散度定理**（`theorem:ch05-零迹函数` 证明的 Step 4–5 所需的 Gauss–Green 公式，
+/-- **半空间散度定理**（`theorem:ch05-零迹函数-一般` 证明的 Step 4–5 所需的 Gauss–Green 公式，
 平直边界情形）：
 
 设 `u : ℝⁿ⁺¹ → ℝ` 是 `C¹` 函数且具紧支撑，`i` 是坐标方向，则
@@ -1659,7 +1659,7 @@ Hausdorff 面积公式，故该形式在本库中不可证。
 
 end Domain
 
-/-! ## 声明汇总（✓ = 已证明，✗ = `sorry`）
+/-! ## 声明汇总（✓ = 已证明）
 
 **Item 0–1：坐标卡、曲面测度与余面积公式**
 
@@ -1723,8 +1723,8 @@ end Domain
 | `bnd_halfspace_divergence_weighted` | **带权重的半平面散度定理**（局部 `C¹` 微分同胚组装的核心砖块） | ✓ |
 | `bnd_domain_divergence` | **整体散度定理**（已改为图形参数化形式，已证，见 `DomainDivergence.lean`） | ✓ |
 
-**本文件现已零 `sorry`**。原的整体散度定理（Gauss–Green）已改为**图形参数化（向量测度）形式**
-并在 `MathNote/PDE/DomainDivergence.lean` 中完整证明（`MathNote.PDE.DomainDivergence.bnd_domain_divergence`，零 `sorry`）。
+**本文件全部声明已证明**（全库 `sorry = 0` 的权威记录见 `Ch05/ENV_AUDIT.md` §10）。原的整体散度定理（Gauss–Green）已改为**图形参数化（向量测度）形式**
+并在 `MathNote/PDE/DomainDivergence.lean` 中完整证明（`MathNote.PDE.DomainDivergence.bnd_domain_divergence`）。
 原 σ- 形式与图形面积公式等价，而 Mathlib v4.36 没有一般 `C¹` 映射的 Hausdorff
 面积公式，故 σ- 形式在本库中不可证（详见下方的历史记录，仅作记录保留）。
 
@@ -1743,13 +1743,12 @@ end Domain
 
 ## 状态（当前状态的权威记录）
 
-本文件**零 `sorry`**、零 `error`、`lake build MathNote.PDE.Chapter5` 通过。
+本文件的 `sorry` 与 `build` 状态以 `Ch05/ENV_AUDIT.md` §10 的硬指标为准。
 
 ### 已证明
 
 `bnd_domain_divergence`：**整体散度定理**，已在 `MathNote/PDE/DomainDivergence.lean` 中以
-「图形参数化（向量测度）形式」完整证明（零 `sorry`；`#print axioms` 仅 `propext /
-Classical.choice / Quot.sound`，**无 `sorryAx`**）。左端 `∫_U (Du)·v` 与全部假设
+「图形参数化（向量测度）形式」完整证明（`#print axioms` 只有三条标准公理，见 `Ch05/ENV_AUDIT.md` §10）。左端 `∫_U (Du)·v` 与全部假设
 （`traceIsC1Domain U`、`ContDiff ℝ 1 u`、`HasCompactSupport u`、`v`）同原陈述**逐字相同**；
 右端为逐片参数积分
 

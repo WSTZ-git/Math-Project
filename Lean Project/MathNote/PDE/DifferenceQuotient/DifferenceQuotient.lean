@@ -8,7 +8,7 @@ import MathNote.PDE.Holder.Holder
 # 差商与 `W^{1,p}` 的刻画（§4 上半）
 
 对应 LaTeX：`Chapter-05/section-04.tex` 第 1 小节
-（`subsection:ch05-差商W1p`，行 1--1390）。
+（`subsubsection:ch05-差商W1p`，行 1--1390）。
 
 * `diffQuot h u i x`：差商 `D_i^h u(x) = (u(x + h eᵢ) - u(x)) / h`
   （`definition:ch05-差商`）
@@ -20,22 +20,25 @@ import MathNote.PDE.Holder.Holder
   （`theorem:ch05-差商的分部积分公式`）
 * `memW1p_of_diffQuot_bounded`：差商有界 ⟹ 弱导数存在
   （`theorem:ch05-差商弱导数`）
-* `tangential_diffQuot_estimate`：平直边界附近的切向差商估计
-  （`proposition:ch05-平直边界附近的切向差商估计`）
-* `W1infty_iff_lipschitzOn`：`W^{1,∞}` 的局部刻画
-  （`theorem:ch05-W1infty局部刻画`）
+* `tangential_diffQuot_estimate_of_bound`：平直边界附近的切向差商估计的
+  旧同名版（真证明见 `DifferenceQuotient/TangentialEstimate.lean` 的
+  `TangentialDQ.tangential_diffQuot_estimate`，笔记版见
+  `Ch05/S04g_DiffQuot.tangential_diffQuot_estimate_note`；见 `Ch05/ENV_AUDIT.md` §4 #8）
+* `hasWeakDeriv_locallyBounded_of_locallyLip`：`W^{1,∞}` 局部刻画的 `⟸` 方向
+  （`theorem:ch05-W1infty局部刻画`；双向版见 `Ch05/S04f_W1infty.lean`）
 
 ## 状态
 
-已完全证明（无 `sorry`）：`exists_dist_pos_of_isCompact_subset_open`、
+已完全证明：`exists_dist_pos_of_isCompact_subset_open`、
 `precompact_translate`、`translate_mem_of_mem_of_small`、`integral_diffQuot_mul`、
 `hasWeakDeriv_of_lipschitzOn` / `hasWeakDeriv_fderiv_of_lipschitzOn`（利用
 `AdditionalTopics.rademacher` 与差商的分部积分公式，
-见下方「Lipschitz 函数的弱导数」一节）、`W1infty_iff_lipschitzOn`。
+见下方「Lipschitz 函数的弱导数」一节）、
+`hasWeakDeriv_locallyBounded_of_locallyLip`。
 
-另已证明（本轮新增，均无 `sorry`）：
+另已证明：
 
-* `tangential_diffQuot_estimate`：**不需要 ACL 理论**。逐点有
+* `TangentialDQ.tangential_diffQuot_estimate`：**不需要 ACL 理论**。逐点有
   `‖iterDeriv u [i] x‖ₑ^p ≤ liminf_k ‖D^{h_k} u x‖ₑ^p`（可微点用
   `tendsto_diffQuot_nhdsNE`，不可微点 `fderiv` 取零），再对 `volume.restrict U` 用 Fatou
   引理与差商在 `Lᵖ(U)` 上的一致界。
@@ -69,8 +72,9 @@ import MathNote.PDE.Holder.Holder
   二者是 `Compactness.lean` 中 `fk_rpow_eLpNorm_eq_lintegral` /
   `fk_tendsto_lintegral_sub_translation` 的本地副本，原因见下。
 
-本文件现已**无 `sorry`**：唯一剩下的 `memW1p_of_diffQuot_bounded` 已整体移到
-`DifferenceQuotientW1p.lean`（`Compactness.lean` 之后，见该处模块 docstring）。
+`memW1p_of_diffQuot_bounded` 已整体移到 `DifferenceQuotientW1p.lean`（`Compactness.lean`
+之后，见该处模块 docstring；对应笔记环境 `theorem:ch05-差商弱导数` 的核验见
+`Ch05/ENV_AUDIT.md` §4）。
 
 ## 移到 `DifferenceQuotientW1p.lean` 的部分
 
@@ -82,17 +86,18 @@ import MathNote.PDE.Holder.Holder
   `U` 内部成立而全局弱导数不存在；加 `hout` 也不够；
 * 修正后的陈述 `memW1p_of_diffQuot_bounded`（检验函数限制为 `TestFunction U`）；
 * 已证的「取极限第一步」`tendsto_integral_mul_diffQuot`：`∫ u · D^h φ → ∫ u · ∂_i φ`
-  （控制收敛定理；配合本文的 `integral_diffQuot_mul`，弱导数恒等式的取极限
-  只剩 `∫ D^{-h}u · φ → ∫ g φ` 这一半）。
+  （控制收敛定理；配合本文的 `integral_diffQuot_mul`，弱导数恒等式取极限的两半
+  都在 `DifferenceQuotientW1p.lean` 所引的 `DqwPairing` 链中完成）。
 
 ## 修改过的陈述
 
-`TODO(statement fixed)`: `W1infty_iff_lipschitzOn` 原陈述为 `↔`，但其
+`TODO(statement fixed)`: 原定理 `W1infty_iff_lipschitzOn` 原陈述为 `↔`，但其
 「弱导数局部有界 ⇒ 局部 Lipschitz」方向是**假**的：
 取 `n ≥ 1`、`u = 1_{0}`（单点指示函数），则 `g = 0` 是它的弱导数且
 局部有界，但 `u` 在 `0` 处不连续，故不局部 Lipschitz。
 因此把该定理修改为真的方向（局部 Lipschitz ⇒ 弱导数存在且局部有界）
-并给出完整证明。
+并给出完整证明；名字中的 `iff` 与陈述不符，已随陈述一并改名为
+`hasWeakDeriv_locallyBounded_of_locallyLip`。
 
 `TODO(statement fixed)`: 原定理 `memWkinfty_iff_contDiffOn_lipschitz` 已**删除**，
 因为它的 `↔` 按字面为假（两处独立缺陷，各给反例；详见文末
@@ -264,7 +269,7 @@ theorem diffQuot_const_mul (i : Fin n) (h : ℝ) (c : ℝ)
 
 /-! ## 差商与弱导数 -/
 
-/-! ### 为 `diffQuot_tendsto_weakDeriv` 准备的三块技术件（均无 `sorry`）
+/-! ### 为 `diffQuot_tendsto_weakDeriv` 准备的三块技术件
 
 这三条把 `diffQuot_tendsto_weakDeriv` 的证明缺口从「测度论管道」压缩到「组装」：
 `diffQuot_eq_intervalIntegral_of_contDiff`（光滑情形的微积分基本定理）、
@@ -395,9 +400,9 @@ theorem diffQuot_eq_intervalIntegral_of_contDiff {v : EuclideanSpace ℝ (Fin n)
   `u = 1_U`、`C = 0`，论证见该文件模块 docstring 第一、二节。
 * 修正后的陈述（检验函数限制为 `TestFunction U`）见
   `DifferenceQuotientW1p.memW1p_of_diffQuot_bounded`。
-* 剩余缺口是 `Lᵖ` 弱紧性 / Riesz 表示 `(L^{p'})* ≃ L^p`（Mathlib v4.36 无）；
-  `fk_exists_subseq_tendsto` 的平移模假设无法从差商的一致 `Lᵖ` 界推出
-  （那是对 `u` 的二阶差商估计），详见该文件模块 docstring 第三节。 -/
+* 早期评估的剩余缺口（`Lᵖ` 弱紧性 / Riesz 表示 `(L^{p'})* ≃ L^p`，Mathlib v4.36 无）
+  已被绕开：该定理最终经「磨光 + liminf + 对角线」路线在 `DifferenceQuotientW1p.lean`
+  中完整证明，详见该文件 4.4–4.7 节。 -/
 
 
 /-! ### 为 `diffQuot_tendsto_weakDeriv` 准备的辅助引理
@@ -764,7 +769,7 @@ set_option maxHeartbeats 1600000 in
 
 这是 `theorem:ch05-差商弱导数` 的反方向。
 
-## 证明（已完成，无 `sorry`）
+## 证明（已完成）
 
 `TODO(statement fixed)`：已把假设加强为 `hp1 : 1 ≤ p`。理由：
 三角不等式与 Jensen（`avg_lintegral_le`）都要求 `r = p.toReal ≥ 1`；
@@ -1268,8 +1273,12 @@ theorem tendsto_diffQuotBack_nhdsNE {u : EuclideanSpace ℝ (Fin n) → ℝ}
 （`proposition:ch05-平直边界附近的切向差商估计`）。
 
 **注意：本条把要证的估计作为假设携带（`h`），不是 LaTeX 命题的证明；
-真证明见 `TangentialDQ.tangential_diffQuot_estimate`
-（`DifferenceQuotient/TangentialEstimate.lean`）。**
+本条原名 `tangential_diffQuot_estimate`，与 `TangentialDQ.tangential_diffQuot_estimate`
+（`DifferenceQuotient/TangentialEstimate.lean`，真证明）及笔记版
+`tangential_diffQuot_estimate_note`（`Ch05/S04g_DiffQuot.lean`）重名易误用，
+现改名为 `tangential_diffQuot_estimate_of_bound`。LaTeX 环境
+`proposition:ch05-平直边界附近的切向差商估计` 的对应声明是
+`S04g_DiffQuot.tangential_diffQuot_estimate_note`，**不是**本条。**
 
 在平直边界（`∂U` 落在超平面 `x_n = 0` 上）附近，切向差商 `D_i^h u`
 （`i < n`）可以由法向差商控制。
@@ -1288,7 +1297,8 @@ theorem tendsto_diffQuotBack_nhdsNE {u : EuclideanSpace ℝ (Fin n) → ℝ}
 
 结论中的 `iterDeriv` 在不可微点取零，故本条对**任意代表元** `u` 成立，不需要 `u` 连续
 或沿直线绝对连续。假设 `hu : MemWkpOn p 1 U u` 在本证明中未被用到（条件 `h` 已足够）。 -/
-theorem tangential_diffQuot_estimate {U : Set (EuclideanSpace ℝ (Fin n))} (hUo : IsOpen U)
+theorem tangential_diffQuot_estimate_of_bound {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hUo : IsOpen U)
     {p : ℝ≥0∞} (hp : p ≠ ⊤) {u : EuclideanSpace ℝ (Fin n) → ℝ}
     (hu : MemWkpOn p 1 U u) {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ i : Fin n, ∀ (hi : (i : ℕ) + 1 < n), ∀ hh : ℝ, hh ≠ 0 →
@@ -1554,7 +1564,7 @@ theorem LocallyLip.ae_differentiableAt {u : EuclideanSpace ℝ (Fin n) → ℝ}
   simpa only [Set.setOf_and, Set.setOf_mem_eq] using h'
 
 /-- **Lipschitz 函数的 `W^{1,∞}` 正则性**
-（`corollary:Lipschitz 函数的W1∞正则性`）。
+（`corollary:ch05-Lipschitz-W1infty`）。
 
 全局局部 Lipschitz ⟹ 各一阶弱导数存在。
 
@@ -1818,7 +1828,7 @@ theorem hasWeakDeriv_fderiv_of_lipschitzOn {u : EuclideanSpace ℝ (Fin n) → �
   exact Filter.Eventually.of_forall fun k => (hEq k).symm
 
 /-- **Lipschitz 函数的 `W^{1,∞}` 正则性**
-（`corollary:Lipschitz 函数的W1∞正则性`）。
+（`corollary:ch05-Lipschitz-W1infty`）。
 
 全局局部 Lipschitz 函数沿每个坐标方向的弱导数存在（具体形式见
 `hasWeakDeriv_fderiv_of_lipschitzOn`）。 -/
@@ -1828,20 +1838,43 @@ theorem hasWeakDeriv_of_lipschitzOn {u : EuclideanSpace ℝ (Fin n) → ℝ}
     ∀ i : Fin n, ∃ g, HasWeakDeriv u g i :=
   fun i => ⟨_, hasWeakDeriv_fderiv_of_lipschitzOn h i⟩
 
-/-- **`W^{1,∞}_{loc}` 的刻画**（`theorem:ch05-W1infty局部刻画`）。
+/-- **局部 Lipschitz ⇒ 一阶弱导数存在且局部本质有界**
+（`theorem:ch05-W1infty局部刻画` 的 `⟸` 方向）。
 
-`u` 局部 Lipschitz 连续 ⇒ `u` 的各一阶弱导数存在且局部本质有界。
+设 `u` 在全空间上局部 Lipschitz 连续且局部可积。则存在一阶弱导数族
+`g : Fin n → (ℝⁿ → ℝ)`，使每个 `g i` 是 `u` 沿 `eᵢ` 的弱导数，且 `g i` 在
+每个紧集上几乎处处有界（即 `g i ∈ L^∞_loc`）。
 
-`TODO(statement fixed)`: 原陈述是 `↔`（弱导数局部有界 ↔ 局部 Lipschitz）。其
-「弱导数局部有界 ⇒ 局部 Lipschitz」方向为**假**：取 `n ≥ 1`、`u = 1_{₀}`
-（单点指示函数），`g = 0` 是它的弱导数且局部有界，但 `u` 在 `0` 处
-不连续，因而不局部 Lipschitz。因此修改为上述真的方向并给出完整证明；
-逆方向需 ACL 理论，本库尚无。
+**只证 `⟸`，名字里不再带 `iff`**：反向「弱导数局部本质有界 ⇒ `u` 本身
+局部 Lipschitz」**为假**，故本陈述不能写成 `↔`。正确反例：
+
+取 `n ≥ 1`、`x₀ ∈ ℝⁿ`、`u := 1_{x₀}`（单点指示函数）、`g := 0`。
+因 `{x₀}` 是 Lebesgue 零测集，`u = 0` 几乎处处，故对一切
+`φ ∈ C_c^∞(ℝⁿ)` 有 `∫ u ∂ᵢφ = 0 = -∫ g φ`，即 `g = 0` 是 `u` 沿每个方向的
+弱导数，且 `|g| ≤ 0` 处处成立，故 `g` 局部本质有界。但 `u` 在 `x₀` 不连续：
+`u x₀ = 1` 而 `x₀` 的任一去心邻域内的点都取 `0`；于是对任意 `C ≥ 0` 与任意
+`ε > 0`，取 `y ≠ x₀`、`‖y - x₀‖ < ε` 且 `‖y - x₀‖ < 1/C`（`C > 0` 时），
+得 `|u x₀ - u y| = 1 > C‖x₀ - y‖`，即 `u` 不局部 Lipschitz。
+
+**双向版在哪**：把反向结论弱化为「存在局部 Lipschitz 的**代表元**」后，
+双向刻画就是笔记的 `theorem:ch05-W1infty局部刻画`（`section-04.tex:918--1010`，
+第 (2) 条给出代表元 `f̃` 与 `Lip(f̃|_B) ≤ ‖Df‖_{L^∞(W)}`）。它的 Lean 版本在
+`Ch05/S04f_W1infty.lean`：`⟸` 是 `W1infty_local_part_one`、`⟹` 是
+`W1infty_local_part_two`，载体都是 `extMemWkpOnLoc ⊤ 1 U`（局部弱导数），
+底层为 `WeakDeriv/LipschitzOnRep.lean` 的
+`extMemWkpOnLoc_exists_lipschitzOn_rep`。本文件这一条只覆盖 `⟸` 的**全空间**
+`HasWeakDeriv` 形式。
+
+**更精确的刻画**（含代表元、闭球上的 Lipschitz 常数、`extMemWkpOnLoc` 载体）
+见 `Ch05/` 下的载体版本：`Ch05/S04f_W1infty.lean` 的 `W1infty_local_part_two`
+（即笔记 `theorem:ch05-W1infty局部刻画` 的第 (2) 条），底层为
+`WeakDeriv/LipschitzOnRep.lean` 的 `extMemWkpOnLoc_exists_lipschitzOn_rep`
+与 `WeakDeriv/W1inftyFull.lean` 的 `extMemWkpOnLoc_exists_lipschitzOn_rep_ball`。
 
 注意：本陈述用**全空间**的局部 Lipschitz 性，而不是「`u` 在 `U` 上 Lipschitz」。
 后者不足：`HasWeakDeriv` 是全空间概念（试验函数可取支集在 `U` 之外），
 反例见下方 `hasWeakDeriv_of_lipschitzOn` 的说明。 -/
-theorem W1infty_iff_lipschitzOn {u : EuclideanSpace ℝ (Fin n) → ℝ}
+theorem hasWeakDeriv_locallyBounded_of_locallyLip {u : EuclideanSpace ℝ (Fin n) → ℝ}
     (hu : LocallyIntegrable u volume)
     (h : ∀ x : EuclideanSpace ℝ (Fin n), ∃ ε > 0, ∃ C : ℝ, 0 ≤ C ∧
       ∀ y ∈ Metric.ball x ε, ∀ z ∈ Metric.ball x ε, |u y - u z| ≤ C * ‖y - z‖) :

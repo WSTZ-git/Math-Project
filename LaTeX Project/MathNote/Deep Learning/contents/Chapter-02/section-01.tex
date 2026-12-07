@@ -6,46 +6,43 @@
 
 \section{概率法则}\label{section:ch02-概率法则}
 
+本节推导两个控制概率行为的简单法则。这两个法则看上去很简单，但非常强大且具有广泛的适用性。先用一个简单的例子引出它们。
+
 \subsection{医学筛查示例}\label{subsection:ch02-医学筛查示例}
+
+考虑对人群进行筛查以便尽早发现癌症患者的示例。假设人群中有 $1\%$ 的人患有癌症。理想情况下，癌症检查对任何患有癌症的人都会给出阳性结果，而对任何未患癌症的人都会给出阴性结果。然而，癌症检查并不完美：假设对未患癌症的人进行检查时，其中 $3\%$ 的人会被误判为阳性，这就是所谓的假阳性（false positive）；类似地，当检查那些确实患有癌症的人时，其中 $10\%$ 的人会被误判为阴性，这就是所谓的假阴性（false negative）。检查结果的准确性如\cref{figure:ch02-癌症检查}所示。
 
 \begin{definition}[假阳性与假阴性]\label{definition:ch02-假阳性假阴性}
 设受检者按是否患有癌症分为未患癌症与患有癌症两类，检查结果分为阳性与阴性两种。称对未患癌症者给出阳性结果的情形为\textbf{假阳性}（false positive），称对患有癌症者给出阴性结果的情形为\textbf{假阴性}（false negative）。
 \end{definition}
 
-设人群中患有癌症者的比例为 $0.01$；对未患癌症者，检查结果呈阳性的概率为 $0.03$；对患有癌症者，检查结果呈阴性的概率为 $0.10$，如\cref{figure:ch02-癌症检查}所示。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.52\textwidth]{ch02-fig2-3-cancer-test.png}
   \caption{癌症检查的准确性：每 $100$ 名未患癌症者中平均有 $3$ 人呈阳性，每 $100$ 名患癌症者中平均有 $90$ 人呈阳性。}
   \label{figure:ch02-癌症检查}
 \end{figure}
 
-由上述数据提出两个问题：(1) 对人群进行筛查时，某人的检查结果呈阳性的概率是多少；(2) 若某人的检查结果呈阳性，其确实患有癌症的概率是多少。
+有了这些信息，需要考虑以下问题：(1) 如果对人群进行筛查，某人的检查结果呈阳性的概率是多少；(2) 如果某人的检查结果呈阳性，那么他确实患有癌症的概率是多少。本节先推导概率论的一般法则，即概率的加和法则和乘积法则，然后通过回答这两个问题说明这两个法则具体是如何使用的。
 
 \subsection{加和法则和乘积法则}\label{subsection:ch02-加和法则和乘积法则}
+
+为了推导概率法则，\cref{figure:ch02-列联表}展示了一个更一般的例子，它涉及两个变量 $X$ 和 $Y$。在癌症检查的例子中，$X$ 表示癌症存在与否，$Y$ 表示检查结果。因为这两个变量的值可能以某种未知的方式因人而异，所以它们又称为随机变量（random variable，或称 stochastic variable）。
 
 \begin{definition}[随机变量]\label{definition:ch02-随机变量}
 设 $\Omega$ 为样本空间（\cref{definition:ch02-概率}），$\mathcal{X}$ 为非空集合。称映射 $X:\Omega\to\mathcal{X}$ 为\textbf{随机变量}（random variable，或称 stochastic variable），称 $\mathcal{X}$ 为 $X$ 的取值集合；若 $\mathcal{X}$ 为有限集或可数无限集，则称 $X$ 为\textbf{离散}随机变量。
 \end{definition}
 
-\begin{definition}[概率质量函数]\label{definition:ch02-概率质量函数}
-设 $X$ 为离散随机变量，取值集合为 $\{x_1,\cdots,x_L\}$，$L\geqslant1$，$p$ 为\cref{definition:ch02-概率}中的概率。称由
-\begin{align}
-p_X(x_i):=p(X=x_i),\qquad i=1,\cdots,L
-\label{align:ch02-概率质量函数}
-\end{align}
-给出的函数 $p_X:\{x_1,\cdots,x_L\}\to[0,1]$ 为 $X$ 的\textbf{概率质量函数}（probability mass function）。
-\end{definition}
+假设 $X$ 可以取任意值 $x_i$（其中 $i=1,\cdots,L$），并且 $Y$ 取值 $y_j$（其中 $j=1,\cdots,M$）。假设总共有 $N$ 次试验，同时对变量 $X$ 和 $Y$ 采样，并将 $X=x_i$ 且 $Y=y_j$ 的试验次数记为 $n_{ij}$。同样，记 $X$ 取值为 $x_i$（不考察 $Y$ 的取值）的试验次数为 $c_i$，记 $Y$ 取值为 $y_j$ 的试验次数为 $r_j$，如\cref{figure:ch02-列联表}所示。
 
-设随机变量 $X$ 取值于 $\{x_1,\cdots,x_L\}$，$Y$ 取值于 $\{y_1,\cdots,y_M\}$，并对 $X$ 与 $Y$ 同时采样共 $N$ 次试验。记 $n_{ij}$ 为 $X=x_i$ 且 $Y=y_j$ 的试验次数，$c_i$ 为 $X=x_i$ 的试验次数（不计 $Y$ 的取值），$r_j$ 为 $Y=y_j$ 的试验次数，如\cref{figure:ch02-列联表}所示。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.38\textwidth]{ch02-fig2-4-contingency.png}
   \caption{列联表：单元格计数 $n_{ij}$、列合计 $c_i$ 与行合计 $r_j$，其中 $L=5$、$M=3$。}
   \label{figure:ch02-列联表}
 \end{figure}
+
+$X$ 取值为 $x_i$ 且 $Y$ 取值为 $y_j$ 的概率记为 $p(X=x_i,Y=y_j)$，称作 $X=x_i$ 和 $Y=y_j$ 的\textbf{联合}（joint）概率。它由落在单元格 $(i,j)$ 中的点数占总点数的比例给出，这里隐式地考虑了极限 $N\to\infty$。
 
 \begin{definition}[联合概率]\label{definition:ch02-联合概率}
 设 $X,Y$ 为离散随机变量，取值集合分别为 $\{x_1,\cdots,x_L\}$ 与 $\{y_1,\cdots,y_M\}$，$n_{ij}$ 与 $N$ 如上。若极限存在，则称
@@ -56,6 +53,8 @@ p(X=x_i,Y=y_j):=\lim_{N\to\infty}\frac{n_{ij}}{N}
 为 $X=x_i$ 与 $Y=y_j$ 的\textbf{联合}（joint）概率。
 \end{definition}
 
+类似地，在不考虑 $Y$ 取值的情况下，$X$ 取值为 $x_i$ 的概率记为 $p(X=x_i)$，它由落在第 $i$ 列中的点数占总点数的比例给出。
+
 \begin{definition}[边缘概率]\label{definition:ch02-边缘概率}
 设 $X,Y$ 为离散随机变量，$N$ 与 $c_i$ 如上。若极限存在，则称
 \begin{align}
@@ -64,6 +63,17 @@ p(X=x_i):=\lim_{N\to\infty}\frac{c_i}{N}
 \end{align}
 为 $X=x_i$ 的\textbf{边缘}（marginal）概率。
 \end{definition}
+
+\begin{definition}[概率质量函数]\label{definition:ch02-概率质量函数}
+设 $X$ 为离散随机变量，取值集合为 $\{x_1,\cdots,x_L\}$，$L\geqslant1$。称由
+\begin{align}
+p_X(x_i):=p(X=x_i),\qquad i=1,\cdots,L
+\label{align:ch02-概率质量函数}
+\end{align}
+给出的函数 $p_X:\{x_1,\cdots,x_L\}\to[0,1]$ 为 $X$ 的\textbf{概率质量函数}（probability mass function），其中 $p(X=x_i)$ 由\cref{definition:ch02-边缘概率}给出。
+\end{definition}
+
+由于 $\sum_{i=1}^{L}c_i=N$，概率之和为 $1$。
 
 \begin{proposition}[边缘概率的归一化]\label{proposition:ch02-边缘归一化}
 设 $X$ 为取 $L$ 个值的离散随机变量，其边缘概率由\cref{definition:ch02-边缘概率}给出。则
@@ -76,6 +86,8 @@ p(X=x_i):=\lim_{N\to\infty}\frac{c_i}{N}
 由 $c_i$ 的定义，$\sum_{i=1}^{L}c_i=N$，故对每个 $N$ 有 $\sum_{i=1}^{L}\frac{c_i}{N}=1$。对 $N\to\infty$ 取极限，由\cref{definition:ch02-边缘概率}得 \eqref{align:ch02-边缘概率归一化}。
 \end{proof}
 
+因为在\cref{figure:ch02-列联表}中，第 $i$ 列的实例数就是该列每个单元格中实例数的总和，所以有 $c_i=\sum_{j=1}^{M}n_{ij}$。根据\eqref{align:ch02-联合概率定义}与\eqref{align:ch02-边缘概率定义}，就得到概率的加和法则。请注意，$p(X=x_i)$ 有时称为\textbf{边缘}（marginal）概率，它是通过边缘化或求和其他变量（在这里是 $Y$）得到的。
+
 \begin{proposition}[加和法则]\label{proposition:ch02-加和法则}
 设 $X,Y$ 为离散随机变量，联合概率与边缘概率分别由\cref{definition:ch02-联合概率}与\cref{definition:ch02-边缘概率}给出。则对每个 $i\in\{1,\cdots,L\}$，
 \begin{align}
@@ -87,6 +99,8 @@ p(X=x_i)=\sum_{j=1}^{M}p(X=x_i,Y=y_j).
 第 $i$ 列的试验数为该列各单元格试验数之和，即 $c_i=\sum_{j=1}^{M}n_{ij}$。两边除以 $N$ 得 $\frac{c_i}{N}=\sum_{j=1}^{M}\frac{n_{ij}}{N}$，对 $N\to\infty$ 取极限即得 \eqref{align:ch02-加和法则离散}。
 \end{proof}
 
+如果只考虑 $X=x_i$ 的实例，那么 $Y=y_j$ 的实例的占比可以记为 $p(Y=y_j\mid X=x_i)$，称作给定 $X=x_i$ 下 $Y=y_j$ 的\textbf{条件}（conditional）概率。它可以通过在第 $i$ 列中寻找落在单元格 $(i,j)$ 中的那些点的占比得到。
+
 \begin{definition}[条件概率]\label{definition:ch02-条件概率}
 设 $X,Y$ 为离散随机变量，$n_{ij}$ 与 $c_i$ 如上，且 $p(X=x_i)>0$（从而 $c_i>0$ 对充分大的 $N$ 成立）。称
 \begin{align}
@@ -95,6 +109,8 @@ p(Y=y_j\mid X=x_i):=\frac{n_{ij}}{c_i}
 \end{align}
 为给定 $X=x_i$ 下 $Y=y_j$ 的\textbf{条件}（conditional）概率。
 \end{definition}
+
+在\eqref{align:ch02-条件概率定义}的两边对 $j$ 求和，并使用 $\sum_{j=1}^{M}n_{ij}=c_i$，可以得到条件概率的归一化。
 
 \begin{proposition}[条件概率的归一化]\label{proposition:ch02-条件归一化}
 设条件概率由\cref{definition:ch02-条件概率}给出，且 $c_i>0$。则
@@ -106,6 +122,8 @@ p(Y=y_j\mid X=x_i):=\frac{n_{ij}}{c_i}
 \begin{proof}
 在 \eqref{align:ch02-条件概率定义} 两边对 $j$ 求和，由 $\sum_{j=1}^{M}n_{ij}=c_i$ 得 $\sum_{j=1}^{M}p(Y=y_j\mid X=x_i)=\frac{c_i}{c_i}=1$。
 \end{proof}
+
+由\eqref{align:ch02-联合概率定义}、\eqref{align:ch02-边缘概率定义}与\eqref{align:ch02-条件概率定义}可以推导出以下关系，它就是概率的乘积法则。
 
 \begin{proposition}[乘积法则]\label{proposition:ch02-乘积法则}
 设 $X,Y$ 为离散随机变量，联合概率、边缘概率与条件概率分别由\cref{definition:ch02-联合概率}、\cref{definition:ch02-边缘概率}、\cref{definition:ch02-条件概率}给出，且 $p(X=x_i)>0$。则
@@ -122,16 +140,20 @@ p(X=x_i,Y=y_j)=\frac{n_{ij}}{N}=\frac{n_{ij}}{c_i}\cdot\frac{c_i}{N}=p(Y=y_j\mid
 若 $p(X=x_i)=0$，则由乘积法则的中间表达式 $p(X=x_i,Y=y_j)=0$ 对一切 $j$ 成立，而条件概率 $p(Y=y_j\mid X=x_i)$ 在\cref{definition:ch02-条件概率}下无定义；此时 \eqref{align:ch02-乘积法则离散} 不能作为等式使用。
 \end{remark}
 
+到目前为止，我们一直相当仔细地区分随机变量（比如 $X$）及其可取的值（比如 $x_i$），因此 $X$ 取值为 $x_i$ 的概率记为 $p(X=x_i)$。这样写虽然可以避免歧义，但也导致比较烦琐的符号表示，而在很多情况下不需要写得如此复杂。相反，在上下文能解释清楚的场合下，可以简单地用 $p(X)$ 来表示随机变量 $X$ 上的分布，或用 $p(x)$ 来表示针对特定值 $x$ 的分布。
+
 \begin{remark}[记号]\label{remark:ch02-记号}
-以下在上下文清楚时用 $p(X)$ 表示随机变量 $X$ 上的分布，用 $p(x)$ 表示其在特定值 $x$ 处的取值，并把\cref{definition:ch02-概率质量函数}中的 $p_X(x_i)$ 简记为 $p(x_i)$。在这一记号下，加和法则与乘积法则写成
+在上下文清楚时用 $p(X)$ 表示随机变量 $X$ 上的分布，用 $p(x)$ 表示其在特定值 $x$ 处的取值，并把\cref{definition:ch02-概率质量函数}中的 $p_X(x_i)$ 简记为 $p(x_i)$。在这一记号下，加和法则与乘积法则写成如下形式，其中 $p(X,Y)$ 是联合概率，$p(Y\mid X)$ 是条件概率，$p(X)$ 是边缘概率：
 \begin{align}
 p(X)&=\sum_{Y}p(X,Y),\label{align:ch02-加和法则}\\
 p(X,Y)&=p(Y\mid X)p(X).\label{align:ch02-乘积法则}
 \end{align}
-其中 $p(X,Y)$ 是联合概率，$p(Y\mid X)$ 是条件概率，$p(X)$ 是边缘概率；\eqref{align:ch02-加和法则}的求和在下标 $j$ 上遍历 $Y$ 的全部取值。
+这里 $p(X,Y)$ 可以表述为“$X$ 和（and）$Y$ 同时成立的概率”，$p(Y\mid X)$ 可以表述为“给定（given）$X$ 下 $Y$ 的概率”，$p(X)$ 是边缘概率；\eqref{align:ch02-加和法则}的求和在下标 $j$ 上遍历 $Y$ 的全部取值。这两个简单的法则构成了所有概率机制的基础。
 \end{remark}
 
 \subsection{贝叶斯定理}\label{subsection:ch02-Bayes定理}
+
+从乘积法则出发，结合对称性 $p(X,Y)=p(Y,X)$，可以得到两个条件概率之间的关系，这就是贝叶斯定理。
 
 \begin{theorem}[贝叶斯定理]\label{theorem:ch02-Bayes定理}
 设 $X,Y$ 为随机变量，$p(X,Y)$ 为联合分布，$p(X)$ 与 $p(Y)$ 为边缘分布，且在所讨论的取值处 $p(X)>0$。则
@@ -143,6 +165,8 @@ p(Y\mid X)=\frac{p(X\mid Y)p(Y)}{p(X)}.
 \begin{proof}
 由\cref{proposition:ch02-乘积法则}，$p(X,Y)=p(Y\mid X)p(X)$。交换 $X$ 与 $Y$ 的地位，同一法则给出 $p(Y,X)=p(X\mid Y)p(Y)$。联合概率关于两个变量的对称性给出 $p(X,Y)=p(Y,X)$，故 $p(Y\mid X)p(X)=p(X\mid Y)p(Y)$；两边除以 $p(X)>0$ 即得 \eqref{align:ch02-Bayes定理}。
 \end{proof}
+
+贝叶斯定理在机器学习中扮演着至关重要的角色。要注意它是如何将\eqref{align:ch02-Bayes定理}左端的条件分布 $p(Y\mid X)$ 与右端的“反向”条件分布 $p(X\mid Y)$ 联系起来的。利用加和法则，贝叶斯定理中的分母可以用分子中出现的量来表示。
 
 \begin{proposition}[贝叶斯定理的分母]\label{proposition:ch02-Bayes分母}
 在\cref{theorem:ch02-Bayes定理}的记号下，
@@ -159,9 +183,9 @@ p(X)=\sum_{Y}p(X\mid Y)p(Y).
 \eqref{align:ch02-Bayes分母}的右端只含\eqref{align:ch02-Bayes定理}分子中出现的量，故分母可由分子计算；它是使 $p(Y\mid X)$ 关于 $Y$ 的全部取值之和为 $1$ 的归一化常数（归一化由\cref{proposition:ch02-条件归一化}给出）。
 \end{remark}
 
-\cref{figure:ch02-联合边缘条件}给出两个变量联合分布的有限样本示例：从联合分布抽取 $N=60$ 个点，图 (b)—(d) 分别为 $p(Y)$、$p(X)$ 与 $p(X\mid Y=1)$ 的直方图估计；$N\to\infty$ 时这些比例趋于相应的概率。
+\cref{figure:ch02-联合边缘条件}展示了一个涉及两个变量联合分布的简单样例，以说明边缘分布和条件分布的概念。这里从联合分布中抽取了 $N=60$ 个数据点的有限样本，如图 (a) 所示。图 (b) 是 $Y$ 的两种取值的数据点所占比例的直方图；从概率的定义来看，当样本量 $N\to\infty$ 时，这些分数将等于极限下对应的概率 $p(Y)$。直方图因此可以视为一种仅从该分布中抽取有限数量的数据点来建模概率分布的简单方法。图 (c) 和图 (d) 分别展示了 $p(X)$ 和 $p(X\mid Y=1)$ 所对应的直方图估计。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch02-fig2-5-joint-marginal.png}
   \caption{联合分布、边缘分布与条件分布：图 (a) 为 $60$ 个样本点，图 (b)、(c) 为 $p(Y)$ 与 $p(X)$ 的直方图估计，图 (d) 为 $p(X\mid Y=1)$ 的直方图估计。}
@@ -170,55 +194,59 @@ p(X)=\sum_{Y}p(X\mid Y)p(Y).
 
 \subsection{再看医学筛查示例}\label{subsection:ch02-再看医学筛查示例}
 
-用随机变量 $C$ 表示是否患有癌症，$C=0$ 对应未患癌症，$C=1$ 对应患有癌症；用随机变量 $T$ 表示检查结果，$T=1$ 为阳性，$T=0$ 为阴性。由人群中患癌者的比例得
+下面回到癌症检查的例子，并应用概率的加和法则和乘积法则来回答\cref{subsection:ch02-医学筛查示例}开头提出的两个问题。为了清楚起见，再一次明确区分随机变量和它们的实例。用变量 $C$ 来表示癌症存在与否，它有两个取值：$C=0$ 对应于“未患癌症”，$C=1$ 对应于“患有癌症”。假设人群中每 $100$ 人里就有 $1$ 人患有癌症，则有
 \begin{align}
 p(C=1)&=\frac{1}{100}=0.01,\label{align:ch02-患癌先验}\\
 p(C=0)&=\frac{99}{100}=0.99,\label{align:ch02-未患癌先验}
 \end{align}
-且 $p(C=0)+p(C=1)=1$。由\cref{figure:ch02-癌症检查}的数据得四个条件概率
+且 $p(C=0)+p(C=1)=1$。
+
+下面引入第二个随机变量 $T$ 来表示检查结果，其中 $T=1$ 为阳性结果，表示检查患有癌症；$T=0$ 为阴性结果，表示检查未患癌症。由\cref{figure:ch02-癌症检查}可知，对于那些患有癌症的人，检查结果呈阳性的概率是 $90\%$；对于那些未患癌症的人，检查结果呈阳性的概率是 $3\%$。因此，可以把这 $4$ 种条件概率都写出来：
 \begin{align}
 p(T=1\mid C=1)&=\frac{90}{100}=0.90,\label{align:ch02-条件概率a}\\
 p(T=0\mid C=1)&=\frac{10}{100}=0.10,\label{align:ch02-条件概率b}\\
 p(T=1\mid C=0)&=\frac{3}{100}=0.03,\label{align:ch02-条件概率c}\\
-p(T=0\mid C=0)&=\frac{97}{100}=0.97,\label{align:ch02-条件概率d}
+p(T=0\mid C=0)&=\frac{97}{100}=0.97.\label{align:ch02-条件概率d}
 \end{align}
-它们按条件归一化满足
+这些概率按条件归一化，因此
 \begin{align}
 p(T=1\mid C=1)+p(T=0\mid C=1)&=1,\label{align:ch02-条件归一化C1}\\
 p(T=1\mid C=0)+p(T=0\mid C=0)&=1.\label{align:ch02-条件归一化C0}
 \end{align}
 
-\begin{remark}\label{remark:ch02-条件概率d}
-原书把 $p(T=0\mid C=0)=0.97$ 误印为 $p(T=1\mid C=1)=0.97$，与 $p(T=1\mid C=1)=0.90$ 及 \eqref{align:ch02-条件归一化C1} 矛盾；此处取修正后的形式。
-\end{remark}
-
-由加和法则与乘积法则，第一个问题的答案为
+现在可以使用概率的加和法则和乘积法则来回答第一个问题，并估计一个人检查结果呈阳性的概率：
 \begin{align}
 p(T=1)&=p(T=1\mid C=0)p(C=0)+p(T=1\mid C=1)p(C=1)\nonumber\\
 &=\frac{3}{100}\times\frac{99}{100}+\frac{90}{100}\times\frac{1}{100}=\frac{387}{10000}=0.0387.
 \label{align:ch02-阳性概率}
 \end{align}
-再由加和法则，$p(T=0)=1-\frac{387}{10000}=\frac{9613}{10000}=0.9613$。由贝叶斯定理，第二个问题的答案为
+可以看到，如果随机找一个人检查，即使他实际患有癌症的概率只有 $1\%$，检查结果呈阳性的概率也大约为 $4\%$。进一步用加和法则可以得到 $p(T=0)=1-\frac{387}{10000}=\frac{9613}{10000}=0.9613$，因此检查结果呈阴性的概率约为 $96\%$。
+
+再看第二个问题，被检查者往往对此特别关注：如果检查结果呈阳性，那么这个人患有癌症的概率是多少？这需要在已有检查结果的条件下估计这个人患有癌症的概率。式\eqref{align:ch02-条件概率a}～\eqref{align:ch02-条件概率d}给出了在是否患有癌症的条件下检查结果的概率分布，可以使用贝叶斯定理来解决这个逆向条件概率问题：
 \begin{align}
 p(C=1\mid T=1)&=\frac{p(T=1\mid C=1)p(C=1)}{p(T=1)}\nonumber\\
 &=\frac{90}{100}\times\frac{1}{100}\times\frac{10000}{387}=\frac{90}{387}\approx0.23.
 \label{align:ch02-后验概率}
 \end{align}
-再由加和法则，$p(C=0\mid T=1)=1-\frac{90}{387}=\frac{297}{387}\approx0.77$。
+因此，如果一个人的检查结果呈阳性，那么他有 $23\%$ 的概率确实患有癌症。应用加和法则，可以得出 $p(C=0\mid T=1)=1-\frac{90}{387}=\frac{297}{387}\approx0.77$，即他有 $77\%$ 的概率实际未患癌症。
 
 \subsection{先验概率和后验概率}\label{subsection:ch02-先验概率和后验概率}
+
+可以用癌症检查的例子对贝叶斯定理做出如下重要解释。如果在某人接受检查之前就被问到他是否可能患有癌症，那么所能获得的所有信息就是由概率 $p(C)$ 提供的。称其为\textbf{先验}（prior）概率，因为它是在观测到检查结果之前可知的概率。一旦这个人的检查结果为阳性，就可以使用贝叶斯定理来计算概率 $p(C\mid T)$，称其为\textbf{后验}（posterior）概率，因为它是观测到检查结果 $T$ 之后得到的概率。
 
 \begin{definition}[先验概率与后验概率]\label{definition:ch02-先验后验}
 设 $Y$ 为未知量，$X$ 为观测到的数据，$p(Y)$ 为 $Y$ 的边缘分布，$p(Y\mid X)$ 为由\cref{theorem:ch02-Bayes定理}给出的条件分布。称 $p(Y)$ 为 $Y$ 的\textbf{先验}（prior）概率，称 $p(Y\mid X)$ 为观测到 $X$ 后 $Y$ 的\textbf{后验}（posterior）概率。
 \end{definition}
 
-在\cref{subsection:ch02-再看医学筛查示例}的示例中，患病先验概率为 $p(C=1)=0.01$，检查结果呈阳性时患病后验概率为 $p(C=1\mid T=1)\approx0.23$。
+在\cref{subsection:ch02-再看医学筛查示例}的示例中，患有癌症的先验概率是 $1\%$；如果检查结果呈阳性，那么患有癌症的后验概率为 $23\%$。正如所预期的那样，后者的患癌概率明显更高。尽管从\cref{figure:ch02-癌症检查}来看，检查方法似乎已经非常“准确”了，但检查结果呈阳性的人实际患癌的概率仍然只有 $23\%$（见\cref{exercise:ch02-01}）。这个结论似乎反直觉，原因与患有癌症的先验概率较低有关。虽然检查提供了患有癌症的有力证据，但必须通过贝叶斯定理将其与先验概率结合，才能得出正确的后验概率。
 
 \begin{remark}\label{remark:ch02-先验后验}
-后验概率小于检查的灵敏度 $p(T=1\mid C=1)=0.90$，原因是先验概率 $p(C=1)=0.01$ 很小；\cref{exercise:ch02-01}给出先验概率更低时的计算。
+后验概率 $0.23$ 远小于检查的灵敏度 $p(T=1\mid C=1)=0.90$。灵敏度只描述患癌者被检出阳性的比例，不描述阳性者患癌的比例；两者的联系由贝叶斯定理给出，其中先验概率 $p(C=1)=0.01$ 起决定作用。\cref{exercise:ch02-01}给出先验概率更低时的计算。
 \end{remark}
 
 \subsection{独立变量}\label{subsection:ch02-独立变量}
+
+如果两个变量的联合分布可以分解为边缘分布的乘积，即 $p(X,Y)=p(X)p(Y)$，则称变量 $X$ 和 $Y$ 是独立的。连续抛掷硬币就是独立事件的一个例子。
 
 \begin{definition}[独立]\label{definition:ch02-独立变量}
 设 $X,Y$ 为随机变量，$p(X,Y)$ 为联合分布，$p(X)$ 与 $p(Y)$ 为边缘分布。若对一切取值 $(x,y)$ 有
@@ -228,6 +256,8 @@ p(X=x,Y=y)=p(X=x)p(Y=y),
 \end{align}
 则称 $X$ 与 $Y$ \textbf{独立}（independent）。
 \end{definition}
+
+由乘积法则，若 $p(X)>0$，则 $p(Y\mid X)=p(Y)$，因此给定 $X$ 下 $Y$ 的条件分布确实不依赖于 $X$ 的值。
 
 \begin{proposition}[独立性的等价条件]\label{proposition:ch02-独立等价}
 设 $X,Y$ 满足\cref{definition:ch02-独立变量}，且 $p(X)>0$、$p(Y)>0$。则 $X$ 与 $Y$ 独立，当且仅当
@@ -242,8 +272,10 @@ p(Y\mid X)=p(Y)\quad\text{且}\quad p(X\mid Y)=p(X).
 反之，若 $p(Y\mid X)=p(Y)$，则由\cref{proposition:ch02-乘积法则}，$p(X,Y)=p(Y\mid X)p(X)=p(Y)p(X)$，即 \eqref{align:ch02-独立定义}。
 \end{proof}
 
+在癌症检查样例中，如果检查结果为阳性的概率与此人是否患有癌症无关，则 $p(T\mid C)=p(T)$。这意味着根据贝叶斯定理可得 $p(C\mid T)=p(C)$，因此患癌的概率不会因观测到检查结果而改变。当然，这样的检查是没有用的，因为检查的结果并不能告诉我们这个人是否患有癌症。
+
 \begin{remark}\label{remark:ch02-独立}
-在\cref{subsection:ch02-再看医学筛查示例}的示例中，$p(T\mid C)=p(T)$ 意味着检查结果不提供关于是否患癌的信息：此时由\cref{theorem:ch02-Bayes定理}得 $p(C\mid T)=p(C)$。独立是比零协方差更强的条件，零协方差不蕴含独立（见\cref{exercise:ch02-39}）。
+独立是比零协方差更强的条件：独立蕴含零协方差，但零协方差不蕴含独立（反例见\cref{exercise:ch02-39}）。
 \end{remark}
 
 \end{document}

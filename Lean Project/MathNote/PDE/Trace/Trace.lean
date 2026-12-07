@@ -17,7 +17,7 @@ import MathNote.PDE.Approximation.CbarDensity
 
 `W^{k,p}(U)` 的元素只是 `ℒⁿ` 等价类，而 `ℒⁿ(∂U) = 0`，所以"限制在 `∂U` 上"一般没有
 逐点意义。迹算子把"边值"重新定义为各阶弱导数在边界上留下的 `L^p(∂U; σ)` 函数
-（`σ = ℋ^{n-1}⌊∂U`）。本节形式化：`theorem:ch05-零迹函数`（一般 `k` 的迹定理）
+（`σ = ℋ^{n-1}⌊∂U`）。本节形式化：`theorem:ch05-零迹函数-一般`（一般 `k` 的迹定理）
 
 * 存在有界线性算子 `T_k : W^{k,p}(U) → ∏_{|α|≤k-1} L^p(∂U;σ)`；
 * 在 `u ∈ C^k(Ū)` 上 `T_k u = (D^α u|∂U)_{|α|≤k-1}`；
@@ -26,21 +26,18 @@ import MathNote.PDE.Approximation.CbarDensity
 
 ## 形式化策略
 
-* **迹算子**：`theorem:ch05-零迹函数` 的完整证明需要大量本项目中尚未形式化的工具
-  （边界拉直的有限覆盖、曲面测度的变量替换公式、`C^∞(Ū)` 在 `W^{k,p}(U)` 中的稠密性、
-  Gauss–Green 公式）。因此把该定理的结论 (1)(2)(3) 打包成一个**结构**
-  `traceOperatorData`，并把它拆成两块互相独立的公理：
+* **迹算子**：`theorem:ch05-零迹函数-一般` 的结论 (1)(2)(3) 打包成一个**结构**
+  `traceOperatorData`，并把「(1)(2)」与「(3)」拆成两块互相独立的部分分别处理：
 
   * `traceOperatorCore_nonempty`：(1)(2)（线性、有界、`C^k(Ū)` 上取经典边值），
-    剩余缺口 = **一般 `C¹` 微分同胚下的 Hausdorff 面积公式** + 稠密性；
-  * `traceOperatorCore_kernel`：(3)（核刻画）。**2026-11-29 进展**：`⇒` 方向
-    （`W^{k,p}_0(U) ⊆ ker T_k`）已由 `traceOperatorCore_kernel_forward` **无条件证明**，
-    只用 (1)(2)（不需要 Gauss–Green，也不需要面积公式）；剩余缺口只有 `⇐` 方向，
-    精确内容是**边界层估计**（见 `traceOperatorCore_kernel` 的 docstring）。
+    `k = 1`、`p ≠ ⊤` 时**无条件证明**；一般 `k` 的同一结论见
+    `Ch05/S05d_TraceGeneralK.lean` 的 `traceOperatorCore_nonempty_generalK`；
+  * `traceOperatorCore_kernel`：(3)（核刻画），`k = 1`、`p ≠ ⊤` 时两个方向都已证明
+    （`⇒` = `traceOperatorCore_kernel_forward`，`⇐` = `TraceLayer*.lean` 的边界层估计）。
 
-  拼接定理 `traceOperatorData_nonempty` 本轮**已证**（由上述两条推出）；随后用 `Classical.choice`
+  拼接定理 `traceOperatorData_nonempty` **已证**；随后用 `Classical.choice`
   取出 `traceOperator`，其余所有性质（`traceBounded`、`trace_eq_of_contDiff`、
-  `memWkp0On_iff_zeroTrace` 等）都是**已证明**的推论。拆分不引入任何 `axiom`，也不弱化命题。
+  `memWkp0On_iff_zeroTrace` 等）都是**已证明**的推论。全库无自定义 `axiom`。
 
   **2026-11-28 进展**（本文件末尾 `section TraceBoundaryBridge`）：
 
@@ -111,7 +108,7 @@ theorem traceTupleENorm_eq_zero_of_vanishes {p : ℝ≥0∞} {k : ℕ} {U : Set 
 
 /-! ## 迹定理的假设组 -/
 
-/-- 迹定理 `theorem:ch05-零迹函数` 的假设组：`1 ≤ k`、`1 ≤ p`、`U` 有界开、`∂U` 是 `C¹` 的。
+/-- 迹定理 `theorem:ch05-零迹函数-一般` 的假设组：`1 ≤ k`、`1 ≤ p`、`U` 有界开、`∂U` 是 `C¹` 的。
 
 结论 (3)（核刻画）还需要 `p ≠ ⊤`，这一条单独作为 `traceOperatorData.kernel` 的假设。 -/
 structure traceHyp (p : ℝ≥0∞) (k : ℕ) (U : Set (traceRn n)) : Prop where
@@ -133,7 +130,7 @@ theorem traceHyp.isC1Domain {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)} (h 
 
 /-! ## 迹算子：公理组与主定理 -/
 
-/-- 迹算子 `T_k` 及其公理组：`theorem:ch05-零迹函数-一般`（= `theorem:ch05-零迹函数`）
+/-- 迹算子 `T_k` 及其公理组：`theorem:ch05-零迹函数-一般`（本节主定理）
 的结论 (1)(2)(3)。
 
 * `toFun`：`T_k`。定义在**所有**函数 `traceRn n → ℝ` 上，但只在 `W^{k,p}(U)` 上受公理约束；
@@ -179,15 +176,17 @@ structure traceOperatorData (p : ℝ≥0∞) (k : ℕ) (U : Set (traceRn n)) whe
   `traceOperatorCore_nonempty` 已在 `k = 1`、`p ≠ ⊤` 下证明；一般 `k` 的剩余缺口精确地是
   **一般 `C¹` 微分同胚下的 Hausdorff 面积公式**（`AreaFormula.bndAreaFormulaHolds`）
   与有限 `k` 时的稠密性；
-* `traceOperatorCore_kernel`：(3) 核刻画，即 `eq:ch05-一般零迹-核`。其 `⇒` 方向
-  已无条件证明（`traceOperatorCore_kernel_forward`）；剩余缺口是 `⇐` 方向的
-  **边界层估计**（不是 Gauss–Green：见该公理的 docstring 中对三条替代路线的评估）。
+* `traceOperatorCore_kernel`：(3) 核刻画，即 `eq:ch05-一般零迹-核`。`k = 1`、`p ≠ ⊤` 时
+  两个方向都已证明：`⇒` = `traceOperatorCore_kernel_forward`（不用 Gauss–Green、
+  不用面积公式），`⇐` = `TraceLayer*.lean` 的边界层估计加截断，收尾是
+  `TraceLayer11.lean` 的 `memWkp0On_of_traceClass_eq_zero`。
 
-两条公理都带 `TODO(statement fixed)` 标记。拼接定理 `traceOperatorData_nonempty`
-**已证**（由上述两条推出），因此 `traceOperatorDataOf`、`traceOperator`、
-`traceBounded`、`trace_eq_of_contDiff`、`memWkp0On_iff_zeroTrace` 等全部保持可证。 -/
+`traceOperatorCore_nonempty`、`traceOperatorCore_kernel` 的陈述都带 `TODO(statement fixed)`
+标记（限制到 `k = 1`、`p ≠ ⊤`，逐条对照见各自的 docstring 与 `Ch05/ENV_AUDIT.md`）。
+拼接定理 `traceOperatorData_nonempty` **已证**（由上述两块拼出），因此 `traceOperatorDataOf`、
+`traceOperator`、`traceBounded`、`trace_eq_of_contDiff`、`memWkp0On_iff_zeroTrace` 等全部保持可证。 -/
 
-/-- **迹算子的「线性 + 有界 + `C^k` 上取经典边值」部分**：`theorem:ch05-零迹函数` 的 (1)(2)
+/-- **迹算子的「线性 + 有界 + `C^k` 上取经典边值」部分**：`theorem:ch05-零迹函数-一般` 的 (1)(2)
 （即 `traceOperatorData` 去掉 `kernel` 字段）。
 
 这是 Evans §5.5 中「存在迹算子 `T_k`，`‖T_k u‖ ≤ C‖u‖_{W^{k,p}(U)}`，且 `u ∈ C^k(Ū)` 时
@@ -879,7 +878,7 @@ theorem trace_linfty_kernel_not_subset (k : ℕ) (hk : 1 ≤ k) :
   obtain ⟨hmem, hvanish, hnot⟩ := trace_linfty_kernel_strict k hk
   exact hnot (H _ hmem hvanish)
 
-/-! ## 声明汇总（✓ = 已证明，✗ = `sorry`）
+/-! ## 声明汇总（✓ = 已证明）
 
 **定义与结构**
 
@@ -898,7 +897,7 @@ theorem trace_linfty_kernel_not_subset (k : ℕ) (hk : 1 ≤ k) :
 | `traceHyp` | 迹定理的假设组（`1≤k`, `1≤p`, 有界开, `C¹` 边界） | ✓ |
 | `traceOperatorData` | 迹算子 + 公理 (1)(2)(3) 的结构（由 `traceOperatorCore` 与核刻画拼成） | ✓ |
 | `traceOperatorCore` | 迹算子的 (1)(2)：线性、有界、`C^k(Ū)` 上取经典边值 | ✓ |
-| `traceOperatorCore_kernel_forward` | 核刻画的 `⇒` 方向：`W^{k,p}_0(U) ⊆ ker T_k`（零 `sorry`） | ✓ |
+| `traceOperatorCore_kernel_forward` | 核刻画的 `⇒` 方向：`W^{k,p}_0(U) ⊆ ker T_k` | ✓ |
 | `trace_eLpNorm_le_tupleENorm`、`trace_iterDeriv_testFunction_ae_eq_zero`、`trace_tendsto_sum_zero`、`trace_tendsto_const_mul_zero`、`trace_eq_zero_of_forall_le_tendsto_zero`、`trace_wkpENorm_tendsto_zero` | 核刻画正向证明的六条辅助引理（分量估计 / 试验函数迹为零 / `wkpENorm → 0` / 极限引理） | ✓ |
 | `traceOperatorDataOfCore` | 由 `traceOperatorCore` + 核刻画拼出 `traceOperatorData` | ✓ |
 | `traceOperatorCoreOf` | 由核心公理取出的迹算子核心数据（`traceOperator` 的唯一依赖） | ✓ |
@@ -920,9 +919,9 @@ theorem trace_linfty_kernel_not_subset (k : ℕ) (hk : 1 ≤ k) :
 | `traceVanishesOnBoundary_zero` | 零元组零迹 | ✓ |
 | `traceTupleENorm_eq_zero_of_vanishes` | 零迹 ⟹ 范数为零 | ✓ |
 | `traceHyp.isC1Domain` | 假设组展开 | ✓ |
-| `traceOperatorData_nonempty` | `theorem:ch05-零迹函数` 的 (1)(2)(3)（**由两条公理拼出**） | ✓ |
+| `traceOperatorData_nonempty` | `theorem:ch05-零迹函数-一般` 的 (1)(2)(3)（**由两条公理拼出**） | ✓ |
 | `traceOperatorCore_nonempty` | (1)(2)：线性 + 迹估计 + `C^k` 上经典边值 | ✓（`k = 1`、`p ≠ ⊤`） |
-| `traceOperatorCore_kernel` | (3)：`W^{k,p}_0(U) = ker T_k`（`p < ∞`） | ✗（`TODO(statement fixed)`） |
+| `traceOperatorCore_kernel` | (3)：`W^{k,p}_0(U) = ker T_k`（`p < ∞`） | ✓（`k = 1`、`p ≠ ⊤`；见 `TraceKernel.lean`） |
 | `traceOperator_congr_ae` | `T_k` 只依赖 `a.e.` 类 | ✓ |
 | `traceOperator_congr_ae_apply` | 同上，逐分量 | ✓ |
 | `traceOperator_add` | 线性性（加法） | ✓ |
@@ -948,7 +947,7 @@ theorem trace_linfty_kernel_not_subset (k : ℕ) (hk : 1 ≤ k) :
 | `isBounded_traceUnitInterval` | `(0,1)` 有界 | ✓ |
 | `frontier_traceUnitInterval_subset` | `∂(0,1) ⊆ {0, 1}` | ✓ |
 
-合计 1 个 `sorry`（`traceOperatorCore_kernel`，带 `TODO(statement fixed)`），其余全部已证明。
+上表声明全部已证明；全库 `sorry = 0` 的权威记录见 `Ch05/ENV_AUDIT.md` §10。
 
 **本轮新增（`section TraceBoundaryBridge`，2026-11-28）**
 
@@ -1916,7 +1915,7 @@ theorem traceSigmaFinite_of_isBounded {n : ℕ} [NeZero n] {U : Set (traceRn n)}
 方法要点：只用 Hausdorff 测度的 **Lipschitz 像估计**
 （`LipschitzOnWith.hausdorffMeasure_image_le`）给出**单侧**上界，
 **没有**使用、也不需要精确面积公式 `ℋⁿ⁻¹(graph f) = ∫√(1+‖∇f‖²)`。
-本文件仍余 1 个 `sorry`：`traceOperatorCore_kernel`。
+本文件无 `sorry`。
 -/
 
 /-! ## 图形上积分的单侧比较（2026-11-28 新增）
@@ -3063,11 +3062,11 @@ theorem trace_lintegral_le_sum_cover {U : Set (traceRn n)} {κ : Type*} [Fintype
      **不需要**面积公式、`ContDiffBump` 截断或 `|det DΦ| = 1`：保测性直接由
      `bndSplitEquiv`（Fubini 载体）与等距同构给出。
 
-3. **未完成（把单卡估计拼成全局迹不等式）**：
+3. **把单卡估计拼成全局迹不等式**（已完成，见下文「板厚 `δ` 的一元迹估计与全局迹不等式」）：
 
    * **厚度参数化**：`trace_param_le_interior` 的板厚固定为 `1`（来自 `trace_one_dim_trace_unit`），
      因此要求 `s + 1 ≤ r`；而 `traceIsC1Boundary` 给出的卡半径 `r` 可以任意小。
-     修法：把板厚 `1` 换成参数 `δ > 0`（`Set.Ioo (F t) (F t + δ)`），
+     做法：把板厚 `1` 换成参数 `δ > 0`（`Set.Ioo (F t) (F t + δ)`），
      一元估计换成
      `|g c|^q ≤ C(δ) ∫_{(c,c+δ)} (|g|^q + |g'|^q)`。
      最省事的路线：对 `G u := g (c + δ u)` 用 `trace_one_dim_trace_unit`（在 `u = 0` 处），
@@ -3084,7 +3083,7 @@ theorem trace_lintegral_le_sum_cover {U : Set (traceRn n)} {κ : Type*} [Fintype
      结果是 `C^∞(Ū)` 上的迹不等式
      `‖g‖_{L^p(∂U;σ)} ≤ C ‖g‖_{W^{1,p}(U)}`（`1 ≤ p < ∞`）。
 
-4. **未完成（延拓到 `W^{1,p}` 并构造 `traceOperatorCore`）**：
+4. **延拓到 `W^{1,p}` 并构造 `traceOperatorCore`**（已完成：`traceClass` 等在本文件后文，`traceCoreOfGeo` 在「迹算子核心的构造与存在性」一节）：
    用 `cbApprox_of_traceIsC1Boundary_one`（`C^∞(Ū)` 稠密）取逼近序列 `uₘ → u`；
    迹不等式给出 `uₘ|_{∂U}` 在 `L^p(σ)` 中 Cauchy，取 a.e. 收敛子列得迹函数。
    为保证 `traceOperatorCore.congr_ae`（**逐函数相等**而非 `a.e.` 相等，`k = 1` 时）
@@ -3102,9 +3101,9 @@ theorem trace_lintegral_le_sum_cover {U : Set (traceRn n)} {κ : Type*} [Fintype
 5. **`k > 1` 与 `p = ⊤`**：`k > 1` 需要逐阶弱导数的迹（对每个 `α` 用 `k = 1` 的结论）；
    `p = ⊤` 需要 `L^∞` 版本的半空间估计（`bnd_trace_inequality` 目前只对 `p < ⊤`）。
 
-**注意**：本轮完成的是第 2 条（内部侧的单卡核心）；第 3 条的分析部分随后在
-「板厚 `δ` 的一元迹估计与全局迹不等式」一节中补齐（见下），第 4 条仍是
-`traceOperatorCore_nonempty` 尚未关闭的**唯一**剩余原因。
+**注意**：第 3 条的分析部分随后在「板厚 `δ` 的一元迹估计与全局迹不等式」一节中补齐；
+第 4 条已在 `Trace/TraceKernel.lean`（`traceClass` 的打包）与本文件末尾
+（`traceCoreOfGeo`、`traceOperatorCore_nonempty`）完成。
 -/
 
 /-! ## 板厚 `δ` 的一元迹估计与全局迹不等式（2026-11-28 第三轮）
@@ -3141,7 +3140,7 @@ theorem trace_lintegral_le_sum_cover {U : Set (traceRn n)} {κ : Type*} [Fintype
      上一致的代表（光滑 Urysohn 剪切 + `IsCompact.exists_cthickening_subset_open`），
      使全局迹不等式可用于 `C¹(Ū)` 函数（下一步延拓所需）。
 
-以上五个量全部**已证**，无 `sorry`，常数对 `U` 固定后一致。 -/
+以上五个量全部**已证**，常数对 `U` 固定后一致。 -/
 
 set_option maxHeartbeats 4000000 in
 /-! ## 板厚参数 `δ` 的一元迹估计（任务 1） -/
@@ -4215,19 +4214,12 @@ end TraceClass
 * `traceApprox_tendsto_unique`：**极限的独立性**：两组弱导数在 `U` 上 `a.e.` 相同的密度
   序列给出同一 `L^p(σ)` 极限。
 
-**尚未完成（步骤 3–6）**：
+**步骤 3–6（已全部完成）**：
 
-3. `traceClass : (traceRn n → ℝ) → Lp ℝ p (traceSurfaceMeasure U)`：需要把
-   `traceApprox_exists_tendsto` 与 `traceApprox_tendsto_unique` 打包成
-   「`∃ y, 一切密度序列都收敛到 y`」的形式后用 `Classical.choice` 取极限；
-   以及 `bound`（迹范数被 `wkpENorm` 控制）与 `toFun`/`map_add`/`map_smul`/`congr_ae`
-   的组装（用 `trace_exists_linear_representative` 的线性代表 `s`）。
-4. `eq_of_memCkUpTo`：`u ∈ C¹(Ū)` 时迹等于经典边值。需要：由
-   `exists_contDiff_one_eqOn_closure` 取整体 `C¹` 代表 `v`，证 `MemWkpOn p 1 U v`
-   （`hasWeakDeriv_of_contDiff_one` + 有界区域上连续函数属 `L^p`），
-   再用迹估计说明密度序列的迹收敛到 `v|_{∂U}`。
-5. `n = 0` 的真空情形（`traceIsC1Boundary` 迫使 `frontier U = ∅`，故 `σ = 0`，取零算子），
-   用 `Nat.exists_eq_succ_of_ne_zero` 分流。
+3. `traceClass` 的构造（`traceApprox_exists_tendsto` 与 `traceApprox_tendsto_unique` 的打包、
+   迹范数界、`toFun`/`map_add`/`map_smul`/`congr_ae` 的组装）在本文件后文完成；
+4. `eq_of_memCkUpTo`（`u ∈ C¹(Ū)` 时迹等于经典边值）由 `traceCoreOfGeo` 的对应字段给出；
+5. `n = 0` 的真空情形由 `traceOperatorCore_nonempty_zero` 给出。
 
 `traceOperatorCore_nonempty` 已在 `k = 1`、`p ≠ ⊤` 下**证明**（见文件末尾「迹算子的构造」）。 -/
 
@@ -5647,12 +5639,13 @@ theorem traceOperatorCore_nonempty_zero {p : ℝ≥0∞} {U : Set (traceRn 0)}
     rw [hσ, Filter.EventuallyEq]
     simp
 
-/-- **迹算子的「线性 + 有界 + `C^k` 上取经典边值」部分存在**：`theorem:ch05-零迹函数`
+/-- **迹算子的「线性 + 有界 + `C^k` 上取经典边值」部分存在**：`theorem:ch05-零迹函数-一般`
 的 (1)(2)，在 `k = 1`、`p ≠ ⊤` 下**已无条件证明**（不再是公理）。
 
-TODO(statement fixed): 本陈述是 Evans 的 (1)(2)（`a.e.` 依赖、线性性、迹估计、
-`C^k(Ū)` 上等于经典边值）限制到 `k = 1`、`p ≠ ⊤` 的形式；一般 `k` 与 `p = ⊤` 的陈述
-需要 `C^∞(Ū)` 在 `W^{k,p}(U)` 中的稠密性（`k > 1`）与 `p = ⊤` 的单独处理。 -/
+TODO(statement fixed): 本文件的陈述限制到 `k = 1`、`p ≠ ⊤`。
+`k > 1` 的一般版本在 `Ch05/S05d_TraceGeneralK.lean` 的 `traceOperatorCore_nonempty_generalK`
+中（不用面积公式，走 `T_k u = (T(D^α u))_{|α|≤k-1}` 的路线；本文件因 import 顺序不引用它）；
+`p = ⊤` 的 (1)(2) 仍未形式化，缺口见 `Ch05/S05_Trace.lean` 的「阻塞 3」。 -/
 theorem traceOperatorCore_nonempty {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn n)}
     (h : traceHyp p k U) (hk : k = 1) (hptop : p ≠ ⊤) :
     Nonempty (traceOperatorCore p k U) := by
@@ -5665,7 +5658,7 @@ theorem traceOperatorCore_nonempty {p : ℝ≥0∞} {k : ℕ} {U : Set (traceRn 
 
 
 
-/-! ## 核刻画的正向（`W^{k,p}_0(U) ⊆ ker T_k`，零 `sorry`）
+/-! ## 核刻画的正向（`W^{k,p}_0(U) ⊆ ker T_k`）
 
 本节只用迹算子的 (1)(2)（线性、有界、`C^k(Ū)` 上取经典边值，即 `traceOperatorCore`
 的字段）证明核刻画的**正向**：

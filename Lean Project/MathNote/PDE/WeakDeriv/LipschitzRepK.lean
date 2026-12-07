@@ -17,11 +17,11 @@ import MathNote.PDE.Extension.Extension
 
 * **`(⟸)` 已完成**：`extMemWkpOnLoc_of_ck_lipschitz`。证明路线：把「在 `U` 上 a.e. 相等」
   改为「全空间 a.e. 相等」的辅助函数 `U.indicator u + Uᶜ.indicator v`，用
-  `Extension.lean` 的全局层定理 `Wkinfty_iff_ck_lipschitz`（已证，零 `sorry`）得到
+  `Extension.lean` 的全局层定理 `memWkpOn_of_ck_lipschitz`（已证，零 `sorry`）得到
   `MemWkpOn ⊤ k U`，再由 `extMemWkpOnLoc.of_memWkpOn` 降到局部层，最后用
   `extMemWkpOnLoc.congrOn`（本轮的局部同余）把辅助函数换回 `u`。
   这正是 `WeakDeriv/WeakDerivOnCongr.lean` 的局部同余不可替代的地方：
-  `Wkinfty_iff_ck_lipschitz` 要求 `=ᵐ[volume]`（全空间），而笔记的 `C^{k-1,1}` 代表元
+  `memWkpOn_of_ck_lipschitz` 要求 `=ᵐ[volume]`（全空间），而笔记的 `C^{k-1,1}` 代表元
   只在 `U` 上与 `u` 相等。
 
 * **`(⟹)` 仍缺**，但已拆成两块并完成第一块（见下）。
@@ -75,7 +75,7 @@ import MathNote.PDE.Extension.Extension
 
 ## 范数（`(⟸)` 方向）
 
-`Wkinfty_iff_ck_lipschitz` 的证明中，低阶导数用 `closure U` 上的连续性与一致界控制，
+`memWkpOn_of_ck_lipschitz` 的证明中，低阶导数用 `closure U` 上的连续性与一致界控制，
 最高阶用 `closure U` 上的 Lipschitz 常数控制 `‖fderiv‖`；常数只依赖 `k`、`n` 与
 `closure U` 上的界，不含 `u` 的额外信息。本文件的定理沿用同一常数结构（不重新估计）。
 
@@ -96,7 +96,7 @@ set_option maxHeartbeats 1000000 in
 
 证明：令 `u' := U.indicator u + Uᶜ.indicator v`，即「在 `U` 内取 `u`、在 `U` 外取 `v`」。
 由 `v =ᵐ u` 于 `U` 得 `u' =ᵐ[volume] v`，故
-`Wkinfty_iff_ck_lipschitz`（全局层，已证）给出 `MemWkpOn ⊤ k U u'`；
+`memWkpOn_of_ck_lipschitz`（全局层，已证）给出 `MemWkpOn ⊤ k U u'`；
 `extMemWkpOnLoc.of_memWkpOn` 降到局部层；最后 `extMemWkpOnLoc.congrOn`
 （`u' =ᵐ u` 于 `U`）换回 `u`。 -/
 theorem extMemWkpOnLoc_of_ck_lipschitz [NeZero n] {U : Set (EuclideanSpace ℝ (Fin n))}
@@ -128,7 +128,7 @@ theorem extMemWkpOnLoc_of_ck_lipschitz [NeZero n] {U : Set (EuclideanSpace ℝ (
     rw [ite_eq_left hx]
   -- (2) 全局层定理
   have hmem : MemWkpOn ⊤ k U u' :=
-    Wkinfty_iff_ck_lipschitz hUo hUb hC1 ⟨v, hu'v.symm, hlip⟩
+    memWkpOn_of_ck_lipschitz hUo hUb hC1 ⟨v, hu'v.symm, hlip⟩
   -- (3) 降到局部层，再用局部同余换回 `u`
   exact extMemWkpOnLoc.congrOn hUo hu'u (extMemWkpOnLoc.of_memWkpOn hmem)
 

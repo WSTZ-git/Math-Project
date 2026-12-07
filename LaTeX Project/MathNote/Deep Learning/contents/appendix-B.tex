@@ -9,22 +9,28 @@
 
 \chapter{变分法}\label{chapter:appB-变分法}
 
+函数 $y(x)$ 可以看作一个运算：对每个输入值 $x$ 返回输出值 $y$。与此类似，泛函 $F[y]$ 接收函数 $y(x)$ 并返回数值 $F$。
+
 \begin{definition}[泛函]\label{definition:appB-泛函}
 设 $X$ 为非空的函数集合，$F:X\to\mathbb{R}$ 为映射。称 $F$ 为定义在 $X$ 上的\textbf{泛函}（functional），$X$ 中的元素称\textbf{容许函数}；对 $y\in X$，实数 $F[y]$ 称 $F$ 在 $y$ 处的值。
 \end{definition}
 
 \begin{example}[泛函]\label{example:appB-泛函}
-设 $-\infty<a<b<\infty$，$X=C^{1}([a,b])$。曲线长度泛函为
+设 $-\infty<a<b<\infty$，$X=C^{1}([a,b])$。二维平面上由函数 $y$ 定义的曲线，其长度是 $y$ 的一个泛函：
 \begin{align}
 L[y]:=\int_a^b\sqrt{1+(y'(x))^{2}}\,\mathrm dx,\qquad y\in X.
 \label{align:appB-曲线长度}
 \end{align}
-设 $\mathcal{P}$ 为 $\mathbb{R}$ 上概率密度函数构成的集合，即 $p\geqslant0$、$\int_{\mathbb{R}}p=1$ 且 $\int_{\mathbb{R}}|p\ln p|<\infty$；熵泛函为
+设 $\mathcal{P}$ 为 $\mathbb{R}$ 上概率密度函数构成的集合，即 $p\geqslant0$、$\int_{\mathbb{R}}p=1$ 且 $\int_{\mathbb{R}}|p\ln p|<\infty$。机器学习中广泛使用连续变量 $x$ 的熵 $H[x]$：对每个概率密度函数 $p(x)$，它返回该密度下 $x$ 的熵这一标量，故 $p(x)$ 的熵也写作 $H[p]$，即
 \begin{align}
 H[p]:=-\int_{\mathbb{R}}p(x)\ln p(x)\,\mathrm dx,\qquad p\in\mathcal{P}.
 \label{align:appB-熵}
 \end{align}
 \end{example}
+
+传统微积分中的一个常见问题，是求一个 $x$ 使函数 $y(x)$ 最大化或最小化。变分法处理同样的问题，只是自变量换成了函数：在所有容许函数中，寻找使泛函 $F[y]$ 取最大值或最小值的特定函数。例如，两点之间直线段最短，以及给定均值与方差时最大熵分布是高斯分布，都可以用变分法证明。
+
+对变量 $x$ 施加一个小的改变 $\epsilon$，并按 $\epsilon$ 的幂展开，即得到一元函数的导数；对多个变量作同样的展开，即得到偏导数。
 
 \begin{proposition}[一元与多元函数的一阶展开]\label{proposition:appB-一阶展开}
 设 $D\geqslant1$，$U\subseteq\mathbb{R}^{D}$ 为开集，$y\in C^{2}(U)$，$\bm x\in U$。则当 $\bm h\to\bm 0$ 时
@@ -47,6 +53,8 @@ y(x_1+\epsilon_1,\cdots,x_D+\epsilon_D)=y(x_1,\cdots,x_D)+\sum_{i=1}^{D}\frac{\p
 由 $C^{2}$ 函数的 Taylor 公式（带 Peano 余项），$y(\bm x+\bm h)=y(\bm x)+\nabla y(\bm x)^{\mathsf T}\bm h+O(\lVert\bm h\rVert^{2})$。取 $D=1$、$h=\epsilon$ 得\eqref{align:appB-一阶展开}；取 $\bm h=(\epsilon_1,\cdots,\epsilon_D)$ 得\eqref{align:appB-多变量展开}。
 \end{proof}
 
+当需要考虑对函数 $y(x)$ 作微小改动 $\epsilon\eta(x)$ 会使泛函 $F[y]$ 改变多少时，可以类似地定义泛函的导数，其中 $\eta(x)$ 为变分方向，\cref{figure:appB-泛函导数}给出图示。以 $\frac{\delta F}{\delta y(x)}$ 记 $F[y]$ 关于 $y(x)$ 的泛函导数，其定义如下。
+
 \begin{definition}[变分与泛函导数]\label{definition:appB-泛函导数}
 设 $-\infty<a<b<\infty$，$X$ 为 $C^{1}([a,b])$ 的线性子空间，$F:X\to\mathbb{R}$，$y\in X$，$\eta\in X$，$\epsilon\in\mathbb{R}$。函数 $y+\epsilon\eta\in X$ 称 $y$ 的一个\textbf{变分}，$\eta$ 称该变分的\textbf{方向}；若 $\eta(a)=\eta(b)=0$，则称该变分\textbf{固定端点}。若存在连续函数 $x\mapsto\frac{\delta F}{\delta y(x)}$（$x\in[a,b]$）使对一切固定端点的变分方向 $\eta$ 与足够小的 $\epsilon$ 有
 \begin{align}
@@ -56,12 +64,16 @@ F[y+\epsilon\eta]=F[y]+\epsilon\int_a^b\frac{\delta F}{\delta y(x)}\eta(x)\,\mat
 则称 $\frac{\delta F}{\delta y}$ 为 $F$ 在 $y$ 处的\textbf{泛函导数}（变分导数）。其中余项的常数可依赖于 $\eta$。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.5\textwidth]{appB-figB1-functional-derivative.png}
   \caption{泛函 $F[y]$ 的导数由 $y(x)$ 变为 $y(x)+\epsilon\eta(x)$ 时 $F[y]$ 的变化定义，其中 $\eta(x)$ 是固定端点的任意函数。}
   \label{figure:appB-泛函导数}
 \end{figure}
+
+\begin{remark}\label{remark:appB-泛函导数的含义}
+泛函导数的定义\eqref{align:appB-泛函导数}是\eqref{align:appB-多变量展开}的自然推广：泛函 $F[y]$ 依赖于一组连续的变量，即所有点 $x$ 处 $y$ 的值，而 $\frac{\delta F}{\delta y(x)}$ 是 $F$ 关于点 $x$ 处这一变量的偏导数。
+\end{remark}
 
 \begin{definition}[驻点与局部极值点]\label{definition:appB-驻点}
 设 $-\infty<a<b<\infty$，$X$ 为 $C^{1}([a,b])$ 的线性子空间，$F:X\to\mathbb{R}$，$y\in X$。若对一切固定端点的 $\eta\in X$ 有
@@ -110,6 +122,10 @@ F[y+\epsilon\eta]=F[y]+\epsilon\int_a^b\frac{\delta F}{\delta y(x)}\eta(x)\,\mat
 与\eqref{align:appB-基本引理条件}矛盾。故 $g$ 在 $(a,b)$ 上恒为零；由连续性，$g$ 在 $[a,b]$ 上恒为零。
 \end{proof}
 
+\begin{remark}\label{remark:appB-局部化}
+\cref{proposition:appB-基本引理}的论证可概括为：取只在点 $\hat x$ 的邻域内为正、其外处处为零的扰动 $\eta$，则\eqref{align:appB-平稳条件}只涉及泛函导数在 $\hat x$ 附近的值。由于该式对一切这样的 $\eta$ 成立，$\frac{\delta F}{\delta y(\hat x)}$ 必须为零；又 $\hat x$ 任意，故泛函的导数在 $[a,b]$ 上处处为零。
+\end{remark}
+
 \begin{proposition}[积分型泛函的一阶变分]\label{proposition:appB-一阶变分}
 设 $-\infty<a<b<\infty$，$G\in C^{2}(\mathbb{R}^{3})$，$X:=C^{2}([a,b])$，$y\in X$，并令
 \begin{align}
@@ -144,6 +160,10 @@ G(y+\epsilon\eta,y'+\epsilon\eta',x)=G(y,y',x)+\epsilon\Bigl[\frac{\partial G}{\
 其中 $\frac{\mathrm d}{\mathrm dx}(\frac{\partial G}{\partial y'})$ 连续（$G\in C^{2}$、$y\in C^{2}$）。代入\eqref{align:appB-一阶变分}得\eqref{align:appB-分部积分}。与\eqref{align:appB-泛函导数}比较即得\eqref{align:appB-泛函导数公式}。
 \end{proof}
 
+\begin{remark}[边界条件]\label{remark:appB-边界}
+定义\eqref{align:appB-积分泛函}中的积分在有限区间 $[a,b]$ 上进行，并设 $y(x)$ 在端点处取定值（端点也可以在无穷远处）。因此变分方向满足 $\eta(a)=\eta(b)=0$，分部积分产生的边界项为零。若端点值不受约束，边界项一般不为零，\eqref{align:appB-分部积分}不再成立，还需补充相应的边界条件。
+\end{remark}
+
 \begin{definition}[Euler--Lagrange 方程]\label{definition:appB-欧拉-拉格朗日}
 设 $-\infty<a<b<\infty$，$G\in C^{2}(\mathbb{R}^{3})$，$y\in C^{2}([a,b])$，$F$ 如\eqref{align:appB-积分泛函}。方程
 \begin{align}
@@ -173,6 +193,8 @@ G(y,y',x)=y^{2}+(y')^{2}.
 \end{align}
 \end{example}
 
+方程\eqref{align:appB-例子方程}是二阶微分方程，可以利用 $y(x)$ 的边界条件求解，例如给定 $y(a)$ 与 $y(b)$。
+
 \begin{proposition}[不含 $y'$ 的泛函]\label{proposition:appB-不含导数}
 设 $-\infty<a<b<\infty$，$G\in C^{2}(\mathbb{R}^{2})$ 不依赖于 $y'$，$X:=C^{2}([a,b])$，$y\in X$，$F[y]:=\int_a^bG(y(x),x)\,\mathrm dx$。则 $y$ 是 $F$ 的驻点当且仅当
 \begin{align}
@@ -184,24 +206,22 @@ G(y,y',x)=y^{2}+(y')^{2}.
 此时 $\partial G/\partial y'=0$，Euler--Lagrange 方程\eqref{align:appB-欧拉-拉格朗日}就是\eqref{align:appB-不含导数方程}；由\cref{theorem:appB-欧拉-拉格朗日}得结论。
 \end{proof}
 
-\begin{remark}\label{remark:appB-稳定性}
-原书称条件\eqref{align:appB-不含导数方程}“保证解的稳定性”；严格地说，它给出的是驻点条件，即一阶必要条件，而不是局部极大或局部极小的充分条件。
+\begin{remark}[一阶条件]\label{remark:appB-稳定性}
+当 $G$ 不依赖于 $y'$ 时，只要 $x$ 的所有值都满足\eqref{align:appB-不含导数方程}，$y$ 就是 $F$ 的驻点。这给出的是驻点条件，即一阶必要条件；要判定 $y$ 使 $F$ 取局部极大还是局部极小，还需要二阶条件。
 \end{remark}
 
 \begin{remark}[归一化约束]\label{remark:appB-归一化约束}
-若在概率密度函数集合上优化泛函，需保持归一化约束 $\int_{\mathbb{R}}p=1$。引入 Lagrange 乘子可把该约束优化化为无约束优化（\cref{chapter:appC-Lagrange乘子}）。
+若在概率密度函数集合上优化泛函，需保持归一化约束 $\int_{\mathbb{R}}p=1$。引入 Lagrange 乘子可把该约束优化化为无约束优化（\cref{chapter:appC-Lagrange乘子}），这是处理该要求最简单的方式。
 \end{remark}
 
 \begin{remark}[多维推广]\label{remark:appB-多维推广}
-原书指出上述结果可直接推广到 $\bm x\in\mathbb{R}^{D}$：对 $G=G(y,\nabla y,\bm x)$，Euler--Lagrange 方程为
+上述结果可以直接推广到 $\bm x\in\mathbb{R}^{D}$：对 $G=G(y,\nabla y,\bm x)$，Euler--Lagrange 方程为
 \begin{align}
 \frac{\partial G}{\partial y}-\sum_{i=1}^{D}\frac{\partial}{\partial x_i}\Bigl(\frac{\partial G}{\partial(\partial_i y)}\Bigr)=0.
 \label{align:appB-多维欧拉-拉格朗日}
 \end{align}
 \end{remark}
 
-\begin{remark}\label{remark:appB-典型例子}
-原书举出两个可用变分法证明的结论：两点之间直线段最短；给定均值与方差时最大熵分布是高斯分布。二者不属于本附录的推导范围。
-\end{remark}
+变分法的更全面讨论见 Sagan (1969)。
 
 \end{document}

@@ -6,7 +6,9 @@
 
 \subsection{神经ODE的反向传播}\label{subsection:ch18-ode-backprop}
 
-设 $L:\mathbb{R}^{D}\to\mathbb{R}$ 为依赖于输出 $\bm{z}(T)$ 的损失函数。
+设 $L:\mathbb{R}^{D}\to\mathbb{R}$ 为依赖于输出 $\bm{z}(T)$ 的损失函数。训练神经 ODE 就是通过优化 $L$ 确定参数 $\bm{w}$。给定数据集（含输入 $\bm{z}(0)$ 与相应的输出目标），计算梯度有两种途径。一种是把自动微分作用于 ODE 求解器在前向传播中执行的全部运算（见第 8 章）；这很直接，但内存代价高，且不利于控制数值误差。另一种方法把求解器视为黑箱，使用伴随灵敏度方法（Chen et al., 2018），它是显式反向传播的连续类比。
+
+反向传播对每个数据点依次执行三步：前向传播计算网络各层的激活向量；反向传播从输出层开始，用链式法则计算损失函数对各层激活的导数并向后传播；参数梯度计算把前向传播的激活值与反向传播的梯度相乘，得到损失函数对网络参数的导数。神经 ODE 的梯度计算有类似的三个步骤。
 
 \begin{definition}[伴随]\label{definition:ch18-伴随}
 设 $\bm{f}$ 为 $C^{1}$，$\bm{z}$ 为\cref{definition:ch18-神经ode}的解，$L$ 为 $C^{1}$。对 $t\in[0,T]$，设 $\bm{\Phi}_{t,T}:\mathbb{R}^{D}\to\mathbb{R}^{D}$ 为从时刻 $t$ 的状态出发、在时刻 $T$ 的解映射，即 $\bm{\Phi}_{t,T}(\bm{z}(t))=\bm{z}(T)$。称
@@ -20,7 +22,7 @@
 \end{definition}
 
 \begin{remark}
-原书把伴随写作 $\bm{a}(t)=\mathrm{d}L/\mathrm{d}\bm{z}(t)$，未引入解映射；\eqref{align:ch18-伴随}按链式法则把它解释为 $L$ 沿解对 $t$ 时刻状态的梯度。
+伴随 $\bm{a}(t)$ 是损失沿给定解对 $t$ 时刻状态的梯度；端点值 $\bm{a}(T)$ 是损失关于输出向量的通常导数。伴随所满足的微分方程（\cref{proposition:ch18-伴随方程}）的非正式推导见\cref{exercise:ch18-06}。
 \end{remark}
 
 \begin{proposition}[伴随方程]\label{proposition:ch18-伴随方程}
@@ -50,11 +52,13 @@
 \end{proof}
 
 \begin{remark}
-原书\eqref{align:ch18-伴随方程}印作 $\mathrm{d}\bm{a}/\mathrm{d}t=-\bm{a}^{\mathsf T}\nabla_{\bm{z}}\bm{f}$。按本书把梯度与状态都取为列向量的约定，右端应写作 $-(D_{\bm{z}}\bm{f})^{\mathsf T}\bm{a}$；若把 $\bm{a}$ 取为行向量，正确的行向量写法是 $\mathrm{d}\bm{a}/\mathrm{d}t=-\bm{a}D_{\bm{z}}\bm{f}$，其转置即本式。原书的转置记号与列向量约定不一致。
+这里把梯度与状态都取为列向量，故\eqref{align:ch18-伴随方程}的右端为 $-(D_{\bm{z}}\bm{f})^{\mathsf T}\bm{a}$。若把 $\bm{a}$ 取为行向量，则伴随方程写作 $\mathrm{d}\bm{a}/\mathrm{d}t=-\bm{a}D_{\bm{z}}\bm{f}$，其转置即\eqref{align:ch18-伴随方程}。
 \end{remark}
 
+伴随方程\eqref{align:ch18-伴随方程}是链式法则的连续版本；它可以从 $\bm{a}(T)$ 出发向后积分求解，求解器同样可以视为黑箱。原则上需要存储前向传播的轨迹 $\bm{z}(t)$，但反向求解器可能在与前向求解器不同的 $t$ 值处需要 $\bm{z}(t)$。为此，可以从输出 $\bm{z}(T)$ 开始同时积分\eqref{align:ch18-神经ode}与\eqref{align:ch18-伴随方程}，重新计算所需的 $\bm{z}(t)$。
+
 \begin{proposition}[参数梯度]\label{proposition:ch18-参数梯度}
-设 $\bm{f}$ 关于 $\bm{w}$ 为 $C^{1}$，$\bm{z}$ 为\cref{definition:ch18-神经ode}的解，$L$ 为 $C^{1}$，$\bm{a}$ 为伴随。则
+设 $\bm{f}$ 为 $C^{1}$ 且关于 $\bm{w}$ 为 $C^{1}$，$\bm{z}$ 为\cref{definition:ch18-神经ode}的解，$L$ 为 $C^{1}$，$\bm{a}$ 为伴随。则
 \begin{align}
 \nabla_{\bm{w}}L=\int_{0}^{T}\big(D_{\bm{w}}\bm{f}(\bm{z}(t),\bm{w})\big)^{\mathsf T}\bm{a}(t)\,\mathrm{d}t. \label{align:ch18-参数梯度}
 \end{align}
@@ -70,9 +74,9 @@
 \end{align*}
 其中 $n=N-1$ 时乘积为空，约定为 $\bm{I}$。又
 \begin{align*}
-\bm{a}^{(n+1)}=(\bm{I}+h\bm{A}_{n+1})^{\mathsf T}\cdots(\bm{I}+h\bm{A}_{N-1})^{\mathsf T}\bm{a}^{(N)}.
+\bm{a}^{(n+1)}=(\bm{I}+h\bm{A}_{n+1})^{\mathsf T}\cdots(\bm{I}+h\bm{A}_{N-1})^{\mathsf T}\bm{a}^{(N)},
 \end{align*}
-两式内积给出
+其中 $n=N-1$ 时乘积同样约定为空乘积 $\bm{I}$。两式内积给出
 \begin{align*}
 \nabla_{\bm{w}}L=\Big(\frac{\partial\bm{z}^{(N)}}{\partial\bm{w}}\Big)^{\mathsf T}\bm{a}^{(N)}
 =h\sum_{n=0}^{N-1}\big(D_{\bm{w}}\bm{f}(\bm{z}^{(n)},\bm{w})\big)^{\mathsf T}\bm{a}^{(n+1)},
@@ -81,7 +85,7 @@
 \end{proof}
 
 \begin{remark}
-原书\eqref{align:ch18-参数梯度}印作 $-\int_{0}^{T}\bm{a}^{\mathsf T}\nabla_{\bm{w}}\bm{f}\,\mathrm{d}t$。由 $\bm{a}(T)=\nabla L$ 与链式法则，正向积分的符号为正；该负号对应 Chen et al. (2018) 中从 $T$ 到 $0$ 的反向积分 $-\int_{T}^{0}$。
+式\eqref{align:ch18-参数梯度}是参数共享下的梯度公式：同一参数 $\bm{w}$ 在整个网络中共享，各层贡献的求和变为对 $t$ 的积分（\cref{exercise:ch09-07}）。$\nabla_{\bm{z}}\bm{f}$ 与 $\nabla_{\bm{w}}\bm{f}$ 可以用自动微分求值；若 $\bm{f}$ 还显式依赖于 $t$，即 $\bm{f}(\bm{z}(t),t,\bm{w})$，伴随方程与参数梯度公式的形式不变。
 \end{remark}
 
 \begin{definition}[伴随灵敏度方法]\label{definition:ch18-伴随灵敏度方法}
@@ -93,15 +97,16 @@
 \end{definition}
 
 \begin{remark}
-伴随方法不需要存储前向传播的中间轨迹：反向求解时同时积分\eqref{align:ch18-神经ode}与\eqref{align:ch18-伴随方程}即可重建所需的 $\bm{z}(t)$。若 $L$ 依赖于 $\bm{z}(t)$ 的多个时刻，则需对每一对相邻输出分段反向求解。训练阶段可用高精度求解器，推理阶段可用较低精度以减少函数求值次数。$\nabla_{\bm{z}}\bm{f}$ 与 $\nabla_{\bm{w}}\bm{f}$ 可用自动微分求值；若 $\bm{f}$ 还显式依赖于 $t$，即 $\bm{f}(\bm{z}(t),t,\bm{w})$，伴随方程与参数梯度公式形式不变。
+伴随灵敏度方法不需要存储前向传播的中间轨迹：反向求解时同时积分\eqref{align:ch18-神经ode}与\eqref{align:ch18-伴随方程}即可重建所需的 $\bm{z}(t)$，因此内存成本与前向轨迹的长度无关。与传统分层网络相比，神经 ODE 还可以自然地处理观测发生在任意时刻的连续时间数据。若 $L$ 依赖于 $\bm{z}(t)$ 的多个时刻，而不只是输出 $\bm{z}(T)$，则需对每一对相邻输出分段反向求解，使一个解可以分解为多个连续段以访问中间状态（Chen et al., 2018）。训练阶段可以使用高精度求解器；推理阶段，特别是在计算资源有限时，可以采用较低精度以减少函数求值次数。
 \end{remark}
 
 \subsection{神经ODE流}\label{subsection:ch18-神经ode流}
 
-用神经 ODE 定义从输入 $\bm{z}(0)$ 到输出 $\bm{z}(T)$ 的变换：
+用神经 ODE 可以定义从输入 $\bm{z}(0)$ 到输出 $\bm{z}(T)$ 的变换，这给出构造易处理标准化流的另一种方法：
 \begin{align}
 \frac{\mathrm{d}\bm{z}(t)}{\mathrm{d}t}=\bm{f}\big(\bm{z}(t),\bm{w}\big). \label{align:ch18-流ode}
 \end{align}
+给定输入向量上的基础分布 $p_0$，神经 ODE 随时间向前传播，得到每个 $t$ 的分布 $p_t$，从而得到输出向量的分布 $p_T$。密度随时间的演化由下面的微分方程给出。
 
 \begin{proposition}[连续流的瞬时变量替换]\label{proposition:ch18-密度演化}
 设 $\bm{f}$ 为 $C^{1}$，$p_0$ 为 $\mathbb{R}^{D}$ 上的 $C^{1}$ 概率密度，$\bm{z}(t)$ 为\eqref{align:ch18-流ode}从 $\bm{z}(0)\sim p_0$ 出发的解，$p_t$ 为 $\bm{z}(t)$ 的密度。则沿解
@@ -126,7 +131,7 @@ p_{t+\delta}\big(\bm{z}(t+\delta)\big)\big\lvert\det\big(\bm{I}+\delta\bm{A}(t)+
 \end{proof}
 
 \begin{remark}
-原书把\eqref{align:ch18-密度演化}作为 Chen et al. (2018) 的结论引用，正文未给出证明；\cref{exercise:ch18-08}要求证明其一维情形\eqref{align:ch18-习题08-一维}。
+式\eqref{align:ch18-密度演化}是 Chen et al. (2018) 的连续密度变换公式；其一维情形\eqref{align:ch18-习题08-一维}的直接推导见\cref{exercise:ch18-08}。该微分方程可以用标准 ODE 求解器数值求解。
 \end{remark}
 
 \begin{corollary}[密度的积分形式]\label{corollary:ch18-密度积分}
@@ -144,10 +149,10 @@ p_{t+\delta}\big(\bm{z}(t+\delta)\big)\big\lvert\det\big(\bm{I}+\delta\bm{A}(t)+
 \end{definition}
 
 \begin{remark}
-与离散标准化流的区别在于：变换由 ODE 的解给出而非有限个映射的复合，密度由 Jacobian 的迹的积分给出而非行列式的乘积。$T=0$ 时 $p_T=p_0$。从 $p_0$ 采样并经\eqref{align:ch18-流ode}传播即得 $p_T$ 的样本；训练可用\cref{definition:ch18-伴随灵敏度方法}。
+与离散标准化流的区别在于：变换由 ODE 的解给出，而不是有限个映射的复合；密度由 Jacobian 的迹的积分给出，而不是行列式的乘积。$T=0$ 时 $p_T=p_0$。从 $p_0$ 采样并经\eqref{align:ch18-流ode}传播即得 $p_T$ 的样本；训练可用伴随灵敏度方法（\cref{definition:ch18-伴随灵敏度方法}），它是反向传播的连续时间类比。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{ch18-fig505-cnf.png}
   \caption{连续标准化流：$t=0$ 时刻的简单 Gauss 分布经连续转换变成 $t=T$ 时刻的多峰分布，流线分开时密度降低、靠拢时密度增加。}
@@ -155,7 +160,7 @@ p_{t+\delta}\big(\bm{z}(t+\delta)\big)\big\lvert\det\big(\bm{I}+\delta\bm{A}(t)+
 \end{figure}
 
 \begin{remark}
-原书给出的运算量估计为：一般 $D\times D$ 矩阵的行列式为 $\mathcal{O}(D^{3})$、迹为 $\mathcal{O}(D)$；下三角矩阵的行列式（对角元之积）为 $\mathcal{O}(D)$；计算 Jacobian 各元素需 $\mathcal{O}(D)$ 次前向传播，故迹或下三角行列式总计 $\mathcal{O}(D^{2})$。这些估计依赖具体实现，不是关于\eqref{align:ch18-密度演化}的数学命题。原书“如果行列式是下三角的”应为“如果矩阵是下三角的”。
+计算量比较：一般 $D\times D$ 矩阵的行列式需要 $\mathcal{O}(D^{3})$ 次运算，迹需要 $\mathcal{O}(D)$ 次运算。若矩阵为下三角，行列式等于对角元之积，也只需 $\mathcal{O}(D)$ 次运算。计算 Jacobian 的每一列需要一次单独的前向传播，共需 $\mathcal{O}(D)$ 次前向传播；因此计算迹或下三角矩阵的行列式总共约需 $\mathcal{O}(D^{2})$ 次运算。Hutchinson 迹估计器\eqref{align:ch18-迹估计}把迹的计算成本降低到 $\mathcal{O}(D)$。
 \end{remark}
 
 \begin{definition}[Hutchinson 迹估计器]\label{definition:ch18-hutchinson迹估计器}
@@ -165,6 +170,10 @@ p_{t+\delta}\big(\bm{z}(t+\delta)\big)\big\lvert\det\big(\bm{I}+\delta\bm{A}(t)+
 \end{align}
 为 $\bm{A}$ 的\textbf{Hutchinson 迹估计器}（Hutchinson trace estimator）。
 \end{definition}
+
+\begin{remark}
+例如取 $\bm{\varepsilon}\sim\mathcal{N}(\bm{0},\bm{I}_D)$，它满足零均值与单位协方差。对固定的 $\bm{\varepsilon}$，矩阵-向量乘积 $\bm{A}\bm{\varepsilon}$ 可用反向自动微分在单次传递中高效计算，这是该估计器实用的原因（Grathwohl et al., 2018）。
+\end{remark}
 
 \begin{proposition}[迹估计器的无偏性]\label{proposition:ch18-hutchinson无偏}
 设 $\bm{A}\in\mathbb{R}^{D\times D}$，$\bm{\varepsilon}$ 为 $\mathbb{R}^{D}$ 值随机向量，$\mathbb{E}\bm{\varepsilon}=\bm{0}$、$\mathbb{E}[\bm{\varepsilon}\bm{\varepsilon}^{\mathsf T}]=\bm{I}_D$ 且 $\mathbb{E}\lVert\bm{\varepsilon}\rVert^{2}<\infty$。则
@@ -189,11 +198,9 @@ p_{t+\delta}\big(\bm{z}(t+\delta)\big)\big\lvert\det\big(\bm{I}+\delta\bm{A}(t)+
 \end{proof}
 
 \begin{remark}
-实践中取 $M=1$，并对每个新数据点刷新样本；估计有噪声但无偏。原书未讨论其方差。
+实际中取 $M=1$，并对每个新数据点刷新样本。这样得到的估计有噪声，但它是随机梯度下降过程的一部分，噪声影响有限；关键在于估计是无偏的，即 $\mathbb{E}[\widehat{\operatorname{tr}}_{M}(\bm{A})]=\operatorname{tr}(\bm{A})$。
 \end{remark}
 
-\begin{remark}
-原书末段指出，流匹配（flow matching）可提高连续标准化流的训练效率，避免在积分器中进行反向传播（Lipman et al., 2022）；其构造见\cref{chapter:ch20-扩散模型}。
-\end{remark}
+流匹配（flow matching）技术（Lipman et al., 2022；见\cref{chapter:ch20-扩散模型}）可以显著提高连续标准化流的训练效率。它使标准化流与扩散模型更为接近，避免在积分器内部进行反向传播，大幅减少内存需求，并实现更快的推理与更稳定的训练。
 
 \end{document}

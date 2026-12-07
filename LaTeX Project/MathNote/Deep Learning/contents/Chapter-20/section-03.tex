@@ -18,10 +18,10 @@
 \end{definition}
 
 \begin{remark}
-梯度针对数据向量 $\bm{x}$ 计算，不针对参数向量。$\bm{s}(\bm{x})$ 是与 $\bm{x}$ 同维的向量场；若 $\bm{x}$ 是图像，$\bm{s}(\bm{x})$ 也可视为同尺寸的图像。
+梯度针对数据向量 $\bm{x}$ 计算，不针对参数向量。$\bm{s}(\bm{x})$ 是与 $\bm{x}$ 同维的向量场，其每个元素 $s_i(\bm{x})=\partial\ln p(\bm{x})/\partial x_i$ 与 $\bm{x}$ 的相应元素 $x_i$ 相关联；若 $\bm{x}$ 是图像，$\bm{s}(\bm{x})$ 也可视为同尺寸的图像，其中对应的像素是图像的得分。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.42\textwidth]{ch20-fig20-5-score-field.png}
   \caption{得分场：Gauss 混合分布的密度（热图）与得分函数 $\bm{s}(\bm{x})=\nabla_{\bm{x}}\ln p(\bm{x})$（箭头）。}
@@ -42,6 +42,10 @@ q(\bm{x})=Kp(\bm{x}),\qquad \bm{x}\in U.
 若 $U$ 不连通，$q/p$ 可在不同连通分支上取不同常数，结论不成立。
 \end{remark}
 
+\begin{remark}
+由\cref{proposition:ch20-得分相等}，得分函数确定密度至多相差一个常数因子，归一化常数不必知道。因此，只要能学习到得分函数的模型 $\bm{s}(\bm{x},\bm{w})$，就能重建原始数据分布，所得结果与真实分布最多相差一个常数倍数。
+\end{remark}
+
 \subsection{得分损失函数}\label{subsection:ch20-得分损失}
 
 \begin{definition}[得分匹配目标]\label{definition:ch20-得分匹配}
@@ -55,10 +59,12 @@ J(\bm{w})
 \end{definition}
 
 \begin{remark}
-得分函数不要求 $p$ 已归一化：归一化常数被梯度算子消去。表示 $\bm{s}(\bm{x},\bm{w})$ 有两种方式：用输入、输出均为 $D$ 维的网络直接表示；或用单输出网络 $\phi(\bm{x},\bm{w})$ 并取 $\nabla_{\bm{x}}\phi$。后者需要额外反向传播，计算成本更高（\cref{exercise:ch20-14}、\cref{exercise:ch20-15}）。
+得分函数不要求 $p$ 已归一化：归一化常数被梯度算子消去（\cref{subsection:ch14-基于能量的模型}），因此模型选择有相当大的灵活性。得分函数是标量函数（对数密度）的梯度，这是一类受限的函数（\cref{exercise:ch20-14}）。表示 $\bm{s}(\bm{x},\bm{w})$ 有两种方式：用输入、输出均为 $D$ 维的网络直接表示；或用单输出网络 $\phi(\bm{x},\bm{w})$ 并取 $\nabla_{\bm{x}}\phi$。后者需要额外的反向传播，计算成本更高，大多数应用采用第一种表示（\cref{exercise:ch20-15}）。
 \end{remark}
 
 \subsection{修改得分损失}\label{subsection:ch20-修改得分损失}
+
+式\eqref{align:ch20-得分损失}不能直接最小化，因为真实数据得分 $\nabla_{\bm{x}}\ln p(\bm{x})$ 未知。已知的只是一个有限数据集 $\mathcal{D}=\{\bm{x}_1,\cdots,\bm{x}_N\}$，由它可以构造经验分布。
 
 \begin{definition}[经验分布]\label{definition:ch20-经验分布}
 设 $N\in\mathbb{N}$，$N\geqslant1$，$\bm{x}_1,\cdots,\bm{x}_N\in\mathbb{R}^{D}$。称测度
@@ -70,12 +76,12 @@ p_{\mathcal{D}}:=\frac{1}{N}\sum_{n=1}^{N}\delta_{\bm{x}_n}
 \end{definition}
 
 \begin{remark}
-$\delta(\bm{x})$ 不是普通函数；\eqref{align:ch20-delta零}与\eqref{align:ch20-delta归一}应理解为测度等式：
+$\delta(\bm{x})$ 不是普通函数，而是在 $\bm{x}=\bm{0}$ 处集中的 Dirac 测度，可形象地理解为无限高的“尖峰”；式\eqref{align:ch20-delta零}与式\eqref{align:ch20-delta归一}应理解为测度等式：
 \begin{align}
 \delta(\bm{x})&=0,\quad\bm{x}\neq\bm{0},\label{align:ch20-delta零}\\
 \int\delta(\bm{x})\,\mathrm{d}\bm{x}&=1.\label{align:ch20-delta归一}
 \end{align}
-\eqref{align:ch20-经验分布}作为密度不可微，故其得分不存在。
+由于按式\eqref{align:ch20-经验分布}定义的经验分布不是 $\bm{x}$ 的可微函数，无法计算它的得分。解决方法是通过噪声模型把数据点“抹平”，给出密度的光滑、可微表示，即 Parzen 估计器（核密度估计器）（\cref{subsection:ch03-核密度}）。
 \end{remark}
 
 \begin{definition}[噪声核]\label{definition:ch20-噪声核}
@@ -106,6 +112,8 @@ J_{\sigma}(\bm{w})
 为\textbf{平滑得分匹配目标}。
 \end{definition}
 
+关键结果（Vincent, 2011）：将式\eqref{align:ch20-Parzen}代入式\eqref{align:ch20-平滑损失}，可将该损失重写为如下等价形式（\cref{exercise:ch20-17}）。
+
 \begin{proposition}[Parzen 得分匹配的等价形式]\label{proposition:ch20-等价损失}
 设 $q_{\sigma}(\bm{z})>0$，$q(\bm{z}\mid\bm{x},\sigma)>0$，且下列积分存在、可在积分号下求导。则
 \begin{align}
@@ -116,7 +124,7 @@ J_{\sigma}(\bm{w})
 其中 $\mathrm{const}$ 与 $\bm{w}$ 无关。
 \end{proposition}
 \begin{proof}
-展开\eqref{align:ch20-平滑损失}的平方项：
+展开式\eqref{align:ch20-平滑损失}的平方项：
 \begin{align*}
 J_{\sigma}(\bm{w})
 =\frac{1}{2}\int\|\bm{s}\|^{2}q_{\sigma}\,\mathrm{d}\bm{z}
@@ -147,7 +155,7 @@ J_{\sigma}(\bm{w})
 \end{proof}
 
 \begin{proposition}[经验形式]\label{proposition:ch20-经验损失}
-用经验分布 $p_{\mathcal{D}}$ 代替 $p(\bm{x})$，\eqref{align:ch20-等价损失}变为
+用经验分布 $p_{\mathcal{D}}$ 代替 $p(\bm{x})$，式\eqref{align:ch20-等价损失}变为
 \begin{align}
 J_{\sigma}(\bm{w})
 =\frac{1}{2N}\sum_{n=1}^{N}\int\bigl\|\bm{s}(\bm{z},\bm{w})-\nabla_{\bm{z}}\ln q(\bm{z}\mid\bm{x}_n,\sigma)\bigr\|^{2}q(\bm{z}\mid\bm{x}_n,\sigma)\,\mathrm{d}\bm{z}+\mathrm{const}.
@@ -155,7 +163,7 @@ J_{\sigma}(\bm{w})
 \end{align}
 \end{proposition}
 \begin{proof}
-由\eqref{align:ch20-经验分布}，对任意可积函数 $h(\bm{x})$，
+由式\eqref{align:ch20-经验分布}，对任意可积函数 $h(\bm{x})$，
 \begin{align*}
 \int h(\bm{x})\,p_{\mathcal{D}}(\mathrm{d}\bm{x})=\frac{1}{N}\sum_{n=1}^{N}h(\bm{x}_n).
 \end{align*}
@@ -181,7 +189,7 @@ Gauss 密度的对数为
 \end{proof}
 
 \begin{remark}
-原书在\eqref{align:ch20-核得分}后写 $\bm{\varepsilon}=\bm{z}-\bm{x}\sim\mathcal{N}(\bm{0},\bm{I})$；但 $\bm{z}-\bm{x}$ 的协方差为 $\sigma^{2}\bm{I}$，应为 $\bm{\varepsilon}=(\bm{z}-\bm{x})/\sigma$。
+这里 $\bm{\varepsilon}=(\bm{z}-\bm{x})/\sigma$ 服从 $\mathcal{N}(\bm{0},\bm{I})$；$\bm{z}-\bm{x}$ 的协方差为 $\sigma^{2}\bm{I}$，不能直接记为标准 Gauss 向量。式\eqref{align:ch20-核得分}用 $\bm{\varepsilon}$ 表示时系数为 $-1/\sigma$。
 \end{remark}
 
 \begin{proposition}[扩散核的得分]\label{proposition:ch20-扩散得分}
@@ -201,6 +209,8 @@ Gauss 密度的对数为
 对 $\ln q(\bm{z}_t\mid\bm{x})=-\|\bm{z}_t-\sqrt{\alpha_t}\bm{x}\|^{2}/[2(1-\alpha_t)]+\mathrm{const}$ 关于 $\bm{z}_t$ 求梯度，得第一等式；代入 $\bm{\varepsilon}_t$ 得第二等式。
 \end{proof}
 
+由此可见，损失函数式\eqref{align:ch20-等价损失}衡量神经网络预测与噪声 $\bm{\varepsilon}_t$ 之间的差异：得分函数 $\bm{s}$ 扮演噪声预测网络 $\bm{g}$ 的角色，只差常数缩放 $-1/\sqrt{1-\alpha_t}$（Song and Ermon, 2019）。
+
 \begin{proposition}[得分匹配与噪声预测]\label{proposition:ch20-得分噪声}
 固定 $t\in\{1,\cdots,T\}$，设 $q(\bm{z}_t\mid\bm{x})$ 为扩散核，$\bm{\varepsilon}_t=(\bm{z}_t-\sqrt{\alpha_t}\bm{x})/\sqrt{1-\alpha_t}$，并设
 \begin{align*}
@@ -211,7 +221,7 @@ Gauss 密度的对数为
 \bigl\|\bm{s}(\bm{z}_t,\bm{w})-\nabla\ln q(\bm{z}_t\mid\bm{x})\bigr\|^{2}
 =\frac{1}{1-\alpha_t}\bigl\|\bm{g}(\bm{z}_t,\bm{w},t)-\bm{\varepsilon}_t\bigr\|^{2}.
 \end{align*}
-因此\eqref{align:ch20-等价损失}与\eqref{align:ch20-KL噪声}的极小点相同；目标值相差因子 $(1-\beta_t)/\beta_t$。
+因此式\eqref{align:ch20-等价损失}与式\eqref{align:ch20-KL噪声}的极小点相同；目标值相差与 $\bm{w}$ 无关的因子。
 \end{proposition}
 \begin{proof}
 由\eqref{align:ch20-扩散得分}，
@@ -225,11 +235,11 @@ Gauss 密度的对数为
 \end{proof}
 
 \begin{remark}
-原书称二者“拥有相同的最小值”；严格地说，目标值相差因子 $(1-\beta_t)/\beta_t$，相同的是极小点。
+两个目标相差与 $\bm{w}$ 无关的因子，故极小点相同，但目标值不同；它们衡量的都是 $\bm{g}$ 与 $\bm{\varepsilon}_t$ 之间的平方误差。
 \end{remark}
 
 \begin{definition}[去噪得分匹配]\label{definition:ch20-去噪得分匹配}
-设 $\sigma>0$，$q_{\sigma}$ 为 Parzen 估计器。以\eqref{align:ch20-等价损失}为目标训练得分网络 $\bm{s}(\bm{z},\bm{w})$ 的过程称为\textbf{去噪得分匹配}（denoising score matching）。
+设 $\sigma>0$，$q_{\sigma}$ 为 Parzen 估计器。以式\eqref{align:ch20-等价损失}为目标训练得分网络 $\bm{s}(\bm{z},\bm{w})$ 的过程称为\textbf{去噪得分匹配}（denoising score matching）。
 \end{definition}
 
 \begin{remark}
@@ -246,10 +256,10 @@ Gauss 密度的对数为
 \end{definition}
 
 \begin{remark}
-取 $\bm{s}=\nabla\ln p$ 时，\eqref{align:ch20-langevin}即\cref{definition:ch14-朗之万动力学}中的更新；其收敛条件与不变分布见\cref{section:ch14-langevin采样}。
+朗之万动力学以得分函数为基础，无须依赖归一化的概率分布，因此适用于基于得分的模型（\cref{subsection:ch14-基于能量的模型}、\cref{subsection:ch14-langevin动力学}）。取 $\bm{s}=\nabla\ln p$ 时，\eqref{align:ch20-langevin}即\cref{definition:ch14-朗之万动力学}中的更新；其收敛条件与不变分布见\cref{section:ch14-langevin采样}。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.38\textwidth]{ch20-fig20-6-langevin.png}
   \caption{朗之万动力学的采样轨迹：三条轨迹均从图中心出发。}
@@ -259,8 +269,10 @@ Gauss 密度的对数为
 \subsection{噪声方差}\label{subsection:ch20-噪声方差}
 
 \begin{remark}
-朗之万采样有三个问题：(i) 若 $p$ 的支撑位于低于 $D$ 维的流形上，则流形外 $p=0$，$\ln p$ 与得分函数无定义；(ii) \eqref{align:ch20-得分损失}按 $p$ 加权，低密度区域的得分估计不准确；(iii) 若 $p$ 是相互分离的混合分布，朗之万链可能不以正确比例访问各分量（\cref{exercise:ch20-18}）。
+朗之万采样有三个问题：(i) 若 $p$ 的支撑位于低于 $D$ 维的流形上，则流形外 $p=0$，$\ln p$ 与得分函数无定义；(ii) \eqref{align:ch20-得分损失}按 $p$ 加权，低密度区域的得分估计不准确，不准确的得分会导致朗之万轨迹不佳；(iii) 若 $p$ 是相互分离的混合分布，朗之万链可能不以正确比例访问各分量（\cref{exercise:ch20-18}）。
 \end{remark}
+
+上述三个问题都可以通过取核函数\eqref{align:ch20-Gauss核}中噪声方差 $\sigma^{2}$ 的足够大值来解决，因为这会使数据分布平滑。然而，过大的方差会使原始分布显著失真，导致得分函数建模失准。折中方案是引入方差序列 $\sigma_1^{2}<\sigma_2^{2}<\cdots<\sigma_L^{2}$（Song and Ermon, 2019），其中 $\sigma_1^{2}$ 足够小以准确表示数据分布，$\sigma_L^{2}$ 足够大以避免上述问题。然后修改得分网络，使其以方差为额外输入 $\bm{s}(\bm{x},\bm{w},\sigma^{2})$，并用加权和形式的损失训练，其中每一项表示网络与相应扰动数据集之间的误差。这一训练过程精确对应于训练层次化去噪网络的机制（\cref{subsection:ch20-训练解码器}）。
 
 \begin{definition}[噪声方差序列]\label{definition:ch20-噪声方差序列}
 设 $L\in\mathbb{N}$，$L\geqslant1$，$0<\sigma_1^{2}<\sigma_2^{2}<\cdots<\sigma_L^{2}$。称 $(\sigma_1^{2},\cdots,\sigma_L^{2})$ 为\textbf{噪声方差序列}；称以 $\sigma^{2}$ 为额外输入的得分网络 $\bm{s}(\bm{x},\bm{w},\sigma^{2})$ 为\textbf{退火得分网络}。
@@ -285,6 +297,8 @@ Gauss 密度的对数为
 
 \subsection{随机微分方程}\label{subsection:ch20-随机微分方程}
 
+构建扩散模型的加噪过程时，使用大量步骤（通常为几千步）是有益的。因此需要考虑无穷步数的极限，正如为无限深度的神经网络引入神经微分方程时那样（\cref{subsection:ch18-神经ode}）。在该极限下，每一步的噪声方差 $\beta_t$ 必须随步长变小而同步变小。这引出连续时间下扩散模型的理论框架，即随机微分方程（Stochastic Differential Equation, SDE）（Song et al., 2020）。去噪扩散概率模型与得分匹配模型都可以视为连续时间 SDE 的离散化实现。
+
 \begin{definition}[随机微分方程]\label{definition:ch20-随机微分方程}
 设 $T>0$，$\bm{f}:\mathbb{R}^{D}\times[0,T]\to\mathbb{R}^{D}$，$g:[0,T]\to\mathbb{R}$，$\bm{w}(t)$ 为标准 Wiener 过程。若 $\bm{f},g$ 满足保证强解存在唯一的 Lipschitz 与线性增长条件，则方程
 \begin{align}
@@ -295,7 +309,7 @@ Gauss 密度的对数为
 \end{definition}
 
 \begin{remark}
-漂移项是确定性的，扩散项是随机的。前向加噪过程\eqref{align:ch20-递推}取连续时间极限可得形如\eqref{align:ch20-SDE}的方程（\cref{exercise:ch20-19}）。数值求解时对时间离散化，最简单的格式是 Euler--Maruyama 格式。
+漂移项是确定性的，类似于常微分方程；扩散项是随机的。参数 $t$ 常称为“时间”，类比于物理系统中的时间。前向加噪过程\eqref{align:ch20-递推}取连续时间极限可得形如\eqref{align:ch20-SDE}的方程（\cref{exercise:ch20-19}）。数值求解时对时间离散化：最简单的方法是使用固定且等间距的时间步，即 Euler--Maruyama 格式；对反向 SDE，可以先恢复朗之万方程的一种形式（\cref{subsection:ch14-langevin动力学}），再采用使用更灵活离散化的求解器（Kloeden and Platen, 2013）。
 \end{remark}
 
 \begin{proposition}[逆向 SDE]\label{proposition:ch20-逆SDE}
@@ -324,7 +338,7 @@ Gauss 密度的对数为
 \end{proof}
 
 \begin{remark}
-\eqref{align:ch20-ODE}允许使用自适应步长求解器，并可借助变量替换公式精确计算对数似然（\cref{chapter:ch18-标准化流}）。
+\eqref{align:ch20-ODE}允许使用高效的自适应步长求解器，以最少的函数求值次数达到给定精度；它还把概率扩散模型与标准化流模型联系起来，后者可用变量替换公式精确计算对数似然（\cref{chapter:ch18-标准化流}）。
 \end{remark}
 
 \end{document}

@@ -7,7 +7,13 @@
 % 附录章使用 chapter 计数器；本行让附录内的章标签按 appendix 类型显示为「附录 X」。
 \crefalias{chapter}{appendix}
 
-\chapter{Lagrange 乘子}\label{chapter:appC-Lagrange乘子}
+\chapter{拉格朗日乘子}\label{chapter:appC-Lagrange乘子}
+
+拉格朗日乘子（Lagrange multiplier，也称未定乘子）用于在一个或多个约束条件下，求多变量函数的驻点。
+
+设 $f,g:\mathbb{R}^{2}\to\mathbb{R}$ 为 $C^{1}$ 函数。考虑在约束 $g(x_1,x_2)=0$ 下求 $f(x_1,x_2)$ 最大值的问题。一种直接的方法是消元：由约束方程解出 $x_2=h(x_1)$，代入 $f$ 得到只依赖于 $x_1$ 的函数 $f(x_1,h(x_1))$，再用一元微分方法求其驻点 $x_1^{*}$，相应的 $x_2^{*}=h(x_1^{*})$。这一方法有两个困难：约束方程的显式解析解 $h$ 可能很难求得，甚至不存在；并且它区别对待 $x_1$ 与 $x_2$，破坏了变量之间的自然对称性。
+
+另一种更优雅且通常更简单的方法是引入参数 $\lambda$，称为拉格朗日乘子。以下从几何角度说明这一方法。
 
 \begin{definition}[等式约束与不等式约束]\label{definition:appC-约束}
 设 $D\geqslant1$，$\Omega\subseteq\mathbb{R}^{D}$ 为非空开集，$g:\Omega\to\mathbb{R}$ 为 $C^{1}$ 函数。方程
@@ -18,9 +24,14 @@ g(\bm x)=0
 在 $\Omega$ 中的解集 $C_{=}:=\{\bm x\in\Omega:g(\bm x)=0\}$ 称为 $g$ 定义的\textbf{等式约束}（equality constraint），集合 $C_{\geqslant}:=\{\bm x\in\Omega:g(\bm x)\geqslant0\}$ 称为 $g$ 定义的\textbf{不等式约束}（inequality constraint）。非空时二者统称\textbf{约束集}（以下用 $C$ 表示所讨论的约束集），其元素称\textbf{可行点}；$C=\varnothing$ 时称约束\textbf{不可行}。对 $C^{1}$ 函数 $\phi$，记 $\nabla\phi:=(\partial\phi/\partial x_1,\cdots,\partial\phi/\partial x_D)^{\mathsf T}$。
 \end{definition}
 
-\begin{remark}[消元法]\label{remark:appC-消元}
-原书先叙述直接消元法：由 $g(x_1,x_2)=0$ 解出 $x_2=h(x_1)$，代入 $f$ 得一元函数 $f(x_1,h(x_1))$，再求其驻点。该方法的困难在于显式解 $h$ 可能不存在，且它区别对待 $x_1$ 与 $x_2$。
-\end{remark}
+考虑具有 $x_1,\cdots,x_D$ 分量的 $D$ 维变量 $\bm x$。约束方程 $g(\bm x)=0$ 表示 $\bm x$ 空间中的一个 $D-1$ 维曲面，\cref{figure:appC-几何}给出图示。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{appC-figC1-lagrange-geometry.png}
+  \caption{在约束 $g(\bm x)=0$ 下最大化 $f(\bm x)$：$\bm x$ 为 $D$ 维时约束是 $\bm x$ 空间中的 $(D-1)$ 维曲面，问题化为求 $L(\bm x,\lambda)=f(\bm x)+\lambda g(\bm x)$ 的驻点。}
+  \label{figure:appC-几何}
+\end{figure}
 
 \begin{definition}[切向量]\label{definition:appC-切向量}
 设 $g:\Omega\to\mathbb{R}$ 为 $C^{1}$，$C=\{\bm x\in\Omega:g(\bm x)=0\}$，$\bm x^{*}\in C$。若存在 $\delta>0$ 与 $C^{1}$ 曲线 $\bm\gamma:(-\delta,\delta)\to C$ 使 $\bm\gamma(0)=\bm x^{*}$，则称 $\bm v:=\bm\gamma'(0)\in\mathbb{R}^{D}$ 为 $C$ 在 $\bm x^{*}$ 处的\textbf{切向量}，全体切向量记作 $T_{\bm x^{*}}C$。
@@ -41,14 +52,16 @@ g(\bm x)=0
 取 $\bm\gamma:(-\delta,\delta)\to C$ 使 $\bm\gamma(0)=\bm x^{*}$、$\bm\gamma'(0)=\bm v$。由 $g(\bm\gamma(t))=0$ 对一切 $t$ 成立，求导并用链式法则得 $\nabla g(\bm\gamma(t))^{\mathsf T}\bm\gamma'(t)=0$；令 $t=0$ 即得\eqref{align:appC-梯度正交}。
 \end{proof}
 
-\begin{remark}\label{remark:appC-泰勒}
-原书用一阶展开说明同一事实：对 $\bm x\in C$ 与使 $\bm x+\bm\epsilon\in C$ 的 $\bm\epsilon$，
+\begin{remark}[一阶展开与法向量]\label{remark:appC-泰勒}
+同一事实可以用一阶展开说明：对约束曲面上的点 $\bm x$ 与使 $\bm x+\bm\epsilon$ 仍在曲面上的 $\bm\epsilon$，
 \begin{align}
 g(\bm x+\bm\epsilon)=g(\bm x)+\bm\epsilon^{\mathsf T}\nabla g(\bm x)+O(\lVert\bm\epsilon\rVert^{2}),
 \label{align:appC-泰勒}
 \end{align}
-故 $\bm\epsilon^{\mathsf T}\nabla g(\bm x)=O(\lVert\bm\epsilon\rVert^{2})$；除以 $\lVert\bm\epsilon\rVert$ 并令 $\bm\epsilon\to\bm 0$，得 $\nabla g(\bm x)$ 与一切切方向正交。当 $\nabla g(\bm x^{*})\neq\bm 0$ 时，由隐函数定理，$C$ 在 $\bm x^{*}$ 附近是 $D-1$ 维 $C^{1}$ 曲面（原书所称的 $(D-1)$ 维曲面）。
+故 $\bm\epsilon^{\mathsf T}\nabla g(\bm x)=O(\lVert\bm\epsilon\rVert^{2})$；除以 $\lVert\bm\epsilon\rVert$ 并令 $\bm\epsilon\to\bm 0$，得 $\nabla g(\bm x)$ 与曲面在 $\bm x$ 处的每个切方向正交，即 $\nabla g(\bm x)$ 是曲面在 $\bm x$ 处的法向量。当 $\nabla g(\bm x^{*})\neq\bm 0$ 时，由隐函数定理，$C$ 在 $\bm x^{*}$ 附近是 $D-1$ 维 $C^{1}$ 曲面。
 \end{remark}
+
+在约束曲面上使 $f$ 取最大值的点 $\bm x^{*}$ 处，$\nabla f(\bm x^{*})$ 也与曲面垂直：否则可以沿曲面移动一小段距离使 $f$ 的值增大。因此 $\nabla f(\bm x^{*})$ 与 $\nabla g(\bm x^{*})$ 平行或反平行，即存在参数 $\lambda$ 使 $\nabla f(\bm x^{*})+\lambda\nabla g(\bm x^{*})=\bm 0$。\cref{proposition:appC-必要条件}给出这一事实的严格陈述。
 
 \begin{proposition}[约束极值的一阶必要条件]\label{proposition:appC-必要条件}
 设 $f,g:\Omega\to\mathbb{R}$ 为 $C^{1}$，$C=\{\bm x\in\Omega:g(\bm x)=0\}$，$\bm x^{*}\in C$ 为 $f$ 在 $C$ 上的局部极大点或局部极小点，且 $\nabla g(\bm x^{*})\neq\bm 0$。则存在 $\lambda\in\mathbb{R}$ 使
@@ -61,9 +74,11 @@ g(\bm x+\bm\epsilon)=g(\bm x)+\bm\epsilon^{\mathsf T}\nabla g(\bm x)+O(\lVert\bm
 设 $\bm x^{*}$ 为局部极大点。对 $\bm v\in T_{\bm x^{*}}C$，取 $\bm\gamma$ 使 $\bm\gamma(0)=\bm x^{*}$、$\bm\gamma'(0)=\bm v$，并令 $\varphi(t):=f(\bm\gamma(t))$。$\varphi$ 在 $0$ 处取局部极大值，故 $\varphi'(0)=\nabla f(\bm x^{*})^{\mathsf T}\bm v=0$，即 $\nabla f(\bm x^{*})$ 与 $T_{\bm x^{*}}C$ 正交（局部极小点的情形对 $-f$ 作同样论证）。由\cref{proposition:appC-梯度正交}，$T_{\bm x^{*}}C\subseteq\{\nabla g(\bm x^{*})\}^{\perp}$。反之，由 $\nabla g(\bm x^{*})\neq\bm 0$ 与隐函数定理，$C$ 在 $\bm x^{*}$ 附近是 $D-1$ 维 $C^{1}$ 曲面，每个满足 $\nabla g(\bm x^{*})^{\mathsf T}\bm v=0$ 的 $\bm v$ 都是某条 $C^{1}$ 曲线 $\bm\gamma\subset C$ 的速度，故 $T_{\bm x^{*}}C=\{\nabla g(\bm x^{*})\}^{\perp}$。于是 $\nabla f(\bm x^{*})\in(\{\nabla g(\bm x^{*})\}^{\perp})^{\perp}=\operatorname{span}\{\nabla g(\bm x^{*})\}$，即存在 $\lambda\in\mathbb{R}$ 使\eqref{align:appC-平行条件}成立。
 \end{proof}
 
-\begin{remark}\label{remark:appC-乘子非零}
-原书取 $\lambda\neq0$。若 $\nabla f(\bm x^{*})\neq\bm 0$，则\eqref{align:appC-平行条件}中的 $\lambda\neq0$；若 $\nabla f(\bm x^{*})=\bm 0$，则只能取 $\lambda=0$，此时 $\bm x^{*}$ 也是 $f$ 的无约束驻点。
+\begin{remark}[乘子的取值]\label{remark:appC-乘子非零}
+\eqref{align:appC-平行条件}中的 $\lambda$ 可正可负。若 $\nabla f(\bm x^{*})\neq\bm 0$，则 $\lambda\neq0$；若 $\nabla f(\bm x^{*})=\bm 0$，则只能取 $\lambda=0$，此时 $\bm x^{*}$ 也是 $f$ 的无约束驻点。
 \end{remark}
+
+至此可以引入如下定义的拉格朗日函数。
 
 \begin{definition}[Lagrange 乘子与 Lagrange 函数]\label{definition:appC-拉格朗日乘子}
 设 $f,g:\Omega\to\mathbb{R}$ 为 $C^{1}$，$g$ 定义等式约束 $C$，$\lambda\in\mathbb{R}$。函数
@@ -86,18 +101,11 @@ L(\bm x,\lambda):=f(\bm x)+\lambda g(\bm x),\qquad \bm x\in\Omega,
 \end{proof}
 
 \begin{remark}\label{remark:appC-未定乘子}
-对 $\bm x\in\mathbb{R}^{D}$，方程组 $\nabla_{\bm x}L=\bm 0$、$\partial L/\partial\lambda=0$ 含 $D+1$ 个标量方程，未知量为 $\bm x$ 的 $D$ 个分量与 $\lambda$。若只需求 $\bm x^{*}$，可从驻点方程中消去 $\lambda$，不必求出其值；“未定乘子”之名由此而来。
+为了在约束 $g(\bm x)=0$ 下求 $f$ 的最大值，先写出\eqref{align:appC-拉格朗日函数}，再求 $L(\bm x,\lambda)$ 关于 $\bm x$ 与 $\lambda$ 的驻点。对 $D$ 维向量 $\bm x$，这给出 $D+1$ 个方程，用于确定驻点 $\bm x^{*}$ 与 $\lambda$。若只关心 $\bm x^{*}$，可以从驻点方程中消去 $\lambda$ 而不必求出它的值；“未定乘子”之名由此而来。
 \end{remark}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.42\textwidth]{appC-figC1-lagrange-geometry.png}
-  \caption{在约束 $g(\bm x)=0$ 下最大化 $f(\bm x)$：约束是 $\bm x$ 空间中的 $(D-1)$ 维曲面，问题化为求 $L(\bm x,\lambda)=f(\bm x)+\lambda g(\bm x)$ 的驻点。}
-  \label{figure:appC-几何}
-\end{figure}
-
 \begin{example}[约束驻点的计算]\label{example:appC-例子}
-设 $\Omega=\mathbb{R}^{2}$，$f(\bm x)=1-x_1^{2}-x_2^{2}$，$g(\bm x)=x_1+x_2-1$。Lagrange 函数为
+设 $\Omega=\mathbb{R}^{2}$，$f(\bm x)=1-x_1^{2}-x_2^{2}$，$g(\bm x)=x_1+x_2-1$。对应的 Lagrange 函数为
 \begin{align}
 L(\bm x,\lambda)=1-x_1^{2}-x_2^{2}+\lambda(x_1+x_2-1).
 \label{align:appC-例子拉格朗日}
@@ -120,16 +128,27 @@ f(\bm x)=1-x_1^{2}-(1-x_1)^{2}=2x_1-2x_1^{2}=\frac12-2\Bigl(x_1-\frac12\Bigr)^{2
 等号当且仅当 $x_1=\frac12$，故 $\bm x^{*}$ 是 $f$ 在约束集上的最大值点。
 \end{solution}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.4\textwidth]{appC-figC2-lagrange-example.png}
   \caption{在约束 $g(x_1,x_2)=x_1+x_2-1=0$ 下最大化 $f(x_1,x_2)=1-x_1^{2}-x_2^{2}$：圆为 $f$ 的等值线，对角线为约束曲线。}
   \label{figure:appC-例子}
 \end{figure}
 
+以上讨论的是形如 $g(\bm x)=0$ 的等式约束。下面考虑形如 $g(\bm x)\geqslant0$ 的不等式约束下最大化 $f(\bm x)$ 的问题，\cref{figure:appC-不等式}给出图示。
+
 \begin{definition}[激活约束与未激活约束]\label{definition:appC-激活}
 设 $D\geqslant1$，$\Omega\subseteq\mathbb{R}^{D}$ 为非空开集，$g:\Omega\to\mathbb{R}$ 连续，$C=\{\bm x\in\Omega:g(\bm x)\geqslant0\}$，$\bm x^{*}\in C$。若 $g(\bm x^{*})=0$，则称该不等式约束在 $\bm x^{*}$ 处\textbf{激活}（active）；若 $g(\bm x^{*})>0$，则称其\textbf{未激活}（inactive）。
 \end{definition}
+
+根据带约束的驻点是否位于 $g(\bm x)>0$ 的区域内，问题有两种可能。若驻点位于 $g(\bm x)>0$ 的内部，则约束未激活，$g$ 不起作用，驻点条件是 $\nabla f(\bm x)=\bm 0$，这对应于取 $\lambda=0$ 的 Lagrange 函数的驻点。若驻点位于边界 $g(\bm x)=0$ 上，则约束激活，对应于 $\lambda\neq0$ 的 Lagrange 函数的驻点。此时乘子的符号是关键：只有当 $\nabla f(\bm x)$ 指向 $g$ 减小的方向（即离开 $g\geqslant0$ 的区域）时，$f$ 才能在 $\bm x$ 处达到最大值，因此当 $\lambda>0$ 时有 $\nabla f(\bm x)=-\lambda\nabla g(\bm x)$。两种情况下都有乘积 $\lambda g(\bm x)=0$。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{appC-figC3-inequality.png}
+  \caption{在不等式约束 $g(\bm x)\geqslant0$ 下最大化 $f(\bm x)$：可行域为 $g\geqslant0$ 一侧，边界为 $g=0$。}
+  \label{figure:appC-不等式}
+\end{figure}
 
 \begin{proposition}[不等式约束的一阶必要条件]\label{proposition:appC-不等式必要条件}
 设 $f,g:\Omega\to\mathbb{R}$ 为 $C^{1}$，$C=\{\bm x\in\Omega:g(\bm x)\geqslant0\}$，$\bm x^{*}\in C$ 为 $f$ 在 $C$ 上的局部极大点。则：
@@ -142,13 +161,6 @@ f(\bm x)=1-x_1^{2}-(1-x_1)^{2}=2x_1-2x_1^{2}=\frac12-2\Bigl(x_1-\frac12\Bigr)^{2
 (i) 由 $g(\bm x^{*})>0$ 与 $g$ 连续，$\bm x^{*}$ 的某邻域含于 $C$，故 $\bm x^{*}$ 也是 $f$ 在 $\Omega$ 上的局部极大点；对每个坐标方向 $e_i$，$t\mapsto f(\bm x^{*}+te_i)$ 在 $0$ 处取局部极值，故 $\partial f/\partial x_i(\bm x^{*})=0$，即 $\nabla f(\bm x^{*})=\bm 0$。
 (ii) 对每个满足 $\nabla g(\bm x^{*})^{\mathsf T}\bm v\geqslant0$ 的 $\bm v$，存在 $C^{1}$ 曲线 $\bm\gamma\subset C$ 使 $\bm\gamma(0)=\bm x^{*}$、$\bm\gamma'(0)=\bm v$：当 $\nabla g(\bm x^{*})^{\mathsf T}\bm v>0$ 时取 $\bm\gamma(t):=\bm x^{*}+t\bm v$（$t\geqslant0$ 足够小）；当 $\nabla g(\bm x^{*})^{\mathsf T}\bm v=0$ 时由隐函数定理取 $C$ 内的切曲线。由 $\bm x^{*}$ 的局部极大性，$\nabla f(\bm x^{*})^{\mathsf T}\bm v\leqslant0$。取 $\bm v=\nabla g(\bm x^{*})$ 得 $\nabla f(\bm x^{*})^{\mathsf T}\nabla g(\bm x^{*})\leqslant0$。若 $\bm v\perp\nabla g(\bm x^{*})$，则 $\bm v$ 与 $-\bm v$ 都满足上述条件，故 $\nabla f(\bm x^{*})^{\mathsf T}\bm v=0$。把 $\nabla f(\bm x^{*})$ 分解为 $\nabla f(\bm x^{*})=a\nabla g(\bm x^{*})+\bm u$，其中 $\bm u\perp\nabla g(\bm x^{*})$；取 $\bm v=\bm u$ 得 $0=\nabla f(\bm x^{*})^{\mathsf T}\bm u=\lVert\bm u\rVert^{2}$，故 $\bm u=\bm 0$ 且 $a\lVert\nabla g(\bm x^{*})\rVert^{2}\leqslant0$，即 $a\leqslant0$。令 $\lambda:=-a\geqslant0$，得 $\nabla f(\bm x^{*})=-\lambda\nabla g(\bm x^{*})$。
 \end{proof}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.42\textwidth]{appC-figC3-inequality.png}
-  \caption{在不等式约束 $g(\bm x)\geqslant0$ 下最大化 $f(\bm x)$：可行域为 $g\geqslant0$ 一侧，边界为 $g=0$。}
-  \label{figure:appC-不等式}
-\end{figure}
 
 \begin{theorem}[Karush--Kuhn--Tucker 条件]\label{theorem:appC-KKT}
 设 $f,g:\Omega\to\mathbb{R}$ 为 $C^{1}$，$C=\{\bm x\in\Omega:g(\bm x)\geqslant0\}$，$\bm x^{*}\in C$ 为 $f$ 在 $C$ 上的局部极大点，且 $\nabla g(\bm x^{*})\neq\bm 0$。则存在 $\lambda\in\mathbb{R}$ 使
@@ -167,9 +179,11 @@ g(\bm x^{*})&\geqslant0,
 若 $g(\bm x^{*})>0$，由\cref{proposition:appC-不等式必要条件}(i) 取 $\lambda=0$，则\eqref{align:appC-不等式约束}由 $\bm x^{*}\in C$ 成立，\eqref{align:appC-乘子非负}、\eqref{align:appC-互补松弛}、\eqref{align:appC-KKT驻点}分别由 $\lambda=0$、$\lambda g(\bm x^{*})=0$、$\nabla f(\bm x^{*})=\bm 0$ 成立。若 $g(\bm x^{*})=0$，由\cref{proposition:appC-不等式必要条件}(ii) 得 $\lambda\geqslant0$ 与\eqref{align:appC-KKT驻点}，而\eqref{align:appC-互补松弛}由 $g(\bm x^{*})=0$ 成立。
 \end{proof}
 
-\begin{remark}\label{remark:appC-KKT充分性}
-原书把上述条件表述为“优化 $L$ 即可求解”；\cref{theorem:appC-KKT}给出的是必要条件。逆命题一般不对：还需凸性（例如 $f$ 凹、$g$ 凹）或二阶条件，以及约束规范 $\nabla g(\bm x^{*})\neq\bm 0$。更详细的讨论见 Nocedal and Wright (1999)。
+\begin{remark}[KKT 条件的意义]\label{remark:appC-KKT充分性}
+上述条件称为 Karush--Kuhn--Tucker（KKT）条件（Karush, 1939; Kuhn and Tucker, 1951）。在约束规范 $\nabla g(\bm x^{*})\neq\bm 0$ 下，\eqref{align:appC-不等式约束}--\eqref{align:appC-KKT驻点}给出在不等式约束下取局部极大值的必要条件，即优化 Lagrange 函数 $L$ 的驻点条件。逆命题一般不成立：要使满足这些条件的点成为局部极大点，还需凸性（例如 $f$ 凹、$g$ 凹）或二阶条件。更详细的讨论见 Nocedal and Wright (1999)。
 \end{remark}
+
+对不等式约束下的最小化问题，把 Lagrange 函数改为 $f-\lambda g$ 即可，乘子仍要求非负。
 
 \begin{proposition}[不等式约束下的最小化]\label{proposition:appC-最小化}
 设 $f,g:\Omega\to\mathbb{R}$ 为 $C^{1}$，$C=\{\bm x\in\Omega:g(\bm x)\geqslant0\}$，$\bm x^{*}\in C$ 为 $f$ 在 $C$ 上的局部极小点，且 $\nabla g(\bm x^{*})\neq\bm 0$。则存在 $\lambda\geqslant0$ 使
@@ -182,6 +196,8 @@ g(\bm x^{*})&\geqslant0,
 \begin{proof}
 $-f$ 在 $\bm x^{*}$ 取局部极大值。由\cref{theorem:appC-KKT}，存在 $\lambda\geqslant0$ 使 $\nabla(-f)(\bm x^{*})+\lambda\nabla g(\bm x^{*})=\bm 0$ 且 $\lambda g(\bm x^{*})=0$，即 $\nabla f(\bm x^{*})-\lambda\nabla g(\bm x^{*})=\bm 0$，这正是 $\nabla_{\bm x}\tilde L(\bm x^{*},\lambda)=\bm 0$。
 \end{proof}
+
+最后，拉格朗日乘子法可以直接推广到具有多个等式约束与不等式约束的情形。设希望在约束 $g_j(\bm x)=0$（$j=1,\cdots,J$）与 $h_k(\bm x)\geqslant0$（$k=1,\cdots,K$）下最大化 $f(\bm x)$，则引入拉格朗日乘子 $\{\lambda_j\}$ 与 $\{\mu_k\}$，并考虑下面的 Lagrange 函数。
 
 \begin{theorem}[多约束的 KKT 条件]\label{theorem:appC-多约束KKT}
 设 $f,g_j,h_k:\Omega\to\mathbb{R}$ 为 $C^{1}$（$j=1,\cdots,J$，$k=1,\cdots,K$），
@@ -207,8 +223,8 @@ L(\bm x,\{\lambda_j\},\{\mu_k\})=f(\bm x)+\sum_{j=1}^{J}\lambda_jg_j(\bm x)+\sum
 这是 KKT 定理的标准形式（Nocedal and Wright, 1999, 第 12 章）：在所列 $C^{1}$ 假设与线性无关约束规范（LICQ）下，局部极大点处存在满足\eqref{align:appC-多约束条件}的乘子。单等式与单不等式约束的情形已在\cref{theorem:appC-KKT}中证明。
 \end{proof}
 
-\begin{remark}\label{remark:appC-约束规范}
-原书未列约束规范与正则性条件。若这些梯度线性相关，乘子可能不存在；因此\cref{theorem:appC-多约束KKT}把 LICQ 明确列为假设。$J=0$（只有不等式约束）与 $K=0$（只有等式约束）的情形分别退化为相应条件的组合。
+\begin{remark}[约束规范]\label{remark:appC-约束规范}
+若\cref{theorem:appC-多约束KKT}中列出的梯度线性相关，则乘子可能不存在，因此该定理把线性无关约束规范（LICQ）明确列为假设。$J=0$（只有不等式约束）与 $K=0$（只有等式约束）的情形分别退化为相应条件的组合。
 \end{remark}
 
 \end{document}

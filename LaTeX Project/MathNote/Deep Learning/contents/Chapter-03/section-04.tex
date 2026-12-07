@@ -6,7 +6,7 @@
 
 \section{指数族分布}\label{section:ch03-指数族分布}
 
-本章讨论的概率分布中，混合模型之外的都是指数族分布的成员。
+指数族（exponential family）分布是一大类分布（Duda and Hart, 1973; Bernardo and Smith, 1994）。本章讨论的概率分布中，除混合模型外都是指数族分布的成员。指数族成员具有许多共同的重要性质，对这些性质的一般性讨论可以带来不少启发。
 
 \begin{definition}[指数族分布]\label{definition:ch03-指数族分布}
 设 $\mathcal{X}\subseteq\mathbb{R}^{D}$，$\mu$ 为 $\mathcal{X}$ 上的 $\sigma$-有限测度，$h:\mathcal{X}\to[0,\infty)$ 与 $\boldsymbol{u}:\mathcal{X}\to\mathbb{R}^{M}$ 为 Borel 可测函数，$\boldsymbol{\eta}\in\mathbb{R}^{M}$。若
@@ -129,7 +129,7 @@ g(\boldsymbol{\eta})&=\Bigl(1+\sum_{k=1}^{M-1}\exp(\eta_k)\Bigr)^{-1}.\label{ali
 \end{proof}
 
 \begin{remark}\label{remark:ch03-softmax}
-\eqref{align:ch03-多项softmax中间式}与 softmax 函数的关系如下：令 $\eta_M:=0$，则 $\mu_k=e^{\eta_k}/\sum_{j=1}^{M}e^{\eta_j}$（$k=1,\cdots,M$），这与 \eqref{align:ch03-softmax} 在 $K=M$ 时一致。原书此处以 $M$ 记状态数，3.1.3 小节以 $K$ 记状态数。
+\eqref{align:ch03-多项softmax中间式}与 softmax 函数的关系如下：令 $\eta_M:=0$，则 $\mu_k=e^{\eta_k}/\sum_{j=1}^{M}e^{\eta_j}$（$k=1,\cdots,M$），这与 \eqref{align:ch03-softmax} 在 $K=M$ 时一致。因此 softmax 函数把 $\mathbb{R}^{M-1}$ 中的自然参数映为 $M$ 个状态上的概率向量。
 \end{remark}
 
 \begin{proposition}[一元高斯分布的指数族形式]\label{proposition:ch03-Gauss指数族}
@@ -152,7 +152,7 @@ g(\boldsymbol{\eta})&=(-2\eta_2)^{1/2}\exp\Bigl(\frac{\eta_1^{2}}{4\eta_2}\Bigr)
 -\frac{1}{2\sigma^{2}}(x-\mu)^{2}=-\frac{1}{2\sigma^{2}}x^{2}+\frac{\mu}{\sigma^{2}}x-\frac{\mu^{2}}{2\sigma^{2}},
 \end{align*}
 故 $\boldsymbol{\eta}^{\mathsf{T}}\boldsymbol{u}(x)=\eta_1x+\eta_2x^{2}$ 当且仅当 $\eta_1=\mu/\sigma^{2}$、$\eta_2=-1/(2\sigma^{2})$，即 \eqref{align:ch03-Gauss自然参数} 与 \eqref{align:ch03-Gauss指数族统计量}。此时 $h(x)=(2\pi)^{-1/2}$，而 $\eta_2<0$ 使 $-2\eta_2=1/\sigma^{2}>0$，且
-$g(\boldsymbol{\eta})=(-2\eta_2)^{1/2}\exp(\eta_1^{2}/(4\eta_2))=\sigma^{-1}\exp(-\mu^{2}/(2\sigma^{2}))$，故 $h(x)g(\boldsymbol{\eta})\exp(\eta_1x+\eta_2x^{2})$ 等于 \eqref{align:ch03-指数族Gauss展开}。（本命题即原书习题 3.35 的一元情形。）
+$g(\boldsymbol{\eta})=(-2\eta_2)^{1/2}\exp(\eta_1^{2}/(4\eta_2))=\sigma^{-1}\exp(-\mu^{2}/(2\sigma^{2}))$，故 $h(x)g(\boldsymbol{\eta})\exp(\eta_1x+\eta_2x^{2})$ 等于 \eqref{align:ch03-指数族Gauss展开}。多元高斯分布的指数族形式见习题 3.35。
 \end{proof}
 
 \begin{proposition}[尺度变换保持归一化]\label{proposition:ch03-尺度族}
@@ -175,10 +175,12 @@ p(\boldsymbol{x}\mid\boldsymbol{\lambda}_k,s)=\frac{1}{s^{D}}h\Bigl(\frac{\bolds
 \end{definition}
 
 \begin{remark}\label{remark:ch03-尺度族}
-原书式 (3.168)、(3.169) 按一维书写，即 $s^{-1}f(x/s)$ 与 $s^{-1}h(x/s)$；在 $D$ 维情形下，为使 $\int p(\boldsymbol{x}\mid\boldsymbol{\lambda}_k,s)\mathrm{d}\boldsymbol{x}=1$，归一化因子应为 $s^{-D}$，\eqref{align:ch03-类条件指数族}采用这一形式。$D=1$ 时二者一致。
+\eqref{align:ch03-尺度族}在 $D$ 维情形下取 $s^{-D}f(\boldsymbol{x}/s)$，其中 $s^{-D}$ 是使积分为 $1$ 的归一化因子；当 $D=1$ 时即 $s^{-1}f(x/s)$。类条件密度 \eqref{align:ch03-类条件指数族} 中每个类有自己的参数向量 $\boldsymbol{\lambda}_k$，各类共享尺度参数 $s$。
 \end{remark}
 
 \subsection*{充分统计量}
+
+考虑用最大似然估计一般指数族分布 \eqref{align:ch03-指数族定义} 中的参数向量 $\boldsymbol{\eta}$。下面的推导同时表明，指数族的矩可以由归一化函数 $g$ 的导数得到，且最大似然解只通过充分统计量依赖数据。
 
 \begin{definition}[充分统计量]\label{definition:ch03-充分统计量}
 设 $\{p(\cdot\mid\boldsymbol{\eta}):\boldsymbol{\eta}\in\Theta\}$ 为 $\mathcal{X}$ 上的分布族，$x_1,\cdots,x_N\in\mathcal{X}$ 为观测，$T:\mathcal{X}^{N}\to\mathbb{R}^{L}$ 为 Borel 可测映射。若存在函数 $\varphi:\mathbb{R}^{L}\times\Theta\to[0,\infty)$，使对一切 $\boldsymbol{\eta}\in\Theta$ 有
@@ -235,8 +237,10 @@ p(X\mid\boldsymbol{\eta})=\Bigl(\prod_{n=1}^{N}h(\boldsymbol{x}_n)\Bigr)g(\bolds
 \eqref{align:ch03-指数族似然}由独立性与 \eqref{align:ch03-指数族定义} 相乘得到；取对数得 \eqref{align:ch03-指数族对数似然2}。令 $\nabla\ln p(X\mid\boldsymbol{\eta})=N\nabla\ln g(\boldsymbol{\eta})+\sum_n\boldsymbol{u}(\boldsymbol{x}_n)$ 为零即得 \eqref{align:ch03-指数族ML}。在 \eqref{align:ch03-指数族似然} 中，$h$、$g$ 与 $\boldsymbol{\eta}$ 的因子都不依赖具体数据点，数据只通过 $T(X)$ 出现，故按\cref{definition:ch03-充分统计量}，$T$ 是充分统计量。
 \end{proof}
 
+由\eqref{align:ch03-指数族ML}，最大似然估计只通过 $\sum_{n=1}^{N}\boldsymbol{u}(\boldsymbol{x}_n)$ 依赖数据。因此不需要存储整个数据集，只需存储充分统计量的值。例如，对伯努利分布 $u(x)=x$，只需保留数据点之和；对一元高斯分布 $\boldsymbol{u}(x)=(x,x^{2})^{\mathsf{T}}$，只需保留 $\sum_nx_n$ 与 $\sum_nx_n^{2}$。
+
 \begin{remark}\label{remark:ch03-指数族ML极限}
-原书指出，当 $N\to\infty$ 时 \eqref{align:ch03-指数族ML} 的右端趋于 $\mathbb{E}[\boldsymbol{u}(\boldsymbol{x})]$，与 \eqref{align:ch03-指数族矩} 比较可见 $\boldsymbol{\eta}_{\mathrm{ML}}$ 趋于真实参数。严格陈述需要大数定律与 $\nabla\ln g$ 可逆，本稿不展开。对伯努利分布，$u(x)=x$，充分统计量为 $\sum_nx_n$；对一元高斯分布，$\boldsymbol{u}(x)=(x,x^{2})^{\mathsf{T}}$，充分统计量为 $\sum_nx_n$ 与 $\sum_nx_n^{2}$。
+当 $N\to\infty$ 时，\eqref{align:ch03-指数族ML} 的右端由大数定律趋于 $\mathbb{E}[\boldsymbol{u}(\boldsymbol{x})]$；与 \eqref{align:ch03-指数族矩} 比较可见，若 $\nabla\ln g$ 可逆，则 $\boldsymbol{\eta}_{\mathrm{ML}}$ 趋于真实参数。对伯努利分布，$u(x)=x$，充分统计量为 $\sum_nx_n$；对一元高斯分布，$\boldsymbol{u}(x)=(x,x^{2})^{\mathsf{T}}$，充分统计量为 $\sum_nx_n$ 与 $\sum_nx_n^{2}$。
 \end{remark}
 
 \end{document}

@@ -9,8 +9,10 @@
 
 \chapter{线性代数}\label{chapter:appA-线性代数}
 
+本附录汇集矩阵与行列式的常用性质与恒等式。读者应已熟悉线性代数的基本内容；对其中若干结论给出证明，较复杂的结论则指向相应的教科书。矩阵的元素除特别说明外均为实数，特征值与特征向量可以取复值。
+
 \begin{remark}[约定]\label{remark:appA-约定}
-本附录的公式假定所出现的逆矩阵存在、各矩阵的阶数与各向量的维数使运算有定义；每个命题另行列出所需条件。更全面的讨论见 Golub and Van Loan (1996)，矩阵性质汇编见 Lütkepohl (1996)，矩阵导数见 Magnus and Neudecker (1999)。
+以下公式假定所出现的逆矩阵存在，且各矩阵的阶数与各向量的维数使运算有定义；每个命题另行列出其所需的条件。关于线性代数的更详细且全面的讨论可参见 Golub and Van Loan (1996)，大量的矩阵性质汇编见 Lütkepohl (1996)，矩阵导数见 Magnus and Neudecker (1999)。
 \end{remark}
 
 \section{矩阵恒等式}\label{section:appA-矩阵恒等式}
@@ -114,8 +116,8 @@
 再右乘 $\bm Q^{-1}$ 即得\eqref{align:appA-推入恒等式}。
 \end{proof}
 
-\begin{remark}\label{remark:appA-推入恒等式}
-原书以“所有逆存在”为全局约定，\cref{proposition:appA-推入恒等式}把该约定写成三个可逆条件。当 $M\ll N$ 时，\eqref{align:appA-推入恒等式}左端求逆的阶数为 $N$，右端为 $M$，故右端的计算开销更小。
+\begin{remark}[推入恒等式的计算量]\label{remark:appA-推入恒等式}
+设 $\bm P$ 为 $N\times N$、$\bm R$ 为 $M\times M$，则 $\bm B$ 为 $M\times N$。\eqref{align:appA-推入恒等式}左端需对 $N$ 阶矩阵求逆，右端需对 $M$ 阶矩阵求逆；当 $M\ll N$ 时，计算右端的开销远小于左端。
 \end{remark}
 
 \begin{proposition}[推入恒等式的特殊情形]\label{proposition:appA-特殊逆}
@@ -153,8 +155,8 @@
 而 $\bm C+\bm C\bm A^{-1}\bm B\bm D^{-1}\bm C=\bm E\bm D^{-1}\bm C$，故末项为 $-\bm A^{-1}\bm B\bm E^{-1}\bm E\bm D^{-1}\bm C=-\bm A^{-1}\bm B\bm D^{-1}\bm C$，从而 $\bm Y(\bm A+\bm B\bm D^{-1}\bm C)=\bm I_N$。因 $\bm A+\bm B\bm D^{-1}\bm C$ 可逆，$\bm Y=(\bm A+\bm B\bm D^{-1}\bm C)^{-1}$，即\eqref{align:appA-woodbury}。
 \end{proof}
 
-\begin{remark}\label{remark:appA-Woodbury}
-当 $\bm A$ 为易于求逆的大型对角矩阵，或当 $\bm B$ 行多列少（此时 $\bm C$ 列多行少）时，\eqref{align:appA-woodbury}右端的求逆规模为 $M$，左端为 $N$。
+\begin{remark}[Woodbury 恒等式的计算量]\label{remark:appA-Woodbury}
+当 $\bm A$ 很大且为对角矩阵时，$\bm A^{-1}$ 容易求得；当 $\bm B$ 行多列少（此时 $\bm C$ 列多行少）时，\eqref{align:appA-woodbury}右端只需求逆 $M$ 阶矩阵，左端需求逆 $N$ 阶矩阵，故右端的计算开销远小于左端。
 \end{remark}
 
 \begin{definition}[线性组合与张成]\label{definition:appA-线性组合}
@@ -169,6 +171,10 @@
 \begin{definition}[线性无关]\label{definition:appA-线性无关}
 设 $N,M\geqslant1$，$\bm a_1,\cdots,\bm a_N\in\mathbb{R}^{M}$。若对一切 $\alpha_1,\cdots,\alpha_N\in\mathbb{R}$，$\sum_{n=1}^{N}\alpha_n\bm a_n=\bm 0$ 蕴含 $\alpha_1=\cdots=\alpha_N=0$，则称向量组 $\{\bm a_1,\cdots,\bm a_N\}$ \textbf{线性无关}（linearly independent）；否则称其\textbf{线性相关}，即存在不全为零的 $\alpha_1,\cdots,\alpha_N$ 使 $\sum_{n=1}^{N}\alpha_n\bm a_n=\bm 0$。
 \end{definition}
+
+\begin{remark}\label{remark:appA-线性无关}
+线性无关的等价说法是：向量组中没有任何一个向量可以表示为其余向量的线性组合（\cref{proposition:appA-线性无关等价}(ii)）。
+\end{remark}
 
 \begin{proposition}[线性无关的等价刻画]\label{proposition:appA-线性无关等价}
 设 $N\geqslant2$，$\bm a_1,\cdots,\bm a_N\in\mathbb{R}^{M}$。则下列条件等价：
@@ -197,6 +203,8 @@ $N=1$ 时 $\{\bm a_1\}$ 线性无关当且仅当 $\bm a_1\neq\bm 0$。
 \end{proof}
 
 \section{迹和行列式}\label{section:appA-迹和行列式}
+
+方阵的迹与行列式是两类基本的数值特征。
 
 \begin{definition}[对角矩阵]\label{definition:appA-对角矩阵}
 设 $N\geqslant1$，$\bm A\in\mathbb{R}^{N\times N}$。若 $i\neq j$ 时 $A_{ij}=0$，则称 $\bm A$ 为 $N$ 阶\textbf{对角矩阵}，$A_{11},\cdots,A_{NN}$ 称为\textbf{对角元}，并记 $\bm A=\operatorname{diag}(A_{11},\cdots,A_{NN})$。
@@ -249,6 +257,10 @@ $\bm A$ 的\textbf{行列式}定义为
 \label{align:appA-行列式定义}
 \end{align}
 \end{definition}
+
+\begin{remark}[行列式的展开式]\label{remark:appA-行列式展开}
+行列式的定义\eqref{align:appA-行列式定义}对每行、每列各取一个元素的乘积求和：项 $\prod_{i=1}^{N}A_{i,\sigma(i)}$ 从第 $i$ 行取第 $\sigma(i)$ 列的元素，系数 $+1$ 或 $-1$ 由列指标排列 $\sigma$ 的奇偶性决定。由此 $|\bm I_N|=1$，且对角矩阵的行列式等于其主对角线上元素的乘积。
+\end{remark}
 
 \begin{proposition}[行列式的初等值]\label{proposition:appA-行列式初等值}
 设 $N\geqslant1$。则：
@@ -344,6 +356,8 @@ $\bm A$ 的\textbf{行列式}定义为
 \end{proof}
 
 \section{矩阵导数}\label{section:appA-矩阵导数}
+
+矩阵导数刻画向量、矩阵与标量之间的变化率。本节先给出各类导数的定义，再列出常用的求导公式。
 
 \begin{definition}[向量与矩阵关于标量的导数]\label{definition:appA-向量对标量导数}
 设 $N,M\geqslant1$，$J\subseteq\mathbb{R}$ 为区间，$x\in J$，$\bm a:J\to\mathbb{R}^{N}$，$\bm A:J\to\mathbb{R}^{M\times N}$。若每个 $a_i$ 与每个 $A_{ij}$ 在 $x$ 可导，则定义
@@ -548,8 +562,8 @@ p_{\bm A}(\lambda)=\sum_{\sigma\in S_M}\operatorname{sgn}(\sigma)\prod_{i=1}^{M}
 $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)^{M}$ 的 $M$ 次多项式；$\sigma\neq\mathrm{id}$ 的项中，因子 $-\lambda$ 只出现在不动点处，而不动点个数小于 $M$，故该项次数小于 $M$。因此 $p_{\bm A}$ 的次数为 $M$、首项系数为 $(-1)^{M}$，由代数基本定理在 $\mathbb{C}$ 中恰有 $M$ 个根（计重数）。
 \end{proof}
 
-\begin{remark}\label{remark:appA-秩与特征值}
-原书 A.4 称“$\bm A$ 的秩等于非零特征值的数量”。该陈述对不可对角化矩阵不成立：$\bm A=\begin{pmatrix}0&1\\0&0\end{pmatrix}$ 的秩为 $1$，而 $p_{\bm A}(\lambda)=\lambda^{2}$，两个特征值都是 $0$。对可对角化矩阵该陈述成立（\cref{proposition:appA-可对角化秩}）。一般情形应把特征值换成奇异值：$\bm A^{\mathsf T}\bm A$ 的 $M$ 个非负特征值的平方根称 $\bm A$ 的\textbf{奇异值}，非零奇异值的个数等于 $\operatorname{rank}(\bm A)$。
+\begin{remark}[秩与特征值]\label{remark:appA-秩与特征值}
+可对角化矩阵的秩等于其非零特征值的个数（\cref{proposition:appA-可对角化秩}），但一般矩阵没有这个性质：$\bm A=\begin{pmatrix}0&1\\0&0\end{pmatrix}$ 的秩为 $1$，而 $p_{\bm A}(\lambda)=\lambda^{2}$，特征值全为 $0$。对一般矩阵应把特征值换成奇异值：$\bm A^{\mathsf T}\bm A$ 的 $M$ 个非负特征值的平方根称为 $\bm A$ 的\textbf{奇异值}，非零奇异值的个数等于 $\operatorname{rank}(\bm A)$。
 \end{remark}
 
 \begin{definition}[可对角化]\label{definition:appA-可对角化}
@@ -566,6 +580,10 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 \begin{definition}[对称矩阵]\label{definition:appA-对称矩阵}
 设 $M\geqslant1$，$\bm A\in\mathbb{R}^{M\times M}$。若 $\bm A^{\mathsf T}=\bm A$，即 $A_{ij}=A_{ji}$ 对一切 $i,j$ 成立，则称 $\bm A$ \textbf{对称}。
 \end{definition}
+
+\begin{remark}[对称矩阵的来源]\label{remark:appA-对称矩阵}
+对称矩阵在机器学习中经常出现：协方差矩阵、核矩阵与黑塞矩阵都是对称矩阵。
+\end{remark}
 
 \begin{definition}[内积、范数与正交]\label{definition:appA-内积范数}
 设 $M\geqslant1$，$\bm x,\bm y\in\mathbb{R}^{M}$。定义 $\bm x$ 与 $\bm y$ 的\textbf{内积} $\langle\bm x,\bm y\rangle:=\bm x^{\mathsf T}\bm y=\sum_{i=1}^{M}x_iy_i$，$\bm x$ 的\textbf{范数} $\lVert\bm x\rVert:=\langle\bm x,\bm x\rangle^{1/2}$。若 $\langle\bm x,\bm y\rangle=0$，则称 $\bm x$ 与 $\bm y$ \textbf{正交}；若 $\lVert\bm x\rVert=1$，则称 $\bm x$ 为\textbf{单位向量}；两两正交的单位向量组称为\textbf{正交归一组}。
@@ -626,6 +644,10 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 由\cref{proposition:appA-实特征值}，$\lambda_i,\lambda_j$ 为实数；因 $\lambda_i\neq\lambda_j$，故 $\bm u_j^{\mathsf T}\bm u_i=0$。
 \end{proof}
 
+\begin{remark}[特征向量的正交归一化]\label{remark:appA-特征向量正交归一}
+\cref{proposition:appA-正交特征向量}说明不同特征值的特征向量互相正交。若 $\lambda_i=\lambda_j$，则任意线性组合 $\alpha\bm u_i+\beta\bm u_j$ 仍是属于该特征值的特征向量，故可在同一特征值的特征子空间内另选一组正交归一的向量。于是 $M$ 个特征值对应 $M$ 个正交归一特征向量，它们构成 $\mathbb{R}^{M}$ 的一组基，任何 $M$ 维向量都可以表示为特征向量的线性组合（\cref{theorem:appA-谱定理}）。
+\end{remark}
+
 \begin{theorem}[实对称矩阵的谱定理]\label{theorem:appA-谱定理}
 设 $M\geqslant1$，$\bm A\in\mathbb{R}^{M\times M}$ 对称。则存在实数 $\lambda_1,\cdots,\lambda_M$ 与单位特征向量 $\bm u_1,\cdots,\bm u_M\in\mathbb{R}^{M}$ 使
 \begin{align}
@@ -668,8 +690,8 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 故 $|\bm U|=\pm1$。
 \end{proof}
 
-\begin{remark}\label{remark:appA-正交行列式}
-原书称 $|\bm U|=1$；实际结论是 $|\bm U|=\pm1$，例如 $\bm U=\begin{pmatrix}0&1\\1&0\end{pmatrix}$ 正交而 $|\bm U|=-1$。$|\bm U|=1$ 的正交矩阵对应旋转，$|\bm U|=-1$ 的还含反射。
+\begin{remark}[正交矩阵的行列式]\label{remark:appA-正交行列式}
+正交矩阵的行列式为 $\pm1$（\cref{proposition:appA-正交矩阵性质}(ii)），例如 $\bm U=\begin{pmatrix}0&1\\1&0\end{pmatrix}$ 正交而 $|\bm U|=-1$。$|\bm U|=1$ 的正交矩阵对应旋转，$|\bm U|=-1$ 的正交矩阵除旋转外还包含反射。
 \end{remark}
 
 \begin{proposition}[正交变换保持长度与内积]\label{proposition:appA-正交变换}
@@ -692,8 +714,8 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 把\eqref{align:appA-正交变换}代入，并用\eqref{align:appA-正交矩阵}即得两式。
 \end{proof}
 
-\begin{remark}\label{remark:appA-正交变换}
-原书称“向量乘以 $\bm U$ 可以解释为坐标系发生刚性旋转”；由\cref{remark:appA-正交行列式}，$|\bm U|=-1$ 时还含反射。\eqref{align:appA-长度保持}与\eqref{align:appA-夹角保持}说明正交变换保持一切内积，从而保持长度与夹角。
+\begin{remark}[正交变换的几何意义]\label{remark:appA-正交变换}
+\eqref{align:appA-长度保持}与\eqref{align:appA-夹角保持}说明正交变换保持一切内积，从而保持长度与夹角。当 $|\bm U|=1$ 时，乘以 $\bm U$ 可解释为坐标系发生刚性旋转；当 $|\bm U|=-1$ 时，变换还包含反射（\cref{remark:appA-正交行列式}）。
 \end{remark}
 
 \begin{proposition}[特征分解与对角化]\label{proposition:appA-特征分解}
@@ -750,9 +772,17 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 \end{align*}
 \end{proof}
 
-\begin{remark}\label{remark:appA-对数行列式练习}
-原书把\eqref{align:appA-对数行列式}的验证留作练习：对实对称可逆矩阵，由\eqref{align:appA-正交归一}、\eqref{align:appA-求和形式}、\eqref{align:appA-逆求和形式}与\eqref{align:appA-行列式特征值}可重新得到该式。
-\end{remark}
+\begin{example}[对数行列式的谱验证]\label{example:appA-对数行列式谱}
+设 $x\mapsto\bm A(x)$ 为实对称可逆矩阵值函数，$|\bm A(x)|>0$，其特征值 $\lambda_i(x)\neq0$、相应的单位特征向量 $\bm u_i(x)$ 如\cref{theorem:appA-谱定理}。由 $\lambda_i=\bm u_i^{\mathsf T}\bm A\bm u_i$ 与 $\bm u_i^{\mathsf T}\bm u_i=1$，对 $x$ 求导得
+\begin{align*}
+\frac{\mathrm d\lambda_i}{\mathrm dx}=2\lambda_i\bm u_i^{\mathsf T}\frac{\mathrm d\bm u_i}{\mathrm dx}+\bm u_i^{\mathsf T}\frac{\mathrm d\bm A}{\mathrm dx}\bm u_i=\bm u_i^{\mathsf T}\frac{\mathrm d\bm A}{\mathrm dx}\bm u_i,
+\end{align*}
+其中最后一步用了 $\bm u_i^{\mathsf T}\frac{\mathrm d\bm u_i}{\mathrm dx}=0$。于是由\eqref{align:appA-行列式特征值}、\eqref{align:appA-逆求和形式}与\eqref{align:appA-迹交换}，
+\begin{align*}
+\frac{\mathrm d}{\mathrm dx}\ln|\bm A|=\sum_{i=1}^{M}\frac{1}{\lambda_i}\frac{\mathrm d\lambda_i}{\mathrm dx}=\sum_{i=1}^{M}\operatorname{tr}\Bigl(\frac{1}{\lambda_i}\bm u_i\bm u_i^{\mathsf T}\frac{\mathrm d\bm A}{\mathrm dx}\Bigr)=\operatorname{tr}\Bigl(\bm A^{-1}\frac{\mathrm d\bm A}{\mathrm dx}\Bigr),
+\end{align*}
+即\eqref{align:appA-对数行列式}。
+\end{example}
 
 \begin{definition}[正定矩阵与半正定矩阵]\label{definition:appA-正定矩阵}
 设 $M\geqslant1$，$\bm A\in\mathbb{R}^{M\times M}$。若对一切 $\bm w\in\mathbb{R}^{M}\setminus\{\bm 0\}$ 有 $\bm w^{\mathsf T}\bm A\bm w>0$，则称 $\bm A$ \textbf{正定}（positive definite），记作 $\bm A\succ\bm 0$；若对一切 $\bm w\in\mathbb{R}^{M}$ 有 $\bm w^{\mathsf T}\bm A\bm w\geqslant0$，则称 $\bm A$ \textbf{半正定}（positive semidefinite），记作 $\bm A\succeq\bm 0$。
@@ -771,8 +801,8 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 (ii) 若某 $\lambda_i<0$，取 $\bm w=\bm u_i$ 得 $\bm u_i^{\mathsf T}\bm A\bm u_i=\lambda_i<0$，故 $\bm A$ 不半正定。反之若一切 $\lambda_i\geqslant0$，则 $\sum_i\lambda_ic_i^{2}\geqslant0$，故 $\bm A$ 半正定。
 \end{proof}
 
-\begin{remark}\label{remark:appA-正定对称}
-原书的定义未写“对称”，而\cref{proposition:appA-正定等价}需要对称性：$\bm A=\begin{pmatrix}1&4\\0&1\end{pmatrix}$ 的特征值全为 $1>0$，但取 $\bm w=(1,-1)^{\mathsf T}$ 得 $\bm w^{\mathsf T}\bm A\bm w=1-4+1=-2<0$，故 $\bm A$ 不正定。二次型只依赖对称部分 $\frac12(\bm A+\bm A^{\mathsf T})$。原书记作 $\bm A>0$、$\bm A\geqslant0$，本附录写作 $\bm A\succ\bm 0$、$\bm A\succeq\bm 0$ 以区别于逐元素不等式。
+\begin{remark}[正定性与对称性]\label{remark:appA-正定对称}
+二次型 $\bm w^{\mathsf T}\bm A\bm w$ 只依赖 $\bm A$ 的对称部分 $\frac12(\bm A+\bm A^{\mathsf T})$；\cref{proposition:appA-正定等价}用特征值刻画正定性，其中要求 $\bm A$ 对称。对非对称矩阵该刻画不成立：$\bm A=\begin{pmatrix}1&4\\0&1\end{pmatrix}$ 的特征值全为 $1>0$，但取 $\bm w=(1,-1)^{\mathsf T}$ 得 $\bm w^{\mathsf T}\bm A\bm w=1-4+1=-2<0$，故 $\bm A$ 不正定。为避免与逐元素不等式混淆，正定与半正定分别记作 $\bm A\succ\bm 0$ 与 $\bm A\succeq\bm 0$，逐元素不等式仍记作 $\bm A>0$ 与 $\bm A\geqslant0$。
 \end{remark}
 
 \begin{example}[元素全正但不正定]\label{example:appA-元素全正}
@@ -784,8 +814,8 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 的元素全为正，其特征值为 $\lambda_{1,2}=\frac{5\pm\sqrt{33}}{2}$，即 $\lambda_1\approx5.37$、$\lambda_2\approx-0.37$。$\lambda_2$ 的特征向量 $\bm u_2\neq\bm 0$ 满足 $\bm u_2^{\mathsf T}\bm A\bm u_2=\lambda_2\lVert\bm u_2\rVert^{2}<0$，故 $\bm A$ 不是正定矩阵。
 \end{example}
 
-\begin{remark}\label{remark:appA-元素全正}
-原书用该例说明“矩阵元素全为正不一定正定”。该矩阵非对称，不属于\cref{proposition:appA-正定等价}的适用范围，但负特征值已足以否定正定性。对称的反例可取 $\begin{pmatrix}1&2\\2&1\end{pmatrix}$，其特征值为 $3$ 与 $-1$。
+\begin{remark}[元素全为正与正定性]\label{remark:appA-元素全正}
+\cref{example:appA-元素全正}中的矩阵元素全为正但不正定，可见元素全为正并不推出正定。该矩阵非对称，不属于\cref{proposition:appA-正定等价}的适用范围，但负特征值已足以否定正定性。对称的反例可取 $\begin{pmatrix}1&2\\2&1\end{pmatrix}$，其特征值为 $3$ 与 $-1$。
 \end{remark}
 
 \begin{definition}[条件数]\label{definition:appA-条件数}
@@ -796,8 +826,8 @@ $\sigma=\mathrm{id}$ 的项为 $\prod_i(A_{ii}-\lambda)$，是首项系数 $(-1)
 \end{align}
 \end{definition}
 
-\begin{remark}\label{remark:appA-条件数}
-原书未写 $\bm A$ 对称正定；为使特征值为正实数并可排序，定义需此假设。按原书定义 $\mathrm{CN}(\bm A)^{2}=\lambda_{\max}/\lambda_{\min}$，即 $\mathrm{CN}(\bm A)$ 是 $2$-范数条件数 $\lambda_{\max}/\lambda_{\min}$ 的平方根。
+\begin{remark}[条件数]\label{remark:appA-条件数}
+定义中要求 $\bm A$ 对称正定：此时特征值为正实数，可以排序且 $\lambda_{\min}>0$，\eqref{align:appA-条件数}有意义。由\eqref{align:appA-条件数}得 $\mathrm{CN}(\bm A)^{2}=\lambda_{\max}/\lambda_{\min}$，即 $\mathrm{CN}(\bm A)$ 是 $2$-范数条件数 $\lambda_{\max}/\lambda_{\min}$ 的平方根。
 \end{remark}
 
 \end{document}

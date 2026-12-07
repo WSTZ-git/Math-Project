@@ -6,11 +6,13 @@
 
 \section{对抗训练}\label{section:ch17-对抗训练}
 
+考虑一个基于从潜空间到数据空间的非线性变换的生成式模型。引入一个潜空间分布 $p(\bm{z})$，它可以是一个简单的高斯分布；同时定义一个由深度神经网络实现的非线性变换 $\bm{x}=g(\bm{z},\bm{w})$，其可学习参数 $\bm{w}$ 对应的网络称为生成器网络。潜空间分布与生成器共同隐式地定义了 $\bm{x}$ 上的分布，目标是把该分布拟合到一组训练样本 $\{\bm{x}_n\}$（$n=1,\cdots,N$）上。但是，不能通过优化似然函数来确定 $\bm{w}$，因为似然函数通常无法写成封闭形式。生成对抗网络（Goodfellow et al., 2014）的关键思想是引入判别器网络，它与生成器网络一起训练，并为更新生成器的权重提供训练信号（\cref{figure:ch17-GAN示意图}）。
+
 \begin{definition}[潜空间与潜空间分布]\label{definition:ch17-潜空间}
 设 $L\geqslant1$，$\mathcal{Z}\subseteq\mathbb{R}^{L}$ 为非空集合，称为\textbf{潜空间}（latent space），$\bm{z}\in\mathcal{Z}$ 称为\textbf{潜变量}（latent variable）。设 $p(\bm{z})$ 为 $\mathcal{Z}$ 上的概率分布，称为\textbf{潜空间分布}（latent distribution）。$L=0$ 时 $\mathcal{Z}$ 为单点集，不在讨论范围。
 \end{definition}
 
-取
+取 $\mathcal{Z}=\mathbb{R}^{L}$，潜空间分布取标准高斯分布
 \begin{align}
 p(\bm{z})=\mathcal{N}(\bm{z}\mid\bm{0},\bm{I}),
 \label{align:ch17-潜空间分布}
@@ -18,7 +20,7 @@ p(\bm{z})=\mathcal{N}(\bm{z}\mid\bm{0},\bm{I}),
 其中 $\bm{0}\in\mathbb{R}^{L}$ 为零向量，$\bm{I}$ 为 $L\times L$ 单位矩阵。
 
 \begin{remark}
-\eqref{align:ch17-潜空间分布}是均值 $\bm{0}$、协方差矩阵 $\bm{I}$ 的标准高斯分布，其支撑为 $\mathbb{R}^{L}$。原书称潜空间为低维空间；以下不要求 $L<D$。
+\eqref{align:ch17-潜空间分布}是均值向量为 $\bm{0}$、协方差矩阵为 $\bm{I}$ 的高斯分布，其支撑为 $\mathbb{R}^{L}$。潜空间是低维空间，通常 $L$ 远小于数据空间的维数 $D$：生成器把低维的 $\bm{z}$ 映为高维的 $\bm{x}$。
 \end{remark}
 
 \begin{definition}[生成器]\label{definition:ch17-生成器}
@@ -30,7 +32,7 @@ p(\bm{z})=\mathcal{N}(\bm{z}\mid\bm{0},\bm{I}),
 \end{definition}
 
 \begin{remark}
-原书称 $p(\bm{z})$ 与 $g$ 共同隐式地定义 $\bm{x}$ 上的分布；一般 $p_G$ 是推前测度，未必有密度。\cref{definition:ch17-总体损失}与\cref{exercise:ch17-01}把 $p_G$ 当作密度，需假设密度存在。
+生成分布 $p_{G}(\cdot\mid\bm{w})$ 是潜空间分布 $p(\bm{z})$ 在 $g(\cdot,\bm{w})$ 下的推前测度，它未必有关于 Lebesgue 测度的密度。\cref{definition:ch17-总体损失}与\cref{exercise:ch17-01}把 $p_{G}$ 当作密度使用，此时假设该密度存在。
 \end{remark}
 
 \begin{definition}[sigmoid 函数]\label{definition:ch17-sigmoid}
@@ -47,8 +49,10 @@ p(\bm{z})=\mathcal{N}(\bm{z}\mid\bm{0},\bm{I}),
 \end{definition}
 
 \begin{remark}
-原书用 critic 指判别器。Wasserstein GAN 的判别器输出实值，见\cref{definition:ch17-WGAN}。
+判别器网络拥有单个输出单元，其输出是 $\bm{x}$ 为真实数据的概率，故取值于 $(0,1)$。Wasserstein GAN 改用输出实值的判别器，此时判别器也称 critic（\cref{definition:ch17-WGAN}）。
 \end{remark}
+
+判别器网络的目标是区分来自数据集的真实样本与由生成器网络产生的合成（或“假”）样本，它通过最小化传统的分类误差函数来进行训练。相反，生成器网络的目标是通过生成与训练集同分布的样本来最大化这个误差。因此，生成器网络与判别器网络互相对抗，“生成对抗网络”由此得名。这是一种零和博弈：在这场博弈中，任何一个网络的收益都代表另一个网络的损失。生成对抗网络通过允许判别器网络提供一个训练信号来训练生成器网络，从而把无监督的密度建模问题转换成了一种监督学习的形式。
 
 \begin{definition}[零和博弈]\label{definition:ch17-零和博弈}
 设 $\mathcal{A},\mathcal{B}$ 为非空集合，$R_{1}:\mathcal{A}\times\mathcal{B}\to\mathbb{R}$ 与 $R_{2}:\mathcal{A}\times\mathcal{B}\to\mathbb{R}$ 为收益函数。若
@@ -60,7 +64,7 @@ R_{1}(a,b)+R_{2}(a,b)=0
 \end{definition}
 
 \begin{remark}
-在 GAN 中取生成器收益 $R_{1}=E$、判别器收益 $R_{2}=-E$，则\eqref{align:ch17-零和}成立；$E$ 的定义见\cref{definition:ch17-GAN损失}。
+在 GAN 中取生成器的收益为 $E$、判别器的收益为 $-E$，则\eqref{align:ch17-零和}成立：生成器提高 $E$ 所得到的，正是判别器所损失的。$E$ 的定义见\cref{definition:ch17-GAN损失}。
 \end{remark}
 
 \begin{definition}[对抗训练]\label{definition:ch17-对抗训练}
@@ -73,7 +77,7 @@ R_{1}(a,b)+R_{2}(a,b)=0
 \end{definition}
 
 \begin{remark}
-上述两步只规定极小化与极大化的方向，不要求精确求解；实际训练每步取一个梯度步。$E$ 的可微性在给出梯度更新时另行要求。
+\cref{definition:ch17-对抗训练}的两步只规定极小化与极大化的方向，不要求精确求解；实际训练中每步取一个梯度步。给出梯度更新时另行要求 $E$ 可微。
 \end{remark}
 
 \begin{definition}[极小极大目标]\label{definition:ch17-极小极大目标}
@@ -86,24 +90,26 @@ R_{1}(a,b)+R_{2}(a,b)=0
 \end{definition}
 
 \begin{remark}
-原书把判别器的优化放在内循环、生成器的优化放在外循环；这与\eqref{align:ch17-极小极大目标}的内层极小、外层极大一致。实际训练不精确求解内层问题。
+判别器的优化在内循环中进行，生成器的优化在外循环中进行，这与\eqref{align:ch17-极小极大目标}的内层极小、外层极大一致。内循环优化判别器，从而产生用于生成器的外循环误差函数；实际训练并不精确求解内层问题，内循环只取有限个梯度步。
 \end{remark}
 
 \begin{definition}[生成对抗网络]\label{definition:ch17-生成对抗网络}
 设 $g:\mathcal{Z}\times\mathcal{W}\to\mathcal{X}$ 为生成器，$d:\mathcal{X}\times\Phi\to(0,1)$ 为判别器，$E:\mathcal{W}\times\Phi\to\mathbb{R}$ 为判别误差函数。若 $g$ 与 $d$ 按\cref{definition:ch17-对抗训练}联合训练，且 $g$ 极大化 $E$、$d$ 极小化 $E$，则称二元组 $(g,d)$ 为关于 $E$ 的\textbf{生成对抗网络}（generative adversarial network，GAN）。
 \end{definition}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.82\textwidth]{ch17-fig484-gan-schematic.png}
-  \caption{生成对抗网络示意：判别器 $d(\bm{x},\bm{\phi})$ 区分真实样本与生成器 $g(\bm{z},\bm{w})$ 产生的合成样本。}
+  \caption{生成对抗网络示意图：训练判别器网络 $d(\bm{x},\bm{\phi})$ 以区分来自训练集的真实样本（小猫的图像）与由生成器网络 $g(\bm{z},\bm{w})$ 产生的合成样本。生成器网络的目标是通过产生逼真的图像让判别器网络产生更多误判，判别器网络的目标则是通过更好地分开真实样本与合成样本减少误判。}
   \label{figure:ch17-GAN示意图}
 \end{figure}
 
 \subsection{损失函数}\label{subsection:ch17-损失函数}
 
+为了明确判别器与生成器的训练目标，定义一个二元目标变量 $t$。
+
 \begin{definition}[二元目标变量]\label{definition:ch17-二元目标变量}
-设训练集由 $N_{\mathrm{real}}\geqslant1$ 个真实样本 $\{\bm{x}_n\}_{n\in\mathrm{real}}\subseteq\mathcal{X}$ 与 $N_{\mathrm{synth}}\geqslant1$ 个合成样本 $\{g(\bm{z}_n,\bm{w})\}_{n\in\mathrm{synth}}\subseteq\mathcal{X}$ 组成，其中 $\bm{z}_n$ 从 $p(\bm{z})$ 抽取。对每个样本定义
+设训练集由 $N_{\mathrm{real}}\geqslant1$ 个真实样本 $\{\bm{x}_n\}_{n\in\mathrm{real}}\subseteq\mathcal{X}$ 与 $N_{\mathrm{synth}}\geqslant1$ 个合成样本 $\{g(\bm{z}_n,\bm{w})\}_{n\in\mathrm{synth}}\subseteq\mathcal{X}$ 组成，其中 $\bm{z}_n$ 从 $p(\bm{z})$ 抽取。对每个样本取
 \begin{align}
 t_n=1,&\quad n\in\mathrm{real},\label{align:ch17-t真实}\\
 t_n=0,&\quad n\in\mathrm{synth},\label{align:ch17-t合成}
@@ -111,11 +117,7 @@ t_n=0,&\quad n\in\mathrm{synth},\label{align:ch17-t合成}
 称 $t_n\in\{0,1\}$ 为第 $n$ 个样本的\textbf{二元目标变量}。$N_{\mathrm{real}}=0$ 或 $N_{\mathrm{synth}}=0$ 时相应的交叉熵项无定义，故排除。
 \end{definition}
 
-\begin{remark}
-原书用 $t=1$ 表示真实数据、$t=0$ 表示合成数据；$t_n$ 是第 $n$ 个样本的标签。
-\end{remark}
-
-设判别器输出解释为
+判别器网络拥有单个输出单元，带有 sigmoid 激活函数，其输出表示数据向量 $\bm{x}$ 为真实数据的概率：
 \begin{align}
 P(t=1\mid\bm{x})=d(\bm{x},\bm{\phi}).
 \label{align:ch17-判别器输出}
@@ -129,6 +131,12 @@ E(\bm{w},\bm{\phi})=-\frac{1}{N}\sum_{n=1}^{N}\left\{t_n\ln d_n+(1-t_n)\ln(1-d_n
 \end{align}
 为\textbf{二元交叉熵损失}（binary cross-entropy loss）。$d_n\to0$ 且 $t_n=1$，或 $d_n\to1$ 且 $t_n=0$ 时，相应的项趋于 $+\infty$。
 \end{definition}
+
+\begin{remark}
+\eqref{align:ch17-交叉熵}中的 $d_n=d(\bm{x}_n,\bm{\phi})$ 是判别器网络的输出，已按数据点的总数 $N$ 归一化。训练集包括标记为 $\bm{x}_n$ 的真实样本与由生成器网络 $g(\bm{z}_n,\bm{w})$ 输出的合成样本，其中 $\bm{z}_n$ 是从潜空间分布 $p(\bm{z})$ 中采样的随机样本；对真实样本 $t_n=1$，对合成样本 $t_n=0$。
+\end{remark}
+
+把 $t_n$ 的上述取值代入\eqref{align:ch17-交叉熵}，交叉熵损失化为对真实样本与合成样本分别求平均的形式，即生成对抗损失。
 
 \begin{definition}[生成对抗损失]\label{definition:ch17-GAN损失}
 设 $N_{\mathrm{real}},N_{\mathrm{synth}}\geqslant1$。称
@@ -156,19 +164,21 @@ E(\bm{w},\bm{\phi})=-\frac{1}{2N_{\mathrm{real}}}\sum_{n\in\mathrm{real}}\ln d(\
 \end{proof}
 
 \begin{remark}
-原书 (17.5) 用总样本数 $N$ 归一化，(17.6) 分别用 $N_{\mathrm{real}}$、$N_{\mathrm{synth}}$ 归一化；当 $N=N_{\mathrm{real}}+N_{\mathrm{synth}}$ 时两者相差因子 $2$。因子不改变极小极大解与驻点，但改变梯度尺度。
+\eqref{align:ch17-交叉熵}用总样本数 $N$ 归一化，\eqref{align:ch17-GAN损失}分别用 $N_{\mathrm{real}}$、$N_{\mathrm{synth}}$ 归一化；当 $N=N_{\mathrm{real}}+N_{\mathrm{synth}}$ 时两者相差因子 $2$。该因子不改变极小极大解与驻点，但改变梯度尺度。
 \end{remark}
 
-用梯度法实现\cref{definition:ch17-对抗训练}的两步，参数更新为
+通常情况下，真实数据点的数量 $N_{\mathrm{real}}$ 等于合成数据点的数量 $N_{\mathrm{synth}}$。这种生成器网络与判别器网络的组合可以使用随机梯度下降进行端到端的训练，并通过反向传播来计算梯度。这种训练方式的独特之处在于其对抗性，即误差相对于 $\bm{\phi}$ 最小化，而相对于 $\bm{w}$ 最大化。这种最大化可以通过标准的基于梯度的方法来完成：反转梯度的符号，参数更新为
 \begin{align}
 \Delta\bm{\phi}&=-\lambda\nabla_{\bm{\phi}}E_n(\bm{w},\bm{\phi}),\label{align:ch17-判别器更新}\\
 \Delta\bm{w}&=\lambda\nabla_{\bm{w}}E_n(\bm{w},\bm{\phi}),\label{align:ch17-生成器更新}
 \end{align}
-其中 $\lambda>0$ 为步长，$E_n$ 为第 $n$ 个数据点或小批量定义的同一损失。
+其中 $\lambda>0$ 为步长，$E_n(\bm{w},\bm{\phi})$ 表示为数据点 $n$ 定义的误差，或者更一般地说，是为小批量数据点定义的误差。
 
 \begin{remark}
-\eqref{align:ch17-判别器更新}与\eqref{align:ch17-生成器更新}右端符号相反：判别器沿 $E$ 的负梯度方向降低误差，生成器沿 $E$ 的正梯度方向提高误差。训练交替进行，每次使用一个小批量并更新一次。
+\eqref{align:ch17-判别器更新}与\eqref{align:ch17-生成器更新}右端的符号不同，因为判别器网络的训练目标是降低错误率，而生成器网络的训练目标是提高错误率。训练交替地在更新生成器网络的参数与更新判别器网络的参数之间进行，每次只使用一个小批量数据并采取一个梯度下降步骤，之后生成一组新的合成样本。
 \end{remark}
+
+如果生成器网络成功找到完美解决方案，则判别器网络将无法区分真实数据与合成数据，因此其输出始终为 $0.5$（\cref{proposition:ch17-匹配判别器}）。一旦 GAN 训练完毕，判别器网络就会被舍弃，生成器网络则用来从潜空间中采样，并将这些样本经训练好的生成器网络加以传播，从而在数据空间中合成新的样本。对具有无限灵活性的生成器网络与判别器网络，完全优化的 GAN 具有与数据分布完全匹配的生成分布（\cref{proposition:ch17-GAN均衡}，推导亦见\cref{exercise:ch17-01}）。
 
 \begin{definition}[总体生成对抗损失]\label{definition:ch17-总体损失}
 设 $p_{\mathrm{data}},p_G$ 为 $\mathcal{X}$ 上的概率密度，$d:\mathcal{X}\to[0,1]$ 为可测函数。称
@@ -180,7 +190,7 @@ E(p_G,d)=-\int_{\mathcal{X}}p_{\mathrm{data}}(\bm{x})\ln d(\bm{x})\,\mathrm{d}\b
 \end{definition}
 
 \begin{remark}
-原书在\cref{exercise:ch17-01}中由\eqref{align:ch17-GAN损失}在样本数无限多时得到\eqref{align:ch17-总体损失}；此处直接以\eqref{align:ch17-总体损失}定义总体损失。经验损失到总体损失的收敛由大数律在可积条件下给出。
+\eqref{align:ch17-总体损失}是\eqref{align:ch17-GAN损失}在样本数无限多时的极限形式：$N_{\mathrm{real}},N_{\mathrm{synth}}\to\infty$ 时，\eqref{align:ch17-GAN损失}的两个算术平均在可积条件下依大数律分别收敛到\eqref{align:ch17-总体损失}的两个积分。以下直接以\eqref{align:ch17-总体损失}为对象，讨论最优判别器与均衡点。
 \end{remark}
 
 \begin{definition}[Kullback--Leibler 散度]\label{definition:ch17-KL散度}
@@ -200,6 +210,10 @@ E(p_G,d)=-\int_{\mathcal{X}}p_{\mathrm{data}}(\bm{x})\ln d(\bm{x})\,\mathrm{d}\b
 \end{align}
 为 $p$ 与 $q$ 之间的\textbf{Jensen--Shannon 散度}（Jensen--Shannon divergence）。$p=q$ 几乎处处时 $\operatorname{JSD}(p\Vert q)=0$。
 \end{definition}
+
+\begin{remark}
+两个 KL 散度之和 $\operatorname{KL}(p\Vert m)+\operatorname{KL}(q\Vert m)$ 是\eqref{align:ch17-JSD}的 $2$ 倍；与 KL 散度一样，它非负，且当且仅当两个分布相等时消失，但不同于 KL 散度，它对于两个分布是对称的。
+\end{remark}
 
 \begin{proposition}[KL 散度的非负性]\label{proposition:ch17-KL非负}
 设 $p,q$ 如\cref{definition:ch17-KL散度}，且 $\operatorname{KL}(p\Vert q)<\infty$。则
@@ -286,20 +300,14 @@ E(p_G,d^*)&=-\int p_{\mathrm{data}}\ln\frac{p_{\mathrm{data}}}{p_{\mathrm{data}}
 由\cref{proposition:ch17-JS关系}，$E(p_G,d^*(p_G))=\ln4-2\operatorname{JSD}(p_{\mathrm{data}}\Vert p_G)$。由\cref{proposition:ch17-JSD性质}，$\operatorname{JSD}(p_{\mathrm{data}}\Vert p_G)\geqslant0$，等号成立当且仅当 $p_G=p_{\mathrm{data}}$ 几乎处处。故 $E\leqslant\ln4$，等号成立当且仅当 $p_G=p_{\mathrm{data}}$。
 \end{proof}
 
-\begin{remark}
-原书在\cref{exercise:ch17-01}中证明上述最优判别器与均衡结论；该习题中\eqref{align:ch17-习题代价函数}与\eqref{align:ch17-习题KL形式}的符号约定见其后的注。
-\end{remark}
+以上讨论的 GAN 都从无条件分布 $p(\bm{x})$ 中生成样本：如果用狗的图像对 GAN 进行训练，它就生成合成的狗的图像。条件 GAN（Mirza and Osindero, 2014）则从条件分布 $p(\bm{x}\mid\bm{c})$ 中采样，其中条件向量 $\bm{c}$ 可能代表不同品种的狗。为此，生成器网络与判别器网络都把 $\bm{c}$ 作为额外输入，并使用标有标签的图像实例 $\{(\bm{x}_n,\bm{c}_n)\}$ 对 GAN 进行训练。一旦 GAN 训练好，就可以通过把 $\bm{c}$ 设置为相应的类向量来生成所需类别的图像。
 
 \begin{definition}[条件 GAN]\label{definition:ch17-条件GAN}
 设 $\mathcal{C}\subseteq\mathbb{R}^{K}$ 为非空条件空间，$\{(\bm{x}_n,\bm{c}_n)\}_{n=1}^{N}\subseteq\mathcal{X}\times\mathcal{C}$ 为带标签的训练样本。设生成器 $g:\mathcal{Z}\times\mathcal{C}\times\mathcal{W}\to\mathcal{X}$ 与判别器 $d:\mathcal{X}\times\mathcal{C}\times\Phi\to(0,1)$ 均以 $\bm{c}$ 为额外输入。若 $(g,d)$ 按\cref{definition:ch17-对抗训练}在样本 $\{(\bm{x}_n,\bm{c}_n)\}$ 上训练，则称其为\textbf{条件 GAN}（conditional GAN）。$\mathcal{C}$ 为单点集时退化为\cref{definition:ch17-生成对抗网络}。
 \end{definition}
 
 \begin{remark}
-条件 GAN 从条件分布 $p(\bm{x}\mid\bm{c})$ 采样；训练后把 $\bm{c}$ 设为类向量即可生成对应类别。生成器与判别器在所有类别上共享参数，故参数量不随类别数线性增长。
-\end{remark}
-
-\begin{remark}
-训练完成后判别器被舍弃，生成器用于从 $p(\bm{z})$ 抽取样本并生成数据空间中的新样本。
+与为每个类别训练单独的 GAN 相比，条件 GAN 的优势在于生成器与判别器在所有类别上共享参数，因而可以跨所有类别学习共享的内部表示，更有效地利用数据。
 \end{remark}
 
 \end{document}

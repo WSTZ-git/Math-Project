@@ -6,21 +6,25 @@
 
 \section{有引导的扩散}\label{section:ch20-有引导的扩散}
 
-设 $\mathcal{C}$ 为非空条件空间，$\bm{c}\in\mathcal{C}$，$p(\bm{x})$ 与 $p(\bm{x}\mid\bm{c})$ 分别为无条件与条件数据密度。条件生成的目标是从 $p(\bm{x}\mid\bm{c})$ 中采样；$\bm{c}$ 可取类标签，也可取描述图像内容的文本序列。将 $\bm{c}$ 作为去噪网络 $\bm{g}(\bm{z},\bm{w},t,\bm{c})$ 的额外输入，可用配对 $\{(\bm{x}_n,\bm{c}_n)\}$ 训练条件模型；引导进一步调节条件信息的权重。
+设 $\mathcal{C}$ 为非空条件空间，$\bm{c}\in\mathcal{C}$，$p(\bm{x})$ 与 $p(\bm{x}\mid\bm{c})$ 分别为无条件与条件数据密度。此前讨论的扩散模型主要用于表示从独立同分布的训练样本学习到的无条件密度 $p(\bm{x})$；训练完成后可从中生成新样本；\cref{figure:ch01-生成人脸}中的人脸图像即由一个生成对抗网络采样得到。在许多应用中，我们希望从条件分布 $p(\bm{x}\mid\bm{c})$ 中采样，其中条件变量 $\bm{c}$ 可以是类标签，也可以是描述目标图像内容的文字。这也是图像超分辨率、图像修复与视频生成等应用的基础。
+
+最简单的实现方式是把 $\bm{c}$ 作为去噪网络 $\bm{g}(\bm{z},\bm{w},t,\bm{c})$ 的额外输入，并使用匹配的 $\{(\bm{x}_n,\bm{c}_n)\}$ 对训练网络。这样做的主要问题是网络可能对条件变量赋予的权重不足，甚至忽略条件变量；因此需要一种机制来控制给予条件变量多少权重，并与样本多样性进行权衡。这种用以匹配条件信息的约束机制称为\textbf{引导}（guidance）。根据是否使用单独的分类器，引导主要有两种。
 
 \begin{definition}[引导与引导尺度]\label{definition:ch20-引导}
-设 $\operatorname{score}:\mathbb{R}^{D}\times\mathcal{C}\times\mathbb{R}\to\mathbb{R}^{D}$，$\lambda\in\mathbb{R}$。若在反向采样中用 $\operatorname{score}(\bm{x},\bm{c},\lambda)$ 代替无条件得分 $\nabla_{\bm{x}}\ln p(\bm{x})$，且
+设 $\operatorname{score}:\mathbb{R}^{D}\times\mathcal{C}\times\mathbb{R}\to\mathbb{R}^{D}$ 为反向采样所用的得分函数。若 $\operatorname{score}$ 以条件变量 $\bm{c}$ 与引导尺度 $\lambda$ 为输入，且
 \begin{align*}
 \operatorname{score}(\bm{x},\bm{c},0)=\nabla_{\bm{x}}\ln p(\bm{x}),
 \end{align*}
-则称该机制为\textbf{引导}（guidance），称 $\lambda$ 为\textbf{引导尺度}（guidance scale）。
+则称这种以 $\operatorname{score}(\cdot,\cdot,\lambda)$ 替换无条件得分进行采样的机制为\textbf{引导}（guidance），称 $\lambda$ 为\textbf{引导尺度}（guidance scale）。
 \end{definition}
 
 \begin{remark}
-引导的作用是调节条件信息的权重，并在条件符合程度与样本多样性之间取舍。按是否使用单独的分类器，分为有分类器引导与无分类器引导。
+引导的核心是控制条件信息的权重：权重越大，生成的样本越符合条件，但样本多样性越低。
 \end{remark}
 
 \subsection{有分类器的引导}\label{subsection:ch20-有分类器的引导}
+
+假设已有一个训练好的分类器 $p(\bm{c}\mid\bm{x})$，从得分函数的角度考虑扩散模型。由 Bayes 定理，条件扩散模型的得分函数可以分解为无条件得分与分类器得分的和。
 
 \begin{definition}[有分类器引导]\label{definition:ch20-分类器引导}
 设 $p(\bm{c}\mid\bm{x})$ 为分类器密度，$p(\bm{c})>0$，$p(\bm{x})>0$，$p(\bm{c}\mid\bm{x})>0$，且 $\ln p(\bm{c}\mid\bm{x})$ 关于 $\bm{x}$ 可微。若采样得分取
@@ -44,6 +48,8 @@
 由 Bayes 定理，$p(\bm{x}\mid\bm{c})=p(\bm{c}\mid\bm{x})p(\bm{x})/p(\bm{c})$。取对数并对 $\bm{x}$ 求梯度，$p(\bm{c})$ 与 $\bm{x}$ 无关，故其梯度为零，得\eqref{align:ch20-条件得分}。
 \end{proof}
 
+\eqref{align:ch20-条件得分}的第一项是常见的无条件得分函数，第二项推动去噪过程朝着最大化给定标签 $\bm{c}$ 在分类器模型下的概率的方向前进（Dhariwal and Nichol, 2021）。
+
 \begin{proposition}[引导尺度的两个端点]\label{proposition:ch20-分类器引导端点}
 在\eqref{align:ch20-分类器引导}中，$\lambda=0$ 时 $\operatorname{score}(\bm{x},\bm{c},0)=\nabla\ln p(\bm{x})$；$\lambda=1$ 时 $\operatorname{score}(\bm{x},\bm{c},1)=\nabla\ln p(\bm{x}\mid\bm{c})$。
 \end{proposition}
@@ -55,7 +61,7 @@ $\lambda=0$ 时第二项消失。$\lambda=1$ 时由\eqref{align:ch20-条件得�
 \end{proof}
 
 \begin{remark}
-$\lambda>1$ 时模型被更强地推向满足条件标签的样本，样本多样性下降；原书给出 $\lambda=10$ 的例子。分类器必须在不同加噪程度的样本上训练，而标准分类器只在干净样本上训练，这是有分类器引导的额外要求。
+$\lambda>1$ 时模型被更强地推向满足条件标签的样本，也可能使用远大于 $1$ 的值，例如 $\lambda=10$。代价是样本多样性下降，因为模型更倾向于“简单”的样本，即分类器能够正确分类的样本。此外，有分类器引导必须训练一个单独的分类器；该分类器还需能对具有不同加噪程度的样本分类，而标准分类器是在干净样本上训练的。
 \end{remark}
 
 \subsection{无分类器的引导}\label{subsection:ch20-无分类器的引导}
@@ -73,7 +79,7 @@ $\lambda>1$ 时模型被更强地推向满足条件标签的样本，样本多�
 \end{proof}
 
 \begin{remark}
-当 $0<\lambda<1$ 时，\eqref{align:ch20-无分类器引导}是条件得分与无条件得分的凸组合；当 $\lambda>1$ 时，无条件得分项的系数 $1-\lambda<0$，不是凸组合。原书称其为“条件对数密度 $\ln p(\bm{c}\mid\bm{x})$ 和无条件对数密度 $\ln p(\bm{x})$ 的凸组合”；其中 $p(\bm{c}\mid\bm{x})$ 应为 $p(\bm{x}\mid\bm{c})$，且组合对象是得分而非对数密度。
+当 $0<\lambda<1$ 时，\eqref{align:ch20-无分类器引导}是条件得分与无条件得分的凸组合；当 $\lambda>1$ 时，无条件得分项的系数 $1-\lambda<0$，组合不再是凸组合，模型主动降低生成那些忽略条件信息的样本的概率，而更倾向于生成考虑条件信息的样本。组合的对象是得分 $\nabla_{\bm{x}}\ln p(\bm{x}\mid\bm{c})$ 与 $\nabla_{\bm{x}}\ln p(\bm{x})$，不是对数密度本身。
 \end{remark}
 
 \begin{definition}[无分类器引导]\label{definition:ch20-无分类器引导}
@@ -81,38 +87,44 @@ $\lambda>1$ 时模型被更强地推向满足条件标签的样本，样本多�
 \end{definition}
 
 \begin{remark}
-原书称无分类器引导的生成质量高于有分类器引导。其解释是：分类器 $p(\bm{c}\mid\bm{x})$ 可以忽略 $\bm{x}$ 的大部分特征，只需对 $\bm{c}$ 作出良好预测；条件密度 $p(\bm{x}\mid\bm{c})$ 则必须为 $\bm{x}$ 的所有特征赋予概率。
+无分类器引导无须分别训练多个网络来对 $p(\bm{x}\mid\bm{c})$ 与 $p(\bm{x})$ 建模，而是训练一个单独的条件模型，并在训练过程中以一定概率把条件变量 $\bm{c}$ 设为空值（例如 $\bm{c}=\bm{0}$），从而用 $p(\bm{x}\mid\bm{c}=\bm{0})$ 表示 $p(\bm{x})$。该替换概率通常取 10\% 到 20\%。这与 dropout 有相似之处：dropout 把训练向量的全部条件输入置零（\cref{subsection:ch09-dropout}）。
+
+训练完成后，式\eqref{align:ch20-无分类器引导}的得分函数用来强化条件信息的权重。实践表明，无分类器引导的生成质量高于有分类器引导（Nichol et al., 2021; Saharia et al., 2022）。其原因是：分类器 $p(\bm{c}\mid\bm{x})$ 可以忽略 $\bm{x}$ 的大部分特征，只需对 $\bm{c}$ 作出良好预测；条件密度 $p(\bm{x}\mid\bm{c})$ 则必须为 $\bm{x}$ 的所有特征赋予高概率。
 \end{remark}
 
-文本引导把 $\bm{c}$ 取为文本序列（提示词），而非预定义类标签。文本表示可作为去噪网络的额外输入，或经交叉注意力层进入去噪网络（\cref{chapter:ch12-Transformer与注意力机制}）。\cref{figure:ch20-文本引导}给出基于文本提示的无分类器引导。
+文本引导的扩散模型可以结合大语言模型的技术，把条件输入扩展为通用文本序列，即提示词（prompt），而非局限于预定义的类别标签（\cref{chapter:ch12-Transformer与注意力机制}）。文本输入可以通过两种方式影响去噪过程：第一，把基于 Transformer 的大语言模型的内部表示与去噪网络的输入连接起来；第二，让去噪网络内的交叉注意力层关注文本 token 序列（\cref{definition:ch12-交叉注意力}）。\cref{figure:ch20-文本引导}给出基于文本提示的无分类器引导。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch20-fig20-7-cfg.png}
-  \caption{基于文本提示的无分类器引导：条件文本为“A stained glass window of a panda eating bamboo”，左侧取 $\lambda=0$，右侧取 $\lambda=3$。}
+  \caption{基于文本提示的无分类器引导（GLIDE 模型）：条件文本为“A stained glass window of a panda eating bamboo”（一只熊猫在吃竹子的彩绘玻璃窗），左侧取 $\lambda=0$，右侧取 $\lambda=3$。}
   \label{figure:ch20-文本引导}
 \end{figure}
 
-图像超分辨率是由低分辨率图像 $\bm{c}$ 估计高分辨率图像 $\bm{x}$ 的条件生成问题。单个 $\bm{c}$ 可对应多个 $\bm{x}$，故目标是从 $p(\bm{x}\mid\bm{c})$ 中采样；实现时以低分辨率图像为条件，对由 Gauss 分布采样得到的高分辨率样本去噪（Saharia, Ho, et al., 2021），见\cref{figure:ch20-超分}。多个这样的模型可以级联，例如从 $64\times64$ 到 $256\times256$，再从 $256\times256$ 到 $1024\times1024$；每一级通常取 U-Net，并以前一级的去噪结果为条件。
+条件扩散模型的另一个应用是图像超分辨率：由低分辨率图像 $\bm{c}$ 估计高分辨率图像 $\bm{x}$。这本质上是一个逆问题，单个低分辨率图像对应于多个高分辨率图像的解，故目标是从 $p(\bm{x}\mid\bm{c})$ 中采样。实现时以低分辨率图像为条件，对由 Gauss 分布采样得到的高分辨率样本去噪（Saharia, Ho, et al., 2021），见\cref{figure:ch20-超分}。多个这样的模型可以级联以实现非常高的图像分辨率（Ho et al., 2021），例如从 $64\times64$ 到 $256\times256$，再从 $256\times256$ 到 $1024\times1024$；每一级通常取 U-Net 架构，并以前一级的最终去噪结果为条件。
+
+级联方式也适用于图像生成的扩散模型：先在较低分辨率的图像上执行去噪，再使用另一个独立的网络（可附加文本提示词输入）进行上采样，生成最终的高分辨率图像（Nichol et al., 2021; Saharia et al., 2022）。由于去噪过程可能需要调用去噪网络数百次，与直接在高维空间中计算相比，级联方法能大幅减少计算量；该方法仍在图像空间中直接操作，只是分辨率较低。
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.68\textwidth]{ch20-fig20-8-superres.png}
-  \caption{低分辨率图像及由扩散模型生成的相应高分辨率图像：上行为 $16\times16$ 输入与 $128\times128$ 输出，下行为 $64\times64$ 输入与 $256\times256$ 输出。}
+  \caption{低分辨率图像及由扩散模型生成的相应高分辨率图像：上行为 $16\times16$ 输入与 $128\times128$ 输出，下行为 $64\times64$ 输入与 $256\times256$ 输出，均与原始图像对比。}
   \label{figure:ch20-超分}
 \end{figure}
+
+在高分辨率图像空间中直接应用扩散模型的计算成本很高。另一种方法是潜扩散模型（Rombach et al., 2021）：先在无噪声图像上训练自编码器以获得图像的低维表示，并固定其参数；再在低维潜空间中训练 U-Net 执行去噪；最后用固定自编码器的解码器把去噪后的表示映射回高分辨率图像空间。
 
 \begin{definition}[潜扩散模型]\label{definition:ch20-潜扩散模型}
 设 $D,d\in\mathbb{N}$，$d<D$，编码器 $\mathcal{E}:\mathbb{R}^{D}\to\mathbb{R}^{d}$，解码器 $\mathcal{D}:\mathbb{R}^{d}\to\mathbb{R}^{D}$。若 $\mathcal{E}$ 与 $\mathcal{D}$ 的参数固定，扩散过程在潜空间 $\mathbb{R}^{d}$ 中定义，且生成样本为 $\mathcal{D}(\bm{z})$，则称该模型为\textbf{潜扩散模型}（latent diffusion model）。
 \end{definition}
 
 \begin{remark}
-潜扩散模型先在无噪声图像上训练自编码器并固定其参数，再在低维潜空间中训练去噪网络；低维空间不必直接解释为图像，解码器负责把去噪后的表示映射回高分辨率图像空间。
+潜扩散模型的低维潜空间本身不能直接解释为图像；它能更有效地利用低维性，专注于图像语义，而由固定自编码器的解码器从去噪后的低维表示生成清晰的高分辨率图像。
 \end{remark}
 
 条件图像生成的其他应用包括图像修复、去除裁剪、图像恢复、图像变形、图像风格转移、着色、去模糊与视频生成等（Yang, Srivastava, and Mandt, 2022）。\cref{figure:ch20-图像修复}给出图像修复的一例。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ch20-fig20-9-inpainting.png}
   \caption{图像修复：左侧为原始图像，中间为部分区域被移除的图像，右侧为修复结果。}

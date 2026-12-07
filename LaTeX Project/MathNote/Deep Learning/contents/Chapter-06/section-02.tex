@@ -6,6 +6,12 @@
 
 \section{多层网络}\label{section:ch06-多层网络}
 
+为了将形如 \eqref{align:ch06-线性基函数} 的线性模型应用于涉及大规模数据集和高维空间的问题，我们需要找到一组针对所要解决的问题的基函数。神经网络背后的关键思想是选择具有可学习参数的基函数 $\phi(\boldsymbol{x},\boldsymbol{w})$，然后在训练过程中调整这些参数以及系数 $\{w_{j}\}$。整个模型可以通过基于梯度的优化方法最小化误差函数来训练（\cref{chapter:ch07-梯度下降}），例如随机梯度下降，其中误差函数是在模型的所有参数上共同定义的。
+
+当然，有许多方法可以构建参数化的非线性基函数。但有一个关键要求：这些函数必须是关于可学习参数的可微函数，这样才可以应用基于梯度的优化方法。最成功的选择是使用与 \eqref{align:ch06-线性基函数} 形式相同的基函数，从而每个基函数本身是输入的线性组合的非线性函数，其中线性组合中的系数是可学习参数。注意，这种构造显然可以递归扩展，以给出一个具有多层的层次化模型，这构成了深度神经网络的基础（\cref{section:ch06-深度网络}）。
+
+考虑具有两层可学习参数的基本神经网络。
+
 设 $D,M\in\mathbb{N}$，$\mathcal{X}\subseteq\mathbb{R}^{D}$，$\boldsymbol{x}=(x_{1},\cdots,x_{D})^{\mathsf{T}}\in\mathcal{X}$。第一层构造 $\boldsymbol{x}$ 的 $M$ 个线性组合
 \begin{align}
 a_{j}^{(1)}=\sum_{i=1}^{D}w_{ji}^{(1)}x_{i}+w_{j0}^{(1)},\qquad j=1,\cdots,M,
@@ -26,7 +32,7 @@ z_{j}^{(1)}=h\bigl(a_{j}^{(1)}\bigr)
 定义 $z_{j}^{(1)}\in\mathbb{R}$。称计算 $z_{j}^{(1)}$ 的单元为第 $j$ 个\textbf{隐藏单元}（hidden unit），称 $z_{j}^{(1)}$ 为该隐藏单元的输出或激活值，称 $h$ 为\textbf{隐藏单元激活函数}（hidden-unit activation function）。
 \end{definition}
 
-设 $K\in\mathbb{N}$。把隐藏单元的输出线性组合为
+只要导数 $h'$ 可以计算，整个网络函数就是可微的。遵循 \eqref{align:ch06-线性基函数} 的形式，这些隐藏单元的输出可以再次被线性组合为
 \begin{align}
 a_{k}^{(2)}=\sum_{j=1}^{M}w_{kj}^{(2)}z_{j}^{(1)}+w_{k0}^{(2)},\qquad k=1,\cdots,K,
 \label{align:ch06-第二层预激活}
@@ -51,10 +57,10 @@ y_{k}(\boldsymbol{x},\boldsymbol{w})=f\Bigl(\sum_{j=1}^{M}w_{kj}^{(2)}\,h\Bigl(\
 层数只计含可学习权重的层，故一个隐藏层对应“两层”。\cref{figure:ch06-两层网络}的网络有时被称为“三层网络”（把输入也算作一层），有时被称为“单隐藏层网络”；对网络性质而言重要的是可学习权重的层数，故称两层网络。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.66\textwidth]{ch06-fig6-9-mlp.png}
-\caption{两层神经网络的示意图，节点为输入变量、隐藏单元与输出变量，连接为权重参数，来自 $x_{0}$ 与 $z_{0}$ 的连接为偏置参数。}
+\caption{两层神经网络的示意图，节点为输入变量、隐藏单元与输出变量，连接为权重参数，来自 $x_{0}$ 与 $z_{0}$ 的连接为偏置参数，箭头表示前向传播过程中信息流动的方向。}
 \label{figure:ch06-两层网络}
 \end{figure}
 
@@ -84,20 +90,18 @@ y_{k}(\boldsymbol{x},\boldsymbol{w})=f\Bigl(w_{k0}^{(2)}+\sum_{j=1}^{M}w_{kj}^{(
 定义的映射 $\boldsymbol{y}:\{1\}\times\mathbb{R}^{D}\to\mathbb{R}^{K}$ 称为两层神经网络的\textbf{矩阵形式}。
 \end{definition}
 
-\begin{remark}
-把第一层的偏置吸收为 $x_{0}=1$ 后，\eqref{align:ch06-第一层预激活}成为 $a_{j}=\sum_{i=0}^{D}w_{ji}^{(1)}x_{i}$。原书把第二层的偏置并入求和并让 $j$ 从 $0$ 取起，即写成 $f\bigl(\sum_{j=0}^{M}w_{kj}^{(2)}h(\sum_{i=0}^{D}w_{ji}^{(1)}x_{i})\bigr)$；由于 $h$ 不是常数函数，$j=0$ 的项不产生偏置，故此处把 $w_{k0}^{(2)}$ 显式写出。
-\end{remark}
-
 \subsection{通用近似}\label{subsection:ch06-通用近似}
 
-\begin{figure}[htbp]
+\cref{figure:ch06-函数近似} 展示了两层神经网络近似 $4$ 个不同函数的能力，该图还展示了各个隐藏单元如何协作从而近似最终函数。\cref{figure:ch06-分类决策面} 说明了简单分类问题中隐藏单元的作用。
+
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.68\textwidth]{ch06-fig6-10-approx.png}
-\caption{含三个 $\tanh$ 隐藏单元与线性输出单元的两层网络对 $x^{2}$、$\sin x$、$|x|$ 与 Heaviside 阶跃函数的拟合，三个隐藏单元的输出以虚线表示。}
+\caption{含三个 $\tanh$ 隐藏单元与线性输出单元的两层网络对 $x^{2}$、$\sin x$、$|x|$ 与 Heaviside 阶跃函数的拟合：在 $(-1,1)$ 上均匀采样 $N=50$ 个数据点（蓝点），红色曲线为网络函数，三个隐藏单元的输出以虚线表示。}
 \label{figure:ch06-函数近似}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.52\textwidth]{ch06-fig6-11-boundary.png}
 \caption{含两个 $\tanh$ 隐藏单元与一个 sigmoid 输出的两层网络在二维二分类问题上的决策面：蓝色虚线为 $z=0.5$ 的等值线，红色实线为 $y=0.5$，绿色实线为由数据分布算出的最优决策边界。}
@@ -121,16 +125,18 @@ y_{k}(\boldsymbol{x},\boldsymbol{w})=f\Bigl(w_{k0}^{(2)}+\sum_{j=1}^{M}w_{kj}^{(
 \end{theorem}
 
 \begin{remark}
-原书以“大多数激活函数”概括上述文献中的定理而未给证明；\cref{theorem:ch06-通用近似}采用其中 Leshno 等（1993）的假设，连续且非多项式的 $h$ 包含 sigmoid、$\tanh$ 与 ReLU。原书未给出“通用近似器”的形式定义，\cref{definition:ch06-通用近似器}按原书用法把它形式化为紧集上的一致逼近性质；原书说“任何函数”，精确版本是紧集上的任意连续函数，不是任意可测函数。
+20 世纪 80 年代，两层前馈网络的近似性质得到了广泛研究。Funahashi（1989）、Cybenko（1989）、Hornik、Stinchcombe 和 White（1989）以及 Leshno 等（1993）的定理表明，对于大多数激活函数，这样的网络可以以任意精度近似定义在紧集上的任何连续函数；对于从任何有限维离散空间到另一个空间的映射函数，也有类似的结论。因此，神经网络可以视为通用近似器。\cref{theorem:ch06-通用近似}采用 Leshno 等（1993）的假设：连续且非多项式的 $h$ 包含 sigmoid、$\tanh$ 与 ReLU。精确地说，被逼近的函数是紧集上的任意连续函数，而不是任意可测函数。
 \end{remark}
 
 \begin{remark}
-\cref{theorem:ch06-通用近似}只保证存在可以表示所需函数的网络，不给出 $M$ 的界：某些情形下所需的隐藏单元数可能是指数级的；它也不说明这样的网络能否被学习算法找到。尽管两层网络是通用近似器，实际应用中远超两层的网络可能带来巨大好处，因为其可学习分层的内部表示。
+\cref{theorem:ch06-通用近似}只保证存在可以表示所需函数的网络，不给出 $M$ 的界：某些情形下所需的隐藏单元数可能是指数级的；它也不说明这样的网络能否被学习算法找到。此外，不存在一个真正通用的机器学习算法（\cref{subsection:ch09-无免费午餐}）。尽管两层网络是通用近似器，实际应用中远超两层的网络可能带来巨大好处，因为其可学习分层的内部表示。这些论点都支持了深度学习的发展。
 \end{remark}
 
 \subsection{隐藏单元激活函数}\label{subsection:ch06-隐藏单元激活函数}
 
-输出单元的激活函数由被建模分布的类型决定；对隐藏单元的唯一要求是可微，故网络结构设计有广泛余地。多数情况下网络中所有隐藏单元取相同的激活函数。
+输出单元的激活函数由被建模分布的类型决定。然而，对隐藏单元的唯一要求是它们需要是可微的，这为网络结构设计留下了广泛的可能性。虽然原则上网络的不同部分可以应用不同的激活函数，但大多数情况下，网络中的所有隐藏单元将被赋予相同的激活函数。
+
+最简单的隐藏单元激活函数是恒等函数，这意味着所有的隐藏单元都是线性的。然而，对于任何这样的网络，我们总能找到一个没有隐藏单元的等价网络。这是因为连续线性变换的组合本身也是线性变换，所以其表示能力不会强于单个线性层。如果隐藏单元的数量少于输入或输出单元的数量，那么此类网络所能生成的变换将不是从输入到输出最一般可能的线性变换，因为隐藏单元处的降维丢失了信息。
 
 \begin{proposition}[线性隐藏单元网络的参数与秩]\label{proposition:ch06-线性隐藏层}
 设 $N,M,K\in\mathbb{N}$，第一层为线性映射 $\boldsymbol{z}=\boldsymbol{A}^{(1)}\boldsymbol{x}$，$\boldsymbol{A}^{(1)}\in\mathbb{R}^{M\times N}$；第二层为线性映射 $\boldsymbol{y}=\boldsymbol{A}^{(2)}\boldsymbol{z}$，$\boldsymbol{A}^{(2)}\in\mathbb{R}^{K\times M}$，两层均不含偏置。则复合映射为线性映射
@@ -181,12 +187,14 @@ y_{k}(\boldsymbol{x},\boldsymbol{w})=f\Bigl(w_{k0}^{(2)}+\sum_{j=1}^{M}w_{kj}^{(
 由\eqref{align:ch06-tanh-sigmoid关系}，任何具有 sigmoid 隐藏单元激活函数的网络都存在具有 $\tanh$ 激活函数的等价网络（\cref{exercise:ch06-04}）。这是函数层面的等价：两套权重由可逆的线性变换相联系，而基于梯度的优化需要初始化权重与偏置，激活函数改变后初始化方案必须相应调整，故在训练层面二者并不等价。
 \end{remark}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.86\textwidth]{ch06-fig6-12-activations.png}
 \caption{多种非线性激活函数：(a) $\tanh$，(b) hard tanh，(c) softplus，(d) ReLU，(e) leaky ReLU，(f) 绝对值函数。}
 \label{figure:ch06-激活函数}
 \end{figure}
+
+\cref{figure:ch06-激活函数} 展示了多种非线性激活函数，它们在早期的多层神经网络研究中使用广泛，部分受到生物神经元性质研究的启发。$\tanh$ 激活函数的 hard 版本（Collobert，2024）定义如下。
 
 \begin{definition}[hard tanh 激活函数]\label{definition:ch06-hard-tanh}
 由
@@ -194,8 +202,10 @@ y_{k}(\boldsymbol{x},\boldsymbol{w})=f\Bigl(w_{k0}^{(2)}+\sum_{j=1}^{M}w_{kj}^{(
 h(a)=\max\bigl(-1,\min(1,a)\bigr)
 \label{align:ch06-hard-tanh}
 \end{align}
-定义的函数 $h:\mathbb{R}\to[-1,1]$ 称为 \textbf{hard tanh} 激活函数。
+定义的函数 $h:\mathbb{R}\to[-1,1]$ 称为 \textbf{hard tanh} 激活函数，其曲线见\cref{figure:ch06-激活函数}(b)。
 \end{definition}
+
+sigmoid 和 $\tanh$ 激活函数的一个主要缺点是，当输入具有很大的正值或很小的负值时，梯度会呈指数级趋于零（见\cref{chapter:ch07-梯度下降}）。稍后将讨论“梯度消失”问题；就目前而言，注意到使用非零梯度的激活函数通常会更好，至少当输入为很大的正值时是这样。其中一个选择是 softplus 激活函数（\cref{exercise:ch06-07}）。
 
 \begin{definition}[softplus 激活函数]\label{definition:ch06-softplus}
 由
@@ -223,6 +233,10 @@ h(a)=\max\bigl(-1,\min(1,a)\bigr)
 (iii) $1+e^{a}>1$，故 $\zeta(a)>0$；$\zeta(a)-a=\ln(1+e^{a})-\ln e^{a}=\ln(1+e^{-a})\to0$（$a\to+\infty$）；$a\to-\infty$ 时 $e^{a}\to0$，故 $\zeta(a)\to\ln1=0$。
 \end{proof}
 
+对 $a\gg1$，$\zeta(a)\approx a$，因此即使 softplus 激活函数的输入很大且为正，梯度也仍然非零，从而有助于缓解梯度消失问题。
+
+另一个更简单的选择是修正线性单元（rectified linear unit，ReLU）激活函数，由下式给出：
+
 \begin{definition}[ReLU 激活函数]\label{definition:ch06-relu}
 由
 \begin{align}
@@ -232,20 +246,30 @@ h(a)=\max(0,a)
 定义的函数 $h:\mathbb{R}\to[0,\infty)$ 称为\textbf{修正线性单元}（rectified linear unit，ReLU）激活函数。
 \end{definition}
 
+注意，严格来说，ReLU 激活函数的导数在 $a=0$ 处是未定义的，但实践中可以安全地忽略。softplus 激活函数可以视为 ReLU 激活函数的平滑版本，因此有时也称 soft ReLU 激活函数（\cref{exercise:ch06-05}）。从经验上看，ReLU 是表现最好的激活函数，得到了广泛使用。
+
+尽管 ReLU 激活函数对于正的输入值有非零梯度，但对于负的输入值却不是这样，这意味着某些隐藏单元在训练期间可能无法接收到“误差信号”。避免该问题的一个办法是使用 ReLU 激活函数的修改版，称为 leaky ReLU 激活函数，由下式给出：
+
 \begin{definition}[leaky ReLU 激活函数]\label{definition:ch06-leaky-relu}
-设 $0<\alpha<1$。由
+设 $\alpha\in\mathbb{R}$。由
 \begin{align}
 h(a)=\max(0,a)+\alpha\min(0,a)
 \label{align:ch06-leaky-relu}
 \end{align}
-定义的函数 $h:\mathbb{R}\to\mathbb{R}$ 称为 \textbf{leaky ReLU} 激活函数，$\alpha$ 称为泄漏系数。
+定义的函数 $h:\mathbb{R}\to\mathbb{R}$ 称为 \textbf{leaky ReLU} 激活函数，$\alpha$ 称为泄漏系数；当 $0<\alpha<1$ 时称为标准 leaky ReLU，$\alpha=-1$ 时 $h(a)=|a|$。
 \end{definition}
 
 \begin{remark}
-ReLU 的导数在 $a=0$ 处未定义，实践中取任一次梯度即可；softplus 可视为 ReLU 的平滑版本。ReLU 对负输入没有非零梯度，某些隐藏单元在训练期间可能收不到误差信号；\cref{definition:ch06-leaky-relu}对 $a<0$ 有斜率 $\alpha>0$，从而保证有信号驱动训练。取 $\alpha=-1$ 时其公式给出 $|a|$，但此时不满足 $0<\alpha<1$，故不在\cref{definition:ch06-leaky-relu}的范围内；另一变体允许每个隐藏单元有自己的 $\alpha_{j}$，可在训练中学习。
+\cref{definition:ch06-leaky-relu} 对 $a<0$ 有斜率 $\alpha$；当 $0<\alpha<1$ 时斜率为正，从而保证有信号驱动训练。取 $\alpha=-1$ 时其公式给出 $|a|$（\cref{figure:ch06-激活函数}(f)）；另一变体允许每个隐藏单元有自己的 $\alpha_{j}$，从而可以在网络训练期间通过计算关于 $\alpha_{j}$ 以及权重和偏置的梯度来学习。
 \end{remark}
 
+ReLU 激活函数的引入在训练效率上较之前的 sigmoid 激活函数有了巨大提升（Krizhevsky，Sutskever，and Hinton，2012）。除了能够高效地训练更深的网络外，它对权重的随机初始化也不太敏感。它非常适合低精度计算，如 8 位定点数而非 64 位浮点数，并且计算成本较低。在许多实际应用中，ReLU 激活函数是默认选择，除非明确地需要探索不同激活函数选择的效果。
+
 \subsection{权重空间的对称性}\label{subsection:ch06-权重空间的对称性}
+
+前馈网络的一个性质是，多个不同的权重向量 $\boldsymbol{w}$ 的选择都可以产生相同的从输入到输出的映射函数（Chen，Lu，and Hecht-Nielsen，1993）。考虑\cref{figure:ch06-两层网络}所示的两层神经网络，其具有 $M$ 个由 $\tanh$ 函数激活的隐藏单元，每一层都是全连接结构。如果我们改变输入到特定隐藏单元的所有权重和偏置的符号，那么对于给定的输入数据点，隐藏单元的预激活的符号将被反转，从而激活也将被反转，这是因为 $\tanh$ 函数是一个奇函数，所以 $\tanh(-a)=-\tanh(a)$。这种转变可以通过改变从隐藏单元输出的所有权重的符号来准确补偿。因此，通过改变一个特定组的权重（和偏置）的符号，网络所代表的输入--输出映射函数将保持不变。我们找到了两个不同的权重向量，它们可以产生相同的映射函数。在非退化情形下，对于 $M$ 个隐藏单元，将存在 $2^{M}$ 种这样的“符号翻转”选择，因此任何给定的权重向量都将是 $2^{M}$ 个等价权重向量的集合中的一个。
+
+类似地，假设现在我们将输入到和输出自特定隐藏单元的所有权重（和偏置）值与不同隐藏单元所关联的权重（和偏置）值交换。同样，这显然没有改变网络的输入--输出映射函数，但它对应于权重向量的不同选择。在非退化情形下，对于 $M$ 个隐藏单元，任何给定的权重向量都将属于具有这种交换对称性的 $M\times(M-1)\times\cdots\times2\times1=M!$ 个等价权重向量的集合，对应于隐藏单元的 $M!$ 种不同排序。因此，网络将有一个权重空间的对称性因子 $2^{M}M!$。对于具有超过两层权重的网络，总对称性水平将由这样的因子的乘积给出，每一个隐藏单元层对应一个这样的因子。
 
 \begin{theorem}[权重空间的对称性]\label{theorem:ch06-权重对称性}
 设 $D,M,K\in\mathbb{N}$，网络由\eqref{align:ch06-两层网络函数}给出，隐藏单元激活函数 $h$ 为奇函数，即 $h(-a)=-h(a)$ 对一切 $a\in\mathbb{R}$ 成立（$h=\tanh$ 即如此），输出单元激活函数 $f$ 任意。则对任意符号向量 $\boldsymbol{s}=(s_{1},\cdots,s_{M})\in\{\pm1\}^{M}$ 与任意置换 $\pi\in S_{M}$，由
@@ -256,7 +280,7 @@ ReLU 的导数在 $a=0$ 处未定义，实践中取任一次梯度即可；softp
 \tilde w_{k0}^{(2)}=w_{k0}^{(2)}
 \label{align:ch06-对称变换}
 \end{align}
-定义的参数给出同一个映射，即 $\tilde y_{k}(\boldsymbol{x})=y_{k}(\boldsymbol{x})$ 对一切 $\boldsymbol{x}\in\mathcal{X}$ 与 $k=1,\cdots,K$ 成立。映射 $(\boldsymbol{s},\pi)\mapsto\tilde{\boldsymbol{w}}$ 给出群 $G=\{\pm1\}^{M}\rtimes S_{M}$ 在参数空间上的作用，$|G|=2^{M}M!$；对每个参数向量，其轨道中不同参数向量的个数等于 $|G|$ 除以其稳定子的阶，特别地在稳定子平凡时为 $M!\,2^{M}$。
+定义的参数给出同一个映射，即 $\tilde y_{k}(\boldsymbol{x})=y_{k}(\boldsymbol{x})$ 对一切 $\boldsymbol{x}\in\mathcal{X}$ 与 $k=1,\cdots,K$ 成立。因此，当不存在非平凡的符号翻转或置换使该参数不变时，每个参数向量都属于一个含 $2^{M}M!$ 个等价参数向量的集合。
 \end{theorem}
 
 \begin{proof}
@@ -268,7 +292,7 @@ ReLU 的导数在 $a=0$ 处未定义，实践中取任一次梯度即可；softp
 \begin{align*}
 \tilde y_{k}=f\Bigl(\sum_{j=1}^{M}s_{j}w_{kj}^{(2)}\cdot s_{j}z_{j}+w_{k0}^{(2)}\Bigr)=f\Bigl(\sum_{j=1}^{M}w_{kj}^{(2)}z_{j}+w_{k0}^{(2)}\Bigr)=y_{k},
 \end{align*}
-其中用到 $s_{j}^{2}=1$。符号翻转与置换的复合构成半直积 $G$，其阶为 $2^{M}M!$；群作用的轨道—稳定子定理给出轨道中不同参数向量的个数为 $|G|/|\mathrm{Stab}(\boldsymbol{w})|$。
+其中用到 $s_{j}^{2}=1$。
 \end{proof}
 
 \begin{remark}

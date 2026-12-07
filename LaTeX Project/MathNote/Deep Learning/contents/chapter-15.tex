@@ -6,12 +6,16 @@
 
 \chapter{离散潜变量}\label{chapter:ch15-离散潜变量}
 
+观测数据往往由一些未直接观测到的变量控制。图像分析中物体在三维空间中的朝向就是一个例子：它不直接出现在图像的像素值中，却决定图像的形成。这类变量称为\textbf{潜变量}（latent variable），也称\textbf{隐变量}（hidden variable）。潜变量也可能仅作为建模构造被引入，以便用较简单的联合分布描述较复杂的边缘分布。若定义了观测变量与潜变量的联合分布，则对潜变量边缘化就得到观测变量的分布；这样，复杂的边缘分布可以由扩展空间上一个较容易处理的联合分布描述。
+
+离散潜变量取有限或可数多个状态。对离散潜变量边缘化产生\textbf{混合分布}。高斯混合分布是本章的主要例子：它既展示混合分布的一般性质，也在机器学习中有广泛应用。混合模型的一个简单应用是发现数据中的聚类；K 均值算法是高斯混合模型的一个非概率极限，而混合分布的潜变量视角把离散潜变量解释为给每个数据点指定归属，即决定该数据点由混合模型的哪一个分量生成。
+
 \begin{definition}[离散潜变量]\label{definition:ch15-离散潜变量}
 设 $(\Omega,\mathcal{F},\mathbb{P})$ 为概率空间，$\bm{x}:\Omega\to\mathcal{X}\subseteq\mathbb{R}^{D}$ 与 $\bm{z}:\Omega\to\mathcal{Z}$ 为随机向量，$\bm{z}$ 为潜变量（\cref{definition:ch11-潜变量与观测变量}）。若 $\mathcal{Z}$ 为有限集或可数集，则称 $\bm{z}$ 为\textbf{离散潜变量}（discrete latent variable）。若 $\mathcal{Z}$ 有 $K\geqslant1$ 个元素，称 $K$ 为 $\bm{z}$ 的\textbf{状态数}；$K=1$ 时 $\bm{z}$ 几乎必然取唯一值，联合分布关于 $\bm{z}$ 退化。
 \end{definition}
 
 \begin{remark}
-原书把“隐藏的变量（隐变量）”与“潜在变量（潜变量）”作为同义词引入；\cref{definition:ch11-潜变量与观测变量}已给出图模型中的定义。\cref{definition:ch15-离散潜变量}只补充取值空间离散这一条件；$\mathcal{Z}=\varnothing$ 不对应任何概率分布，故要求 $K\geqslant1$。原书以图像分析中物体在三维空间中的未知朝向为例，说明潜变量可对应数据生成过程的特定属性；此类属性不进入本章的形式化定义。
+潜变量与隐变量是同义词。\cref{definition:ch11-潜变量与观测变量}给出了图模型中潜变量与观测变量的定义；\cref{definition:ch15-离散潜变量}在此基础上要求 $\mathcal{Z}$ 为有限集或可数集。$\mathcal{Z}=\varnothing$ 不对应任何概率分布，故要求 $K\geqslant1$。图像分析中物体在三维空间中的未知朝向是潜变量的一个典型例子：该朝向是数据生成过程的特定属性，但不直接出现在观测数据中。
 \end{remark}
 
 \begin{definition}[混合分布]\label{definition:ch15-混合分布}
@@ -32,7 +36,7 @@ p(\bm{x},\bm{z})=p(\bm{z})\,p(\bm{x}\,|\,\bm{z}),\qquad p(\bm{z})=\prod_{k=1}^{K
 约定 $0^{0}:=1$。则 $\bm{x}$ 的边缘密度为\eqref{align:ch15-混合分布}。
 \end{proposition}
 \begin{proof}
-$\bm{z}$ 取 $\mathcal{E}_K$ 中的 $K$ 个状态，故由\cref{definition:ch02-边缘概率}与\eqref{align:ch15-潜变量联合}，
+$\bm{z}$ 取 $K$ 个状态 $\bm{e}_1,\cdots,\bm{e}_K$（$K=1$ 时只有一个状态），故由\cref{definition:ch02-边缘概率}与\eqref{align:ch15-潜变量联合}，
 \begin{align*}
 p(\bm{x})=\sum_{\bm{z}\in\mathcal{E}_K}p(\bm{z})p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^{K}p(z_k=1)p(\bm{x}\,|\,z_k=1)=\sum_{k=1}^{K}\pi_kp_k(\bm{x}).
 \end{align*}
@@ -40,7 +44,7 @@ p(\bm{x})=\sum_{\bm{z}\in\mathcal{E}_K}p(\bm{z})p(\bm{x}\,|\,\bm{z})=\sum_{k=1}^
 \end{proof}
 
 \begin{remark}
-\cref{proposition:ch15-边缘化混合}是\cref{section:ch15-Gauss混合分布}与\cref{subsection:ch15-混合bernoulli}中两个混合模型的共同结构；原书把它作为本章的出发点。原书把发现数据中的聚类列为混合模型的一个简单应用：\cref{section:ch15-K均值聚类}给出其非概率极限，\cref{section:ch15-Gauss混合分布}给出概率形式，其中责任即数据点到分量的软分配。
+\cref{proposition:ch15-边缘化混合}是\cref{section:ch15-Gauss混合分布}与\cref{subsection:ch15-混合bernoulli}中两个混合模型的共同结构。混合模型的一个简单应用是发现数据中的聚类：\cref{section:ch15-K均值聚类}给出高斯混合模型的非概率极限，\cref{section:ch15-Gauss混合分布}给出概率形式，其中责任是数据点到分量的软分配。
 \end{remark}
 
 \subfile{Chapter-15/section-01.tex}

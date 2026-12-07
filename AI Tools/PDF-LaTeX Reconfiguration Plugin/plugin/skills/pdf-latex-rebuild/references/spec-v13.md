@@ -300,7 +300,7 @@ Fourier 变换、复指数 $e^{\mathrm{i}x\cdot y}$、复平面等场景中的 i
 
 3.5 微分算子：微分算子中的 d 用 \mathrm{d}，变量 d 不改；
 数集差用 \setminus，普通减法仍是 -；"不属于"用 \notin；
-原书确为集合 E 的特征函数时用 \chi_E；定义关系用 :=（不使用 \triangleq）；
+原书确为集合 E 的特征函数时用 \chi_E；定义关系用 :=（不使用 :=）；
 文中 s.t. 在确为 such that 时译"使得"。
 
 【3 的环境、公式与列表示例】
@@ -402,7 +402,7 @@ enumerate 的真实 \item                  item:（需要引用分款时）
   不能机械改成 \cdots。原书若用 \dots，先判其具体位置再决定。
 · 数集差用 \setminus，普通减法仍是 -；"不属于"用 \notin；
   原书确为集合 E 的特征函数时用 \chi_E；定义关系用 :=
-  （不使用 \triangleq）；微分算子中的 d 用 \mathrm{d}，变量 d 不改；
+  （不使用 :=）；微分算子中的 d 用 \mathrm{d}，变量 d 不改；
   文中 s.t. 在确为 such that 时译"使得"。例：A\setminus B
   是差集，a-b 是减法，\mathrm{d}x 是微分，d 作为参数则保留。
 · 虚数单位 i 用 \mathrm{i}（详见第 3.4 节），变量 i 不改。

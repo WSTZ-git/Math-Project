@@ -4,7 +4,7 @@
 
 ## 本次修订（2026-11-27）
 
-- 定义关系记号统一写 `:=`，不再使用 `\triangleq`；v13/v14 规范、`SKILL.md`、`engine/check.py` 的 R3-16 均已同步。
+- 定义关系记号统一写 `:=`，不再使用 `:=`；v13/v14 规范、`SKILL.md`、`engine/check.py` 的 R3-16 均已同步。
 - `plugin/assets/check.py` 与 `plugin/assets/BUILD_INFO.json` 已由 `tools/build_plugin_assets.py` 重新生成；`engine/check.py` 与 `assets/check.py` 的 SHA-256 一致。
 
 ## 依赖

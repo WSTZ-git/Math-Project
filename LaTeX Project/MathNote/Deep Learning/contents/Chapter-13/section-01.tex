@@ -6,15 +6,15 @@
 
 \section{基于图的机器学习}\label{section:ch13-基于图的机器学习}
 
-图上的任务按预测对象分为节点、边与整个图三类。
+图上的应用按预测目标分为三类：预测节点的属性、预测边的属性、预测整个图的属性。节点预测的一个例子是根据文档之间的超链接与引用关系对文档进行主题分类。边预测的一个例子是已知蛋白质相互作用网络中的一部分相互作用，预测其余潜在的相互作用；这类任务也称为图补全。还有一些任务中边是已知的，目标是在图中发现簇或社群。图级预测的一个例子是判断给定的分子能否溶解于水：此时输入不是单个图，而是由不同图构成的数据集，这些图被视为从某个共同分布独立同分布地抽取。
 
 \begin{definition}[节点预测]\label{definition:ch13-节点预测}
-设 $N,C,D\in\mathbb{N}$，图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 的节点集为 $\mathcal{V}=\{1,\cdots,N\}$（\cref{definition:ch13-图}），节点变量 $\bm{x}_n\in\mathbb{R}^{D}$（\cref{definition:ch13-数据矩阵}）。若任务的输出为映射
+设 $N,C\in\mathbb{N}$，图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 的节点集为 $\mathcal{V}=\{1,\cdots,N\}$（\cref{definition:ch13-图}）。若任务的输出为映射
 \begin{align}
 f:\mathcal{V}\to\{1,\cdots,C\},
 \label{align:ch13-节点预测}
 \end{align}
-即对每个节点 $n$ 赋予类别 $f(n)$，则称该任务为\textbf{节点预测}（node prediction）。
+即任务对每个节点 $n$ 赋予类别 $f(n)$，则称该任务为\textbf{节点预测}（node prediction）。
 \end{definition}
 
 \begin{definition}[边预测、图补全与边分类]\label{definition:ch13-边预测}
@@ -23,34 +23,40 @@ f:\mathcal{V}\to\{1,\cdots,C\},
 g:\mathcal{V}\times\mathcal{V}\to\{0,1\},
 \label{align:ch13-边预测}
 \end{align}
-用于判定任意两个节点之间是否应存在边，则称该任务为\textbf{边预测}（edge prediction），也称\textbf{图补全}（graph completion）与\textbf{边分类}（edge classification）；$g(n,m)=1$ 表示判定边 $(n,m)$ 存在。
+用于判定任意两个节点之间是否应存在边，则称该任务为\textbf{边预测}（edge prediction），也称\textbf{图补全}（graph completion），此时 $g(n,m)=1$ 表示判定边 $(n,m)$ 存在。更一般地，若输出为映射 $g:\mathcal{V}\times\mathcal{V}\to\{1,\cdots,C\}$，$C\in\mathbb{N}$，即对每对节点给出关系的类别，则称该任务为\textbf{边分类}（edge classification）；边预测是类别数为 $2$ 的边分类，两个类别分别表示边存在与不存在。
 \end{definition}
 
 \begin{definition}[图级预测：图回归与图分类]\label{definition:ch13-图级预测}
-设 $\mathscr{G}$ 为有限简单图（\cref{definition:ch13-简单图}）的集合，$P$ 为 $\mathscr{G}$ 上的概率分布，图 $\mathcal{G}_1,\cdots,\mathcal{G}_M$ 独立同分布地抽自 $P$，$M\in\mathbb{N}$。若任务的输出为映射 $h:\mathscr{G}\to\mathbb{R}$，则称该任务为\textbf{图回归}（graph regression）；若输出为映射 $h:\mathscr{G}\to\{1,\cdots,C\}$，$C\in\mathbb{N}$，则称该任务为\textbf{图分类}（graph classification）；二者合称\textbf{图级预测}。
+设 $\mathscr{G}$ 为有限简单图（\cref{definition:ch13-简单图}）的集合，$P$ 为 $\mathscr{G}$ 上的概率分布，$M\in\mathbb{N}$，图 $\mathcal{G}_1,\cdots,\mathcal{G}_M$ 独立同分布地抽自 $P$。若任务的输出为映射 $h:\mathscr{G}\to\mathbb{R}$，则称该任务为\textbf{图回归}（graph regression）；若任务的输出为映射 $h:\mathscr{G}\to\{1,\cdots,C\}$，$C\in\mathbb{N}$，则称该任务为\textbf{图分类}（graph classification）；二者合称\textbf{图级预测}。
 \end{definition}
 
-另一些任务的边已知，目标是在图中发现簇或社群。
+分子溶解性分类是归纳任务的典型例子：训练集与测试集由不同的分子图构成。直推式任务给出整张图的结构与一部分节点的标签，要求预测其余节点的标签，例如判定社交网络中每个用户节点是真实人物还是自动化机器人；在一个庞大且不断变化的社交网络中逐一核实并标注每个节点不可行，只能手工标注少数节点，而训练期间可以访问包含这部分标签的整个图。这是半监督学习的一种形式（\cref{definition:ch13-归纳与直推学习}）。
 
-分子溶解性分类是归纳任务的典型例子：训练集与测试集由不同的分子图构成。直推式任务给出整张图的结构与一部分节点的标签，要求预测其余节点的标签，例如判定社交网络中每个用户节点是真实人物还是自动化机器人；这是半监督学习的一种形式（\cref{definition:ch13-归纳与直推学习}）。
+除了直接完成预测任务，还可以在图上使用深度学习来发现有用的内部表示，这些表示随后可以促进一系列下游任务。例如，在大量分子结构语料库上训练深度学习系统，以构造分子的基础模型（foundation model）；模型训练成功后，可以用小型标注数据集微调，以完成各种特定任务。
 
 \begin{definition}[图表示学习]\label{definition:ch13-图表示学习}
-设 $\mathcal{D}$ 为图数据集，$d\in\mathbb{N}$。若学习得到的映射 $\Phi$ 把 $\mathcal{D}$ 中每个图或每个节点映为 $\mathbb{R}^{d}$ 中的向量，且 $\Phi$ 的输出作为后续下游预测模型的输入，则称 $\Phi$ 的学习为\textbf{图表示学习}（graph representation learning）。
+设 $\mathcal{D}$ 为图数据集，$d\in\mathbb{N}$。若学习得到的映射 $\Phi$ 把 $\mathcal{D}$ 中的每个图映为 $\mathbb{R}^{d}$ 中的向量（图级表示），或把 $\mathcal{D}$ 中每个图的每个节点映为 $\mathbb{R}^{d}$ 中的向量（节点级表示），且 $\Phi$ 的输出作为后续下游预测模型的输入，则称 $\Phi$ 的学习为\textbf{图表示学习}（graph representation learning）。
 \end{definition}
 
+图神经网络为每个节点定义嵌入向量，通常用观测到的节点属性初始化，再经一系列可学习层变换，得到学习到的表示。
+
 \begin{definition}[节点嵌入]\label{definition:ch13-节点嵌入}
-设 $L\in\mathbb{N}$，$D_l\in\mathbb{N}$，$l=0,\cdots,L$。若对每个节点 $n\in\mathcal{V}$ 与每一层 $l$ 有列向量 $\bm{h}_n^{(l)}\in\mathbb{R}^{D_l}$，且 $\bm{h}_n^{(0)}=\bm{x}_n$、$\bm{h}_n^{(l+1)}$ 由第 $l$ 个可学习层给出，则称 $\bm{h}_n^{(l)}$ 为节点 $n$ 在第 $l$ 层的\textbf{节点嵌入}（node embedding）。
+设 $L\in\mathbb{N}$，$D_l\in\mathbb{N}$，$l=0,\cdots,L$，$D_0=D$，节点变量 $\bm{x}_n\in\mathbb{R}^{D}$（\cref{definition:ch13-数据矩阵}）。若对每个节点 $n\in\mathcal{V}$ 与每一层 $l$ 给定列向量 $\bm{h}_n^{(l)}\in\mathbb{R}^{D_l}$，满足 $\bm{h}_n^{(0)}=\bm{x}_n$，且 $\bm{h}_n^{(l+1)}$ 由第 $l$ 个可学习层给出，则称 $\bm{h}_n^{(l)}$ 为节点 $n$ 在第 $l$ 层的\textbf{节点嵌入}（node embedding）。
 \end{definition}
+
+\begin{remark}
+节点嵌入的构造方式与词嵌入或 Transformer 中 token 的表示相同：初始向量经一系列可学习层的变换，逐步捕获对象在上下文中的信息。文本中的上下文是相邻的词，图中的上下文是邻居节点以及由边连接起来的更远结构（\cref{chapter:ch12-Transformer与注意力机制}）。
+\end{remark}
 
 \begin{definition}[图神经网络]\label{definition:ch13-图神经网络}
 设图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 的节点集为 $\mathcal{V}=\{1,\cdots,N\}$，节点嵌入 $\bm{h}_n^{(l)}\in\mathbb{R}^{D_l}$（\cref{definition:ch13-节点嵌入}），$l=0,\cdots,L$。若每一层把 $\{\bm{h}_n^{(l)}\}_{n\in\mathcal{V}}$ 映为 $\{\bm{h}_n^{(l+1)}\}_{n\in\mathcal{V}}$ 的函数具有跨节点共享的结构与参数值，并对节点标号的置换等变（\cref{definition:ch13-置换等变}），且图级输出由对节点标号置换不变的函数给出（\cref{definition:ch13-置换不变}），则称由这些层复合成的模型为\textbf{图神经网络}（graph neural network）。
 \end{definition}
 
 \begin{remark}
-\cref{definition:ch13-图神经网络}只规定层的等变性与参数共享；具体形式见\cref{section:ch13-神经信息传递}的消息传递框架与\cref{section:ch13-通用图网络}的通用图网络。
+\cref{definition:ch13-图神经网络}只规定层的等变性与参数共享；层的具体形式见\cref{section:ch13-神经信息传递}的消息传递框架与\cref{section:ch13-通用图网络}的通用图网络。
 \end{remark}
 
-除节点嵌入外，图神经网络还可学习与边关联的边嵌入与与整个图关联的图嵌入（\cref{definition:ch13-边嵌入}与\cref{definition:ch13-图嵌入}）。
+除节点嵌入外，图神经网络还可以学习与边关联的边嵌入以及与整个图关联的图嵌入（\cref{definition:ch13-边嵌入}与\cref{definition:ch13-图嵌入}）。
 
 \subsection{图的属性}\label{subsection:ch13-图的属性}
 
@@ -73,7 +79,7 @@ g:\mathcal{V}\times\mathcal{V}\to\{0,1\},
 \end{definition}
 
 \begin{remark}
-本章只讨论简单图；更复杂的图结构不在本章范围内。
+本章只讨论简单图。任意两个节点之间至多有一条边、边无向、无自环这一限制，足以介绍图神经网络的关键概念，同时覆盖图神经网络的大量实际应用；这些概念随后可以应用于更复杂的图结构。
 \end{remark}
 
 \begin{definition}[节点变量与数据矩阵]\label{definition:ch13-数据矩阵}
@@ -92,6 +98,8 @@ g:\mathcal{V}\times\mathcal{V}\to\{0,1\},
 边也可以与数据变量关联，此时与边关联的可学习向量表示称为边嵌入（\cref{subsection:ch13-边嵌入}）；本节只关注节点变量。
 
 \subsection{邻接矩阵}\label{subsection:ch13-邻接矩阵}
+
+指定图中边的一种便捷方式是使用邻接矩阵 $\bm{A}$。为此先为节点分配一个顺序，用 $n=1,\cdots,N$ 索引；邻接矩阵的尺寸为 $N\times N$，若从节点 $n$ 到节点 $m$ 的边存在，则在位置 $(n,m)$ 填入 $1$，其余位置填入 $0$。对具有无向边的图，邻接矩阵是对称的：$(n,m)\in\mathcal{E}$ 意味着 $(m,n)\in\mathcal{E}$，故 $\bm{A}=\bm{A}^{\mathsf T}$。邻接矩阵的一个例子如\cref{figure:ch13-邻接矩阵例子}所示。
 
 \begin{definition}[邻接矩阵]\label{definition:ch13-邻接矩阵}
 设图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 的节点集为 $\mathcal{V}=\{1,\cdots,N\}$。由
@@ -129,14 +137,14 @@ A_{nm}:=\begin{cases}1, & (n,m)\in\mathcal{E},\\ 0, & (n,m)\notin\mathcal{E}\end
 由矩阵乘法，$(\bm{A}^{2})_{nn}=\sum\limits_{m=1}^{N}A_{nm}A_{mn}$。若 $m\in\mathcal{N}(n)$，则由\cref{proposition:ch13-邻接矩阵性质}(i) $A_{mn}=A_{nm}=1$，乘积为 $1$；若 $m\notin\mathcal{N}(n)$，则 $A_{nm}=0$，乘积为 $0$。特别地 $m=n$ 时 $A_{nn}=0$。故和等于 $|\mathcal{N}(n)|=\deg(n)$。
 \end{proof}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ch13-fig13.2-adjacency.png}
   \caption{邻接矩阵的一个例子：(a) 一个包含 5 个节点的图；(b) 对应于特定节点顺序的邻接矩阵；(c) 对应于另一不同节点顺序的邻接矩阵。}
   \label{figure:ch13-邻接矩阵例子}
 \end{figure}
 
-邻接矩阵定义了图的结构，可以直接把它展平，例如把各列连接成一个长列向量，作为神经网络的输入。展平后的输入依赖节点编号的选择。
+邻接矩阵定义了图的结构，可以直接把它展平后作为神经网络的输入，例如把各列连接成一个长列向量。然而，邻接矩阵取决于节点排序的任意选择（\cref{figure:ch13-邻接矩阵例子}）：预测一个分子的溶解度显然不应取决于写下邻接矩阵时给节点分配的顺序，而节点的排序方式的数量随节点数阶乘增长。
 
 \begin{proposition}[节点标号排列数]\label{proposition:ch13-标号排列数}
 设 $N\in\mathbb{N}$，$\mathcal{V}=\{1,\cdots,N\}$。则双射 $\pi:\mathcal{V}\to\mathcal{V}$ 的个数为 $N!$；特别地，$N$ 个节点的编号方式有 $N!$ 种。
@@ -146,13 +154,15 @@ A_{nm}:=\begin{cases}1, & (n,m)\in\mathcal{E},\\ 0, & (n,m)\notin\mathcal{E}\end
 \end{proof}
 
 \begin{remark}\label{remark:ch13-归纳偏置}
-$N!$ 随 $N$ 超指数增长，故以大数据集或数据增强学习置换不变性不可行；应把该不变性作为网络架构的归纳偏置（\cref{section:ch09-归纳偏置}）。
+由\cref{proposition:ch13-标号排列数}，$N$ 个节点有 $N!$ 种编号方式。$N!$ 随 $N$ 超指数增长，故借助大数据集或数据增强来学习置换不变性不切实际；应当把这种不变性作为网络架构的归纳偏置（\cref{section:ch09-归纳偏置}）。
 \end{remark}
 
 \subsection{置换等变性}\label{subsection:ch13-置换等变性}
 
+为了在数学上表达节点标号的排列，引入置换矩阵 $\bm{P}$。置换矩阵与邻接矩阵尺寸相同，指定节点排序的一个特定排列：每行与每列各含一个 $1$，其余元素都是 $0$。用 $n=1,\cdots,N$ 索引节点，并引入标准单位向量 $\bm{u}_n$，即除第 $n$ 个分量等于 $1$ 之外其余分量都等于 $0$ 的列向量；单位矩阵为 $\bm{I}=(\bm{u}_1,\cdots,\bm{u}_N)$。
+
 \begin{definition}[置换矩阵]\label{definition:ch13-置换矩阵}
-设 $N\in\mathbb{N}$，$\pi:\{1,\cdots,N\}\to\{1,\cdots,N\}$ 为双射，$\bm{u}_n\in\mathbb{R}^{N}$ 为第 $n$ 个标准单位向量，即除第 $n$ 个分量等于 $1$ 之外其余分量都等于 $0$ 的列向量，$n=1,\cdots,N$。以 $\bm{u}_{\pi(n)}^{\mathsf T}$ 为第 $n$ 行所得的 $N\times N$ 矩阵
+设 $N\in\mathbb{N}$，$\pi:\{1,\cdots,N\}\to\{1,\cdots,N\}$ 为双射，$\bm{u}_n\in\mathbb{R}^{N}$ 为第 $n$ 个标准单位向量，$n=1,\cdots,N$。以 $\bm{u}_{\pi(n)}^{\mathsf T}$ 为第 $n$ 行所得的 $N\times N$ 矩阵
 \begin{align}
 \bm{P}=\begin{pmatrix}\bm{u}_{\pi(1)}^{\mathsf T}\\ \bm{u}_{\pi(2)}^{\mathsf T}\\ \vdots\\ \bm{u}_{\pi(N)}^{\mathsf T}\end{pmatrix}
 \label{align:ch13-置换矩阵一般形式}
@@ -208,30 +218,31 @@ $\widetilde{\bm{X}}$ 的第 $n$ 行是 $\bm{u}_{\pi(n)}^{\mathsf T}$ 与 $\bm{X}
 $\widetilde{A}_{nm}=(\bm{P}\bm{A}\bm{P}^{\mathsf T})_{nm}=\bm{u}_{\pi(n)}^{\mathsf T}\bm{A}\bm{u}_{\pi(m)}$，其中用到 $\bm{P}$ 的第 $n$ 行为 $\bm{u}_{\pi(n)}^{\mathsf T}$、$\bm{P}^{\mathsf T}$ 的第 $m$ 列为 $\bm{u}_{\pi(m)}$。由 $\bm{A}$ 的定义，$\bm{u}_{\pi(n)}^{\mathsf T}\bm{A}\bm{u}_{\pi(m)}=A_{\pi(n)\pi(m)}$。
 \end{proof}
 
-\begin{definition}[置换不变性]\label{definition:ch13-置换不变}
-设 $N,D,K\in\mathbb{N}$，映射 $y:\mathbb{R}^{N\times D}\times\mathbb{R}^{N\times N}\to\mathbb{R}^{K}$。若对每个双射 $\pi$ 及相应置换矩阵 $\bm{P}$ 有
+把深度学习应用于图结构化数据，须以数值形式表示图结构才能输入神经网络，这就要求为节点指定顺序。但具体的节点排序是任意的，故图的任何全局属性都不应依赖这种排序：网络预测必须对节点标号的重排不变，即
 \begin{align}
-y\bigl(\bm{P}\bm{X},\bm{P}\bm{A}\bm{P}^{\mathsf T}\bigr)=y(\bm{X},\bm{A}),
+y\bigl(\bm{P}\bm{X},\bm{P}\bm{A}\bm{P}^{\mathsf T}\bigr)=y(\bm{X},\bm{A}).
 \label{align:ch13-置换不变性}
 \end{align}
-则称 $y$ 对节点标号的置换\textbf{不变}（invariant）。
+若对单个节点作预测，则重排节点标号后，相应的预测应按同样的次序重排，使给定的预测始终与同一个节点关联：节点级预测对节点标号的重排等变，即
+\begin{align}
+y\bigl(\bm{P}\bm{X},\bm{P}\bm{A}\bm{P}^{\mathsf T}\bigr)=\bm{P}\,y(\bm{X},\bm{A}).
+\label{align:ch13-置换等变性}
+\end{align}
+
+\begin{definition}[置换不变性]\label{definition:ch13-置换不变}
+设 $N,D,K\in\mathbb{N}$，映射 $y:\mathbb{R}^{N\times D}\times\mathbb{R}^{N\times N}\to\mathbb{R}^{K}$。若对每个双射 $\pi$ 及相应置换矩阵 $\bm{P}$ 有\eqref{align:ch13-置换不变性}，则称 $y$ 对节点标号的置换\textbf{不变}（invariant）。
 \end{definition}
 
 \begin{definition}[置换等变性]\label{definition:ch13-置换等变}
-在\cref{definition:ch13-置换不变}的记号下，设映射 $y:\mathbb{R}^{N\times D}\times\mathbb{R}^{N\times N}\to\mathbb{R}^{N\times K}$。若对每个双射 $\pi$ 及相应置换矩阵 $\bm{P}$ 有
-\begin{align}
-y\bigl(\bm{P}\bm{X},\bm{P}\bm{A}\bm{P}^{\mathsf T}\bigr)=\bm{P}\,y(\bm{X},\bm{A}),
-\label{align:ch13-置换等变性}
-\end{align}
-则称 $y$ 对节点标号的置换\textbf{等变}（equivariant）。
+在\cref{definition:ch13-置换不变}的记号下，设映射 $y:\mathbb{R}^{N\times D}\times\mathbb{R}^{N\times N}\to\mathbb{R}^{N\times K}$。若对每个双射 $\pi$ 及相应置换矩阵 $\bm{P}$ 有\eqref{align:ch13-置换等变性}，则称 $y$ 对节点标号的置换\textbf{等变}（equivariant）。
 \end{definition}
 
 \begin{remark}\label{remark:ch13-等变与不变的分工}
-两式的适用对象不同：图级输出与整张图关联，重排节点不应改变它，故要求不变性；节点级输出的每一行对应一个节点，重排只应搬动这些行，故要求等变性。要求节点级输出不变会使重排后第 $n$ 行对应另一个节点。两式中的 $\bm{P}$ 是同一个置换矩阵，并同时作用于 $\bm{X}$ 与 $\bm{A}$；原书\eqref{align:ch13-置换等变性}取 $\mathbb{R}^{N}$ 中的输出向量，即 $K=1$，每个节点对应其中一个元素。
+两式适用于不同对象。图级输出与整张图关联，重排节点不应改变它，故要求不变性；节点级输出的每一行对应一个节点，重排只应搬动这些行，故要求等变性。若要求节点级输出不变，则重排后第 $n$ 行将对应另一个节点。两式中的 $\bm{P}$ 是同一个置换矩阵，并且同时作用于 $\bm{X}$ 与 $\bm{A}$。节点级预测的输出是矩阵 $\bm{y}\in\mathbb{R}^{N\times K}$，其第 $n$ 行对应节点 $n$；图级预测的输出是向量 $\bm{y}\in\mathbb{R}^{K}$，通常取 $K=1$。
 \end{remark}
 
 \begin{remark}\label{remark:ch13-置换矩阵约定}
-原书把\eqref{align:ch13-置换矩阵一般形式}中元素位置 $(n,m)$ 的 $1$ 读作“节点 $n$ 重新排列后标记为 $m$”；而由\eqref{align:ch13-置换矩阵一般形式}与\cref{proposition:ch13-数据矩阵置换}，$\widetilde{\bm{X}}$ 的第 $n$ 行为 $\bm{x}_{\pi(n)}^{\mathsf T}$，即新编号 $n$ 取旧编号 $\pi(n)$ 的数据。两种读法互为逆置换；原书例子中 $\pi=(1\,3)(2\,5)$ 是对合，$\pi^{-1}=\pi$，故两种读法给出同一矩阵\eqref{align:ch13-置换矩阵例子}。
+在\cref{definition:ch13-置换矩阵}中，$\bm{P}$ 在位置 $(n,m)$ 的 $1$ 对应 $\pi(n)=m$，即节点 $n$ 重排后被标记为 $m$。按此约定，$\widetilde{\bm{X}}=\bm{P}\bm{X}$ 的第 $n$ 行为 $\bm{x}_{\pi(n)}^{\mathsf T}$：新编号 $n$ 取旧编号 $\pi(n)$ 的数据（\cref{proposition:ch13-数据矩阵置换}）。若改用 $\bm{P}^{\mathsf T}$ 左乘 $\bm{X}$，则第 $n$ 行为 $\bm{x}_{\pi^{-1}(n)}^{\mathsf T}$，即新编号 $n$ 取旧编号 $\pi^{-1}(n)$ 的数据。例中 $\pi=(1\,3)(2\,5)$ 是对合，$\pi^{-1}=\pi$，故两种用法给出同一矩阵\eqref{align:ch13-置换矩阵例子}。
 \end{remark}
 
 \end{document}
