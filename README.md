@@ -148,64 +148,6 @@ export PYTHONPATH=.:.pylibs
 export MPLCONFIGDIR=/tmp/mplconfig
 ```
 
-## Lean 形式化现状
-
-`Lean Project/MathNote/PDE/` 对应 *Partial Differential Equations*（Evans）第 5 章，是目前形式化程度最高的一篇。**第 5 章正文（§5.1–§5.9）已全部完成。**
-
-| 指标 | 数值 |
-|---|---|
-| `.lean` 文件 | 368（`MathNote/PDE` 下），全工程 380 |
-| 代码行数 | 约 20.1 万行（其中第 5 章 168 个文件、8.4 万行）|
-| `sorry` / `admit` | **0 / 0** |
-| 自定义 `axiom` | **0**；`#print axioms` 抽检 63 条主声明，全部只出现 `propext`、`Classical.choice`、`Quot.sound` |
-| `lake build` | 全绿，19 006 jobs，零 `error` |
-| 构建闭包 | `MathNote/PDE` 下 368 个 `.lean`，**闭包外 0 个**（每个文件都真的被编译）|
-
-### 环境覆盖（第 5 章）
-
-笔记共 159 个 LaTeX 环境，其中 **113 个含实质数学断言**，全部满足六条标准：
-
-| 节 | 环境数 | 实质环境 | 满足六条标准 |
-|---|---|---|---|
-| §5.1 Hölder 空间 | 17 | 12 | 12 ✅ |
-| §5.2 Sobolev 空间与弱导数 | 36 | 23 | 23 ✅ |
-| §5.3 磨光与逼近 | 12 | 8 | 8 ✅ |
-| §5.4 差商、扩张定理、$W^{k,\infty}$ 刻画 | 21 | 17 | 17 ✅ |
-| §5.5 迹与零迹刻画 | 2 | 1 | 1 ✅ |
-| §5.6 Sobolev / Poincaré / Morrey 不等式 | 20 | 14 | 14 ✅ |
-| §5.7 Rellich–Kondrachov 紧性 | 4 | 4 | 4 ✅ |
-| §5.8 Fourier 刻画、Hardy、BMO | 26 | 19 | 19 ✅ |
-| §5.9 $H^{-1}$、含时间空间、Evans 定理 4 | 17 | 14 | 14 ✅ |
-| §5.10 习题 | 1 | 1 | 1 ✅ |
-| **合计** | **159** | **113** | **113 / 0 ⚠ / 0 ❌** |
-
-「六条标准」指：`lake build` 全绿且 `sorry = 0`；`#print axioms` 仅三条标准公理；陈述与笔记逐字对应（docstring 贴原文并做反向检查）；证明按笔记分步；无任何弱化；LaTeX 侧已同步。
-
-逐环境清单（每个 `\label`、行号、Lean 声明、是否逐字一致、步数对应、六条标准）见 `MathNote/PDE/Ch05/ENV_AUDIT.md`。
-
-覆盖内容包括 Sobolev 空间与弱导数、磨光与单位分解、差商、迹与零迹刻画、Gagliardo–Nirenberg–Sobolev 与 Morrey 不等式、Rellich–Kondrachov 紧性（含 $n=1$）、边界拉直与扩张定理（含算子层与支撑条件、$1\leqslant p\leqslant\infty$）、Fourier 刻画 $H^k$ 与 $H^s$（Evans 归一化）、$H^{-1}$、抽象微积分，以及 Evans §5.9 的时间正则性定理（无条件版）。
-
-Fourier 变换采用与笔记一致的 Evans 归一化 $\mathcal{F}u(y)=(2\pi)^{-n/2}\int e^{-\mathrm{i}x\cdot y}u(x)\,\mathrm{d}x$，故 $\widehat{D^{\alpha}u}=(\mathrm{i}y)^{\alpha}\widehat{u}$，$H^k$ 范数等价常数与笔记中的 $C_{n,k}$ 完全一致。
-
-### 形式化过程中修正的笔记问题
-
-形式化不是「给已有的正确证明做翻译」，过程中发现并修正了笔记的若干问题（完整清单见 `MathNote/PDE/Ch05/NOTES_ISSUES.md`，共 50 余条）：
-
-- **2 处陈述按字面为假**：§5.5 零迹刻画在 $p=\infty$ 失效（Lean 造反例证实后改写 LaTeX 陈述）；§5.6「$u$ 几乎处处可微」按字面为假（$W^{1,2}$ 一般不可微，已给出 $n\geqslant 2$ 的 Lean 反例），改为「存在连续等价形」。
-- **1 个空命题**：Evans 定理 4 原先的抽象形式里，`hcont` 假设要求一切多重指标，而 $|\gamma|=m+2$ 的类连续性一般不成立 —— 已机器验证并弱化到 $|\gamma|\leqslant m+1$。
-- **6 条按需新增的引理**：经典导数就是弱导数（ACL 型）、扩张算子在 $H^2$ 尺度的连续性、分布级 Fourier 变换的自转置性、Bochner 空间的乘积可测桥、载体谓词的 a.e.-不变性、代表元规范化。每条都是笔记原本跳过或一句带过的步骤，流程都是「先在 Lean 证通 → 再写成不跳步的 LaTeX 放进笔记」。
-- **若干证明跳步**：逐条补成不跳步的论证，并把结论按可证明顺序重排，使整章**零前向引用**（没有任何结论的证明引用位于其后的结论或定义）。
-
-### 构建与校验
-
-```bash
-bash MathNote/PDE/Archive/_tooling/scripts/build.sh       # 全量构建
-bash MathNote/PDE/Archive/_tooling/scripts/sorrycount.sh  # 统计 sorry（权威口径）
-```
-
-`MathNote/PDE/README.md` 记录了形式化过程中遇到的 80 余条 Lean/Mathlib 陷阱与工程纪律，接手前建议先读；
-`Lean Project/AGENTS.md` §2.5 是形式化与笔记撰写的执行契约（一一对应、禁前向引用、书写格式、目录卫生）。
-
 ## 笔记内容
 
 每篇笔记的结构：
