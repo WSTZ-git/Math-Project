@@ -16,17 +16,31 @@ Math Project/
 │   ├── PPT/                             演示文稿
 │   ├── Others/                          其他材料
 │   ├── Template/                        ElegantBook 模板，笔记以 ../../Template/elegantbook 引用
-│   ├── Styles/                          自定义宏与样式
+│   ├── Styles/                          自定义宏与样式（hyperref + cleveref 的交叉引用设置在此）
 │   ├── Sample Files/                    subfiles 拆分示例，新建笔记照此结构
 │   ├── VScode Configuration Files/      latexmk 配方，调用 XeLaTeX + Biber
-│   ├── Scratch/                         临时试验，不影响正式文档
-│   └── Latex常见问题.txt                编译问题记录
+│   └── Scratch/                         临时试验，不影响正式文档
 ├── Lean Project/                        Lean 4 形式化工程（依赖 mathlib v4.36.0）
+│   ├── AGENTS.md                         形式化与笔记撰写的执行契约（§2.5 一一对应、禁前向引用、书写格式、目录卫生）
 │   ├── MathNote/                        笔记形式化，目录结构即模块名
 │   │   └── PDE/                          偏微分方程（Evans 第 5 章）
-│   │       ├── Chapter5.lean             第 5 章 import 中枢与覆盖对照表
-│   │       ├── Status.lean               形式化状态表
-│   │       ├── WeakDeriv/                弱导数与 Sobolev 空间
+│   │       ├── Chapter5.lean             第 5 章 import 中枢（构建根）
+│   │       ├── Status.lean               文档索引：指向 ENV_AUDIT.md 与 NOTES_ISSUES.md，不维护手写计数
+│   │       ├── Ch05/                     第 5 章正文的 Lean 源，按节前缀命名 —— S01* → 5.1、S02* → 5.2、…、S09* → 5.9
+│   │       │   ├── S00_Carrier.lean        载体重心：extMemWkpOnLoc 与全空间载体之间的桥
+│   │       │   ├── S01*_*.lean             Hölder 空间（§5.1）
+│   │       │   ├── S02*_*.lean             Sobolev 空间与弱导数（§5.2）
+│   │       │   ├── S03*_*.lean             磨光与逼近（§5.3）
+│   │       │   ├── S04*_*.lean             差商、扩张定理、W^{k,∞} 刻画（§5.4）
+│   │       │   ├── S05*_*.lean             迹与零迹刻画（§5.5）
+│   │       │   ├── S06*_*.lean             Sobolev / Poincaré / Morrey 不等式（§5.6）
+│   │       │   ├── S07*_*.lean             Rellich--Kondrachov 紧性（§5.7）
+│   │       │   ├── S08*_*.lean             Fourier 刻画 H^k 与 H^s、Hardy、BMO（§5.8）
+│   │       │   ├── S09*_*.lean             H^{-1}、含时间空间、Evans 定理 4（§5.9）
+│   │       │   ├── ENV_AUDIT.md            环境 ↔ Lean 声明的一一对应表（逐 label、行号、六条标准）
+│   │       │   ├── NOTES_ISSUES.md         笔记侧问题台账（陈述为假、证明跳步等）
+│   │       │   └── FIDELITY.md             保真协议：载体策略、允许引用的白名单、偏离登记规则
+│   │       ├── WeakDeriv/                弱导数与 Sobolev 空间（跨章复用）
 │   │       ├── Approximation/            磨光、逼近与单位分解
 │   │       ├── DifferenceQuotient/       差商
 │   │       ├── Trace/                    迹与零迹刻画
@@ -36,7 +50,8 @@ Math Project/
 │   │       ├── Fourier/                  Fourier 刻画 H^k 与 H^s
 │   │       ├── TimeCalculus/             时间正则性与抽象微积分
 │   │       ├── Holder/                   Hölder 空间
-│   │       ├── Tools/                    底层工具
+│   │       ├── AdditionalTopics/         习题与本册附加课题
+│   │       ├── Tools/                    底层工具（线段公式、ACL、磨光等）
 │   │       └── Archive/                  归档与构建脚本
 │   ├── Paper/                           论文形式化
 │   │   └── UndergraduateThesis/Main.lean
@@ -47,7 +62,9 @@ Math Project/
 │   └── lean-toolchain                   固定的 Lean 版本
 ├── MIL/                                 Mathematics in Lean 教材与习题（随仓库提供）
 ├── AI Tools/                           工具与可安装插件
-│   └── PDF-LaTeX Reconfiguration Plugin/               PDF → 中文 LaTeX 重构插件（可安装）
+│   ├── PDF-LaTeX Reconfiguration Plugin/               PDF → 中文 LaTeX 重构插件（可安装）
+│   ├── Lean-LaTeX Note Sync Plugin/                    Lean ↔ LaTeX 笔记同步插件：环境台账、真实构建、公理检查、步骤回写
+│   └── DSH Task Notifier/                              任务完成提醒插件（提示音 + 提醒卡片）
 ├── AGENTS.md                             AI 数学对话环境契约
 ├── .vscode/
 │   ├── settings.json                    全仓库唯一配置：隐藏 .lake、LaTeX 中间文件与 PDF，排除搜索与监视
